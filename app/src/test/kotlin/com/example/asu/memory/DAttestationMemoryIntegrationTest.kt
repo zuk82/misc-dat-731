@@ -47,7 +47,11 @@ class DAttestationMemoryIntegrationTest {
   AttestationAuthority.resetForTest(context)
   AttestationAuthority.clock = System::currentTimeMillis
  }
- private suspend fun issue(taskId: String = "task-integration-1", operationId: String = "op-integration-1"): com.example.asu.policy.GoalAttestation {
+ private suspend fun issue(
+  taskId: String = "task-integration-1",
+  operationId: String = "op-integration-1",
+  registerMemoryConsent: Boolean = true
+ ): com.example.asu.policy.GoalAttestation {
   val memoryConsentGeneration = memory.captureMemoryConsentGeneration()
   val live = AttestationAuthority.beginAttempt(context, AttemptRequest(
    operationId = operationId, taskId = taskId, stepId = "single-action",
@@ -55,8 +59,10 @@ class DAttestationMemoryIntegrationTest {
    authorizationGeneration = AuthorizationGeneration.snapshot(), profileId = historyScope.profileId,
    profileSessionId = historyScope.sessionId, profileGeneration = historyScope.generation, requiresPlayback = true
   )) ?: error("D refused valid attempt")
-  assertNotNull("Memory consent should be on for this fixture", memoryConsentGeneration)
-  assertTrue(memory.registerDExperienceConsentSnapshot(live.attemptId, memoryConsentGeneration!!))
+  if (registerMemoryConsent) {
+   assertNotNull("Memory consent should be on for this fixture", memoryConsentGeneration)
+   assertTrue(memory.registerDExperienceConsentSnapshot(live.attemptId, memoryConsentGeneration!!))
+  }
   val proof = SingleActionProof(kind = ProofKind.PLAYBACK, attemptId = live.attemptId, operationId = live.operationId,
    action = live.action, target = live.target, targetPackage = "com.spotify.music", detail = "Orbit",
    verifiedAt = System.currentTimeMillis())
@@ -90,6 +96,17 @@ class DAttestationMemoryIntegrationTest {
   assertEquals("com.spotify.music", experiences.single().targetPackage)
   assertNull(AttestationAuthority.consume(context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID))
  }
+ @Test fun consumedDClaimWithoutPreDispatchConsentSnapshotCannotWriteE() = runBlocking {
+  val attestation = issue(registerMemoryConsent = false)
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid attestation")
+  assertFalse(memory.saveDVerifiedExperience(context, claim, expected()))
+  assertTrue(memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).isEmpty())
+  assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  assertNull(database.dVerifiedMemoryWriteDao().getMemoryConsentSnapshot(claim.attemptId))
+ }
+
  @Test fun foreignOperationCannotWriteExperience() = runBlocking {
   val a = issue(); val claim = AttestationAuthority.consume(context, a.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID)!!
   assertFalse(memory.saveDVerifiedExperience(context, claim, expected().copy(operationId = "foreign")))
@@ -314,6 +331,23 @@ class DAttestationMemoryIntegrationTest {
   assertTrue(memory.getAllFacts().isEmpty())
   assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
   assertNull(database.dVerifiedMemoryWriteDao().getMemoryConsentSnapshot(claim.attemptId))
+ }
+
+ @Test fun consentSnapshotRegistryExpiresAndIsBounded() = runBlocking {
+  val dao = database.dVerifiedMemoryWriteDao()
+  val generation = memory.captureMemoryConsentGeneration() ?: error("Consent should be active")
+  val now = System.currentTimeMillis()
+  assertTrue(dao.registerMemoryConsentSnapshot("attempt-expired", generation, now - 25L * 60L * 60L * 1000L))
+  assertTrue(dao.registerMemoryConsentSnapshot("attempt-fresh", generation, now))
+  assertNull("Expired pre-dispatch snapshots should be removed on next registration",
+   dao.getMemoryConsentSnapshot("attempt-expired"))
+
+  repeat(520) { index ->
+   assertTrue(dao.registerMemoryConsentSnapshot("attempt-cap-$index", generation, now + index))
+  }
+  assertEquals(512, dao.countMemoryConsentSnapshots())
+  assertNull("Oldest consent snapshot should be evicted first", dao.getMemoryConsentSnapshot("attempt-cap-0"))
+  assertNotNull("Newest consent snapshot should remain", dao.getMemoryConsentSnapshot("attempt-cap-519"))
  }
 
  @Test fun structuredExperienceCapacityIsBoundedPerProfile() = runBlocking {
