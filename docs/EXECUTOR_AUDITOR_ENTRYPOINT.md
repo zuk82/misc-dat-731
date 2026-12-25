@@ -73,22 +73,47 @@ Use the real production call sites and the canonical D authority. Keep Room as t
 
 ## 6. Current checkpoint snapshot
 
-As of the context refresh:
+As of the last executor checkpoint (CP-07 public CI recovery):
 
 | Item | Verified state |
 |---|---|
-| Latest source-code commit | `1571e0696b83aad37fa3f5f5bae9668798e53304` (not yet tested by a later workflow) |
-| Documentation-only updates | Follow the latest source-code commit; re-read live branch HEAD before every task/run |
-| Last completed Android workflow | [Run #3](https://github.com/zuk82/misc-dat-731/actions/runs/51810951207), tested commit `afff1ef0ce5af955841be205782b8eb278be53bf` |
-| Workflow result | **FAIL** at `:app:compileDebugUnitTestKotlin`; `FakeFactDao` lacked `clearAllDVerifiedMemoryPermits()` |
-| Code compilation | `:app:compileDebugKotlin` completed in that run |
-| Latest correction | Commit `1571e0696b83aad37fa3f5f5bae9668798e53304` adds the missing fake DAO cleanup override |
-| Verification after latest correction | **NOT_RUN** — run #3 predates the latest correction |
-| Unit/Robolectric tests | Not yet demonstrated passing on latest HEAD |
-| Debug APK | Not built by run #3; the build and upload steps were skipped after test compilation failed |
+| Branch HEAD | `47a4c3a88529f6768e06ae4d958330bec1c4d887` |
+| Latest source-code change | `47a4c3a` (D→E projection gate) and `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #5](https://github.com/zuk82/misc-dat-731/actions/runs/51820732272), tested commit `47a4c3a88529f6768e06ae4d958330bec1c4d887` |
+| Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `47a4c3a`: 74 tests, 8 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17862301795` (`misc-dat-731-debug-apk`), 31,414,396 bytes, SHA-256 `53ab0d654463ba145dd324cbe0e6ddfb28ea4261894c3b8e822379b3ba3cfa0e` |
+| Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
-The previous compile issue in `DVerifiedMemoryWriteDao` was fixed by calling its declared `clearAllMemoryConsentSnapshots()` method. The latest two test-fake cleanup methods are no-ops only because `FakeFactDao` does not model the separate D-experience/permit tables; production DAO methods remain intact. Do not describe this latest correction as tested until a new run includes its commit.
+### Run history (each result is bound to its own SHA)
+
+- [Run #3](https://github.com/zuk82/misc-dat-731/actions/runs/51810951207), `afff1ef0` — **FAIL**: `FakeFactDao` lacked `clearAllDVerifiedMemoryPermits()`.
+- [Run #4](https://github.com/zuk82/misc-dat-731/actions/runs/51811989246), `1571e069` — **FAIL**: `FakeFactDao` still lacked `clearAllFactRows(): Int`; APK skipped. A genuine test-compilation failure, not a runner issue.
+- [Run #5](https://github.com/zuk82/misc-dat-731/actions/runs/51820732272), `47a4c3a` — **SUCCESS**.
+
+### CP-07 root cause and correction
+
+`FakeFactDao` implemented only 9 of the 14 `FactDao` abstract members, and it also
+re-implemented the DAO's default bodies locally. Kotlin reports one missing member per
+build, which is why run #3 and run #4 each surfaced a different method. `bef9781`
+implements the primitives (`insertFactRow`, `deleteFactRow`, `clearAllFactRows`,
+`deleteDVerifiedExperienceForFact`, `clearAllMemoryConsentSnapshots`,
+`rotateConsentGenerationForClear`) and removes the local copies of `insertFact`,
+`deleteFact`, `deleteFactAndCount`, `clearAllFacts`, so the production default bodies
+now execute against the fake. Production DAO logic was not modified.
+
+`47a4c3a` fixes the first runtime failure the suite exposed once it could compile:
+`saveDVerifiedExperienceCore` discarded the pending D projection on *every* validation
+failure, including a mismatch between the authoritative claim and the caller-supplied
+binding. A wrong caller binding (stale provider version) therefore destroyed a valid,
+consented D claim, so outbox recovery could never publish it. Claim-level failures
+(consumer, outcome, authorization generation, evidence digest, expiry) still discard;
+a caller binding mismatch now rejects the write and leaves the claim `PENDING`.
+
+CI success is not independent acceptance. Physical device work and independent audit
+remain open.
+
 
 The workflow is manual. After a coherent documentation/source checkpoint is committed, run the configured Android debug workflow once on the latest branch HEAD. Read raw logs and test XML; correct newly exposed root causes in sequence. Do not repeatedly start full Actions runs just to poll or to test unrelated documentation changes.
 
