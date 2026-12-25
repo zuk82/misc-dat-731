@@ -131,7 +131,7 @@ internal object TaskUiActions {
             )
         } else null
         val durablePending = if (fence == StageChainCheckpointRepository.RevocationFence.FENCED) {
-            repository.pendingRevocations().firstOrNull { it.chainId == chain?.chainId }
+            repository.pendingRevocations().chains.firstOrNull { it.chainId == chain?.chainId }
         } else null
         val identitySetConfirmed = fence != StageChainCheckpointRepository.RevocationFence.FENCED ||
             durablePending != null

@@ -905,7 +905,7 @@ class AsuChatOrchestrator(
         val ids = operationIds.filter { it.isNotBlank() }.toSortedSet()
         val fence = stageChainCheckpoints.markRevocationPending(context, chainId, ids)
         val durablePending = if (fence == StageChainCheckpointRepository.RevocationFence.FENCED) {
-            stageChainCheckpoints.pendingRevocations().firstOrNull { it.chainId == chainId }
+            stageChainCheckpoints.pendingRevocations().chains.firstOrNull { it.chainId == chainId }
         } else null
         val identitySetConfirmed = fence != StageChainCheckpointRepository.RevocationFence.FENCED ||
             durablePending != null
@@ -1069,12 +1069,19 @@ class AsuChatOrchestrator(
      */
     suspend fun resumePendingWork(context: Context, listener: ChatOrchestratorListener) {
         // Retry Room-backed pending revocations before considering any automatic recovery.
-        for (pending in stageChainCheckpoints.pendingRevocations()) {
+        val pendingScan = stageChainCheckpoints.pendingRevocations()
+        for (pending in pendingScan.chains) {
             retireStoppedStageChain(
                 context, pending.chainId,
                 pending.dAttestationOperationIds.ifEmpty { setOf(pending.dAttestationOperationId) },
                 "retry pending stage-chain revocation"
             )
+        }
+        if (pendingScan.blocked) {
+            // A corrupt checkpoint may hide a closed marker whose D operations are still live.
+            // Auto-resuming anything here could replay a chain that should stay stopped.
+            Log.e("aSuStageChain", "D_REVOCATION_STATE_UNCERTAIN; automatic recovery blocked")
+            return
         }
         val chains = stageChainCheckpoints.latest(context)
         val handled = mutableSetOf<String>()

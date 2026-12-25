@@ -3,6 +3,7 @@ package com.example.asu.chat
 import android.content.Context
 import android.util.Log
 import com.example.asu.planner.PlannerDao
+import com.example.asu.planner.PlannerEntity
 import com.example.asu.policy.Redactor
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
@@ -27,6 +28,33 @@ internal class StageChainCheckpointRepository(
         null
     }
 
+    /** Integrity classification of one persisted checkpoint row. */
+    private sealed class RowIntegrity {
+        /** Blank state: the task carries no stage chain at all. */
+        object Absent : RowIntegrity()
+        data class Valid(val state: ChainState, val json: JSONObject) : RowIntegrity()
+        /** Non-empty but undecodable, or its identity disagrees with the owning Room row. */
+        object Corrupt : RowIntegrity()
+    }
+
+    /**
+     * A corrupt non-empty checkpoint cannot be attributed to a chain, so any chain could be
+     * its sibling. Every caller therefore blocks instead of guessing once one exists.
+     */
+    private fun classify(row: PlannerEntity): RowIntegrity {
+        if (row.stageChainState.isBlank()) return RowIntegrity.Absent
+        val json = try { JSONObject(row.stageChainState) } catch (_: Exception) { return RowIntegrity.Corrupt }
+        val state = try { StageChainStore.fromJson(json) } catch (_: Exception) { return RowIntegrity.Corrupt }
+        if (state.taskId != row.taskId || state.goal != row.userGoal) return RowIntegrity.Corrupt
+        return RowIntegrity.Valid(state, json)
+    }
+
+    /**
+     * Explicit result of [pendingRevocations]. [blocked] means durable revocation state is
+     * uncertain, so callers must not treat [chains] as a complete answer.
+     */
+    data class PendingRevocationScan(val chains: List<ChainState>, val blocked: Boolean)
+
     /** Result of durably fencing a chain before attempting D revocation. */
     enum class RevocationFence { FENCED, NO_DURABLE_CHECKPOINT, FAILED }
 
@@ -50,20 +78,24 @@ internal class StageChainCheckpointRepository(
                 Log.w("aSuStageChain", "Cannot read Room checkpoint before D revocation", error)
                 return RevocationFence.FAILED
             }
-            val candidates = rows.mapNotNull { row ->
-                val state = decode(row.stageChainState) ?: return@mapNotNull null
-                if (state.chainId == chainId && state.taskId == row.taskId && state.goal == row.userGoal) {
-                    row to state
-                } else null
+            val candidates = mutableListOf<Pair<PlannerEntity, ChainState>>()
+            var corrupt = 0
+            for (row in rows) {
+                when (val integrity = classify(row)) {
+                    RowIntegrity.Absent -> Unit
+                    RowIntegrity.Corrupt -> corrupt++
+                    is RowIntegrity.Valid ->
+                        if (integrity.state.chainId == chainId) candidates += row to integrity.state
+                }
             }
-            val undecodableOwner = rows.any { row ->
-                row.taskId in operationIds && row.stageChainState.isNotBlank() && decode(row.stageChainState) == null
+            if (corrupt > 0) {
+                // A corrupt row cannot be attributed to a chain, so NO_DURABLE_CHECKPOINT
+                // would be a false claim about durable state. Keep the row and fail closed.
+                Log.e("aSuStageChain", "STAGE_CHAIN_FENCE_BLOCKED_CORRUPT chain=$chainId count=$corrupt")
+                return RevocationFence.FAILED
             }
-            val latest = candidates.maxByOrNull { it.second.stage } ?: return if (undecodableOwner) {
-                RevocationFence.FAILED
-            } else {
-                RevocationFence.NO_DURABLE_CHECKPOINT
-            }
+            val latest = candidates.maxByOrNull { it.second.stage }
+                ?: return RevocationFence.NO_DURABLE_CHECKPOINT
             // Preserve IDs from every persisted stage snapshot, not only the newest row.
             val mergedIds = (candidates.flatMap { it.second.dAttestationOperationIds } +
                 candidates.map { it.first.taskId } + operationIds).filter { it.isNotBlank() }.toSortedSet()
@@ -94,36 +126,59 @@ internal class StageChainCheckpointRepository(
     }
 
     /** Closed checkpoints awaiting a D revoke acknowledgement; never returned by latest(). */
-    suspend fun pendingRevocations(): List<ChainState> = try {
-        val parsed = plannerDao.getTasksWithStageChainState().mapNotNull { row ->
-            val json = try { JSONObject(row.stageChainState) } catch (_: Exception) { return@mapNotNull null }
-            val state = decode(row.stageChainState) ?: return@mapNotNull null
-            if (state.taskId != row.taskId || state.goal != row.userGoal) return@mapNotNull null
-            state to json
+    suspend fun pendingRevocations(): PendingRevocationScan {
+        val rows = try {
+            plannerDao.getTasksWithStageChainState()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w("aSuStageChain", "Cannot read pending D revocation checkpoints", error)
+            return PendingRevocationScan(emptyList(), blocked = true)
+        }
+        val parsed = mutableListOf<Pair<ChainState, JSONObject>>()
+        var corrupt = 0
+        for (row in rows) {
+            when (val integrity = classify(row)) {
+                RowIntegrity.Absent -> Unit
+                RowIntegrity.Corrupt -> corrupt++
+                is RowIntegrity.Valid -> parsed += integrity.state to integrity.json
+            }
+        }
+        if (corrupt > 0) {
+            // An empty list here would read as "nothing needs revocation". That is false
+            // while a closed marker may be sitting in an unreadable row.
+            Log.e("aSuStageChain", "STAGE_CHAIN_PENDING_REVOCATION_CORRUPT count=$corrupt")
+            return PendingRevocationScan(emptyList(), blocked = true)
         }
         val blockedChainIds = parsed.filter { (state, json) ->
             json.optBoolean("closed") && json.optBoolean("revocationPending")
         }.map { it.first.chainId }.toSet()
-        parsed.filter { it.first.chainId in blockedChainIds }
+        val chains = parsed.filter { it.first.chainId in blockedChainIds }
             .groupBy { it.first.chainId }.values.mapNotNull { candidates ->
                 val latest = candidates.maxByOrNull { it.first.stage }?.first ?: return@mapNotNull null
                 val allIds = candidates.flatMap { it.first.dAttestationOperationIds }.toSet()
                 latest.copy(dAttestationOperationIds = allIds)
             }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Log.w("aSuStageChain", "Cannot read pending D revocation checkpoints", error)
-        emptyList()
+        return PendingRevocationScan(chains, blocked = false)
     }
     suspend fun latest(context: Context): List<ChainState> {
         val snapshots = try {
             val rows = plannerDao.getTasksWithStageChainState()
-            val parsed = rows.mapNotNull { row ->
-                val json = try { JSONObject(row.stageChainState) } catch (_: Exception) { return@mapNotNull null }
-                val state = decode(row.stageChainState) ?: return@mapNotNull null
-                if (state.taskId != row.taskId || state.goal != row.userGoal) return@mapNotNull null
-                state to json
+            val parsed = mutableListOf<Pair<ChainState, JSONObject>>()
+            var corrupt = 0
+            for (row in rows) {
+                when (val integrity = classify(row)) {
+                    RowIntegrity.Absent -> Unit
+                    RowIntegrity.Corrupt -> corrupt++
+                    is RowIntegrity.Valid -> parsed += integrity.state to integrity.json
+                }
+            }
+            if (corrupt > 0) {
+                // Returning the apparently valid siblings would let a chain whose durable
+                // state is uncertain auto-resume. Ownership cannot be proven, so block all
+                // recovery and leave the corrupt row in place for inspection.
+                Log.e("aSuStageChain", "STAGE_CHAIN_RECOVERY_BLOCKED_CORRUPT count=$corrupt")
+                return emptyList()
             }
             // One pending marker fences every snapshot belonging to the same logical chain.
             val blockedChainIds = parsed.filter { (state, json) ->
@@ -151,11 +206,30 @@ internal class StageChainCheckpointRepository(
 
     suspend fun clear(context: Context, chainId: String): Boolean {
         if (chainId.isBlank()) return true
-        val matching = plannerDao.getTasksWithStageChainState().mapNotNull { task ->
-            val state = decode(task.stageChainState) ?: return@mapNotNull null
-            if (state.chainId != chainId || state.taskId != task.taskId) return@mapNotNull null
-            task
-        }.sortedBy { task ->
+        val rows = try {
+            plannerDao.getTasksWithStageChainState()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w("aSuStageChain", "Cannot read Room checkpoints before cleanup", error)
+            return false
+        }
+        val matching = mutableListOf<PlannerEntity>()
+        var corrupt = 0
+        for (task in rows) {
+            when (val integrity = classify(task)) {
+                RowIntegrity.Absent -> Unit
+                RowIntegrity.Corrupt -> corrupt++
+                is RowIntegrity.Valid -> if (integrity.state.chainId == chainId) matching += task
+            }
+        }
+        if (corrupt > 0) {
+            // Reporting success would hide unreadable durable evidence and could retire a
+            // pending revocation marker nobody can see. Keep the rows and fail closed.
+            Log.e("aSuStageChain", "STAGE_CHAIN_CLEAR_BLOCKED_CORRUPT chain=$chainId count=$corrupt")
+            return false
+        }
+        matching.sortBy { task ->
             // Keep at least one durable pending marker until every ordinary snapshot is retired.
             try { if (JSONObject(task.stageChainState).optBoolean("revocationPending")) 1 else 0 }
             catch (_: Exception) { 0 }
@@ -170,7 +244,15 @@ internal class StageChainCheckpointRepository(
                     .also { it.remove("revocationPending") }
                     .toString()
             } else ""
-            if (plannerDao.compareAndSet(task, task.copy(stageChainState = retained)) != 1) return false
+            val updated = try {
+                plannerDao.compareAndSet(task, task.copy(stageChainState = retained))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("aSuStageChain", "Cannot retire Room checkpoint; cleanup deferred", error)
+                return false
+            }
+            if (updated != 1) return false
         }
         try {
             StageChainStore.removeChain(context, chainId)

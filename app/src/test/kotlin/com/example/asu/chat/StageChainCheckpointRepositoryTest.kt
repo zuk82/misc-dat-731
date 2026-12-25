@@ -1,0 +1,290 @@
+package com.example.asu.chat
+
+import android.content.Context
+import com.example.asu.memory.AppDatabase
+import com.example.asu.planner.PlannerDao
+import com.example.asu.planner.PlannerEntity
+import com.example.asu.planner.PlannerStatus
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * CP-08D: a non-empty but undecodable (or identity-mismatched) checkpoint is an integrity
+ * failure, never an absent checkpoint. These tests use the real Room database so the
+ * production DAO contract is exercised, not a stand-in.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = android.app.Application::class)
+class StageChainCheckpointRepositoryTest {
+
+    private lateinit var context: Context
+    private lateinit var dbName: String
+    private lateinit var db: AppDatabase
+    private lateinit var dao: PlannerDao
+    private lateinit var repository: StageChainCheckpointRepository
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        StageChainStore.clearAllForTest()
+        dbName = "stage-chain-${System.nanoTime()}.db"
+        db = AppDatabase.create(context, dbName, allowMainThreadQueries = true)
+        dao = db.plannerDao()
+        repository = StageChainCheckpointRepository(dao)
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        context.deleteDatabase(dbName)
+        StageChainStore.clearAllForTest()
+    }
+
+    private fun chainState(
+        taskId: String,
+        chainId: String,
+        stage: Int,
+        goal: String,
+        opIds: Set<String>? = null
+    ) = ChainState(
+        taskId = taskId,
+        goal = goal,
+        wantsContinue = true,
+        stage = stage,
+        repairsLeft = 1,
+        checksLeft = 1,
+        notes = "",
+        chainId = chainId,
+        dAttestationOperationIds = opIds ?: setOf(taskId)
+    )
+
+    /** Valid checkpoint whose encoded goal is copied onto the owning row, so identity holds. */
+    private fun validRow(
+        taskId: String,
+        chainId: String = taskId,
+        stage: Int = 1,
+        goal: String = "goal-$taskId",
+        status: String = PlannerStatus.READY,
+        opIds: Set<String>? = null,
+        mutate: (JSONObject) -> Unit = {}
+    ): PlannerEntity {
+        val encoded = repository.encode(chainState(taskId, chainId, stage, goal, opIds))
+        val storedGoal = requireNotNull(repository.decode(encoded)) { "fixture must encode" }.goal
+        val json = JSONObject(encoded)
+        mutate(json)
+        return PlannerEntity(
+            taskId = taskId,
+            userGoal = storedGoal,
+            status = status,
+            stepsJson = "",
+            stageChainState = json.toString()
+        )
+    }
+
+    private fun corruptRow(taskId: String, userGoal: String = "goal-$taskId") = PlannerEntity(
+        taskId = taskId,
+        userGoal = userGoal,
+        status = PlannerStatus.READY,
+        stepsJson = "",
+        stageChainState = "{not valid json"
+    )
+
+    @Test
+    fun normalValidCheckpointsSelectLatestStage() = runBlocking {
+        dao.insertOrUpdateTask(validRow("t1", chainId = "chain-1", stage = 1))
+        dao.insertOrUpdateTask(validRow("t2", chainId = "chain-1", stage = 2))
+
+        val latest = repository.latest(context)
+
+        assertEquals(1, latest.size)
+        assertEquals(2, latest.single().stage)
+        assertEquals("t2", latest.single().taskId)
+        assertFalse(repository.pendingRevocations().blocked)
+    }
+
+    @Test
+    fun malformedSiblingBlocksRecoveryOfOtherwiseValidChain() = runBlocking {
+        dao.insertOrUpdateTask(validRow("t1", chainId = "chain-1", stage = 1))
+        dao.insertOrUpdateTask(corruptRow("t-corrupt"))
+
+        assertTrue(
+            "a corrupt row could belong to any chain, so no chain may be offered for recovery",
+            repository.latest(context).isEmpty()
+        )
+        assertNull(repository.latest(context).firstOrNull { it.taskId == "t1" })
+        assertEquals(
+            "corrupt evidence must be preserved for inspection",
+            "{not valid json",
+            dao.getTask("t-corrupt")!!.stageChainState
+        )
+    }
+
+    @Test
+    fun malformedPendingRevocationIsNotSilentlySkipped() = runBlocking {
+        dao.insertOrUpdateTask(
+            validRow("t1", chainId = "chain-1", stage = 1) {
+                it.put("closed", true).put("revocationPending", true)
+            }
+        )
+        dao.insertOrUpdateTask(corruptRow("t-corrupt"))
+
+        val scan = repository.pendingRevocations()
+
+        assertTrue("uncertain durable state must be reported, not returned as empty success", scan.blocked)
+        assertTrue(scan.chains.isEmpty())
+    }
+
+    @Test
+    fun plannerRowTaskIdentityMismatchBlocksRecovery() = runBlocking {
+        val encoded = repository.encode(chainState("other-task", "chain-1", 1, "shared goal"))
+        dao.insertOrUpdateTask(
+            PlannerEntity(
+                taskId = "t1",
+                userGoal = repository.decode(encoded)!!.goal,
+                status = PlannerStatus.READY,
+                stepsJson = "",
+                stageChainState = encoded
+            )
+        )
+
+        assertTrue(repository.latest(context).isEmpty())
+        assertTrue(repository.pendingRevocations().blocked)
+        assertEquals(
+            StageChainCheckpointRepository.RevocationFence.FAILED,
+            repository.markRevocationPending(context, "chain-1", setOf("op-1"))
+        )
+        assertFalse(repository.clear(context, "chain-1"))
+    }
+
+    @Test
+    fun goalMismatchBlocksRecovery() = runBlocking {
+        val encoded = repository.encode(chainState("t1", "chain-1", 1, "goal a"))
+        dao.insertOrUpdateTask(
+            PlannerEntity(
+                taskId = "t1",
+                userGoal = "goal b",
+                status = PlannerStatus.READY,
+                stepsJson = "",
+                stageChainState = encoded
+            )
+        )
+
+        assertTrue(repository.latest(context).isEmpty())
+        assertTrue(repository.pendingRevocations().blocked)
+        assertFalse(repository.clear(context, "chain-1"))
+    }
+
+    @Test
+    fun clearCannotReportSuccessWhileCorruptEvidenceRemains() = runBlocking {
+        val valid = validRow("t1", chainId = "chain-1", stage = 1)
+        dao.insertOrUpdateTask(valid)
+        dao.insertOrUpdateTask(corruptRow("t-corrupt"))
+
+        assertFalse("cleanup must not claim success over unreadable durable evidence", repository.clear(context, "chain-1"))
+        assertEquals(
+            "valid row must not be erased while the barrier is active",
+            valid.stageChainState,
+            dao.getTask("t1")!!.stageChainState
+        )
+        assertEquals("{not valid json", dao.getTask("t-corrupt")!!.stageChainState)
+    }
+
+    @Test
+    fun blankCheckpointIsTreatedAsAbsentNotCorrupt() = runBlocking {
+        dao.insertOrUpdateTask(
+            PlannerEntity(
+                taskId = "t-blank",
+                userGoal = "no chain",
+                status = PlannerStatus.READY,
+                stepsJson = "",
+                stageChainState = ""
+            )
+        )
+        dao.insertOrUpdateTask(validRow("t1", chainId = "chain-1", stage = 1))
+
+        val latest = repository.latest(context)
+
+        assertEquals("blank state must not block a healthy chain", 1, latest.size)
+        assertEquals("t1", latest.single().taskId)
+        assertFalse(repository.pendingRevocations().blocked)
+        assertTrue(repository.clear(context, "chain-1"))
+    }
+
+    @Test
+    fun validCheckpointStillFencesEveryPersistedOperationId() = runBlocking {
+        dao.insertOrUpdateTask(validRow("t1", chainId = "chain-1", stage = 1, opIds = setOf("op-1")))
+        dao.insertOrUpdateTask(validRow("t2", chainId = "chain-1", stage = 2, opIds = setOf("op-2")))
+
+        assertEquals(
+            StageChainCheckpointRepository.RevocationFence.FENCED,
+            repository.markRevocationPending(context, "chain-1", setOf("op-3"))
+        )
+
+        val scan = repository.pendingRevocations()
+        assertFalse(scan.blocked)
+        val chain = scan.chains.single { it.chainId == "chain-1" }
+        assertTrue(chain.dAttestationOperationIds.containsAll(setOf("op-1", "op-2", "op-3")))
+    }
+
+    @Test
+    fun blockedCheckpointIsNotOfferedForAutomaticContinuation() = runBlocking {
+        dao.insertOrUpdateTask(validRow("t1", chainId = "chain-1", stage = 1))
+        dao.insertOrUpdateTask(corruptRow("t-corrupt"))
+
+        val task = dao.getTask("t1")!!
+        val chains = repository.latest(context)
+
+        // resumePendingWork skips a task with a non-blank checkpoint that latest() does not offer.
+        assertTrue(task.stageChainState.isNotBlank())
+        assertNull(chains.firstOrNull { it.taskId == task.taskId })
+    }
+
+    @Test
+    fun daoReadFailureNeverBecomesFalseRecoveryOrRevocation() = runBlocking {
+        dao.insertOrUpdateTask(validRow("t1", chainId = "chain-1", stage = 1))
+        val failing = StageChainCheckpointRepository(FailingReadDao(dao))
+
+        assertTrue(failing.latest(context).isEmpty())
+        assertTrue(failing.pendingRevocations().blocked)
+        assertEquals(
+            StageChainCheckpointRepository.RevocationFence.FAILED,
+            failing.markRevocationPending(context, "chain-1", setOf("op-1"))
+        )
+        assertFalse(failing.clear(context, "chain-1"))
+    }
+
+    @Test
+    fun daoWriteFailureNeverReportsFencedOrCleared() = runBlocking {
+        dao.insertOrUpdateTask(validRow("t1", chainId = "chain-1", stage = 1))
+        val failing = StageChainCheckpointRepository(FailingWriteDao(dao))
+
+        assertEquals(
+            StageChainCheckpointRepository.RevocationFence.FAILED,
+            failing.markRevocationPending(context, "chain-1", setOf("op-1"))
+        )
+        assertFalse(failing.clear(context, "chain-1"))
+    }
+
+    /** Delegates the whole DAO contract; only the read under test fails, loudly. */
+    private class FailingReadDao(delegate: PlannerDao) : PlannerDao by delegate {
+        override suspend fun getTasksWithStageChainState(): List<PlannerEntity> =
+            throw IllegalStateException("room read unavailable")
+    }
+
+    /** Delegates the whole DAO contract; only the compare-and-set under test fails, loudly. */
+    private class FailingWriteDao(delegate: PlannerDao) : PlannerDao by delegate {
+        override suspend fun compareAndSet(expected: PlannerEntity, next: PlannerEntity): Int =
+            throw IllegalStateException("room write unavailable")
+    }
+}
