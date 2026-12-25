@@ -21,7 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun factDao(): FactDao
     abstract fun memoryControlDao(): MemoryControlDao
-    abstract fun dVerifiedMemoryWriteDao(): DVerifiedMemoryWriteDao
+    internal abstract fun dVerifiedMemoryWriteDao(): DVerifiedMemoryWriteDao
     abstract fun termuxJobDao(): TermuxJobDao
     abstract fun plannerDao(): PlannerDao
 
@@ -246,6 +246,13 @@ abstract class AppDatabase : RoomDatabase() {
                 BEFORE UPDATE ON `d_verified_action_experiences`
                 BEGIN
                     SELECT RAISE(ABORT, 'D-attested E experiences are immutable');
+                END
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TRIGGER IF NOT EXISTS `purge_d_verified_experience_after_fact_delete`
+                AFTER DELETE ON `memory_facts`
+                BEGIN
+                    DELETE FROM `d_verified_action_experiences` WHERE `fact_key` = OLD.`fact_key`;
                 END
             """.trimIndent())
         }

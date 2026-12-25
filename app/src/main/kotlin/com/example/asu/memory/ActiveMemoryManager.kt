@@ -35,7 +35,7 @@ internal data class DVerifiedExperienceBinding(
  val providerPackage: String?, val providerInstallTime: Long?, val providerVersion: String?
 )
 
-class ActiveMemoryManager(
+class ActiveMemoryManager internal constructor(
     private val factDao: FactDao,
     private val chatDao: ChatDao? = null,
     private val memoryEnabled: () -> Boolean = { true },

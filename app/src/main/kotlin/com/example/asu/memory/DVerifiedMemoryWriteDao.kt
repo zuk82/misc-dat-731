@@ -12,7 +12,7 @@ import com.example.asu.core.TaskLifecycleStatus
  * both the TASK_MEMORY fact and E's structured experience row in one transaction.
  */
 @Dao
-interface DVerifiedMemoryWriteDao {
+internal interface DVerifiedMemoryWriteDao {
     companion object {
         private const val MAX_E_EXPERIENCES_PER_SCOPE = 512
     }
