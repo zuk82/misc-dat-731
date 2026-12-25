@@ -250,6 +250,47 @@ class DAttestationMemoryIntegrationTest {
   assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
  }
 
+ @Test fun structuredExperienceCapacityIsBoundedPerCurrentScope() = runBlocking {
+  val dao = database.dVerifiedMemoryWriteDao()
+  val scope = historyScope
+  val scopeDigest = java.security.MessageDigest.getInstance("SHA-256")
+   .digest((scope.profileId + ":" + scope.sessionId + ":" + scope.generation).toByteArray(Charsets.UTF_8))
+   .joinToString("") { "%02x".format(it) }.take(24)
+  val generation = AuthorizationGeneration.snapshot().coerceAtLeast(1L)
+  val base = System.currentTimeMillis()
+
+  repeat(520) { index ->
+   val suffix = index.toString(16).padStart(64, '0')
+   val factKey = "e_capacity_$suffix"
+   val fact = FactEntity(
+    factKey = factKey, factValue = "verified capacity fixture $index",
+    timestamp = base + index, category = ActiveMemoryManager.Categories.TASK_MEMORY,
+    source = ActiveMemoryManager.Provenance.D_ATTESTED_ACTION,
+    verificationStatus = ActiveMemoryManager.Verification.VERIFIED, confidence = 0.9,
+    updatedAt = base + index
+   )
+   val permit = DVerifiedMemoryWritePermitEntity(
+    factKey = factKey, evidenceDigest = suffix, authorizationGeneration = generation,
+    createdAt = base + index
+   )
+   val experience = DVerifiedActionExperienceEntity(
+    factKey = factKey, scopeDigest = scopeDigest, action = ToolRegistry.OPEN_APP,
+    targetSummary = "Capacity target $index", targetPackage = "com.spotify.music",
+    providerPackage = "com.spotify.music", providerInstallTime = 1L, providerVersion = "1",
+    authorizationGeneration = generation, evidenceDigest = suffix,
+    verifiedAt = base + index, issuedAt = base + index,
+    attestationExpiresAt = base + index + 10_000L, recordedAt = base + index
+   )
+   assertNotNull(dao.persistDVerifiedTaskMemory(fact, permit, experience, "capacity-fixture-task"))
+  }
+
+  assertEquals(512, dao.countScopedExperiences(scopeDigest))
+  assertNull("Oldest structured experience must be evicted first",
+   dao.getExperienceEntity("e_capacity_" + 0.toString(16).padStart(64, '0')))
+  assertNotNull("Newest structured experience must remain",
+   dao.getExperienceEntity("e_capacity_" + 519.toString(16).padStart(64, '0')))
+ }
+
  @Test fun rawRoomInsertCannotForgeAnEExperienceWithoutDPermit() {
   try {
    database.openHelper.writableDatabase.execSQL("""

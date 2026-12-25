@@ -13,6 +13,10 @@ import com.example.asu.core.TaskLifecycleStatus
  */
 @Dao
 interface DVerifiedMemoryWriteDao {
+    companion object {
+        private const val MAX_E_EXPERIENCES_PER_SCOPE = 512
+    }
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertPermitRow(permit: DVerifiedMemoryWritePermitEntity): Long
 
@@ -27,6 +31,20 @@ interface DVerifiedMemoryWriteDao {
 
     @Query("SELECT * FROM d_verified_action_experiences WHERE fact_key = :factKey LIMIT 1")
     suspend fun getExperienceEntity(factKey: String): DVerifiedActionExperienceEntity?
+
+    @Query("SELECT COUNT(*) FROM d_verified_action_experiences WHERE scope_digest = :scopeDigest")
+    suspend fun countScopedExperiences(scopeDigest: String): Int
+
+    @Query("""
+        DELETE FROM d_verified_action_experiences
+        WHERE fact_key IN (
+            SELECT fact_key FROM d_verified_action_experiences
+            WHERE scope_digest = :scopeDigest
+            ORDER BY recorded_at ASC, fact_key ASC
+            LIMIT :count
+        )
+    """)
+    suspend fun evictOldestScopedExperiences(scopeDigest: String, count: Int): Int
 
     @Query("DELETE FROM d_verified_memory_write_permits WHERE fact_key = :factKey")
     suspend fun deletePermit(factKey: String)
@@ -116,6 +134,9 @@ interface DVerifiedMemoryWriteDao {
                 // Backfill only from a freshly consumed D claim after an older process died mid-outbox.
                 insertPermitRow(permit)
                 try {
+                    val excess = (countScopedExperiences(experience.scopeDigest) - MAX_E_EXPERIENCES_PER_SCOPE + 1)
+                        .coerceAtLeast(0)
+                    if (excess > 0) evictOldestScopedExperiences(experience.scopeDigest, excess)
                     insertExperienceRow(experience)
                 } finally {
                     deletePermit(fact.factKey)
@@ -145,6 +166,11 @@ interface DVerifiedMemoryWriteDao {
 
         insertPermitRow(permit)
         try {
+            // Keep structured experience bounded per profile/session scope. Eviction and
+            // new row insertion share this transaction and sort ties deterministically.
+            val excess = (countScopedExperiences(experience.scopeDigest) - MAX_E_EXPERIENCES_PER_SCOPE + 1)
+                .coerceAtLeast(0)
+            if (excess > 0) evictOldestScopedExperiences(experience.scopeDigest, excess)
             // E insertion is checked against this permit. The following fact insert
             // consumes it via the existing AFTER INSERT trigger; any failure rolls back both.
             insertExperienceRow(experience)
