@@ -1,19 +1,4 @@
 
-### Reconciliation cautions from the Dropbox Master Blueprint cross-check (25 Dec 2026)
-
-The Dropbox copy of Master Blueprint Handoff Roadmap v4.0 was compared with this repository's public copy. All substantive sections and headings are present. The only content adaptation is the Master Project Control table: private-source repository/branch/main coordinates are replaced with this public snapshot, its isolated working branch and the protected public `main`. The public-context preamble is additive. Do not restore private-source coordinates into this repository's working instructions.
-
-Two historical 102-criterion status summaries use different classification snapshots and must not be mixed:
-
-- Master Blueprint v4.0 §6.2 records **74 PARTIAL + 28 NOT_VERIFIED, with 0 full PASS**.
-- R4 v3.0 records **81 PARTIAL + 4 proven-limited + 4 gaps + 13 NOT_VERIFIED**.
-
-Both totals cover 102 rows, but their category breakdowns differ. Treat them as source-reported historical snapshots, not current status and not interchangeable arithmetic. Reconcile the same 102 criterion IDs row by row against current source, tests and acceptance evidence; record the source document/version and evidence date for every change. Do not overwrite one snapshot with the other or silently normalize categories.
-
-Preserve R4's historical verification detail as written in R4 §1/§6 and its appendices: the 512 impact-test record, 54-row authorization grid, late-boundary zero-dispatch remediation and the original partial/informational classifications; also retain C-001 (130 tests), C-002 (76 tests), P03–P05 checkpoints and shared Probe corrections. These are provenance/checkpoint records, **not proof that the current public branch passed them**. Re-run only when the current change impacts the relevant contract or the evidence is invalidated.
-
-Master Blueprint §9 and R4 §1/§6 also preserve distinct authorization-grid categories (including zero-dispatch remediation, partial contracts, post-dispatch and informational cases). Keep each original category and its acceptance rule; do not merge counts or infer that an informational/post-dispatch case is equivalent to a passing authorization case.
-
 # aSu INT005A — Executor & Auditor Entry Point
 
 **Document role:** mandatory orientation for every future executor, reviewer and auditor working from this public snapshot.  
@@ -128,6 +113,22 @@ Maintain complete traceability to:
 - 12 verification groups V01–V12;
 - eight action routes (AppFunctions, Framework API, Vendor API, Intent, URI/Deep Link, MCP, Accessibility, Web), plus preservation and verification of the existing Shell/Termux route;
 - all original work orders and requirements not fully represented by the summary tracker;
+
+### Reconciliation cautions from the Dropbox Master Blueprint cross-check (25 Dec 2026)
+
+The Dropbox copy of Master Blueprint Handoff Roadmap v4.0 was compared with this repository's public copy. All substantive sections and headings are present. The only content adaptation is the Master Project Control table: private-source repository/branch/main coordinates are replaced with this public snapshot, its isolated working branch and the protected public `main`. The public-context preamble is additive. Do not restore private-source coordinates into this repository's working instructions.
+
+Two historical 102-criterion status summaries use different classification snapshots and must not be mixed:
+
+- Master Blueprint v4.0 §6.2 records **74 PARTIAL + 28 NOT_VERIFIED, with 0 full PASS**.
+- R4 v3.0 records **81 PARTIAL + 4 proven-limited + 4 gaps + 13 NOT_VERIFIED**.
+
+Both totals cover 102 rows, but their category breakdowns differ. Treat them as source-reported historical snapshots, not current status and not interchangeable arithmetic. Reconcile the same 102 criterion IDs row by row against current source, tests and acceptance evidence; record the source document/version and evidence date for every change. Do not overwrite one snapshot with the other or silently normalize categories.
+
+Preserve R4's historical verification detail as written in R4 §1/§6 and its appendices: the 512 impact-test record, 54-row authorization grid, late-boundary zero-dispatch remediation and the original partial/informational classifications; also retain C-001 (130 tests), C-002 (76 tests), P03–P05 checkpoints and shared Probe corrections. These are provenance/checkpoint records, **not proof that the current public branch passed them**. Re-run only when the current change impacts the relevant contract or the evidence is invalidated.
+
+Master Blueprint §9 and R4 §1/§6 also preserve distinct authorization-grid categories (including zero-dispatch remediation, partial contracts, post-dispatch and informational cases). Keep each original category and its acceptance rule; do not merge counts or infer that an informational/post-dispatch case is equivalent to a passing authorization case.
+
 - all security invariants and physical-device scenarios in the Master Blueprint.
 
 Do not reinterpret a roadmap phase as a feature list and do not silently drop requirements that are inconvenient or not represented in a current tracker row.
