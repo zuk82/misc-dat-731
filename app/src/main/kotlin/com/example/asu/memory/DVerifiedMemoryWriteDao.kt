@@ -36,7 +36,7 @@ internal interface DVerifiedMemoryWriteDao {
     suspend fun countProfileExperiences(profileDigest: String): Int
 
     @Query("""
-        DELETE FROM d_verified_action_experiences
+        DELETE FROM memory_facts
         WHERE fact_key IN (
             SELECT fact_key FROM d_verified_action_experiences
             WHERE profile_digest = :profileDigest

@@ -291,10 +291,12 @@ class DAttestationMemoryIntegrationTest {
   }
 
   assertEquals(512, dao.countProfileExperiences(profileDigest))
-  assertNull("Oldest structured experience must be evicted first",
-   dao.getExperienceEntity("e_capacity_" + 0.toString(16).padStart(64, '0')))
-  assertNotNull("Newest structured experience must remain",
-   dao.getExperienceEntity("e_capacity_" + 519.toString(16).padStart(64, '0')))
+  val oldestKey = "e_capacity_" + 0.toString(16).padStart(64, '0')
+  val newestKey = "e_capacity_" + 519.toString(16).padStart(64, '0')
+  assertNull("Oldest experience fact must be evicted with its E projection", dao.getFactEntity(oldestKey))
+  assertNull(dao.getExperienceEntity(oldestKey))
+  assertNotNull("Newest experience fact must remain", dao.getFactEntity(newestKey))
+  assertNotNull(dao.getExperienceEntity(newestKey))
  }
 
  @Test fun rawRoomInsertCannotForgeAnEExperienceWithoutDPermit() {
