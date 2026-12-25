@@ -64,7 +64,7 @@ class DAttestationMemoryIntegrationTest {
         "com.spotify.music",
         AttestationAuthority.providerIdentityFor(context, "com.spotify.music").installTime,
         AttestationAuthority.providerIdentityFor(context, "com.spotify.music").version)
- @Test fun realDConsumeAllowsOneIdempotentE1ExperienceWrite() = runBlocking {
+ @Test fun realDConsumeWritesOneIdempotentRoomExperience() = runBlocking {
   val attestation = issue()
   val claim = AttestationAuthority.consume(context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID)!!
   // Simulate process death after D.consume(): Room has not been written or acknowledged.
@@ -253,7 +253,33 @@ class DAttestationMemoryIntegrationTest {
   assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
  }
 
- @Test fun structuredExperienceCapacityIsBoundedPerCurrentScope() = runBlocking {
+ @Test fun delayedEReadIsDiscardedAfterProfileSwitchAndConsentRevocation() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E claim")
+  assertTrue(memory.saveDVerifiedExperience(context, claim, expected()))
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+
+  val originalScope = historyScope
+  memory.beforeDVerifiedExperienceReadRecheck = {
+   historyScope = historyScope.copy(profileId = java.util.UUID.randomUUID().toString())
+  }
+  assertTrue("A delayed read from the former profile must be discarded",
+   memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  historyScope = originalScope
+
+  memory.beforeDVerifiedExperienceReadRecheck = {
+   assertTrue(memory.setMemoryEnabled(false))
+  }
+  assertTrue("A delayed read after consent revocation must be discarded",
+   memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  memory.beforeDVerifiedExperienceReadRecheck = {}
+  assertTrue(memory.setMemoryEnabled(true))
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+ }
+
+ @Test fun structuredExperienceCapacityIsBoundedPerProfile() = runBlocking {
   val dao = database.dVerifiedMemoryWriteDao()
   val scope = historyScope
   val scopeDigest = java.security.MessageDigest.getInstance("SHA-256")

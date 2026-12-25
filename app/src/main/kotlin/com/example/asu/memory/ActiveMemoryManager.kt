@@ -44,6 +44,9 @@ class ActiveMemoryManager internal constructor(
     private val dVerifiedMemoryWriteDao: DVerifiedMemoryWriteDao? = null
 ) : ActiveMemoryContext {
 
+    /** Deterministic race seam used by tests between the Room read and its final validity check. */
+    internal var beforeDVerifiedExperienceReadRecheck: suspend () -> Unit = {}
+
     private suspend fun memoryPermitted(): Boolean = try {
         memoryEnabled() && (memoryControlDao?.isEnabled() ?: true)
     } catch (_: Exception) {
@@ -480,7 +483,7 @@ class ActiveMemoryManager internal constructor(
         targetPackage: String?,
         limit: Int
     ): List<com.example.asu.core.DVerifiedExperienceSummary> = withContext(Dispatchers.IO) {
-        if (!memoryPermitted()) return@withContext emptyList()
+        if (limit <= 0 || !memoryPermitted()) return@withContext emptyList()
         val scope = currentHistoryScope() ?: return@withContext emptyList()
         val authorizationGeneration = AuthorizationGeneration.snapshot()
         if (authorizationGeneration <= 0L) return@withContext emptyList()
@@ -497,6 +500,7 @@ class ActiveMemoryManager internal constructor(
             targetPackage = targetPackage,
             limit = limit.coerceIn(1, 20)
         ).orEmpty()
+        beforeDVerifiedExperienceReadRecheck()
         // A late DB result must not survive consent revoke, profile/session switch or auth rotation.
         if (currentHistoryScope() != scope ||
             AuthorizationGeneration.snapshot() != authorizationGeneration ||
