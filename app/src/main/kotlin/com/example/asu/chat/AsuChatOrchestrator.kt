@@ -1894,7 +1894,9 @@ class AsuChatOrchestrator(
                         )
                 }
                 val authorizationGeneration = AuthorizationGeneration.snapshot()
-                val memoryConsentGeneration = memoryManager.captureMemoryConsentGeneration()
+                val memoryConsentGeneration = if (requestHistoryScope != null) {
+                    memoryManager.captureMemoryConsentGeneration()
+                } else null
                 // Attempt ini didaftarkan SEBELUM aksi dieksekusi. Attestation hanya dapat
                 // diterbitkan untuk attempt yang benar-benar dimulai dispatcher ini, dan
                 // satu attempt hanya dapat menopang satu attestation.
