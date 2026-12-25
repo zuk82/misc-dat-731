@@ -70,6 +70,31 @@ internal interface DVerifiedMemoryWriteDao {
     @Query("SELECT COUNT(*) FROM memory_consent_snapshots")
     suspend fun countMemoryConsentSnapshots(): Int
 
+    @Query("UPDATE active_memory_control SET consent_generation = CASE WHEN consent_generation < 9223372036854775807 THEN consent_generation + 1 ELSE 1 END, updated_at = :now WHERE id = 1")
+    suspend fun rotateConsentGenerationForClear(now: Long): Int
+
+    @Query("DELETE FROM memory_facts")
+    suspend fun deleteAllMemoryFactRows(): Int
+
+    @Query("DELETE FROM d_verified_action_experiences")
+    suspend fun deleteAllExperienceRows()
+
+    @Query("DELETE FROM d_verified_memory_write_permits")
+    suspend fun deleteAllDWritePermits()
+
+    @Transaction
+    suspend fun clearAllMemoryDataAndRevokePending(now: Long): Int {
+        check(rotateConsentGenerationForClear(now) == 1) {
+            "Active memory consent state is missing; refusing a non-atomic clear"
+        }
+        val removed = deleteAllMemoryFactRows()
+        // Keep explicit deletes as defensive cleanup if a historical trigger was absent.
+        deleteAllExperienceRows()
+        deleteAllMemoryConsentSnapshots()
+        deleteAllDWritePermits()
+        return removed
+    }
+
     @Query("DELETE FROM memory_consent_snapshots")
     suspend fun clearAllMemoryConsentSnapshots()
 

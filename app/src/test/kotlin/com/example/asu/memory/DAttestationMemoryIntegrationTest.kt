@@ -303,6 +303,19 @@ class DAttestationMemoryIntegrationTest {
    database.dVerifiedMemoryWriteDao().getMemoryConsentSnapshot(claim.attemptId))
  }
 
+ @Test fun clearingMemoryInvalidatesAlreadyPendingDProjection() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E claim")
+  assertEquals(0, memory.clearMemories())
+  assertFalse("A D result pending before memory clear must not repopulate cleared memory",
+   memory.saveDVerifiedExperience(context, claim, expected()))
+  assertTrue(memory.getAllFacts().isEmpty())
+  assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  assertNull(database.dVerifiedMemoryWriteDao().getMemoryConsentSnapshot(claim.attemptId))
+ }
+
  @Test fun structuredExperienceCapacityIsBoundedPerProfile() = runBlocking {
   val dao = database.dVerifiedMemoryWriteDao()
   val scope = historyScope
@@ -313,6 +326,7 @@ class DAttestationMemoryIntegrationTest {
    .digest(scope.profileId.toByteArray(Charsets.UTF_8))
    .joinToString("") { "%02x".format(it) }.take(24)
   val generation = AuthorizationGeneration.snapshot().coerceAtLeast(1L)
+  val memoryConsentGeneration = database.memoryControlDao().selectConsentState()!!.consentGeneration
   val base = System.currentTimeMillis()
 
   repeat(520) { index ->
@@ -337,7 +351,6 @@ class DAttestationMemoryIntegrationTest {
     verifiedAt = base + index, issuedAt = base + index,
     attestationExpiresAt = base + index + 10_000L, recordedAt = base + index
    )
-   val memoryConsentGeneration = database.memoryControlDao().selectConsentState()!!.consentGeneration
    assertNotNull(dao.persistDVerifiedTaskMemory(
     fact, permit, experience, "capacity-fixture-task", memoryConsentGeneration
    ))

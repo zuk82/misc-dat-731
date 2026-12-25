@@ -168,7 +168,8 @@ class ActiveMemoryManager internal constructor(
     }
 
     override suspend fun clearMemories(): Int = withContext(Dispatchers.IO) {
-        factDao.clearAllFacts()
+        dVerifiedMemoryWriteDao?.clearAllMemoryDataAndRevokePending(System.currentTimeMillis())
+            ?: factDao.clearAllFacts()
     }
 
     /**
