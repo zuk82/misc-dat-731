@@ -57,6 +57,9 @@ class FakeFactDao : FactDao {
         return removed
     }
 
+    // This lightweight fake does not model the separate D-attested experience table.
+    override suspend fun clearAllDVerifiedExperiences() = Unit
+
     override suspend fun activeMemoryEnabledForWrite(): Int = 1
 }
 
