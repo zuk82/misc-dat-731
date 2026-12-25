@@ -362,9 +362,22 @@ class ActiveMemoryManager internal constructor(
             discardMemoryProjection(context, claim, projectionGateHeld = true)
             return false
         }
-        val valid = claim.consumerId == D_ATTESTATION_CONSUMER_ID &&
+        val claimValid = claim.consumerId == D_ATTESTATION_CONSUMER_ID &&
             claim.outcome == AttestationAuthority.OUTCOME_VERIFIED &&
-            claim.operationId == expected.operationId && claim.taskId == expected.taskId &&
+            claim.authorizationGeneration == AuthorizationGeneration.snapshot() &&
+            claim.authorizationGeneration > 0L && claim.evidenceDigest.matches(Regex("[0-9a-f]{64}")) &&
+            claim.verifiedAt in 0L..claim.issuedAt && claim.issuedAt < claim.expiresAt &&
+            now in claim.issuedAt until claim.expiresAt
+        if (!claimValid) {
+            discardMemoryProjection(context, claim, projectionGateHeld = true)
+            return false
+        }
+        // `expected` is caller-supplied. A mismatch means this caller bound the claim
+        // wrongly, not that D's proof is void: reject the write but leave the claim
+        // PENDING so authoritative outbox recovery can still publish it with D's true
+        // identity. Discarding here would let a buggy caller destroy verified evidence.
+        val bindingMatches = claim.operationId == expected.operationId &&
+            claim.taskId == expected.taskId &&
             claim.stepId == expected.stepId && claim.action == expected.action &&
             claim.target == expected.target && claim.targetPackage == expected.targetPackage &&
             claim.grantId == expected.grantId && claim.authorizationGeneration == expected.authorizationGeneration &&
@@ -373,13 +386,10 @@ class ActiveMemoryManager internal constructor(
             claim.profileGeneration == expected.profileGeneration &&
             claim.providerPackage == expected.providerPackage &&
             claim.providerInstallTime == expected.providerInstallTime &&
-            claim.providerVersion == expected.providerVersion &&
-            claim.authorizationGeneration == AuthorizationGeneration.snapshot() &&
-            claim.authorizationGeneration > 0L && claim.evidenceDigest.matches(Regex("[0-9a-f]{64}")) &&
-            claim.verifiedAt in 0L..claim.issuedAt && claim.issuedAt < claim.expiresAt &&
-            now in claim.issuedAt until claim.expiresAt
+            claim.providerVersion == expected.providerVersion
+        if (!bindingMatches) return false
         val activeScope = currentHistoryScope()
-        if (!valid || activeScope == null || activeScope.profileId != expected.profileId ||
+        if (activeScope == null || activeScope.profileId != expected.profileId ||
             activeScope.sessionId != expected.conversationSessionId ||
             activeScope.generation != expected.profileGeneration || !memoryPermitted()
         ) {
