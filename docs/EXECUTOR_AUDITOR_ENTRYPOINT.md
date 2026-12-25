@@ -77,12 +77,12 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `f0fc1164c298c7f69132d8486e82f5d906656a6e` |
-| Latest source-code change | `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #7](https://github.com/zuk82/misc-dat-731/actions/runs/51823666732), tested commit `f0fc1164c298c7f69132d8486e82f5d906656a6e` |
+| Branch HEAD | `4370cbc898c3df80bd84a57e48bd44fd1a7ef947` |
+| Latest source-code change | `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #8](https://github.com/zuk82/misc-dat-731/actions/runs/51825980013), tested commit `4370cbc898c3df80bd84a57e48bd44fd1a7ef947` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `f0fc116`: 85 tests, 9 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17863750377` (`misc-dat-731-debug-apk`), 31,420,324 bytes, SHA-256 `576a652cbdd9eae2133b3790c703e410818bca9c1a9f223511e89219907ea012` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `4370cbc`: 93 tests, 9 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17863692866` (`misc-dat-731-debug-apk`), 31,426,204 bytes, SHA-256 `34f1ff655825035c8a0551f9b8f40c23d6f2a7ec3698e456082060a53b2c9cfd` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -93,6 +93,7 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 - [Run #5](https://github.com/zuk82/misc-dat-731/actions/runs/51820732272), `47a4c3a` — **SUCCESS**.
 - [Run #6](https://github.com/zuk82/misc-dat-731/actions/runs/51821521358), `9d09de5` — **SUCCESS** (adds CP-08C startup recovery).
 - [Run #7](https://github.com/zuk82/misc-dat-731/actions/runs/51823666732), `f0fc116` — **SUCCESS** (adds CP-08D fail-closed corrupt checkpoint).
+- [Run #8](https://github.com/zuk82/misc-dat-731/actions/runs/51825980013), `4370cbc` — **SUCCESS** (adds CP-08D-R1 strict checkpoint integrity).
 
 ### CP-07 root cause and correction
 
@@ -149,6 +150,31 @@ row suspends automatic stage-chain recovery for every chain until an owner inspe
 clears it. That is the mandated trade-off (block rather than guess), and the corrupt row
 is deliberately preserved rather than erased. No remediation path for a corrupt row is
 implemented yet.
+
+### CP-08D-R1 — a parseable checkpoint is not automatically a valid one
+
+`StageChainStore.fromJson` used permissive `opt*` defaults, so `{taskId, goal}` alone
+decoded as `VALID`, a missing `savedAt` became "now", and a malformed
+`dAttestationOperationIds` degraded to `setOf(taskId)` — understating the D revocation set.
+
+Required fields now throw unless present, correctly typed and plausible: `taskId`, `goal`,
+`wantsContinue`, `stage` (>=1), `repairsLeft`/`checksLeft` (>=0), `notes`, `savedAt` (>0).
+Present-but-malformed values are corruption: non-string text fields, non-integral numbers,
+non-boolean `closed`/`revocationPending`, operation-id collections that are not non-empty
+arrays of non-blank strings, and structurally incomplete `evidenceBinding`.
+
+Defaults remain only where the code documents an older format: `chainId`->`taskId`,
+`requestSequence`->0, `dAttestationOperationIds`->task identity, and the additive outcome
+fields (`provenOutcomes`, `draftProven`, `recipientSelected`, `application`,
+`attachmentHash`, `evidenceBinding`). A regression test builds a checkpoint with required
+fields only and proves it still validates with those exact fallbacks.
+
+`repository.inspect(row)` returns `RowState {ABSENT, VALID, CORRUPT}` plus `RowCheck`, and
+`classify()` delegates to the same `parseRow`, so recovery, revocation and UI share one
+validator. `TaskUiActions.cancelPlannerTask()` now inspects the observed row instead of
+calling `decode()`, so an incomplete checkpoint cannot supply the authoritative D
+operation-id set. The expired-inspection path no longer silently drops an unreadable
+checkpoint: it revokes the observed identity and keeps the row.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.
