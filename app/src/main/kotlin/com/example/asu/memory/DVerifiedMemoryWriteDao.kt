@@ -88,7 +88,7 @@ internal interface DVerifiedMemoryWriteDao {
         val removed = deleteAllMemoryFactRows()
         // Keep explicit deletes as defensive cleanup if a historical trigger was absent.
         deleteAllExperienceRows()
-        deleteAllMemoryConsentSnapshots()
+        clearAllMemoryConsentSnapshots()
         deleteAllDWritePermits()
         return removed
     }
