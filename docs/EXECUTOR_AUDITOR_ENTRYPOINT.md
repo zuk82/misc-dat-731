@@ -77,12 +77,12 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `47a4c3a88529f6768e06ae4d958330bec1c4d887` |
-| Latest source-code change | `47a4c3a` (D→E projection gate) and `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #5](https://github.com/zuk82/misc-dat-731/actions/runs/51820732272), tested commit `47a4c3a88529f6768e06ae4d958330bec1c4d887` |
+| Branch HEAD | `9d09de511c56592490a2094aaf2e2f54682e9d7a` |
+| Latest source-code change | `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #6](https://github.com/zuk82/misc-dat-731/actions/runs/51821521358), tested commit `9d09de511c56592490a2094aaf2e2f54682e9d7a` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `47a4c3a`: 74 tests, 8 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17862301795` (`misc-dat-731-debug-apk`), 31,414,396 bytes, SHA-256 `53ab0d654463ba145dd324cbe0e6ddfb28ea4261894c3b8e822379b3ba3cfa0e` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `9d09de5`: 74 tests, 8 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17861783308` (`misc-dat-731-debug-apk`), 31,414,952 bytes, SHA-256 `6ecab09b2cb8dc74d0dd6ed49200f2bef7d80e5768eae496bbcb9de3f1767528` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -91,6 +91,7 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 - [Run #3](https://github.com/zuk82/misc-dat-731/actions/runs/51810951207), `afff1ef0` — **FAIL**: `FakeFactDao` lacked `clearAllDVerifiedMemoryPermits()`.
 - [Run #4](https://github.com/zuk82/misc-dat-731/actions/runs/51811989246), `1571e069` — **FAIL**: `FakeFactDao` still lacked `clearAllFactRows(): Int`; APK skipped. A genuine test-compilation failure, not a runner issue.
 - [Run #5](https://github.com/zuk82/misc-dat-731/actions/runs/51820732272), `47a4c3a` — **SUCCESS**.
+- [Run #6](https://github.com/zuk82/misc-dat-731/actions/runs/51821521358), `9d09de5` — **SUCCESS** (adds CP-08C startup recovery).
 
 ### CP-07 root cause and correction
 
@@ -110,6 +111,16 @@ binding. A wrong caller binding (stale provider version) therefore destroyed a v
 consented D claim, so outbox recovery could never publish it. Claim-level failures
 (consumer, outcome, authorization generation, evidence digest, expiry) still discard;
 a caller binding mismatch now rejects the write and leaves the claim `PENDING`.
+
+### CP-08C — startup outbox recovery
+
+`recoverDVerifiedExperienceOutbox` was called only from `handleMessageInHistoryScope`, so a
+D-verified experience consumed just before process death stayed unprojected until the
+user sent another chat message. `9d09de5` calls it from the existing startup coordinator
+(`PendingWorkResumer`) after `recoverInterruptedTasks`, reusing the same
+`ActiveMemoryManager`, Room store and D ledger. No new scheduler or recovery manager.
+A `PERSISTED` claim is no longer pending, so a repeated startup projects nothing; a
+failure leaves the claim `PENDING` and is logged as `DEFERRED`, never as success.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.
