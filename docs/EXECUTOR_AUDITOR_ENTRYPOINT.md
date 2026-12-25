@@ -77,12 +77,12 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `4370cbc898c3df80bd84a57e48bd44fd1a7ef947` |
-| Latest source-code change | `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #8](https://github.com/zuk82/misc-dat-731/actions/runs/51825980013), tested commit `4370cbc898c3df80bd84a57e48bd44fd1a7ef947` |
+| Branch HEAD | `7d3623d4521aed501d11354583a859702ec3013b` |
+| Latest source-code change | `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008), tested commit `7d3623d4521aed501d11354583a859702ec3013b` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `4370cbc`: 93 tests, 9 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17863692866` (`misc-dat-731-debug-apk`), 31,426,204 bytes, SHA-256 `34f1ff655825035c8a0551f9b8f40c23d6f2a7ec3698e456082060a53b2c9cfd` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `7d3623d`: 103 tests, 9 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17863754310` (`misc-dat-731-debug-apk`), 31,428,264 bytes, SHA-256 `015bb47e1ca4ae109a625450bb79eea972bb23d8fa1ce8ec6c6bbe9a9e04af90` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -94,6 +94,7 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 - [Run #6](https://github.com/zuk82/misc-dat-731/actions/runs/51821521358), `9d09de5` — **SUCCESS** (adds CP-08C startup recovery).
 - [Run #7](https://github.com/zuk82/misc-dat-731/actions/runs/51823666732), `f0fc116` — **SUCCESS** (adds CP-08D fail-closed corrupt checkpoint).
 - [Run #8](https://github.com/zuk82/misc-dat-731/actions/runs/51825980013), `4370cbc` — **SUCCESS** (adds CP-08D-R1 strict checkpoint integrity).
+- [Run #9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008), `7d3623d` — **SUCCESS** (adds CP-08D-R2 null semantics + binding structure).
 
 ### CP-07 root cause and correction
 
@@ -175,6 +176,32 @@ validator. `TaskUiActions.cancelPlannerTask()` now inspects the observed row ins
 calling `decode()`, so an incomplete checkpoint cannot supply the authoritative D
 operation-id set. The expired-inspection path no longer silently drops an unreadable
 checkpoint: it revokes the observed identity and keeps the row.
+
+### CP-08D-R2 — absent is not the same as null
+
+`rawPresent()` was `has(name) && !isNull(name)`, so an explicit JSON null took the legacy
+fallback: a null `dAttestationOperationIds` degraded to `setOf(taskId)` and a null
+`closed`/`revocationPending` became `false` through `optBoolean()`.
+
+`fieldAbsent()` is now `!has(name)` — only a genuinely absent key uses a documented default.
+A present property must carry the canonical type, including when it is JSON null:
+- `chainId` present-null or blank is corruption (no taskId fallback).
+- `requestSequence` present-null is corruption (no 0 default).
+- `provenOutcomes`/`draftProven`/`recipientSelected`/`application`/`attachmentHash`
+  present-null is corruption (no empty collection / false / empty string).
+- `dAttestationOperationIds` present-null is corruption (never the task identity).
+
+The single documented nullable representation is `evidenceBinding`: the canonical writer
+emits JSON null for "no binding", so that stays absence.
+
+`EvidenceBinding` gains a structural validator beside its wire format. All seven fields the
+writer emits must be present with the canonical type; `mandateHash`, `recipientHash` and
+`payloadHash` must be lowercase 64-character SHA-256 hex; `attachmentHash` must be empty or
+such a hash; `sourceStage` must be >= 1 (the writer never emits below 1). Empty
+`appIdentity`/`attachmentHash` remain legitimate. The existing semantic
+identity-mismatch filter is untouched by scope.
+
+`flagsAreWellFormed()` no longer accepts null for `closed`/`revocationPending`.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.

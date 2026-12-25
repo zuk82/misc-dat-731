@@ -3,67 +3,76 @@
 **Repository:** `zuk82/misc-dat-731` (public)
 **Working branch:** `development/executor2-stage-e`
 **Protected `main`:** `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` (unchanged)
-**Last executor checkpoint:** CP-08D-R1 — COMPLETE (source + tests + CI)
+**Last executor checkpoint:** CP-08D-R2 — COMPLETE (source + tests + CI)
 
 ## State at this checkpoint
 
 | Item | Value |
 |---|---|
-| Branch HEAD | `4370cbc898c3df80bd84a57e48bd44fd1a7ef947` |
-| CI run | [#8](https://github.com/zuk82/misc-dat-731/actions/runs/51825980013) — **SUCCESS** on `4370cbc` |
-| Tests (CI + local) | 93 tests / 9 classes / 0 failures / 0 errors / 0 skipped |
-| Debug APK | artifact `17863692866`, 31,426,204 bytes, SHA-256 `34f1ff655825035c8a0551f9b8f40c23d6f2a7ec3698e456082060a53b2c9cfd` |
+| Branch HEAD | `7d3623d4521aed501d11354583a859702ec3013b` |
+| CI run | [#9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008) — **SUCCESS** on `7d3623d` |
+| Tests (CI + local) | 103 tests / 9 classes / 0 failures / 0 errors / 0 skipped |
+| Debug APK | artifact `17863754310`, 31,428,264 bytes, SHA-256 `015bb47e1ca4ae109a625450bb79eea972bb23d8fa1ce8ec6c6bbe9a9e04af90` |
 | Physical device | NOT_RUN |
 
-## CP-08D-R1 status: PASS_LOCAL + PASS_CI (not independently accepted)
+## CP-08D-R2 status: PASS_LOCAL + PASS_CI (not independently accepted)
 
-Gap: `StageChainStore.fromJson` used permissive `opt*` defaults, so a syntactically valid
-but incomplete object was `VALID`, a missing `savedAt` became "now", and a malformed
-`dAttestationOperationIds` degraded to `setOf(taskId)`.
+Gap closed: `rawPresent()` was `has(name) && !isNull(name)`, so an explicit JSON null was
+treated as absent and silently took a legacy default — a null `dAttestationOperationIds`
+became `setOf(taskId)` and a null `closed`/`revocationPending` became `false`.
 
-Note on compatibility evidence: the whole project landed in one squashed base commit
-(`6e002ff7`), so per-field git archaeology is impossible in this repository. The supported
-legacy baseline was therefore taken from the only writer (`StageChainStore.toJson`) plus the
-fallbacks the code itself documents (`chainId`, `requestSequence`, `dAttestationOperationIds`,
-and the additive outcome/evidence fields).
+### Null-versus-absent rules (now enforced)
 
-| Category | Fields |
+| Property state | Required behaviour |
 |---|---|
-| Required (wrong type/value = corrupt) | `taskId` non-blank, `goal`, `wantsContinue`, `stage` >= 1, `repairsLeft` >= 0, `checksLeft` >= 0, `notes`, `savedAt` > 0 |
-| Legacy default kept (absent allowed) | `chainId` -> taskId, `requestSequence` -> 0, `dAttestationOperationIds` -> task identity, `provenOutcomes`/`draftProven`/`recipientSelected`/`application`/`attachmentHash`/`evidenceBinding` |
-| Present-but-malformed = corrupt | any required field, non-integral numbers, non-boolean `closed`/`revocationPending`, operation-id collection not a non-empty array of non-blank strings, structurally incomplete `evidenceBinding` |
+| Key genuinely absent | documented legacy default only (`chainId`->taskId, `requestSequence`->0, `dAttestationOperationIds`->task identity, additive outcome fields) |
+| Key present as JSON null | CORRUPT |
+| Key present with wrong type | CORRUPT |
+| Key present blank where non-blank is required (`chainId`) | CORRUPT |
+| `evidenceBinding` present as JSON null | absence (the canonical writer's documented representation) |
 
-Unified path: `repository.inspect(row)` -> `RowState {ABSENT, VALID, CORRUPT}` + `RowCheck`;
-`classify()` delegates to the same `parseRow`. `TaskUiActions.cancelPlannerTask()` inspects
-the observed row instead of calling `decode()`, so an incomplete checkpoint can no longer
-supply the authoritative D operation-id set or claim a full revocation. The
-expired-inspection path revokes the observed identity and preserves an unreadable row
-instead of silently dropping it.
+`flagsAreWellFormed()` no longer accepts null for `closed`/`revocationPending`, so an invalid
+revocation flag can no longer be read as `false` by `optBoolean()`.
 
-Regression tests added to `StageChainCheckpointRepositoryTest` (19 cases in the class):
+### EvidenceBinding structural rules
 
-1. `onlyTaskIdAndGoalIsCorrupt`
-2. `missingSavedAtIsCorrupt`
-3. `missingStageMetadataIsCorrupt`
-4. `wrongTypedOperationIdsDoesNotDegradeToTaskIdentity`
-5. `invalidOperationIdEntriesAreCorrupt`
-6. `wrongTypedRevocationFlagsAreCorrupt`
-7. `legacyCheckpointWithoutChainIdAndOptionalFieldsStaysValid`
-8. `cancellationWithIncompleteCheckpointNeverClaimsFullRevocation`
+Canonical writer format: `chainId`, `mandateHash`, `recipientHash`, `payloadHash`,
+`appIdentity`, `sourceStage`, `attachmentHash`.
+
+- Every field must be present with the canonical type; `optString`/`optInt` defaults can no
+  longer manufacture a valid-looking object.
+- `chainId` non-blank.
+- `mandateHash`, `recipientHash`, `payloadHash` must be lowercase 64-character SHA-256 hex
+  (the form `MandateEvidence.sha256` produces).
+- `attachmentHash` must be empty or a canonical hash.
+- `sourceStage` must be integral and >= 1 (the writer rejects stage < 1 and never emits 0).
+- Empty `appIdentity` remains legitimate (no application applies); empty `attachmentHash`
+  remains legitimate (no attachment applies).
+- The existing semantic identity-mismatch filter (`chainId`/`sourceStage` vs checkpoint) is
+  **unchanged** by scope and remains a documented limitation.
+
+Regression tests added (10 new, class now 29 cases, suite 103): `nullOperationIdsIsCorrupt
+NotTaskFallback`, `nullClosedFlagIsCorrupt`, `nullRevocationPendingFlagIsCorrupt`,
+`nullChainIdIsCorrupt`, `nullRequestSequenceIsCorrupt`, `explicitNullOptionalFieldsAreCorrupt`,
+`incompleteEvidenceBindingIsCorrupt`, `wrongTypedEvidenceBindingFieldIsCorrupt`,
+`canonicalNullEvidenceBindingIsValid`, `canonicalEvidenceBindingRoundTripsAsValid`.
+
+Every malformed case asserts CORRUPT, `latest()` empty, `pendingRevocations().blocked`,
+`markRevocationPending()` FAILED, `clear()` false and preserved evidence.
 
 ## Remaining limitations (honest)
 
-- One corrupt row still suspends automatic stage-chain recovery for **all** chains, because
-  a corrupt row carries no readable chain identity and ownership cannot be proven. The row is
-  preserved; there is still **no owner remediation path** to inspect or retire it.
+- One corrupt row still suspends automatic stage-chain recovery for **all** chains; there is
+  still **no owner remediation path** (out of scope by mandate).
 - `evidenceBinding` whose identity does not match the checkpoint is still dropped by the
-  pre-existing semantic filter rather than reported as corruption. Treating it as corruption
-  would change evidence-gate behaviour and belongs to a separate authorization.
-- `decode()` (raw string, no owning row) remains unable to verify row identity; consumers
-  that hold a `PlannerEntity` must use `inspect()`.
-- Strictness will reject checkpoints written by any future downgrade that omits required
-  fields. That is intended, but it must be re-checked if the app ever supports downgrade.
-- Physical device, independent acceptance and release remain out of scope and NOT_RUN/HOLD.
+  pre-existing semantic filter rather than reported as corruption — separate authorization.
+- `MandateEvidence.ledger` still uses the permissive `EvidenceBinding.fromJson`; the strict
+  validator applies to the persisted-row integrity path only (semantic path unchanged).
+- `decode()` (raw string, no owning row) cannot verify row identity; consumers holding a
+  `PlannerEntity` must use `inspect()`.
+- Strictness will reject checkpoints written by a hypothetical downgrade that omits required
+  fields; intended, but re-check if downgrade support is ever added.
+- Physical device, independent acceptance and release remain NOT_RUN / HOLD.
 
 ## Next actions (each needs separate authorization)
 
