@@ -92,10 +92,23 @@ interface FactDao {
     @Query("DELETE FROM d_verified_action_experiences")
     suspend fun clearAllDVerifiedExperiences()
 
+    @Query("DELETE FROM memory_consent_snapshots")
+    suspend fun clearAllMemoryConsentSnapshots()
+
+    @Query("DELETE FROM d_verified_memory_write_permits")
+    suspend fun clearAllDVerifiedMemoryPermits()
+
+    @Query("UPDATE active_memory_control SET consent_generation = CASE WHEN consent_generation < 9223372036854775807 THEN consent_generation + 1 ELSE 1 END, updated_at = :now WHERE id = 1")
+    suspend fun rotateConsentGenerationForClear(now: Long): Int
+
     @Transaction
     suspend fun clearAllFacts(): Int {
+        // All public clear paths invalidate any pre-clear D projection before rows disappear.
+        rotateConsentGenerationForClear(System.currentTimeMillis())
         val removed = clearAllFactRows()
         clearAllDVerifiedExperiences()
+        clearAllMemoryConsentSnapshots()
+        clearAllDVerifiedMemoryPermits()
         return removed
     }
 

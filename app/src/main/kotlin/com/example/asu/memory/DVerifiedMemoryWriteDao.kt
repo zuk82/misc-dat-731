@@ -84,9 +84,7 @@ internal interface DVerifiedMemoryWriteDao {
 
     @Transaction
     suspend fun clearAllMemoryDataAndRevokePending(now: Long): Int {
-        check(rotateConsentGenerationForClear(now) == 1) {
-            "Active memory consent state is missing; refusing a non-atomic clear"
-        }
+        rotateConsentGenerationForClear(now)
         val removed = deleteAllMemoryFactRows()
         // Keep explicit deletes as defensive cleanup if a historical trigger was absent.
         deleteAllExperienceRows()
