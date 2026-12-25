@@ -3,6 +3,7 @@ package com.example.asu.chat
 import android.content.Context
 import com.example.asu.TaskUiActions
 import com.example.asu.memory.AppDatabase
+import com.example.asu.planner.EvidenceBinding
 import com.example.asu.planner.PlanStep
 import com.example.asu.planner.PlannerDao
 import com.example.asu.planner.PlannerEntity
@@ -439,6 +440,169 @@ class StageChainCheckpointRepositoryTest {
             state,
             dao.getTask("t-cancel")!!.stageChainState
         )
+    }
+
+    // ---------- CP-08D-R2: strict null semantics and evidence structure ----------
+
+    /** One assertion set every malformed case must satisfy: blocked, uncertain, evidence kept. */
+    private suspend fun assertCorruptBlocksEverything(entity: PlannerEntity) {
+        dao.insertOrUpdateTask(entity)
+        val stored = dao.getTask(entity.taskId)!!
+        assertEquals("inspect", StageChainCheckpointRepository.RowState.CORRUPT, repository.inspect(stored).state)
+        assertNull("no chain identity may be trusted", repository.inspect(stored).chain)
+        assertTrue("automatic recovery must be blocked", repository.latest(context).isEmpty())
+        val scan = repository.pendingRevocations()
+        assertTrue("durable revocation state must be uncertain", scan.blocked)
+        assertTrue("no complete revocation set may be reported", scan.chains.isEmpty())
+        assertEquals(
+            "fence must fail closed",
+            StageChainCheckpointRepository.RevocationFence.FAILED,
+            repository.markRevocationPending(context, entity.taskId, setOf("op-1"))
+        )
+        assertFalse("cleanup must not claim success", repository.clear(context, entity.taskId))
+        assertEquals(
+            "corrupt evidence must be preserved",
+            entity.stageChainState,
+            dao.getTask(entity.taskId)!!.stageChainState
+        )
+    }
+
+    @Test
+    fun nullOperationIdsIsCorruptNotTaskFallback() = runBlocking {
+        val state = minimalJson("t1", "g").put("dAttestationOperationIds", JSONObject.NULL).toString()
+        assertCorruptBlocksEverything(row("t1", "g", state))
+        assertNull(
+            "an explicit null must never degrade to the task identity",
+            repository.inspect(dao.getTask("t1")!!).chain
+        )
+    }
+
+    @Test
+    fun nullClosedFlagIsCorrupt() = runBlocking {
+        val state = minimalJson("t1", "g").put("closed", JSONObject.NULL).toString()
+        assertCorruptBlocksEverything(row("t1", "g", state))
+    }
+
+    @Test
+    fun nullRevocationPendingFlagIsCorrupt() = runBlocking {
+        val state = minimalJson("t1", "g").put("revocationPending", JSONObject.NULL).toString()
+        assertCorruptBlocksEverything(row("t1", "g", state))
+    }
+
+    @Test
+    fun nullChainIdIsCorrupt() = runBlocking {
+        val state = minimalJson("t1", "g").put("chainId", JSONObject.NULL).toString()
+        assertCorruptBlocksEverything(row("t1", "g", state))
+        assertNull(
+            "an explicit null chainId must not fall back to taskId",
+            repository.inspect(dao.getTask("t1")!!).chain
+        )
+    }
+
+    @Test
+    fun nullRequestSequenceIsCorrupt() = runBlocking {
+        val state = minimalJson("t1", "g").put("requestSequence", JSONObject.NULL).toString()
+        assertCorruptBlocksEverything(row("t1", "g", state))
+    }
+
+    @Test
+    fun explicitNullOptionalFieldsAreCorrupt() = runBlocking {
+        listOf("provenOutcomes", "draftProven", "recipientSelected", "application", "attachmentHash")
+            .forEachIndexed { index, field ->
+                val id = "t-null-$index"
+                val goal = "g-$id"
+                val state = minimalJson(id, goal).put(field, JSONObject.NULL).toString()
+                assertCorruptBlocksEverything(row(id, goal, state))
+            }
+    }
+
+    @Test
+    fun incompleteEvidenceBindingIsCorrupt() = runBlocking {
+        val partial = JSONObject()
+            .put("chainId", "t1")
+            .put("mandateHash", "a".repeat(64))
+        val state = minimalJson("t1", "g").put("evidenceBinding", partial).toString()
+        assertCorruptBlocksEverything(row("t1", "g", state))
+    }
+
+    @Test
+    fun wrongTypedEvidenceBindingFieldIsCorrupt() = runBlocking {
+        val numericHash = JSONObject()
+            .put("chainId", "t1")
+            .put("mandateHash", "a".repeat(64))
+            .put("recipientHash", 42)
+            .put("payloadHash", "c".repeat(64))
+            .put("appIdentity", "com.example")
+            .put("sourceStage", 1)
+            .put("attachmentHash", "")
+        assertCorruptBlocksEverything(
+            row("t1", "g", minimalJson("t1", "g").put("evidenceBinding", numericHash).toString())
+        )
+
+        val nonHexHash = JSONObject()
+            .put("chainId", "t2")
+            .put("mandateHash", "not-a-canonical-hash")
+            .put("recipientHash", "b".repeat(64))
+            .put("payloadHash", "c".repeat(64))
+            .put("appIdentity", "")
+            .put("sourceStage", 1)
+            .put("attachmentHash", "")
+        assertCorruptBlocksEverything(
+            row("t2", "g2", minimalJson("t2", "g2").put("evidenceBinding", nonHexHash).toString())
+        )
+    }
+
+    @Test
+    fun canonicalNullEvidenceBindingIsValid() = runBlocking {
+        val state = minimalJson("t1", "g").put("evidenceBinding", JSONObject.NULL).toString()
+        dao.insertOrUpdateTask(row("t1", "g", state))
+
+        val check = repository.inspect(dao.getTask("t1")!!)
+
+        assertEquals(StageChainCheckpointRepository.RowState.VALID, check.state)
+        assertNull("JSON null is the canonical 'no binding' representation", check.chain!!.evidenceBinding)
+        assertFalse(repository.pendingRevocations().blocked)
+    }
+
+    @Test
+    fun canonicalEvidenceBindingRoundTripsAsValid() = runBlocking {
+        val binding = EvidenceBinding(
+            chainId = "chain-1",
+            mandateHash = "a".repeat(64),
+            recipientHash = "b".repeat(64),
+            payloadHash = "c".repeat(64),
+            appIdentity = "com.example.chat",
+            sourceStage = 1,
+            attachmentHash = ""
+        )
+        val encoded = repository.encode(
+            ChainState(
+                taskId = "t1",
+                goal = "goal-t1",
+                wantsContinue = true,
+                stage = 1,
+                repairsLeft = 1,
+                checksLeft = 1,
+                notes = "",
+                chainId = "chain-1",
+                evidenceBinding = binding
+            )
+        )
+        val storedGoal = repository.decode(encoded)!!.goal
+        dao.insertOrUpdateTask(
+            PlannerEntity(
+                taskId = "t1",
+                userGoal = storedGoal,
+                status = PlannerStatus.READY,
+                stepsJson = "",
+                stageChainState = encoded
+            )
+        )
+
+        val check = repository.inspect(dao.getTask("t1")!!)
+
+        assertEquals(StageChainCheckpointRepository.RowState.VALID, check.state)
+        assertEquals(binding, check.chain!!.evidenceBinding)
     }
 
     /** Delegates the whole DAO contract; only the read under test fails, loudly. */

@@ -159,51 +159,60 @@ object StageChainStore {
         // Never default a missing timestamp to "now": that would make a stale checkpoint
         // look fresh and eligible for recovery.
         savedAt = o.strictLong("savedAt")?.takeIf { it > 0 } ?: invalid("savedAt"),
-        chainId = (if (o.rawPresent("chainId")) o.strictString("chainId") ?: invalid("chainId") else null)
-            ?.takeIf { it.isNotBlank() } ?: o.strictString("taskId")!!,
-        requestSequence = if (o.rawPresent("requestSequence")) {
+        chainId = if (o.fieldAbsent("chainId")) {
+            o.strictString("taskId")!!
+        } else {
+            o.strictString("chainId")?.takeIf { it.isNotBlank() } ?: invalid("chainId")
+        },
+        requestSequence = if (!o.fieldAbsent("requestSequence")) {
             o.strictLong("requestSequence") ?: invalid("requestSequence")
         } else 0L,
-        provenOutcomes = if (o.rawPresent("provenOutcomes")) {
+        provenOutcomes = if (!o.fieldAbsent("provenOutcomes")) {
             (o.strictStringArray("provenOutcomes") ?: invalid("provenOutcomes")).toSet()
         } else emptySet(),
-        draftProven = if (o.rawPresent("draftProven")) {
+        draftProven = if (!o.fieldAbsent("draftProven")) {
             o.strictBoolean("draftProven") ?: invalid("draftProven")
         } else false,
-        recipientSelected = if (o.rawPresent("recipientSelected")) {
+        recipientSelected = if (!o.fieldAbsent("recipientSelected")) {
             o.strictBoolean("recipientSelected") ?: invalid("recipientSelected")
         } else false,
-        application = if (o.rawPresent("application")) {
+        application = if (!o.fieldAbsent("application")) {
             o.strictString("application") ?: invalid("application")
         } else "",
-        attachmentHash = if (o.rawPresent("attachmentHash")) {
+        attachmentHash = if (!o.fieldAbsent("attachmentHash")) {
             o.strictString("attachmentHash") ?: invalid("attachmentHash")
         } else "",
         // A present-but-malformed collection must never degrade to just the task identity:
         // that would understate the D revocation set.
-        dAttestationOperationIds = if (o.rawPresent("dAttestationOperationIds")) {
+        dAttestationOperationIds = if (!o.fieldAbsent("dAttestationOperationIds")) {
             (o.strictStringArray("dAttestationOperationIds")?.takeIf { it.isNotEmpty() }
                 ?: invalid("dAttestationOperationIds")).toSet()
         } else setOf(o.strictString("taskId")!!),
-        evidenceBinding = if (o.rawPresent("evidenceBinding")) {
-            val raw = o.opt("evidenceBinding") ?: invalid("evidenceBinding")
-            if (raw !is JSONObject) invalid("evidenceBinding")
-            (EvidenceBinding.fromJson(raw) ?: invalid("evidenceBinding")).takeIf {
-                it.chainId == o.optString("chainId") && it.sourceStage in 1..o.optInt("stage")
+        evidenceBinding = when {
+            o.fieldAbsent("evidenceBinding") -> null
+            // The canonical writer emits JSON null for "no binding"; that is absence, not corruption.
+            o.isNull("evidenceBinding") -> null
+            else -> {
+                val raw = o.opt("evidenceBinding")
+                if (raw !is JSONObject) invalid("evidenceBinding")
+                (EvidenceBinding.fromJsonStrict(raw) ?: invalid("evidenceBinding")).takeIf {
+                    it.chainId == o.optString("chainId") && it.sourceStage in 1..o.optInt("stage")
+                }
             }
-        } else null
+        }
     )
 
     /** Repository-level flags must be real booleans when present; "true" text is corruption. */
     internal fun flagsAreWellFormed(o: JSONObject): Boolean =
-        (!o.has("closed") || o.isNull("closed") || o.opt("closed") is Boolean) &&
-            (!o.has("revocationPending") || o.isNull("revocationPending") || o.opt("revocationPending") is Boolean)
+        (!o.has("closed") || o.opt("closed") is Boolean) &&
+            (!o.has("revocationPending") || o.opt("revocationPending") is Boolean)
 
     private const val INVALID_PREFIX = "STAGE_CHAIN_CHECKPOINT_INVALID:"
 
     private fun invalid(field: String): Nothing = throw IllegalArgumentException(INVALID_PREFIX + field)
 
-    private fun JSONObject.rawPresent(name: String): Boolean = has(name) && !isNull(name)
+    /** True only when the key is entirely absent; an explicit JSON null counts as present. */
+    private fun JSONObject.fieldAbsent(name: String): Boolean = !has(name)
 
     private fun JSONObject.strictString(name: String): String? = when (val value = opt(name)) {
         is String -> value

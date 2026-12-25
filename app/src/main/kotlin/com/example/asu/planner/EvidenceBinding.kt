@@ -43,6 +43,9 @@ data class EvidenceBinding(
     }
 
     companion object {
+        /** Canonical hash representation produced by [MandateEvidence.sha256]. */
+        private val sha256Hex = Regex("^[0-9a-f]{64}$")
+
         fun fromJson(json: JSONObject?): EvidenceBinding? {
             if (json == null) return null
             val chainId = json.optString("chainId")
@@ -57,6 +60,54 @@ data class EvidenceBinding(
                 sourceStage = json.optInt("sourceStage", 0),
                 attachmentHash = json.optString("attachmentHash")
             )
+        }
+
+        /**
+         * Structural validation of a persisted binding.
+         *
+         * Every field [toJson] emits must be present with the canonical type, and hashes must
+         * be the lowercase 64-character SHA-256 hex the writer produces. Returns null on any
+         * violation so a permissive default can never manufacture a valid-looking binding.
+         * `appIdentity` and `attachmentHash` may legitimately be empty (no application or
+         * attachment applies); a non-empty `attachmentHash` must still be a canonical hash.
+         */
+        internal fun fromJsonStrict(json: JSONObject): EvidenceBinding? {
+            val chainId = strictString(json, "chainId")?.takeIf { it.isNotBlank() } ?: return null
+            val mandateHash = strictString(json, "mandateHash")?.takeIf { sha256Hex.matches(it) } ?: return null
+            val recipientHash = strictString(json, "recipientHash")?.takeIf { sha256Hex.matches(it) } ?: return null
+            val payloadHash = strictString(json, "payloadHash")?.takeIf { sha256Hex.matches(it) } ?: return null
+            val appIdentity = strictString(json, "appIdentity") ?: return null
+            val attachmentHash = strictString(json, "attachmentHash") ?: return null
+            if (attachmentHash.isNotEmpty() && !sha256Hex.matches(attachmentHash)) return null
+            val sourceStage = strictInt(json, "sourceStage")?.takeIf { it >= 1 } ?: return null
+            return EvidenceBinding(
+                chainId = chainId,
+                mandateHash = mandateHash,
+                recipientHash = recipientHash,
+                payloadHash = payloadHash,
+                appIdentity = appIdentity,
+                sourceStage = sourceStage,
+                attachmentHash = attachmentHash
+            )
+        }
+
+        private fun strictString(json: JSONObject, name: String): String? =
+            when (val value = json.opt(name)) {
+                is String -> value
+                else -> null
+            }
+
+        private fun strictInt(json: JSONObject, name: String): Int? {
+            val asDouble = when (val value = json.opt(name)) {
+                is Int -> value.toDouble()
+                is Long -> value.toDouble()
+                is Double -> value
+                else -> return null
+            }
+            if (!asDouble.isFinite() || asDouble % 1.0 != 0.0 ||
+                asDouble < Int.MIN_VALUE || asDouble > Int.MAX_VALUE
+            ) return null
+            return asDouble.toInt()
         }
     }
 }
