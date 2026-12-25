@@ -77,12 +77,12 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `7d3623d4521aed501d11354583a859702ec3013b` |
-| Latest source-code change | `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008), tested commit `7d3623d4521aed501d11354583a859702ec3013b` |
+| Branch HEAD | `3ad59754801fd9a445f2d0e7cd45eb327c891b99` |
+| Latest source-code change | `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #10](https://github.com/zuk82/misc-dat-731/actions/runs/51829583859), tested commit `3ad59754801fd9a445f2d0e7cd45eb327c891b99` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `7d3623d`: 103 tests, 9 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17863754310` (`misc-dat-731-debug-apk`), 31,428,264 bytes, SHA-256 `015bb47e1ca4ae109a625450bb79eea972bb23d8fa1ce8ec6c6bbe9a9e04af90` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `3ad5975`: 107 tests, 9 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17865691946` (`misc-dat-731-debug-apk`), 31,428,508 bytes, SHA-256 `8580691a4d0fff4b02f6709ef3f00fe67970df9a760584abd7a8884d3459b200` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -95,6 +95,7 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 - [Run #7](https://github.com/zuk82/misc-dat-731/actions/runs/51823666732), `f0fc116` — **SUCCESS** (adds CP-08D fail-closed corrupt checkpoint).
 - [Run #8](https://github.com/zuk82/misc-dat-731/actions/runs/51825980013), `4370cbc` — **SUCCESS** (adds CP-08D-R1 strict checkpoint integrity).
 - [Run #9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008), `7d3623d` — **SUCCESS** (adds CP-08D-R2 null semantics + binding structure).
+- [Run #10](https://github.com/zuk82/misc-dat-731/actions/runs/51829583859), `3ad5975` — **SUCCESS** (adds CP-08D-R2A lossless long + monotonic sequence).
 
 ### CP-07 root cause and correction
 
@@ -202,6 +203,24 @@ such a hash; `sourceStage` must be >= 1 (the writer never emits below 1). Empty
 identity-mismatch filter is untouched by scope.
 
 `flagsAreWellFormed()` no longer accepts null for `closed`/`revocationPending`.
+
+### CP-08D-R2A — numeric integrity of persisted longs
+
+`strictLong()` funnelled Int, Long and Double through Double, and doubles quantise above
+2^53. A production `requestSequence` of `1798240000123000000` was therefore rewritten on
+read to `1798240000123000064` (+64) — a silent mutation of persisted scheduling order.
+
+Int and Long now convert directly. A JSON double is accepted only when finite, integral and
+within +/-2^53; outside that range the digits are already ambiguous, so it is corruption.
+Values outside Long range remain rejected, and `savedAt` (> 0) validation is unchanged.
+
+`requestSequence` is a monotonic order, so a present negative value is corruption, not a
+default. An absent key still keeps the documented legacy 0 and an explicit 0 stays valid;
+production sequence generation is untouched.
+
+Reverting only this parser makes two of the four new tests fail
+(`largeRequestSequenceRoundTripsWithoutPrecisionLoss`, `negativeRequestSequenceIsCorrupt`),
+which is the evidence that the guard actually covers the defect.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.

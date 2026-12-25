@@ -3,62 +3,50 @@
 **Repository:** `zuk82/misc-dat-731` (public)
 **Working branch:** `development/executor2-stage-e`
 **Protected `main`:** `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` (unchanged)
-**Last executor checkpoint:** CP-08D-R2 — COMPLETE (source + tests + CI)
+**Last executor checkpoint:** CP-08D-R2A — COMPLETE (source + tests + CI)
 
 ## State at this checkpoint
 
 | Item | Value |
 |---|---|
-| Branch HEAD | `7d3623d4521aed501d11354583a859702ec3013b` |
-| CI run | [#9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008) — **SUCCESS** on `7d3623d` |
-| Tests (CI + local) | 103 tests / 9 classes / 0 failures / 0 errors / 0 skipped |
-| Debug APK | artifact `17863754310`, 31,428,264 bytes, SHA-256 `015bb47e1ca4ae109a625450bb79eea972bb23d8fa1ce8ec6c6bbe9a9e04af90` |
+| Branch HEAD | `3ad59754801fd9a445f2d0e7cd45eb327c891b99` |
+| CI run | [#10](https://github.com/zuk82/misc-dat-731/actions/runs/51829583859) — **SUCCESS** on `3ad5975` |
+| Tests (CI + local) | 107 tests / 9 classes / 0 failures / 0 errors / 0 skipped |
+| Debug APK | artifact `17865691946`, 31,428,508 bytes, SHA-256 `8580691a4d0fff4b02f6709ef3f00fe67970df9a760584abd7a8884d3459b200` |
 | Physical device | NOT_RUN |
 
-## CP-08D-R2 status: PASS_LOCAL + PASS_CI (not independently accepted)
+## CP-08D-R2A status: PASS_LOCAL + PASS_CI (not independently accepted)
 
-Gap closed: `rawPresent()` was `has(name) && !isNull(name)`, so an explicit JSON null was
-treated as absent and silently took a legacy default — a null `dAttestationOperationIds`
-became `setOf(taskId)` and a null `closed`/`revocationPending` became `false`.
+Defect: `strictLong()` routed Int, Long and Double through Double. Doubles quantise above
+2^53, so a persisted `requestSequence` of `1798240000123000000` was read back as
+`1798240000123000064` (**+64**) — a silent mutation of scheduling order.
 
-### Null-versus-absent rules (now enforced)
+| Input type | Old behaviour | New behaviour |
+|---|---|---|
+| `Int` | via Double (exact, but indirect) | converted directly |
+| `Long` | **via Double (lossy > 2^53)** | returned directly |
+| `Double` | accepted if finite/integral/in Long range | accepted only if finite, integral and within +/-2^53 |
+| other | rejected | rejected |
 
-| Property state | Required behaviour |
-|---|---|
-| Key genuinely absent | documented legacy default only (`chainId`->taskId, `requestSequence`->0, `dAttestationOperationIds`->task identity, additive outcome fields) |
-| Key present as JSON null | CORRUPT |
-| Key present with wrong type | CORRUPT |
-| Key present blank where non-blank is required (`chainId`) | CORRUPT |
-| `evidenceBinding` present as JSON null | absence (the canonical writer's documented representation) |
+`requestSequence`: absent -> legacy `0`; explicit `0` -> valid; any negative -> CORRUPT;
+non-integral / ambiguous / out-of-range -> CORRUPT. Production sequence generation is
+untouched. `savedAt` (> 0) validation is unchanged and still uses the fixed parser.
 
-`flagsAreWellFormed()` no longer accepts null for `closed`/`revocationPending`, so an invalid
-revocation flag can no longer be read as `false` by `optBoolean()`.
+### Round-trip evidence
 
-### EvidenceBinding structural rules
+- Before encode: `1798240000123000000`
+- After encode -> Room -> `inspect()` / `decode()`: `1798240000123000000` (identical)
+- Pre-fix behaviour for the same input: `1798240000123000064` (delta +64)
 
-Canonical writer format: `chainId`, `mandateHash`, `recipientHash`, `payloadHash`,
-`appIdentity`, `sourceStage`, `attachmentHash`.
+### Regression tests added (4 new; class 33 cases, suite 107)
 
-- Every field must be present with the canonical type; `optString`/`optInt` defaults can no
-  longer manufacture a valid-looking object.
-- `chainId` non-blank.
-- `mandateHash`, `recipientHash`, `payloadHash` must be lowercase 64-character SHA-256 hex
-  (the form `MandateEvidence.sha256` produces).
-- `attachmentHash` must be empty or a canonical hash.
-- `sourceStage` must be integral and >= 1 (the writer rejects stage < 1 and never emits 0).
-- Empty `appIdentity` remains legitimate (no application applies); empty `attachmentHash`
-  remains legitimate (no attachment applies).
-- The existing semantic identity-mismatch filter (`chainId`/`sourceStage` vs checkpoint) is
-  **unchanged** by scope and remains a documented limitation.
+1. `largeRequestSequenceRoundTripsWithoutPrecisionLoss` (fixture asserted > 2^53)
+2. `negativeRequestSequenceIsCorrupt` (full fail-closed invariant set)
+3. `legacyZeroRequestSequenceStaysValid` (explicit 0 and absent key both 0)
+4. `ambiguousFloatingRequestSequenceIsCorrupt` (`1e19` and `1.5` rejected)
 
-Regression tests added (10 new, class now 29 cases, suite 103): `nullOperationIdsIsCorrupt
-NotTaskFallback`, `nullClosedFlagIsCorrupt`, `nullRevocationPendingFlagIsCorrupt`,
-`nullChainIdIsCorrupt`, `nullRequestSequenceIsCorrupt`, `explicitNullOptionalFieldsAreCorrupt`,
-`incompleteEvidenceBindingIsCorrupt`, `wrongTypedEvidenceBindingFieldIsCorrupt`,
-`canonicalNullEvidenceBindingIsValid`, `canonicalEvidenceBindingRoundTripsAsValid`.
-
-Every malformed case asserts CORRUPT, `latest()` empty, `pendingRevocations().blocked`,
-`markRevocationPending()` FAILED, `clear()` false and preserved evidence.
+Negative-case guard verification: reverting only the parser makes tests 1 and 2 fail, so the
+guard is demonstrated rather than assumed. All CP-08D-R1/R2 tests are retained.
 
 ## Remaining limitations (honest)
 
@@ -67,11 +55,11 @@ Every malformed case asserts CORRUPT, `latest()` empty, `pendingRevocations().bl
 - `evidenceBinding` whose identity does not match the checkpoint is still dropped by the
   pre-existing semantic filter rather than reported as corruption — separate authorization.
 - `MandateEvidence.ledger` still uses the permissive `EvidenceBinding.fromJson`; the strict
-  validator applies to the persisted-row integrity path only (semantic path unchanged).
+  validator covers the persisted-row integrity path only.
 - `decode()` (raw string, no owning row) cannot verify row identity; consumers holding a
   `PlannerEntity` must use `inspect()`.
-- Strictness will reject checkpoints written by a hypothetical downgrade that omits required
-  fields; intended, but re-check if downgrade support is ever added.
+- `strictInt()` still bounds through Double, which is exact for the whole Int range, so it is
+  safe; it was deliberately left untouched per scope.
 - Physical device, independent acceptance and release remain NOT_RUN / HOLD.
 
 ## Next actions (each needs separate authorization)
