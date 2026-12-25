@@ -40,6 +40,19 @@ object PendingWorkResumer {
                     ?: AsuChatOrchestrator(db, UserPrefs(appContext))
                 val recovered = orchestrator.recoverInterruptedTasks(appContext)
                 if (recovered.isNotEmpty()) Log.w(TAG, "Pemulihan planner: ${recovered.size} tugas dipulihkan")
+                // Reuse the chat-time outbox path so a D-verified experience that was
+                // consumed before process death is projected once at startup instead of
+                // waiting for the next chat turn. Already-PERSISTED claims are not pending,
+                // so a repeated startup cannot duplicate memory; a failure stays PENDING
+                // and is reported as deferred, never as success.
+                try {
+                    val projected = orchestrator.memoryManager.recoverDVerifiedExperienceOutbox(appContext)
+                    if (projected > 0) Log.w(TAG, "Proyeksi D→E dipulihkan saat startup: $projected")
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.e(TAG, "D_EXPERIENCE_OUTBOX_RECOVERY_DEFERRED", error)
+                }
                 orchestrator.resumePendingWork(appContext, NoopChatListener)
                 completed = true
             } catch (e: CancellationException) {
