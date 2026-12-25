@@ -1,0 +1,215 @@
+package com.example.asu.memory
+
+import android.content.Context
+import com.example.asu.core.DVerifiedExperienceRequest
+import com.example.asu.executor.ToolRegistry
+import com.example.asu.policy.AttestationAuthority
+import com.example.asu.policy.AttemptRequest
+import com.example.asu.policy.AuthorizationGeneration
+import com.example.asu.policy.ProofKind
+import com.example.asu.policy.SingleActionProof
+import com.example.asu.planner.PlannerEntity
+import com.example.asu.planner.PlannerStatus
+import com.example.asu.planner.PlanStep
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class DAttestationMemoryIntegrationTest {
+ private lateinit var context: Context
+ private lateinit var memory: ActiveMemoryManager
+ private lateinit var database: AppDatabase
+ private lateinit var historyScope: com.example.asu.prefs.ChatHistoryScope
+ @Before fun setUp() = runBlocking {
+  context = RuntimeEnvironment.getApplication()
+  AuthorizationGeneration.resetForTest()
+  AttestationAuthority.resetForTest(context)
+  AttestationAuthority.clock = System::currentTimeMillis
+  val prefs = com.example.asu.prefs.UserPrefs(context)
+  historyScope = prefs.currentChatHistoryScope() ?: error("profile/session scope unavailable")
+  database = AppDatabase.getInstance(context)
+  database.factDao().clearAllFacts()
+  memory = ActiveMemoryManager.fromDatabase(database, { true }, { historyScope })
+  assertTrue(memory.setMemoryEnabled(true))
+ }
+ @After fun tearDown() {
+  AttestationAuthority.resetForTest(context)
+  AttestationAuthority.clock = System::currentTimeMillis
+ }
+ private fun issue(taskId: String = "task-integration-1", operationId: String = "op-integration-1"): com.example.asu.policy.GoalAttestation {
+  val live = AttestationAuthority.beginAttempt(context, AttemptRequest(
+   operationId = operationId, taskId = taskId, stepId = "single-action",
+   action = ToolRegistry.OPEN_APP, target = "Spotify", targetPackage = "com.spotify.music", grantId = null,
+   authorizationGeneration = AuthorizationGeneration.snapshot(), profileId = historyScope.profileId,
+   profileSessionId = historyScope.sessionId, profileGeneration = historyScope.generation, requiresPlayback = true
+  )) ?: error("D refused valid attempt")
+  val proof = SingleActionProof(kind = ProofKind.PLAYBACK, attemptId = live.attemptId, operationId = live.operationId,
+   action = live.action, target = live.target, targetPackage = "com.spotify.music", detail = "Orbit",
+   verifiedAt = System.currentTimeMillis())
+  return AttestationAuthority.issue(context, live, proof, "putar lagu Orbit di Spotify") ?: error("D refused proof")
+ }
+ private fun expected(taskId: String = "task-integration-1", operationId: String = "op-integration-1") = DVerifiedExperienceBinding(operationId, taskId, "single-action",
+  ToolRegistry.OPEN_APP, "Spotify", "com.spotify.music", null, AuthorizationGeneration.snapshot(),
+        historyScope.profileId, historyScope.sessionId, historyScope.generation,
+        "com.spotify.music",
+        AttestationAuthority.providerIdentityFor(context, "com.spotify.music").installTime,
+        AttestationAuthority.providerIdentityFor(context, "com.spotify.music").version)
+ @Test fun realDConsumeAllowsOneIdempotentE1ExperienceWrite() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID)!!
+  // Simulate process death after D.consume(): Room has not been written or acknowledged.
+  assertEquals(1, memory.recoverDVerifiedExperienceOutbox(context))
+  assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
+  val rows = memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY)
+  assertEquals(1, rows.size)
+  assertEquals(ActiveMemoryManager.Provenance.D_ATTESTED_ACTION, rows.single().source)
+  assertEquals(ActiveMemoryManager.Verification.VERIFIED, rows.single().verificationStatus)
+  assertNull(AttestationAuthority.consume(context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID))
+ }
+ @Test fun foreignOperationCannotWriteExperience() = runBlocking {
+  val a = issue(); val claim = AttestationAuthority.consume(context, a.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID)!!
+  assertFalse(memory.saveDVerifiedExperience(context, claim, expected().copy(operationId = "foreign")))
+ }
+ @Test fun untrustedConsumerCannotPublishExperience() = runBlocking {
+  val a = issue(); val claim = AttestationAuthority.consume(context, a.handle, "untrusted-consumer")!!
+  assertFalse(memory.saveDVerifiedExperience(context, claim, expected()))
+ }
+
+ @Test fun changedConversationSessionCannotReceiveAnOldClaim() = runBlocking {
+  val a = issue()
+  val claim = AttestationAuthority.consume(context, a.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID)!!
+  val oldScope = expected()
+  historyScope = historyScope.copy(sessionId = java.util.UUID.randomUUID().toString())
+  assertFalse(memory.saveDVerifiedExperience(context, claim, oldScope))
+  assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
+  assertTrue(memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).isEmpty())
+ }
+
+
+ @Test fun staleProviderVersionCannotPublishExperience() = runBlocking {
+  val a = issue()
+  val claim = AttestationAuthority.consume(context, a.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID)!!
+  assertFalse(memory.saveDVerifiedExperience(context, claim, expected().copy(providerVersion = "stale-version")))
+  assertEquals(1, memory.recoverDVerifiedExperienceOutbox(context))
+  assertEquals(1, memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).size)
+ }
+
+ @Test fun cancelledConsumedClaimCannotPublishExperienceAfterUserStop() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E1 claim")
+
+  assertTrue(AttestationAuthority.cancelWithProjectionBarrier(
+   context, "op-integration-1", "late user stop"
+  ))
+  assertFalse(memory.saveDVerifiedExperience(context, claim, expected()))
+  assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
+  assertTrue(memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).isEmpty())
+ }
+
+ @Test fun verifiedPlannerRoomTaskAllowsAttestedE1Projection() = runBlocking {
+  val taskId = "task-succeeded-room-row"
+  val operationId = "op-succeeded-room-row"
+  val attestation = issue(taskId, operationId)
+  val step = PlanStep(
+   stepId = "single-action", description = "Open Spotify", action = ToolRegistry.OPEN_APP,
+   target = "Spotify", status = PlannerStatus.SUCCEEDED
+  )
+  val succeeded = PlannerEntity(
+   taskId = taskId, userGoal = "Open Spotify", status = PlannerStatus.SUCCEEDED,
+   stepsJson = PlannerEntity.serializeSteps(listOf(step)), currentStepIndex = 1
+  )
+  database.plannerDao().insertOrUpdateTask(succeeded)
+  val request = DVerifiedExperienceRequest(
+   handle = attestation.handle,
+   operationId = operationId,
+   taskId = taskId,
+   stepId = "single-action",
+   action = ToolRegistry.OPEN_APP,
+   target = "Spotify",
+   targetPackage = "com.spotify.music",
+   grantId = null,
+   authorizationGeneration = AuthorizationGeneration.snapshot(),
+   profileId = historyScope.profileId,
+   profileSessionId = historyScope.sessionId,
+   profileGeneration = historyScope.generation
+  )
+
+  assertTrue(memory.persistDVerifiedExperience(context, request))
+  assertEquals(1, memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).size)
+  assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
+ }
+
+ @Test fun cancelledRoomPlannerRowCannotPublishPendingDExperienceAfterProcessRestartBoundary() = runBlocking {
+  val taskId = "task-cancelled-room-row"
+  val operationId = "op-cancelled-room-row"
+  val attestation = issue(taskId, operationId)
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E1 claim")
+  val step = PlanStep(
+   stepId = "single-action", description = "Open Spotify", action = ToolRegistry.OPEN_APP,
+   target = "Spotify", status = PlannerStatus.RUNNING
+  )
+  val running = PlannerEntity(
+   taskId = claim.taskId, userGoal = "Open Spotify", status = PlannerStatus.RUNNING,
+   stepsJson = PlannerEntity.serializeSteps(listOf(step)), currentStepIndex = 0
+  )
+  database.plannerDao().insertOrUpdateTask(running)
+  assertEquals(1, database.plannerDao().compareAndSet(
+   running, running.copy(status = PlannerStatus.CANCELLED)
+  ))
+
+  // Deliberately do not call D cancellation: the Room task row must independently
+  // prevent an old pending outbox claim from being projected after restart/recovery.
+  assertFalse(memory.saveDVerifiedExperience(context, claim, expected(taskId, operationId)))
+  assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
+  assertTrue(memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).isEmpty())
+ }
+
+ @Test fun concurrentDProjectionAndCancellationAreLinearized() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E1 claim")
+  val start = java.util.concurrent.CountDownLatch(1)
+  val projection = async(Dispatchers.IO) {
+   start.await()
+   memory.saveDVerifiedExperience(context, claim, expected())
+  }
+  val cancellation = async(Dispatchers.IO) {
+   start.await()
+   AttestationAuthority.cancelWithProjectionBarrier(context, "op-integration-1", "concurrent user stop")
+  }
+  start.countDown()
+
+  val projected = projection.await()
+  assertTrue("D cancellation barrier must commit", cancellation.await())
+  val rows = memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY)
+  assertEquals(
+   "Exactly one linearized outcome is allowed: committed E1 write or discarded projection",
+   if (projected) 1 else 0,
+   rows.size
+  )
+  assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
+ }
+
+ @Test fun genericWriterCannotMintVerifiedTaskExperience() = runBlocking {
+  try {
+   memory.saveStructuredFact("task", "success", ActiveMemoryManager.Categories.TASK_MEMORY,
+    ActiveMemoryManager.Provenance.D_ATTESTED_ACTION, ActiveMemoryManager.Verification.VERIFIED, 1.0)
+   fail("generic API must reject D-attested task memory")
+  } catch (_: IllegalArgumentException) { }
+ }
+}
