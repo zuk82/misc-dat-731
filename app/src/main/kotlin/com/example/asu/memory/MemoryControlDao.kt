@@ -14,7 +14,20 @@ interface MemoryControlDao {
     @Query("SELECT enabled FROM active_memory_control WHERE id = 1")
     suspend fun selectEnabled(): Boolean?
 
-    @Query("UPDATE active_memory_control SET enabled = :enabled, updated_at = :updatedAt WHERE id = 1")
+    @Query("SELECT enabled, consent_generation FROM active_memory_control WHERE id = 1")
+    suspend fun selectConsentState(): ActiveMemoryConsentState?
+
+    @Query("""
+        UPDATE active_memory_control
+        SET consent_generation = CASE
+            WHEN enabled != :enabled THEN consent_generation + 1
+            ELSE consent_generation
+        END,
+        enabled = :enabled,
+        updated_at = :updatedAt
+        WHERE id = 1
+          AND (enabled = :enabled OR consent_generation < 9223372036854775807)
+    """)
     suspend fun updateEnabled(enabled: Boolean, updatedAt: Long): Int
 
     suspend fun isEnabled(): Boolean = selectEnabled() ?: false

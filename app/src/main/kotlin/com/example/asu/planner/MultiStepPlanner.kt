@@ -828,6 +828,7 @@ class MultiStepPlanner(
                                 currentTask.taskId, step.stepId
                             )
                         val generation = AuthorizationGeneration.snapshot()
+                        val memoryConsentGeneration = memoryManager.captureMemoryConsentGeneration()
                         val live = AttestationAuthority.beginAttempt(context, AttemptRequest(
                             operationId = currentTask.taskId, taskId = currentTask.taskId, stepId = step.stepId,
                             action = finalAction, target = finalTarget, targetPackage = targetPackage,
@@ -835,6 +836,12 @@ class MultiStepPlanner(
                             profileId = scope.profileId, profileSessionId = scope.sessionId,
                             profileGeneration = scope.generation
                         ))
+                        if (live != null && memoryConsentGeneration != null) {
+                            val registered = memoryManager.registerDExperienceConsentSnapshot(
+                                live.attemptId, memoryConsentGeneration
+                            )
+                            if (!registered) Log.w(TAG, "PLANNER_E_MEMORY_CONSENT_SNAPSHOT_NOT_REGISTERED")
+                        }
                         if (live != null) {
                             step.dAttestationAttemptId = live.attemptId
                             step.dAttestationOperationId = live.operationId

@@ -267,7 +267,7 @@ class AsuChatOrchestrator(
             )
         }
 
-        if (historyScope != null && memoryManager.isMemoryEnabled()) {
+        if (historyScope != null) {
             try {
                 val projected = memoryManager.persistDVerifiedExperience(
                     context,
@@ -1894,6 +1894,7 @@ class AsuChatOrchestrator(
                         )
                 }
                 val authorizationGeneration = AuthorizationGeneration.snapshot()
+                val memoryConsentGeneration = memoryManager.captureMemoryConsentGeneration()
                 // Attempt ini didaftarkan SEBELUM aksi dieksekusi. Attestation hanya dapat
                 // diterbitkan untuk attempt yang benar-benar dimulai dispatcher ini, dan
                 // satu attempt hanya dapat menopang satu attestation.
@@ -1917,6 +1918,12 @@ class AsuChatOrchestrator(
                             setOf(GoalCoveragePolicy.RequiredOutcome.PHOTO_CAPTURE)
                     )
                 )
+                if (liveAttempt != null && memoryConsentGeneration != null) {
+                    val registered = memoryManager.registerDExperienceConsentSnapshot(
+                        liveAttempt.attemptId, memoryConsentGeneration
+                    )
+                    if (!registered) Log.w(TAG, "E_MEMORY_CONSENT_SNAPSHOT_NOT_REGISTERED")
+                }
                 val attemptId = liveAttempt?.attemptId.orEmpty()
                 val goalAttestationRef = AtomicReference<GoalAttestation?>(null)
                 val asyncListenerRef = WeakReference(listener)

@@ -46,6 +46,24 @@ class ActiveMemoryManager internal constructor(
 
     /** Deterministic race seam used by tests between the Room read and its final validity check. */
     internal var beforeDVerifiedExperienceReadRecheck: suspend () -> Unit = {}
+    /** Deterministic race seam for revocation between snapshot validation and Room transaction. */
+    internal var beforeDVerifiedExperienceWriteRecheck: suspend () -> Unit = {}
+
+    override suspend fun captureMemoryConsentGeneration(): Long? = withContext(Dispatchers.IO) {
+        if (!memoryEnabled()) return@withContext null
+        val state = memoryControlDao?.selectConsentState() ?: return@withContext null
+        state.consentGeneration.takeIf { state.enabled && it > 0L }
+    }
+
+    override suspend fun registerDExperienceConsentSnapshot(attemptId: String, generation: Long): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!memoryEnabled() || attemptId.isBlank() || generation <= 0L) return@withContext false
+            dVerifiedMemoryWriteDao?.registerMemoryConsentSnapshot(
+                attemptId = attemptId,
+                consentGeneration = generation,
+                createdAt = System.currentTimeMillis()
+            ) ?: false
+        }
 
     private suspend fun memoryPermitted(): Boolean = try {
         memoryEnabled() && (memoryControlDao?.isEnabled() ?: true)
@@ -258,7 +276,7 @@ class ActiveMemoryManager internal constructor(
         if (scope == null || scope.profileId != request.profileId || scope.sessionId != request.profileSessionId ||
             scope.generation != request.profileGeneration || !memoryPermitted()
         ) {
-            AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+            discardMemoryProjection(context, claim)
             return@withContext false
         }
         val provider = AttestationAuthority.providerIdentityFor(context, request.targetPackage)
@@ -278,7 +296,7 @@ class ActiveMemoryManager internal constructor(
             claim.providerPackage == provider.packageName && claim.providerInstallTime == provider.installTime &&
             claim.providerVersion == provider.version && claim.authorizationGeneration == AuthorizationGeneration.snapshot()
         if (!bound) {
-            AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+            discardMemoryProjection(context, claim)
             return@withContext false
         }
         saveDVerifiedExperience(context, claim, binding)
@@ -291,25 +309,48 @@ class ActiveMemoryManager internal constructor(
      */
     internal suspend fun saveDVerifiedExperience(
         context: Context, claim: ConsumedAttestation, expected: DVerifiedExperienceBinding
-    ): Boolean = AttestationAuthority.withPendingExperienceProjection(context, claim.handle, claim.operationId) {
-        val written = try {
-            saveDVerifiedExperienceCore(context, claim, expected)
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
-            false
+    ): Boolean {
+        val result = AttestationAuthority.withPendingExperienceProjection(context, claim.handle, claim.operationId) {
+            val written = try {
+                saveDVerifiedExperienceCore(context, claim, expected)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
+                false
+            }
+            if (written) {
+                AttestationAuthority.acknowledgeExperienceProjection(context, claim.handle, "PERSISTED")
+            } else false
         }
-        if (written) {
-            AttestationAuthority.acknowledgeExperienceProjection(context, claim.handle, "PERSISTED")
-        } else false
-    } ?: false
+        if (result == null || result == true) {
+            // A closed D gate is terminal; a persisted projection no longer needs its
+            // pre-dispatch E consent snapshot. A transient Room failure keeps the snapshot.
+            dVerifiedMemoryWriteDao?.deleteMemoryConsentSnapshot(claim.attemptId)
+        }
+        return result == true
+    }
+
+    private suspend fun discardMemoryProjection(context: Context, claim: ConsumedAttestation) {
+        AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+        dVerifiedMemoryWriteDao?.deleteMemoryConsentSnapshot(claim.attemptId)
+    }
 
     /** Actual Room write; caller must hold D's pending-projection gate. */
     private suspend fun saveDVerifiedExperienceCore(
         context: Context, claim: ConsumedAttestation, expected: DVerifiedExperienceBinding
     ): Boolean {
         val now = System.currentTimeMillis()
+        val writer = dVerifiedMemoryWriteDao ?: return false
+        val consentSnapshot = writer.getMemoryConsentSnapshot(claim.attemptId)
+        val consentState = memoryControlDao?.selectConsentState()
+        if (consentSnapshot == null || !memoryEnabled() || consentState?.enabled != true ||
+            consentSnapshot.consentGeneration <= 0L ||
+            consentState.consentGeneration != consentSnapshot.consentGeneration
+        ) {
+            discardMemoryProjection(context, claim)
+            return false
+        }
         val valid = claim.consumerId == D_ATTESTATION_CONSUMER_ID &&
             claim.outcome == AttestationAuthority.OUTCOME_VERIFIED &&
             claim.operationId == expected.operationId && claim.taskId == expected.taskId &&
@@ -326,11 +367,14 @@ class ActiveMemoryManager internal constructor(
             claim.authorizationGeneration > 0L && claim.evidenceDigest.matches(Regex("[0-9a-f]{64}")) &&
             claim.verifiedAt in 0L..claim.issuedAt && claim.issuedAt < claim.expiresAt &&
             now in claim.issuedAt until claim.expiresAt
-        val activeScope = currentHistoryScope() ?: return false
-        if (!valid || activeScope.profileId != expected.profileId ||
+        val activeScope = currentHistoryScope()
+        if (!valid || activeScope == null || activeScope.profileId != expected.profileId ||
             activeScope.sessionId != expected.conversationSessionId ||
-            activeScope.generation != expected.profileGeneration
-        ) return false
+            activeScope.generation != expected.profileGeneration || !memoryPermitted()
+        ) {
+            discardMemoryProjection(context, claim)
+            return false
+        }
         val scopeDigest = MessageDigest.getInstance("SHA-256")
             .digest((activeScope.profileId + ":" + activeScope.sessionId + ":" + activeScope.generation).toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }.take(24)
@@ -339,7 +383,11 @@ class ActiveMemoryManager internal constructor(
             .joinToString("") { "%02x".format(it) }
         val target = Redactor.redact(claim.target).take(160)
         val value = Redactor.redact("Tujuan tindakan ${claim.action} pada $target diverifikasi.")
-        if (!memoryPermitted()) return false
+        if (!memoryPermitted()) {
+            discardMemoryProjection(context, claim)
+            return false
+        }
+        beforeDVerifiedExperienceWriteRecheck()
         val factKey = "verified_action_${scopeDigest}_${digest}"
         val nowForWrite = System.currentTimeMillis()
         val fact = FactEntity(
@@ -378,9 +426,10 @@ class ActiveMemoryManager internal constructor(
             attestationExpiresAt = claim.expiresAt,
             recordedAt = nowForWrite
         )
-        val writer = dVerifiedMemoryWriteDao ?: return false
         val saved = try {
-            writer.persistDVerifiedTaskMemory(fact, permit, experience, claim.taskId)
+            writer.persistDVerifiedTaskMemory(
+                fact, permit, experience, claim.taskId, consentSnapshot.consentGeneration
+            )
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -391,6 +440,7 @@ class ActiveMemoryManager internal constructor(
             // The canonical planner row is cancelled/non-successful; it must not keep
             // a replayable PENDING outbox entry that could resurrect on process restart.
             AttestationAuthority.acknowledgeExperienceProjection(context, claim.handle, "DISCARDED")
+            writer.deleteMemoryConsentSnapshot(claim.attemptId)
             return false
         }
         return saved.factKey == factKey &&
@@ -409,14 +459,14 @@ class ActiveMemoryManager internal constructor(
                 claim.profileSessionId != scope.sessionId || claim.profileGeneration != scope.generation ||
                 !memoryPermitted()
             ) {
-                AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+                discardMemoryProjection(context, claim)
                 continue
             }
             val now = System.currentTimeMillis()
             if (now !in claim.issuedAt until claim.expiresAt ||
                 claim.authorizationGeneration != AuthorizationGeneration.snapshot()
             ) {
-                AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+                discardMemoryProjection(context, claim)
                 continue
             }
             val provider = AttestationAuthority.providerIdentityFor(context, claim.providerPackage)
@@ -485,6 +535,8 @@ class ActiveMemoryManager internal constructor(
     ): List<com.example.asu.core.DVerifiedExperienceSummary> = withContext(Dispatchers.IO) {
         if (limit <= 0 || !memoryPermitted()) return@withContext emptyList()
         val scope = currentHistoryScope() ?: return@withContext emptyList()
+        val consentState = memoryControlDao?.selectConsentState() ?: return@withContext emptyList()
+        if (!consentState.enabled || consentState.consentGeneration <= 0L) return@withContext emptyList()
         val authorizationGeneration = AuthorizationGeneration.snapshot()
         if (authorizationGeneration <= 0L) return@withContext emptyList()
         val profileDigest = MessageDigest.getInstance("SHA-256")
@@ -498,12 +550,16 @@ class ActiveMemoryManager internal constructor(
             providerVersion = providerVersion,
             action = action,
             targetPackage = targetPackage,
-            limit = limit.coerceIn(1, 20)
+            limit = limit.coerceIn(1, 20),
+            consentGeneration = consentState.consentGeneration
         ).orEmpty()
         beforeDVerifiedExperienceReadRecheck()
         // A late DB result must not survive consent revoke, profile/session switch or auth rotation.
         if (currentHistoryScope() != scope ||
             AuthorizationGeneration.snapshot() != authorizationGeneration ||
+            memoryControlDao?.selectConsentState()?.let {
+                !it.enabled || it.consentGeneration != consentState.consentGeneration
+            } != false ||
             !memoryPermitted()
         ) return@withContext emptyList()
         rows.map { row ->

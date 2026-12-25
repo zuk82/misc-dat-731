@@ -39,6 +39,7 @@ class DAttestationMemoryIntegrationTest {
   historyScope = prefs.currentChatHistoryScope() ?: error("profile/session scope unavailable")
   database = AppDatabase.getInstance(context)
   database.factDao().clearAllFacts()
+  database.dVerifiedMemoryWriteDao().clearAllMemoryConsentSnapshots()
   memory = ActiveMemoryManager.fromDatabase(database, { true }, { historyScope })
   assertTrue(memory.setMemoryEnabled(true))
  }
@@ -46,13 +47,16 @@ class DAttestationMemoryIntegrationTest {
   AttestationAuthority.resetForTest(context)
   AttestationAuthority.clock = System::currentTimeMillis
  }
- private fun issue(taskId: String = "task-integration-1", operationId: String = "op-integration-1"): com.example.asu.policy.GoalAttestation {
+ private suspend fun issue(taskId: String = "task-integration-1", operationId: String = "op-integration-1"): com.example.asu.policy.GoalAttestation {
+  val memoryConsentGeneration = memory.captureMemoryConsentGeneration()
   val live = AttestationAuthority.beginAttempt(context, AttemptRequest(
    operationId = operationId, taskId = taskId, stepId = "single-action",
    action = ToolRegistry.OPEN_APP, target = "Spotify", targetPackage = "com.spotify.music", grantId = null,
    authorizationGeneration = AuthorizationGeneration.snapshot(), profileId = historyScope.profileId,
    profileSessionId = historyScope.sessionId, profileGeneration = historyScope.generation, requiresPlayback = true
   )) ?: error("D refused valid attempt")
+  assertNotNull("Memory consent should be on for this fixture", memoryConsentGeneration)
+  assertTrue(memory.registerDExperienceConsentSnapshot(live.attemptId, memoryConsentGeneration!!))
   val proof = SingleActionProof(kind = ProofKind.PLAYBACK, attemptId = live.attemptId, operationId = live.operationId,
    action = live.action, target = live.target, targetPackage = "com.spotify.music", detail = "Orbit",
    verifiedAt = System.currentTimeMillis())
@@ -279,6 +283,26 @@ class DAttestationMemoryIntegrationTest {
   assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
  }
 
+ @Test fun pendingDWriteCannotCrossMemoryConsentOffOnGeneration() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E claim")
+
+  memory.beforeDVerifiedExperienceWriteRecheck = {
+   assertTrue(memory.setMemoryEnabled(false))
+   assertTrue(memory.setMemoryEnabled(true))
+  }
+  assertFalse("A result started under the prior consent generation must not write after off/on",
+   memory.saveDVerifiedExperience(context, claim, expected()))
+  memory.beforeDVerifiedExperienceWriteRecheck = {}
+
+  assertTrue(memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).isEmpty())
+  assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  assertNull("A stale write must not retain its one-shot consent snapshot",
+   database.dVerifiedMemoryWriteDao().getMemoryConsentSnapshot(claim.attemptId))
+ }
+
  @Test fun structuredExperienceCapacityIsBoundedPerProfile() = runBlocking {
   val dao = database.dVerifiedMemoryWriteDao()
   val scope = historyScope
@@ -313,7 +337,10 @@ class DAttestationMemoryIntegrationTest {
     verifiedAt = base + index, issuedAt = base + index,
     attestationExpiresAt = base + index + 10_000L, recordedAt = base + index
    )
-   assertNotNull(dao.persistDVerifiedTaskMemory(fact, permit, experience, "capacity-fixture-task"))
+   val memoryConsentGeneration = database.memoryControlDao().selectConsentState()!!.consentGeneration
+   assertNotNull(dao.persistDVerifiedTaskMemory(
+    fact, permit, experience, "capacity-fixture-task", memoryConsentGeneration
+   ))
   }
 
   assertEquals(512, dao.countProfileExperiences(profileDigest))

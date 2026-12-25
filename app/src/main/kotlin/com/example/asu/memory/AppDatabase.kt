@@ -12,8 +12,8 @@ import com.example.asu.termux.TermuxJobDao
 import com.example.asu.termux.TermuxJobEntity
 
 @Database(
-    entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class],
-    version = 13,
+    entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class, MemoryConsentSnapshotEntity::class],
+    version = 14,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -365,8 +365,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // A monotonic memory-consent epoch makes off/on transitions distinguishable
+                // from an old D result that arrives after consent has been re-enabled.
+                db.execSQL("ALTER TABLE `active_memory_control` ADD COLUMN `consent_generation` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `memory_consent_snapshots` (
+                        `attempt_id` TEXT NOT NULL,
+                        `consent_generation` INTEGER NOT NULL,
+                        `created_at` INTEGER NOT NULL,
+                        PRIMARY KEY(`attempt_id`)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_memory_consent_snapshots_created_at` ON `memory_consent_snapshots` (`created_at`)")
+            }
+        }
+
         private val ALL_MIGRATIONS = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14
         )
 
         @Volatile

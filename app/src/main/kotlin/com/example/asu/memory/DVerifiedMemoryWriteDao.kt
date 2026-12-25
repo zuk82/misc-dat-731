@@ -15,6 +15,8 @@ import com.example.asu.core.TaskLifecycleStatus
 internal interface DVerifiedMemoryWriteDao {
     companion object {
         private const val MAX_E_EXPERIENCES_PER_PROFILE = 512
+        private const val MAX_CONSENT_SNAPSHOTS = 512
+        private const val CONSENT_SNAPSHOT_RETENTION_MS = 24L * 60L * 60L * 1000L
     }
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -45,6 +47,57 @@ internal interface DVerifiedMemoryWriteDao {
         )
     """)
     suspend fun evictOldestProfileExperiences(profileDigest: String, count: Int): Int
+
+    @Query("SELECT * FROM memory_consent_snapshots WHERE attempt_id = :attemptId LIMIT 1")
+    suspend fun getMemoryConsentSnapshot(attemptId: String): MemoryConsentSnapshotEntity?
+
+    @Query("DELETE FROM memory_consent_snapshots WHERE attempt_id = :attemptId")
+    suspend fun deleteMemoryConsentSnapshot(attemptId: String)
+
+    @Query("DELETE FROM memory_consent_snapshots WHERE created_at < :cutoff")
+    suspend fun deleteExpiredMemoryConsentSnapshots(cutoff: Long): Int
+
+    @Query("""
+        DELETE FROM memory_consent_snapshots
+        WHERE attempt_id IN (
+            SELECT attempt_id FROM memory_consent_snapshots
+            ORDER BY created_at ASC, attempt_id ASC
+            LIMIT :count
+        )
+    """)
+    suspend fun evictOldestMemoryConsentSnapshots(count: Int): Int
+
+    @Query("SELECT COUNT(*) FROM memory_consent_snapshots")
+    suspend fun countMemoryConsentSnapshots(): Int
+
+    @Query("DELETE FROM memory_consent_snapshots")
+    suspend fun clearAllMemoryConsentSnapshots()
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMemoryConsentSnapshot(snapshot: MemoryConsentSnapshotEntity): Long
+
+    @Transaction
+    suspend fun registerMemoryConsentSnapshot(
+        attemptId: String, consentGeneration: Long, createdAt: Long
+    ): Boolean {
+        if (attemptId.isBlank() || consentGeneration <= 0L || activeMemoryEnabledForWrite() != 1) return false
+        val current = selectMemoryConsentState() ?: return false
+        if (!current.enabled || current.consentGeneration != consentGeneration) return false
+        val existing = getMemoryConsentSnapshot(attemptId)
+        if (existing != null) return existing.consentGeneration == consentGeneration
+        deleteExpiredMemoryConsentSnapshots(createdAt - CONSENT_SNAPSHOT_RETENTION_MS)
+        val excess = (countMemoryConsentSnapshots() - MAX_CONSENT_SNAPSHOTS + 1).coerceAtLeast(0)
+        if (excess > 0) evictOldestMemoryConsentSnapshots(excess)
+        return insertMemoryConsentSnapshot(
+            MemoryConsentSnapshotEntity(attemptId, consentGeneration, createdAt)
+        ) != -1L
+    }
+
+    @Query("SELECT consent_generation FROM active_memory_control WHERE id = 1 AND enabled = 1")
+    suspend fun activeMemoryConsentGeneration(): Long?
+
+    @Query("SELECT enabled, consent_generation FROM active_memory_control WHERE id = 1")
+    suspend fun selectMemoryConsentState(): ActiveMemoryConsentState?
 
     @Query("DELETE FROM d_verified_memory_write_permits WHERE fact_key = :factKey")
     suspend fun deletePermit(factKey: String)
@@ -88,9 +141,13 @@ internal interface DVerifiedMemoryWriteDao {
         providerVersion: String?,
         action: String?,
         targetPackage: String?,
-        limit: Int
+        limit: Int,
+        consentGeneration: Long
     ): List<DVerifiedActionExperienceEntity> {
-        if (activeMemoryEnabledForWrite() != 1 || authorizationGeneration <= 0L) return emptyList()
+        val state = selectMemoryConsentState()
+        if (state?.enabled != true || state.consentGeneration != consentGeneration ||
+            authorizationGeneration <= 0L || consentGeneration <= 0L
+        ) return emptyList()
         return selectProfileExperiences(
             profileDigest, authorizationGeneration, providerPackage, providerInstallTime,
             providerVersion, action, targetPackage, limit.coerceIn(1, 20)
@@ -102,7 +159,8 @@ internal interface DVerifiedMemoryWriteDao {
         fact: FactEntity,
         permit: DVerifiedMemoryWritePermitEntity,
         experience: DVerifiedActionExperienceEntity,
-        taskId: String
+        taskId: String,
+        memoryConsentGeneration: Long
     ): FactEntity? {
         require(fact.factKey.isNotBlank() && fact.category == ActiveMemoryManager.Categories.TASK_MEMORY)
         require(fact.source == ActiveMemoryManager.Provenance.D_ATTESTED_ACTION)
@@ -119,7 +177,11 @@ internal interface DVerifiedMemoryWriteDao {
         require(experience.verifiedAt in 0L..experience.issuedAt &&
             experience.issuedAt < experience.attestationExpiresAt)
         require(experience.recordedAt > 0L)
-        check(activeMemoryEnabledForWrite() == 1) { "Active memory is disabled" }
+        val consentState = selectMemoryConsentState()
+        if (consentState?.enabled != true ||
+            consentState.consentGeneration != memoryConsentGeneration ||
+            memoryConsentGeneration <= 0L
+        ) return null
         require(taskId.isNotBlank())
 
         // Retry after Room commit but before D acknowledgement is idempotent.

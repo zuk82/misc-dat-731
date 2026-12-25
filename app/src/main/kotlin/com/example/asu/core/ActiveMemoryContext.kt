@@ -73,6 +73,12 @@ interface ActiveMemoryContext {
     suspend fun clearMemories(): Int
     suspend fun persistDVerifiedExperience(context: Context, request: DVerifiedExperienceRequest): Boolean = false
 
+    /** Capture E's Room consent epoch before a D attempt is dispatched. */
+    suspend fun captureMemoryConsentGeneration(): Long? = null
+
+    /** Persist the pre-dispatch consent epoch against D's opaque attempt handle. */
+    suspend fun registerDExperienceConsentSnapshot(attemptId: String, generation: Long): Boolean = false
+
     /** Returns only current-scope, current-authorization D-attested experience metadata. */
     suspend fun listDVerifiedExperiences(
         providerPackage: String? = null,
