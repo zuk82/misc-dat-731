@@ -1,0 +1,175 @@
+# aSu INT005A — Executor & Auditor Entry Point
+
+**Document role:** mandatory orientation for every future executor, reviewer and auditor working from this public snapshot.  
+**Last context refresh:** 25 December 2026.  
+**Workspace:** `zuk82/misc-dat-731`  
+**Active branch:** `development/executor2-stage-e`  
+**Protected branch:** `main` — do not modify under this mandate.
+
+## 1. Read order and authority
+
+Read these documents in order before changing source or making an audit decision:
+
+1. [Master Blueprint Handoff Roadmap v4.0](MASTER_BLUEPRINT_HANDOFF_ROADMAP_v4.0.md) — governing project roadmap, architecture, checkpoints, security invariants, acceptance gates and status vocabulary.
+2. [Master Selective Integration Strategy R4 v3.0](MASTER_SELECTIVE_INTEGRATION_STRATEGY_R4_v3.0.md) — detailed integration decisions, conflict register, blueprint reconciliation and test/verification guidance.
+3. The currently active continuation/work order and the latest `NEXT_ACTION.md` or checkpoint handoff, when present.
+4. Actual source at the verified HEAD, current CI raw logs/XML and artifacts.
+
+Authority order: explicit current Project Owner direction and authorization → Master Blueprint v4.0 → R4 v3.0 and original work-order requirements → active continuation/work order → checkpoint reports. Source and test evidence determine actual implementation status; a report never overrides contradictory source or fresh evidence. When two requirements conflict, do not silently invent a new rule: preserve safety, document the conflict and request a Project Owner decision when the conflict changes scope or acceptance.
+
+## 2. Project identity and repository boundaries
+
+This repository is a **standalone public development snapshot**, not a replacement for the private project repositories and not an accepted production release.
+
+- Snapshot repository: `zuk82/misc-dat-731`.
+- Source lineage: snapshot from the private working source `asu572/aSuu-v2` at source commit `cdc98be44bf0fa38da0e5ada07ae0c81b8d3fd0c`; the snapshot has a separate Git history.
+- Active isolated work branch: `development/executor2-stage-e`.
+- Protected public `main`: preserve unchanged. Check its live SHA before and after any authorized work.
+- The private backup and private source/fork are out of scope for this public-snapshot mandate. Do not write to, merge into, force-push, delete branches from, or trigger workflows in those repositories.
+- Commit coherent work only to `development/executor2-stage-e`; verify the resulting remote HEAD. No force-push, reset, unauthorized PR/merge, production release or deletion.
+- Keep GitHub Free usage economical. The current Android workflow is manually dispatched; do not create duplicate runs or push-triggered workflows merely for convenience. Run it only when a coherent code checkpoint is ready and record the exact tested SHA.
+
+The public repository's `main` is a preserved snapshot baseline. A branch name or file path in an older private-source document is historical context, not authorization to work in that private repository.
+
+## 3. Mission and intended character
+
+The authoritative Master Vision is the source of truth:
+
+> aSu is an Android AI Agent that understands the user's goal, plans the work, chooses an action route, executes the task, verifies the outcome, recovers from failure and learns from experience safely.
+
+The working character requested by the Project Owner is: **flexible in thinking, disciplined in acting**.
+
+- Flexibility means understanding intent beyond rigid wording, considering viable strategies, adapting to observed conditions, and continuing with safe, authorized alternatives when a route is unavailable.
+- Discipline means respecting the canonical policy and authorization, using truthful evidence, preventing duplicate/uncertain actions, respecting cancellation and revocation, and reporting only what actually happened.
+- Do not become so rigid that safe and useful execution is abandoned unnecessarily.
+- Do not become so permissive that assumptions are presented as facts, unauthorized fallbacks occur, or success is claimed without proof.
+
+This is a behavioral interpretation of the existing Master Vision, not a replacement philosophy, new pillar set or alternate roadmap.
+
+## 4. Architecture and ownership boundaries
+
+Preserve the architecture in the Master Blueprint. Key ownership boundaries:
+
+- **D — Universal App Control:** owns authoritative action/goal outcome decisions and evidence. Dispatch, callback, screen change or app opening is not automatically goal completion.
+- **E / E1 — Situation Awareness & Dual Memory:** owns situational context, history, privacy and eligible persistence/consumption of verified experience. E must not mint, loosen or independently re-validate D's action evidence.
+- **Room:** canonical Android production memory store for the integrated path. Keep the existing Room-backed `ActiveMemoryManager` / `DVerifiedMemoryWriteDao` route. Do not wire the separate file/Properties-based `AdaptiveMemory` store into Android as a second production memory engine.
+- **D attestation ledger:** the durable D authorization/evidence ledger is a separate authority mechanism, not a second memory database. Preserve its one-time consumption, revocation and pending-projection gate.
+- **Canonical policy/authorization:** all routes and specialists remain subject to the same policy, approval, grant and permission authorities. No parallel authorization ledger, validator, resolver, dispatcher, scheduler or memory engine.
+- **F — Multi-Agent:** consultation and delegation may extend capability but cannot bypass D's authority or E's privacy/scope boundaries.
+- **G — Dashboard & Autonomy:** UI reflects real engine state; it must not invent liveness, verification or execution state.
+- Preserve all existing supported action routes and Shell/Termux compatibility. A route fallback must be allowed by policy and the target; never silently replace a required route.
+
+For D→E verified experience, preserve operation/task/step/attempt identity and all applicable action, target, capability, grant, authorization-generation, profile/session, provider identity/version and time bindings. Consume authoritative evidence at most once. Enforce consent generation, scope, expiry, cancellation and revocation at the final write boundary. Only D-verified experience may become proven task memory. Do not synthesize unavailable evidence fields such as a provider route/strategy or actual duration.
+
+## 5. Current authorized development slice
+
+The immediate authorized continuation in this branch is to finish and verify the existing **D → E → Room contract and Android host wiring**, then continue the remaining Master roadmap work. This is continuation of existing work, not a restart of historical E-001 through E-003.
+
+Preserve existing implementation and tests. Diagnose each failure from the actual log and source, fix the root cause, and add only the minimum regression coverage needed. Do not weaken assertions, delete tests, or replace production behavior with test-only authority.
+
+Known production route to preserve:
+`MultiStepPlanner / AsuChatOrchestrator → AttestationAuthority (D) → ActiveMemoryManager → DVerifiedMemoryWriteDao → Room`.
+Use the real production call sites and the canonical D authority. Keep Room as the only canonical Android memory store; file-backed adaptive-memory code is not a second production path.
+
+## 6. Current checkpoint snapshot
+
+As of the context refresh:
+
+| Item | Verified state |
+|---|---|
+| Branch HEAD | `1571e0696b83aad37fa3f5f5bae9668798e53304` |
+| Last completed Android workflow | Run `51810951207` (run #3), tested commit `afff1ef0ce5af955841be205782b8eb278be53bf` |
+| Workflow result | **FAIL** at `:app:compileDebugUnitTestKotlin`; `FakeFactDao` lacked `clearAllDVerifiedMemoryPermits()` |
+| Code compilation | `:app:compileDebugKotlin` completed in that run |
+| Latest correction | Commit `1571e0696b83aad37fa3f5f5bae9668798e53304` adds the missing fake DAO cleanup override |
+| Verification after latest correction | **NOT_RUN** — run #3 predates the latest correction |
+| Unit/Robolectric tests | Not yet demonstrated passing on latest HEAD |
+| Debug APK | Not built by run #3; the build and upload steps were skipped after test compilation failed |
+| Physical Android device | NOT_RUN |
+
+The previous compile issue in `DVerifiedMemoryWriteDao` was fixed by calling its declared `clearAllMemoryConsentSnapshots()` method. The latest two test-fake cleanup methods are no-ops only because `FakeFactDao` does not model the separate D-experience/permit tables; production DAO methods remain intact. Do not describe this latest correction as tested until a new run includes its commit.
+
+The workflow is manual. After a coherent documentation/source checkpoint is committed, run the configured Android debug workflow once on the latest branch HEAD. Read raw logs and test XML; correct newly exposed root causes in sequence. Do not repeatedly start full Actions runs just to poll or to test unrelated documentation changes.
+
+## 7. Master roadmap coverage — do not narrow the mission
+
+The Master roadmap remains A–I:
+
+- A — Baseline & Provenance
+- B — Authorization & Safety
+- C — Dynamic Resolution
+- D — Universal App Control
+- E — Situation Awareness & Dual Memory
+- F — Multi-Agent Extensibility
+- G — Dashboard & Autonomy
+- H — Integrated System & Physical Testing
+- I — Independent Acceptance & Release
+
+Maintain complete traceability to:
+- 102 blueprint criteria (69 Integration + 33 Focus);
+- 20 integration conflicts K01–K20, retaining the agreed KEEP/ALIGN decisions;
+- 12 verification groups V01–V12;
+- eight action routes (AppFunctions, Framework API, Vendor API, Intent, URI/Deep Link, MCP, Accessibility, Web), plus preservation and verification of the existing Shell/Termux route;
+- all original work orders and requirements not fully represented by the summary tracker;
+- all security invariants and physical-device scenarios in the Master Blueprint.
+
+Do not reinterpret a roadmap phase as a feature list and do not silently drop requirements that are inconvenient or not represented in a current tracker row.
+
+## 8. Evidence and status rules
+
+Distinguish these maturity levels:
+
+- L0 Absent
+- L1 Contract / Interface
+- L2 Implemented Adapter
+- L3 Production Wired
+- L4 Integrated Test Verified
+- L5 Real Runtime Verified
+
+Use only evidence appropriate to the claim. Source existence is not production wiring. Unit/Robolectric or emulator success is not physical-device proof. A passing standalone candidate is not proof that the integrated source passes.
+
+Allowed status values: `PASS`, `PASS_LOCAL`, `PARTIAL`, `FAIL`, `BLOCKED`, `NOT_RUN`, `NOT_VERIFIED`, `HOLD`.
+
+- `PASS` requires the relevant acceptance contract to be demonstrated.
+- `PASS_LOCAL` is limited to the executed local scope.
+- `PARTIAL` means only part of the requirement/evidence is present.
+- `NOT_RUN` means the test has not run.
+- `NOT_VERIFIED` means evidence is insufficient.
+- `HOLD` blocks promotion/acceptance.
+- Never auto-promote PARTIAL, PASS_LOCAL or NOT_VERIFIED to PASS.
+- CI SUCCESS is not independent acceptance.
+- No executor may independently accept its own work.
+
+Security invariants include no unauthorized dispatch, privilege escalation, double dispatch, false success, automatic replay of uncertain outcomes, unproven experience, cross-profile/session leakage, post-revocation writes, unauthorized fallback, duplicate authorities, production test probes, weakened assertions, unauthorized costs/credentials, or release without Project Owner approval.
+
+## 9. Required working method and handoff
+
+Follow the established sequence:
+
+**PRESERVE → AUDIT → REMEDIATE → VERIFY → HANDOFF**
+
+For every defect:
+1. reproduce/read the actual failing log and assertion;
+2. locate the source and verify the root cause;
+3. make the narrowest correct fix without changing unrelated contracts;
+4. run targeted regression, then integrated verification according to impact;
+5. commit a coherent checkpoint to the authorized branch;
+6. verify branch HEAD, test SHA, result and artifacts;
+7. update the bug register, evidence register and `NEXT_ACTION.md` where those files exist.
+
+Every handoff must state: repo/branch/HEAD, source ancestry and changed files, completed work, root cause and correction, tests run/not run, exact CI run and tested SHA, artifact/APK/hash if present, remaining gaps/blockers, security/regression effects, and a concrete next action.
+
+Do not rebuild a working subsystem because another executor lacks context. Search the existing source and historical evidence first. Do not repeat E-001 to E-003 or other completed historical work unless a new change impacts that contract or the previous evidence is invalidated. Keep existing checkpoints and audit artifacts; never erase history to make a report look clean.
+
+## 10. Acceptance and release boundary
+
+H and I remain mandatory. Physical Android scenarios cannot be replaced by Robolectric or emulator claims. Independent audit must be read-only and separate from the executor's own remediation. Final acceptance and controlled release require the Master gates and explicit Project Owner approval.
+
+Until those gates are completed:
+- integrated source is a development candidate;
+- production readiness is not established;
+- release remains **HOLD**;
+- no merge to protected `main` is authorized.
+
+**Project direction:** flexible reasoning and route selection; disciplined authorization, execution, verification and truthful reporting.  
+**Never lose the mission. Never invent a pass. Never rebuild valid work.**
