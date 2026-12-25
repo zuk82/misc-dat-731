@@ -605,6 +605,91 @@ class StageChainCheckpointRepositoryTest {
         assertEquals(binding, check.chain!!.evidenceBinding)
     }
 
+    // ---------- CP-08D-R2A: lossless long parsing and monotonic sequence ----------
+
+    @Test
+    fun largeRequestSequenceRoundTripsWithoutPrecisionLoss() = runBlocking {
+        val sequence = 1_798_240_000_123_000_000L
+        assertTrue("fixture must exceed the exact-double range", sequence > (1L shl 53))
+
+        val encoded = repository.encode(
+            ChainState(
+                taskId = "t-seq",
+                goal = "g-seq",
+                wantsContinue = true,
+                stage = 1,
+                repairsLeft = 1,
+                checksLeft = 1,
+                notes = "",
+                chainId = "t-seq",
+                requestSequence = sequence
+            )
+        )
+        val storedGoal = repository.decode(encoded)!!.goal
+        val entity = PlannerEntity(
+            taskId = "t-seq",
+            userGoal = storedGoal,
+            status = PlannerStatus.READY,
+            stepsJson = "",
+            stageChainState = encoded
+        )
+        dao.insertOrUpdateTask(entity)
+
+        assertTrue("encoded checkpoint must keep the exact digits: $encoded", encoded.contains(sequence.toString()))
+
+        val check = repository.inspect(dao.getTask("t-seq")!!)
+        assertEquals(StageChainCheckpointRepository.RowState.VALID, check.state)
+        assertEquals(
+            "requestSequence must survive encode -> Room -> inspect bit-for-bit",
+            sequence,
+            check.chain!!.requestSequence
+        )
+        assertEquals(
+            "the raw decode path must agree",
+            sequence,
+            repository.decode(dao.getTask("t-seq")!!.stageChainState)!!.requestSequence
+        )
+    }
+
+    @Test
+    fun negativeRequestSequenceIsCorrupt() = runBlocking {
+        val state = minimalJson("t-neg", "g-neg").put("requestSequence", -1).toString()
+
+        assertCorruptBlocksEverything(row("t-neg", "g-neg", state))
+
+        assertNull(
+            "a negative order must never be accepted as a valid chain",
+            repository.inspect(dao.getTask("t-neg")!!).chain
+        )
+    }
+
+    @Test
+    fun legacyZeroRequestSequenceStaysValid() = runBlocking {
+        val explicitZero = minimalJson("t-zero", "g-zero").put("requestSequence", 0).toString()
+        dao.insertOrUpdateTask(row("t-zero", "g-zero", explicitZero))
+
+        val zeroCheck = repository.inspect(dao.getTask("t-zero")!!)
+        assertEquals(StageChainCheckpointRepository.RowState.VALID, zeroCheck.state)
+        assertEquals("legacy explicit 0 must stay valid", 0L, zeroCheck.chain!!.requestSequence)
+
+        val absent = minimalJson("t-absent", "g-absent").toString()
+        dao.insertOrUpdateTask(row("t-absent", "g-absent", absent))
+        val absentCheck = repository.inspect(dao.getTask("t-absent")!!)
+        assertEquals(StageChainCheckpointRepository.RowState.VALID, absentCheck.state)
+        assertEquals("an absent key keeps the documented 0 default", 0L, absentCheck.chain!!.requestSequence)
+    }
+
+    @Test
+    fun ambiguousFloatingRequestSequenceIsCorrupt() = runBlocking {
+        // 1e19 is integral but far outside the exact-double range, and 1.5 is not integral.
+        listOf(1.0E19, 1.5).forEachIndexed { index, value ->
+            val id = "t-float-$index"
+            val goal = "g-$id"
+            val state = minimalJson(id, goal).put("requestSequence", value).toString()
+            assertCorruptBlocksEverything(row(id, goal, state))
+        }
+    }
+
     /** Delegates the whole DAO contract; only the read under test fails, loudly. */
     private class FailingReadDao(delegate: PlannerDao) : PlannerDao by delegate {
         override suspend fun getTasksWithStageChainState(): List<PlannerEntity> =

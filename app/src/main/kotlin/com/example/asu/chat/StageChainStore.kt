@@ -164,8 +164,10 @@ object StageChainStore {
         } else {
             o.strictString("chainId")?.takeIf { it.isNotBlank() } ?: invalid("chainId")
         },
+        // Monotonic order: absent keeps the documented legacy 0, a present value must be
+        // a valid non-negative integer. Negative order is impossible, not a default.
         requestSequence = if (!o.fieldAbsent("requestSequence")) {
-            o.strictLong("requestSequence") ?: invalid("requestSequence")
+            o.strictLong("requestSequence")?.takeIf { it >= 0 } ?: invalid("requestSequence")
         } else 0L,
         provenOutcomes = if (!o.fieldAbsent("provenOutcomes")) {
             (o.strictStringArray("provenOutcomes") ?: invalid("provenOutcomes")).toSet()
@@ -209,6 +211,9 @@ object StageChainStore {
 
     private const val INVALID_PREFIX = "STAGE_CHAIN_CHECKPOINT_INVALID:"
 
+    /** 2^53: the largest magnitude up to which every integer is exactly a double. */
+    private const val MAX_EXACT_DOUBLE = 9007199254740992.0
+
     private fun invalid(field: String): Nothing = throw IllegalArgumentException(INVALID_PREFIX + field)
 
     /** True only when the key is entirely absent; an explicit JSON null counts as present. */
@@ -238,18 +243,20 @@ object StageChainStore {
         return asDouble.toInt()
     }
 
-    private fun JSONObject.strictLong(name: String): Long? {
-        val value = opt(name)
-        val asDouble = when (value) {
-            is Int -> value.toDouble()
-            is Long -> value.toDouble()
-            is Double -> value
-            else -> return null
-        }
-        if (!asDouble.isFinite() || asDouble % 1.0 != 0.0 ||
-            asDouble < Long.MIN_VALUE || asDouble > Long.MAX_VALUE
-        ) return null
-        return asDouble.toLong()
+    /**
+     * Lossless long parsing. Int and Long are returned directly so a production request
+     * sequence near 10^18 never passes through Double, which quantises above 2^53 and
+     * would silently change the stored value. A JSON double is accepted only when it is
+     * finite, integral and exactly representable; beyond 2^53 the digits are ambiguous.
+     */
+    private fun JSONObject.strictLong(name: String): Long? = when (val value = opt(name)) {
+        is Int -> value.toLong()
+        is Long -> value
+        is Double ->
+            if (value.isFinite() && value % 1.0 == 0.0 &&
+                value >= -MAX_EXACT_DOUBLE && value <= MAX_EXACT_DOUBLE
+            ) value.toLong() else null
+        else -> null
     }
 
     /** Every entry must be a non-blank string; anything else is a malformed collection. */
