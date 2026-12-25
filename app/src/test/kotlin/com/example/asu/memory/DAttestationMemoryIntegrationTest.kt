@@ -367,7 +367,7 @@ class DAttestationMemoryIntegrationTest {
    val suffix = index.toString(16).padStart(64, '0')
    val factKey = "e_capacity_$suffix"
    val fact = FactEntity(
-    factKey = factKey, factValue = "verified capacity fixture $index",
+    factKey = factKey, profileId = scope.profileId, factValue = "verified capacity fixture $index",
     timestamp = base + index, category = ActiveMemoryManager.Categories.TASK_MEMORY,
     source = ActiveMemoryManager.Provenance.D_ATTESTED_ACTION,
     verificationStatus = ActiveMemoryManager.Verification.VERIFIED, confidence = 0.9,
@@ -393,9 +393,12 @@ class DAttestationMemoryIntegrationTest {
   assertEquals(512, dao.countProfileExperiences(profileDigest))
   val oldestKey = "e_capacity_" + 0.toString(16).padStart(64, '0')
   val newestKey = "e_capacity_" + 519.toString(16).padStart(64, '0')
-  assertNull("Oldest experience fact must be evicted with its E projection", dao.getFactEntity(oldestKey))
+  assertNull(
+   "Oldest experience fact must be evicted with its E projection",
+   dao.getFactEntity(scope.profileId, oldestKey)
+  )
   assertNull(dao.getExperienceEntity(oldestKey))
-  assertNotNull("Newest experience fact must remain", dao.getFactEntity(newestKey))
+  assertNotNull("Newest experience fact must remain", dao.getFactEntity(scope.profileId, newestKey))
   assertNotNull(dao.getExperienceEntity(newestKey))
  }
 

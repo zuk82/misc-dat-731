@@ -517,12 +517,13 @@ class SettingsPageActivity : AppCompatActivity() {
             }
             val facts = withContext(Dispatchers.IO) {
                 try {
-                    db.factDao().getAllFacts(100).filter { fact ->
+                    activeScope?.profileId?.let { db.factDao().getAllFacts(it, 100) }
+                        ?.filter { fact ->
                         fact.category != ActiveMemoryManager.Categories.TASK_MEMORY ||
                             (taskMemoryPrefix != null &&
                                 fact.source == ActiveMemoryManager.Provenance.D_ATTESTED_ACTION &&
                                 fact.factKey.startsWith(taskMemoryPrefix))
-                    }.take(50)
+                        }?.take(50) ?: emptyList()
                 } catch (_: Exception) {
                     emptyList()
                 }
@@ -534,7 +535,7 @@ class SettingsPageActivity : AppCompatActivity() {
                     13f, R.color.asu_text_muted, false, 6
                 ))
                 addView(text(
-                    "Memori tugas hanya ditampilkan untuk profil dan sesi aktif. Fakta/preferensi lama pada schema v11 belum memiliki identitas profil tersendiri.",
+                    "Memori tugas hanya ditampilkan untuk profil dan sesi aktif. Fakta/preferensi lama tanpa pemilik profil dikarantina: tetap tersimpan tetapi tidak dipakai ke konteks model.",
                     12f, R.color.asu_text_muted, false, 4
                 ))
                 val memorySwitch = Switch(this@SettingsPageActivity).apply {
@@ -568,12 +569,11 @@ class SettingsPageActivity : AppCompatActivity() {
                 addView(button("Hapus semua memori") {
                     AlertDialog.Builder(this@SettingsPageActivity)
                         .setTitle("Hapus semua memori?")
-                        .setMessage("Semua catatan memori Room akan dihapus. Riwayat chat dan checkpoint tugas tidak termasuk.")
+                        .setMessage("Semua catatan memori Room untuk profil aktif akan dihapus. Riwayat chat dan checkpoint tugas tidak termasuk.")
                         .setPositiveButton("Hapus") { _, _ ->
                             lifecycleScope.launch {
-                                val removed = withContext(Dispatchers.IO) {
-                                    db.factDao().clearAllFacts()
-                                }
+                                // Profile-scoped: another profile's memory must never be wiped here.
+                                val removed = withContext(Dispatchers.IO) { memory.clearMemories() }
                                 toast("$removed catatan memori dihapus")
                                 renderPage()
                             }
@@ -602,7 +602,7 @@ class SettingsPageActivity : AppCompatActivity() {
                             .setPositiveButton("Hapus") { _, _ ->
                                 lifecycleScope.launch {
                                     withContext(Dispatchers.IO) {
-                                        db.factDao().deleteFact(fact.factKey)
+                                        activeScope?.profileId?.let { db.factDao().deleteFact(it, fact.factKey) }
                                     }
                                     toast("Memori dihapus")
                                     renderPage()
@@ -652,7 +652,10 @@ class SettingsPageActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val db = AppDatabase.getInstance(applicationContext)
             val factCount = withContext(Dispatchers.IO) {
-                try { db.factDao().getAllFacts(1000).size } catch (_: Exception) { 0 }
+                try {
+                    prefs.currentChatHistoryScope()?.profileId
+                        ?.let { db.factDao().countFactsForProfile(it) } ?: 0
+                } catch (_: Exception) { 0 }
             }
             val taskCount = withContext(Dispatchers.IO) {
                 try { db.plannerDao().getAllTasks().size } catch (_: Exception) { 0 }

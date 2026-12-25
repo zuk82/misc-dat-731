@@ -93,6 +93,21 @@ class ActiveMemoryManager internal constructor(
         const val REFUTED = MemoryVerification.REFUTED
     }
 
+    /**
+     * Durable owner for new memory. Absence fails closed: a row without a verifiable
+     * profile must never be written, because a profile-less row would read as global.
+     */
+    private fun activeProfileId(): String? =
+        currentHistoryScope()?.profileId?.takeIf { it.isNotBlank() }
+
+    private fun requireActiveProfileId(): String =
+        requireNotNull(activeProfileId()) { "Active profile identity unavailable" }
+
+    private fun profileDigestOf(profileId: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(profileId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }.take(24)
+
     private suspend fun saveFact(
         key: String,
         value: String,
@@ -102,6 +117,7 @@ class ActiveMemoryManager internal constructor(
         confidence: Double = 1.0
     ): FactEntity = withContext(Dispatchers.IO) {
         check(memoryPermitted()) { "Active memory is disabled" }
+        val profileId = requireActiveProfileId()
         val safeKey = Redactor.redact(key.trim())
         val safeValue = Redactor.redact(value.trim())
 
@@ -119,6 +135,7 @@ class ActiveMemoryManager internal constructor(
         val saved = factDao.upsertMergedFact(
             FactEntity(
                 factKey = safeKey,
+                profileId = profileId,
                 factValue = safeValue,
                 timestamp = now,
                 category = category,
@@ -152,24 +169,30 @@ class ActiveMemoryManager internal constructor(
     }
 
     suspend fun getFact(key: String): String? = withContext(Dispatchers.IO) {
+        val profileId = activeProfileId() ?: return@withContext null
         val safeKey = Redactor.redact(key.trim())
-        factDao.getFact(safeKey)
+        factDao.getFact(profileId, safeKey)
     }
 
     suspend fun deleteFact(key: String) = withContext(Dispatchers.IO) {
+        val profileId = activeProfileId() ?: return@withContext
         val safeKey = Redactor.redact(key.trim())
-        factDao.deleteFact(safeKey)
+        factDao.deleteFact(profileId, safeKey)
     }
 
     override suspend fun deleteMemory(key: String): Boolean = withContext(Dispatchers.IO) {
+        val profileId = activeProfileId() ?: return@withContext false
         val safeKey = Redactor.redact(key.trim())
         if (safeKey.isBlank()) return@withContext false
-        factDao.deleteFactAndCount(safeKey) > 0
+        factDao.deleteFactAndCount(profileId, safeKey) > 0
     }
 
     override suspend fun clearMemories(): Int = withContext(Dispatchers.IO) {
-        dVerifiedMemoryWriteDao?.clearAllMemoryDataAndRevokePending(System.currentTimeMillis())
-            ?: factDao.clearAllFacts()
+        val profileId = activeProfileId() ?: return@withContext 0
+        val now = System.currentTimeMillis()
+        val profileDigest = profileDigestOf(profileId)
+        dVerifiedMemoryWriteDao?.clearProfileMemoryDataAndRevokePending(profileId, profileDigest, now)
+            ?: factDao.clearProfileFactsAndRevoke(profileId, profileDigest, now)
     }
 
     /**
@@ -178,6 +201,8 @@ class ActiveMemoryManager internal constructor(
      */
     override suspend fun retrieveRelevantContext(query: String, limit: Int): String = withContext(Dispatchers.IO) {
         if (!memoryPermitted()) return@withContext ""
+        // No active profile means no authorized memory scope: never fall back to global rows.
+        val profileId = activeProfileId() ?: return@withContext ""
         val cleanQuery = query.trim().lowercase(Locale.ROOT)
         val sb = StringBuilder()
 
@@ -197,11 +222,11 @@ class ActiveMemoryManager internal constructor(
                 fact.confidence >= MIN_CONTEXT_CONFIDENCE &&
                 fact.verificationStatus == Verification.VERIFIED
 
-        val preferences = factDao.getFactsByCategory(Categories.PREFERENCE)
+        val preferences = factDao.getFactsByCategory(profileId, Categories.PREFERENCE)
             .filter(::isContextEligible)
             .take(5)
 
-        val taskMemories = factDao.getFactsByCategory(Categories.TASK_MEMORY)
+        val taskMemories = factDao.getFactsByCategory(profileId, Categories.TASK_MEMORY)
             .filter(::isContextEligible)
             .take(3)
 
@@ -211,7 +236,7 @@ class ActiveMemoryManager internal constructor(
         val matchingFacts = mutableMapOf<String, FactEntity>()
 
         for (token in queryTokens) {
-            val results = factDao.searchFacts(token, limit)
+            val results = factDao.searchFacts(profileId, token, limit)
             for (fact in results) {
                 if (isContextEligible(fact) && fact.category == Categories.FACT) {
                     matchingFacts[fact.factKey] = fact
@@ -222,7 +247,7 @@ class ActiveMemoryManager internal constructor(
 
         // Jika tidak ada kata kunci spesifik yang cocok, ambil fakta terbaru
         if (matchingFacts.isEmpty()) {
-            val allFacts = factDao.getFactsByCategory(Categories.FACT)
+            val allFacts = factDao.getFactsByCategory(profileId, Categories.FACT)
                 .filter(::isContextEligible)
                 .take(4)
             for (fact in allFacts) {
@@ -413,6 +438,7 @@ class ActiveMemoryManager internal constructor(
         val nowForWrite = System.currentTimeMillis()
         val fact = FactEntity(
             factKey = factKey,
+            profileId = activeScope.profileId,
             factValue = value,
             timestamp = nowForWrite,
             category = Categories.TASK_MEMORY,
@@ -605,11 +631,13 @@ class ActiveMemoryManager internal constructor(
     }
 
     suspend fun getAllFacts(): List<FactEntity> = withContext(Dispatchers.IO) {
-        factDao.getAllFacts(100)
+        val profileId = activeProfileId() ?: return@withContext emptyList()
+        factDao.getAllFacts(profileId, 100)
     }
 
     suspend fun getFactsByCategory(category: String): List<FactEntity> = withContext(Dispatchers.IO) {
-        factDao.getFactsByCategory(category)
+        val profileId = activeProfileId() ?: return@withContext emptyList()
+        factDao.getFactsByCategory(profileId, category)
     }
 
     companion object {

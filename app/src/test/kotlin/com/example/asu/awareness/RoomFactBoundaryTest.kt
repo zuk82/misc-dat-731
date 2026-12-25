@@ -20,8 +20,10 @@ class RoomFactBoundaryTest {
         val first = AppDatabase.create(app, dbName)
         val second = AppDatabase.create(app, dbName)
         try {
-            val a = ActiveMemoryManager.fromDatabase(first)
-            val b = ActiveMemoryManager.fromDatabase(second)
+            // Same durable profile across handles: memory is profile-owned now.
+            val scope = com.example.asu.prefs.ChatHistoryScope("profile-room-boundary", "session-1", 0L)
+            val a = ActiveMemoryManager.fromDatabase(first, { true }, { scope })
+            val b = ActiveMemoryManager.fromDatabase(second, { true }, { scope })
             a.saveStructuredFact("city", "Bogor", confidence = 0.2)
             b.savePreference("city", "Bandung")
             check(a.getFact("city") == "Bogor")

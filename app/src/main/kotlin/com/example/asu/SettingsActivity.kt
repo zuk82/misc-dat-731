@@ -236,9 +236,12 @@ class SettingsActivity : AppCompatActivity() {
     private fun showMemorySettingsDialog() {
         lifecycleScope.launch {
             val db = AppDatabase.getInstance(applicationContext)
+            // Memory is profile-owned: list only the active profile, never a global view.
+            val profileId = com.example.asu.prefs.UserPrefs(applicationContext)
+                .currentChatHistoryScope()?.profileId
             val facts = withContext(Dispatchers.IO) {
                 try {
-                    db.factDao().getAllFacts(50)
+                    profileId?.let { db.factDao().getAllFacts(it, 50) } ?: emptyList()
                 } catch (_: Exception) {
                     emptyList()
                 }
@@ -264,7 +267,9 @@ class SettingsActivity : AppCompatActivity() {
                         .setMessage("Hapus '${selected.factKey}' dari memori aSu?")
                         .setPositiveButton("Hapus") { _, _ ->
                             lifecycleScope.launch(Dispatchers.IO) {
-                                db.factDao().deleteFact(selected.factKey)
+                                if (profileId != null) {
+                                    db.factDao().deleteFact(profileId, selected.factKey)
+                                }
                                 withContext(Dispatchers.Main) {
                                     Toast.makeText(this@SettingsActivity, "Memori dihapus", Toast.LENGTH_SHORT).show()
                                 }
@@ -374,7 +379,11 @@ class SettingsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val db = AppDatabase.getInstance(applicationContext)
             val factCount = withContext(Dispatchers.IO) {
-                try { db.factDao().getAllFacts(1000).size } catch (_: Exception) { 0 }
+                try {
+                    com.example.asu.prefs.UserPrefs(applicationContext)
+                        .currentChatHistoryScope()?.profileId
+                        ?.let { db.factDao().countFactsForProfile(it) } ?: 0
+                } catch (_: Exception) { 0 }
             }
             val taskCount = withContext(Dispatchers.IO) {
                 try { db.plannerDao().getAllTasks().size } catch (_: Exception) { 0 }

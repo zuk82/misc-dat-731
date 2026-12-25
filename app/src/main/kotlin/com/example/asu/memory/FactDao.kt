@@ -15,23 +15,31 @@ interface FactDao {
     @Transaction
     suspend fun insertFact(fact: FactEntity): Long {
         check(activeMemoryEnabledForWrite() == 1) { "Active memory is disabled" }
+        // A row without a durable owner would become global memory; refuse instead.
+        require(!fact.profileId.isNullOrBlank()) { "Active profile identity unavailable" }
         return insertFactRow(fact)
     }
 
-    @Query("SELECT fact_value FROM memory_facts WHERE fact_key = :key LIMIT 1")
-    suspend fun getFact(key: String): String?
+    @Query("SELECT fact_value FROM memory_facts WHERE profile_id = :profileId AND fact_key = :key LIMIT 1")
+    suspend fun getFact(profileId: String, key: String): String?
 
-    @Query("SELECT * FROM memory_facts WHERE fact_key = :key LIMIT 1")
-    suspend fun getFactEntity(key: String): FactEntity?
+    @Query("SELECT * FROM memory_facts WHERE profile_id = :profileId AND fact_key = :key LIMIT 1")
+    suspend fun getFactEntity(profileId: String, key: String): FactEntity?
 
-    @Query("SELECT * FROM memory_facts WHERE category = :category ORDER BY updated_at DESC")
-    suspend fun getFactsByCategory(category: String): List<FactEntity>
+    @Query("SELECT * FROM memory_facts WHERE profile_id = :profileId AND category = :category ORDER BY updated_at DESC")
+    suspend fun getFactsByCategory(profileId: String, category: String): List<FactEntity>
 
-    @Query("SELECT * FROM memory_facts ORDER BY updated_at DESC LIMIT :limit")
-    suspend fun getAllFacts(limit: Int = 100): List<FactEntity>
+    @Query("SELECT * FROM memory_facts WHERE profile_id = :profileId ORDER BY updated_at DESC LIMIT :limit")
+    suspend fun getAllFacts(profileId: String, limit: Int = 100): List<FactEntity>
 
-    @Query("SELECT * FROM memory_facts WHERE fact_key LIKE '%' || :query || '%' OR fact_value LIKE '%' || :query || '%' ORDER BY updated_at DESC LIMIT :limit")
-    suspend fun searchFacts(query: String, limit: Int = 10): List<FactEntity>
+    @Query("SELECT * FROM memory_facts WHERE profile_id = :profileId AND (fact_key LIKE '%' || :query || '%' OR fact_value LIKE '%' || :query || '%') ORDER BY updated_at DESC LIMIT :limit")
+    suspend fun searchFacts(profileId: String, query: String, limit: Int = 10): List<FactEntity>
+
+    @Query("SELECT COUNT(*) FROM memory_facts WHERE profile_id = :profileId")
+    suspend fun countFactsForProfile(profileId: String): Int
+
+    @Query("SELECT COUNT(*) FROM memory_facts WHERE profile_id IS NULL")
+    suspend fun countQuarantinedFacts(): Int
 
     /**
      * Serialize the read/merge/write sequence inside SQLite. A JVM mutex would not
@@ -40,7 +48,10 @@ interface FactDao {
     @Transaction
     suspend fun upsertMergedFact(incoming: FactEntity): FactEntity {
         check(activeMemoryEnabledForWrite() == 1) { "Active memory is disabled" }
-        val existing = getFactEntity(incoming.factKey)
+        val profileId = incoming.profileId
+        require(!profileId.isNullOrBlank()) { "Active profile identity unavailable" }
+        require(incoming.profileId == profileId)
+        val existing = getFactEntity(profileId, incoming.factKey)
         val merged = when {
             existing == null -> incoming
             existing.category != incoming.category -> return existing
@@ -68,22 +79,42 @@ interface FactDao {
         return merged.copy(id = rowId)
     }
 
-    @Query("DELETE FROM d_verified_action_experiences WHERE fact_key = :key")
-    suspend fun deleteDVerifiedExperienceForFact(key: String)
+    @Query("""
+        DELETE FROM d_verified_action_experiences
+        WHERE fact_key = :key
+          AND EXISTS (SELECT 1 FROM memory_facts f WHERE f.fact_key = :key AND f.profile_id = :profileId)
+    """)
+    suspend fun deleteDVerifiedExperienceForFact(profileId: String, key: String)
 
-    @Query("DELETE FROM memory_facts WHERE fact_key = :key")
-    suspend fun deleteFactRow(key: String): Int
+    @Query("DELETE FROM memory_facts WHERE profile_id = :profileId AND fact_key = :key")
+    suspend fun deleteFactRow(profileId: String, key: String): Int
 
     @Transaction
-    suspend fun deleteFact(key: String) {
-        deleteDVerifiedExperienceForFact(key)
-        deleteFactRow(key)
+    suspend fun deleteFact(profileId: String, key: String) {
+        deleteDVerifiedExperienceForFact(profileId, key)
+        deleteFactRow(profileId, key)
     }
 
     @Transaction
-    suspend fun deleteFactAndCount(key: String): Int {
-        deleteDVerifiedExperienceForFact(key)
-        return deleteFactRow(key)
+    suspend fun deleteFactAndCount(profileId: String, key: String): Int {
+        deleteDVerifiedExperienceForFact(profileId, key)
+        return deleteFactRow(profileId, key)
+    }
+
+    @Query("DELETE FROM memory_facts WHERE profile_id = :profileId")
+    suspend fun clearProfileFactRows(profileId: String): Int
+
+    @Query("DELETE FROM d_verified_action_experiences WHERE profile_digest = :profileDigest")
+    suspend fun clearProfileDVerifiedExperiences(profileDigest: String): Int
+
+    /** Profile-scoped clear for managers without the D write DAO; consent epoch still rotates. */
+    @Transaction
+    suspend fun clearProfileFactsAndRevoke(profileId: String, profileDigest: String, now: Long): Int {
+        if (profileId.isBlank()) return 0
+        rotateConsentGenerationForClear(now)
+        val removed = clearProfileFactRows(profileId)
+        clearProfileDVerifiedExperiences(profileDigest)
+        return removed
     }
 
     @Query("DELETE FROM memory_facts")

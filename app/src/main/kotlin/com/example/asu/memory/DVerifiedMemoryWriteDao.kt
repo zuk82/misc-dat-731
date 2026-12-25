@@ -28,8 +28,8 @@ internal interface DVerifiedMemoryWriteDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertExperienceRow(experience: DVerifiedActionExperienceEntity): Long
 
-    @Query("SELECT * FROM memory_facts WHERE fact_key = :factKey LIMIT 1")
-    suspend fun getFactEntity(factKey: String): FactEntity?
+    @Query("SELECT * FROM memory_facts WHERE profile_id = :profileId AND fact_key = :factKey LIMIT 1")
+    suspend fun getFactEntity(profileId: String, factKey: String): FactEntity?
 
     @Query("SELECT * FROM d_verified_action_experiences WHERE fact_key = :factKey LIMIT 1")
     suspend fun getExperienceEntity(factKey: String): DVerifiedActionExperienceEntity?
@@ -75,6 +75,25 @@ internal interface DVerifiedMemoryWriteDao {
 
     @Query("DELETE FROM memory_facts")
     suspend fun deleteAllMemoryFactRows(): Int
+
+    @Query("DELETE FROM memory_facts WHERE profile_id = :profileId")
+    suspend fun deleteProfileMemoryFactRows(profileId: String): Int
+
+    @Query("DELETE FROM d_verified_action_experiences WHERE profile_digest = :profileDigest")
+    suspend fun deleteProfileExperienceRows(profileDigest: String): Int
+
+    /**
+     * Clear only [profileId]'s memory. Consent generation rotates so any in-flight D
+     * projection is invalidated; other profiles' rows and their permits are untouched.
+     */
+    @Transaction
+    suspend fun clearProfileMemoryDataAndRevokePending(profileId: String, profileDigest: String, now: Long): Int {
+        if (profileId.isBlank() || !profileDigest.matches(Regex("[0-9a-f]{24}"))) return 0
+        rotateConsentGenerationForClear(now)
+        val removed = deleteProfileMemoryFactRows(profileId)
+        deleteProfileExperienceRows(profileDigest)
+        return removed
+    }
 
     @Query("DELETE FROM d_verified_action_experiences")
     suspend fun deleteAllExperienceRows()
@@ -185,7 +204,8 @@ internal interface DVerifiedMemoryWriteDao {
         taskId: String,
         memoryConsentGeneration: Long
     ): FactEntity? {
-        require(fact.factKey.isNotBlank() && fact.category == ActiveMemoryManager.Categories.TASK_MEMORY)
+        val profileId = fact.profileId
+        require(!profileId.isNullOrBlank() && fact.category == ActiveMemoryManager.Categories.TASK_MEMORY)
         require(fact.source == ActiveMemoryManager.Provenance.D_ATTESTED_ACTION)
         require(fact.verificationStatus == ActiveMemoryManager.Verification.VERIFIED)
         require(permit.factKey == fact.factKey && experience.factKey == fact.factKey)
@@ -208,7 +228,7 @@ internal interface DVerifiedMemoryWriteDao {
         require(taskId.isNotBlank())
 
         // Retry after Room commit but before D acknowledgement is idempotent.
-        val existing = getFactEntity(fact.factKey)
+        val existing = getFactEntity(profileId, fact.factKey)
         if (existing != null) {
             check(existing.category == fact.category &&
                 existing.source == fact.source &&
@@ -262,7 +282,7 @@ internal interface DVerifiedMemoryWriteDao {
             // consumes it via the existing AFTER INSERT trigger; any failure rolls back both.
             insertExperienceRow(experience)
             val id = insertFactRow(fact)
-            val stored = getFactEntity(fact.factKey)
+            val stored = getFactEntity(profileId, fact.factKey)
                 ?: error("D-attested task-memory row was not persisted")
             val storedExperience = getExperienceEntity(fact.factKey)
                 ?: error("D-attested E experience row was not persisted")

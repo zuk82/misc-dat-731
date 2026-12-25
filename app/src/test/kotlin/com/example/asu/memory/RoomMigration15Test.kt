@@ -1,0 +1,393 @@
+package com.example.asu.memory
+
+import android.app.Application
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import com.example.asu.prefs.ChatHistoryScope
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * CP-08E: version 14 -> 15 and version 11 -> 15 migrations verified on real SQLite.
+ *
+ * The historical fixtures are built with real SQLite DDL and then upgraded with the
+ * production [AppDatabase.MIGRATION_*] objects. Room validates the migrated schema against
+ * the current entities on open, so an inaccurate fixture fails loudly instead of passing.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class RoomMigration15Test {
+
+    private val app: Application get() = RuntimeEnvironment.getApplication()
+    private val names = mutableListOf<String>()
+    private val profileA = ChatHistoryScope("profile-A", "session-A", 1L)
+    private val profileB = ChatHistoryScope("profile-B", "session-B", 2L)
+
+    @After
+    fun tearDown() {
+        names.forEach { app.deleteDatabase(it) }
+    }
+
+    private fun newName(tag: String): String = "cp08e-$tag-${System.nanoTime()}.db".also { names += it }
+
+    // ---------- historical fixture ----------
+
+    private fun openHistorical(name: String): SupportSQLiteOpenHelper {
+        val config = SupportSQLiteOpenHelper.Configuration.builder(app)
+            .name(name)
+            .callback(object : SupportSQLiteOpenHelper.Callback(11) {
+                override fun onCreate(db: SupportSQLiteDatabase) = createV11Schema(db)
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        return FrameworkSQLiteOpenHelperFactory().create(config)
+    }
+
+    /** Schema as it exists at version 11: the last state before the D permit tables. */
+    private fun createV11Schema(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `memory_facts` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `fact_key` TEXT NOT NULL,
+                `fact_value` TEXT NOT NULL,
+                `timestamp` INTEGER NOT NULL,
+                `category` TEXT NOT NULL DEFAULT 'FACT',
+                `source` TEXT NOT NULL DEFAULT 'USER_STATED',
+                `verification_status` TEXT NOT NULL DEFAULT 'VERIFIED',
+                `confidence` REAL NOT NULL DEFAULT 1.0,
+                `updated_at` INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_memory_facts_fact_key` ON `memory_facts` (`fact_key`)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `messages` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `role` TEXT NOT NULL,
+                `content` TEXT NOT NULL,
+                `timestamp` INTEGER NOT NULL,
+                `owner_profile_id` TEXT NOT NULL,
+                `conversation_session_id` TEXT NOT NULL,
+                `prompt_eligible` INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `termux_jobs` (
+                `jobId` TEXT NOT NULL,
+                `token` TEXT NOT NULL,
+                `command` TEXT NOT NULL,
+                `status` TEXT NOT NULL,
+                `exit_code` INTEGER,
+                `stdout` TEXT NOT NULL,
+                `stderr` TEXT NOT NULL,
+                `summary` TEXT NOT NULL,
+                `created_at` INTEGER NOT NULL,
+                `updated_at` INTEGER NOT NULL,
+                `task_id` TEXT NOT NULL DEFAULT '',
+                `step_id` TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY(`jobId`)
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_termux_jobs_token` ON `termux_jobs` (`token`)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `planner_tasks` (
+                `taskId` TEXT NOT NULL,
+                `user_goal` TEXT NOT NULL,
+                `status` TEXT NOT NULL,
+                `steps_json` TEXT NOT NULL,
+                `current_step_index` INTEGER NOT NULL,
+                `checkpoint` TEXT NOT NULL,
+                `error_summary` TEXT NOT NULL,
+                `retry_count` INTEGER NOT NULL,
+                `created_at` INTEGER NOT NULL,
+                `updated_at` INTEGER NOT NULL,
+                `priority` INTEGER NOT NULL DEFAULT 0,
+                `queued_at` INTEGER NOT NULL DEFAULT 0,
+                `stage_chain_state` TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY(`taskId`)
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `active_memory_control` (
+                `id` INTEGER NOT NULL,
+                `enabled` INTEGER NOT NULL,
+                `updated_at` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+        db.execSQL("INSERT OR IGNORE INTO `active_memory_control` (`id`, `enabled`, `updated_at`) VALUES (1, 1, 0)")
+        // Triggers that already exist at version 11.
+        AppDatabase.createMemoryConsentTriggers(db)
+        AppDatabase.createTaskMemoryDenyTriggers(db)
+    }
+
+    private fun createV14Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
+        val helper = openHistorical(name)
+        val db = helper.writableDatabase
+        AppDatabase.MIGRATION_11_12.migrate(db)
+        AppDatabase.MIGRATION_12_13.migrate(db)
+        AppDatabase.MIGRATION_13_14.migrate(db)
+        db.execSQL("PRAGMA user_version = 14")
+        seed(db)
+        helper.close()
+    }
+
+    private fun createV11Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
+        val helper = openHistorical(name)
+        seed(helper.writableDatabase)
+        helper.close()
+    }
+
+    private fun seedLegacyFact(db: SupportSQLiteDatabase, key: String, value: String, category: String = "FACT") {
+        db.execSQL(
+            """
+            INSERT INTO memory_facts
+            (`fact_key`, `fact_value`, `timestamp`, `category`, `source`, `verification_status`, `confidence`, `updated_at`)
+            VALUES ('$key', '$value', 1000, '$category', 'USER_STATED', 'VERIFIED', 1.0, 1000)
+            """.trimIndent()
+        )
+    }
+
+    private fun openMigrated(name: String): AppDatabase = AppDatabase.create(app, name, allowMainThreadQueries = true)
+
+    private fun userVersion(db: AppDatabase): Int =
+        db.openHelper.writableDatabase.query("PRAGMA user_version").use { c ->
+            if (c.moveToFirst()) c.getInt(0) else -1
+        }
+
+    private fun memoryFactTriggers(db: AppDatabase): Set<String> =
+        db.openHelper.writableDatabase
+            .query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'memory_facts'")
+            .use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
+
+    private fun memoryFactIndexes(db: AppDatabase): Set<String> =
+        db.openHelper.writableDatabase.query("PRAGMA index_list(`memory_facts`)").use { c ->
+            val index = c.getColumnIndex("name")
+            buildSet { while (c.moveToNext()) add(c.getString(index)) }
+        }
+
+    // ---------- Path B: 14 -> 15 ----------
+
+    @Test
+    fun path14To15PreservesLegacyDataAndQuarantinesIt() = runBlocking {
+        val name = newName("14-15-data")
+        createV14Database(name) { db ->
+            seedLegacyFact(db, "kota", "Jakarta")
+            seedLegacyFact(db, "gaya", "ringkas", category = "PREFERENCE")
+            db.execSQL(
+                "INSERT INTO messages (role, content, timestamp, owner_profile_id, conversation_session_id, prompt_eligible) " +
+                    "VALUES ('user', 'halo', 1, '', '', 0)"
+            )
+            db.execSQL(
+                "INSERT INTO planner_tasks (taskId, user_goal, status, steps_json, current_step_index, checkpoint, " +
+                    "error_summary, retry_count, created_at, updated_at, priority, queued_at, stage_chain_state) " +
+                    "VALUES ('t1', 'goal', 'READY', '[]', 0, '', '', 0, 1, 1, 0, 1, '')"
+            )
+        }
+
+        val db = openMigrated(name)
+        try {
+            assertEquals(15, userVersion(db))
+            assertEquals("legacy facts are preserved in place", 2, db.factDao().countQuarantinedFacts())
+            assertEquals("no legacy row is auto-assigned", 0, db.factDao().countFactsForProfile(profileA.profileId))
+            assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
+
+            val managerA = ActiveMemoryManager.fromDatabase(db, { true }, { profileA })
+            assertFalse(
+                "quarantined evidence must never reach model context",
+                managerA.retrieveRelevantContext("kota").contains("Jakarta")
+            )
+
+            assertEquals("unrelated rows survive", 1, db.chatDao().getRecentMessages(10).size)
+            assertNotNull(db.plannerDao().getTask("t1"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path14To15SwapsGlobalIndexForProfileScopedIndex() {
+        val name = newName("14-15-index")
+        createV14Database(name) { }
+        val db = openMigrated(name)
+        try {
+            val indexes = memoryFactIndexes(db)
+            assertTrue(
+                "profile-scoped unique index must exist: $indexes",
+                indexes.contains("index_memory_facts_profile_id_fact_key")
+            )
+            assertFalse(
+                "the old global fact_key uniqueness must be gone: $indexes",
+                indexes.contains("index_memory_facts_fact_key")
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path14To15KeepsEveryRequiredTrigger() {
+        val name = newName("14-15-triggers")
+        createV14Database(name) { }
+        val db = openMigrated(name)
+        try {
+            val triggers = memoryFactTriggers(db)
+            assertEquals(
+                "every memory_facts trigger must survive the migration: $triggers",
+                setOf(
+                    "block_memory_facts_insert_when_disabled",
+                    "block_memory_facts_update_when_disabled",
+                    "deny_unattested_task_memory_insert",
+                    "deny_unattested_task_memory_update",
+                    "consume_d_task_memory_permit_after_insert",
+                    "consume_d_task_memory_permit_after_update",
+                    "purge_d_verified_experience_after_fact_delete"
+                ),
+                triggers
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path14To15TriggersStillEnforceTheirRules() {
+        val name = newName("14-15-enforce")
+        createV14Database(name) { }
+        val db = openMigrated(name)
+        val raw = db.openHelper.writableDatabase
+        try {
+            // A TASK_MEMORY row without a D permit must abort after migration.
+            val taskMemory = runCatching {
+                raw.execSQL(
+                    "INSERT INTO memory_facts (fact_key, fact_value, timestamp, category, source, " +
+                        "verification_status, confidence, updated_at, profile_id) " +
+                        "VALUES ('t', 'v', 1, 'TASK_MEMORY', 'D_ATTESTED_ACTION', 'VERIFIED', 1.0, 1, '${profileA.profileId}')"
+                )
+            }
+            assertTrue("unattested task memory must still abort", taskMemory.isFailure)
+
+            // An E experience without a permit must abort after migration.
+            val experience = runCatching {
+                raw.execSQL(
+                    "INSERT INTO d_verified_action_experiences (fact_key, profile_digest, scope_digest, action, " +
+                        "target_summary, target_package, provider_package, provider_install_time, provider_version, " +
+                        "authorization_generation, evidence_digest, verified_at, issued_at, attestation_expires_at, recorded_at) " +
+                        "VALUES ('k', '${"a".repeat(24)}', '${"b".repeat(24)}', 'openApp', 'x', NULL, NULL, NULL, NULL, " +
+                        "1, '${"c".repeat(64)}', 1, 1, 2, 1)"
+                )
+            }
+            assertTrue("E experience without a D permit must still abort", experience.isFailure)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path14To15EnforcesProfileScopedUniqueness() = runBlocking {
+        val name = newName("14-15-unique")
+        createV14Database(name) { }
+        val db = openMigrated(name)
+        val raw = db.openHelper.writableDatabase
+        try {
+            fun insertFact(profileId: String, key: String) = raw.execSQL(
+                "INSERT INTO memory_facts (fact_key, fact_value, timestamp, category, source, " +
+                    "verification_status, confidence, updated_at, profile_id) " +
+                    "VALUES ('$key', 'v', 1, 'FACT', 'USER_STATED', 'VERIFIED', 1.0, 1, '$profileId')"
+            )
+            insertFact(profileA.profileId, "kota")
+            insertFact(profileB.profileId, "kota")
+            assertEquals("same key per profile is allowed", 1, db.factDao().countFactsForProfile(profileB.profileId))
+
+            val duplicate = runCatching { insertFact(profileA.profileId, "kota") }
+            assertTrue("a duplicate inside one profile must still abort", duplicate.isFailure)
+        } finally {
+            db.close()
+        }
+    }
+
+    // ---------- Path A: 11 -> 12 -> 13 -> 14 -> 15 ----------
+
+    @Test
+    fun path11ThroughFullChainTo15PreservesDataAndBuildsFinalSchema() = runBlocking {
+        val name = newName("11-15-chain")
+        createV11Database(name) { db ->
+            seedLegacyFact(db, "kota", "Jakarta")
+            db.execSQL(
+                "INSERT INTO messages (role, content, timestamp, owner_profile_id, conversation_session_id, prompt_eligible) " +
+                    "VALUES ('user', 'halo', 1, '', '', 0)"
+            )
+            db.execSQL(
+                "INSERT INTO planner_tasks (taskId, user_goal, status, steps_json, current_step_index, checkpoint, " +
+                    "error_summary, retry_count, created_at, updated_at, priority, queued_at, stage_chain_state) " +
+                    "VALUES ('t1', 'goal', 'READY', '[]', 0, '', '', 0, 1, 1, 0, 1, '')"
+            )
+        }
+
+        val db = openMigrated(name)
+        try {
+            assertEquals(15, userVersion(db))
+            assertEquals("legacy row survives the whole chain", 1, db.factDao().countQuarantinedFacts())
+            assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
+
+            val tables = db.openHelper.writableDatabase
+                .query("SELECT name FROM sqlite_master WHERE type = 'table'")
+                .use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
+            listOf(
+                "d_verified_memory_write_permits",
+                "d_verified_action_experiences",
+                "memory_consent_snapshots"
+            ).forEach { assertTrue("table $it must exist after the chain", tables.contains(it)) }
+
+            assertTrue(
+                "profile-scoped unique index after the chain",
+                memoryFactIndexes(db).contains("index_memory_facts_profile_id_fact_key")
+            )
+            assertTrue(
+                "D write triggers after the chain",
+                memoryFactTriggers(db).contains("deny_unattested_task_memory_insert")
+            )
+            assertNotNull(db.plannerDao().getTask("t1"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path11To15ProducesUsableProfileScopedMemory() = runBlocking {
+        val name = newName("11-15-usable")
+        createV11Database(name) { db -> seedLegacyFact(db, "kota", "Jakarta") }
+
+        val db = openMigrated(name)
+        try {
+            val managerA = ActiveMemoryManager.fromDatabase(db, { true }, { profileA })
+            managerA.saveStructuredFact("kota", "Bandung")
+
+            assertEquals("Bandung", managerA.getFact("kota"))
+            assertEquals("the quarantined legacy row is still there", 1, db.factDao().countQuarantinedFacts())
+            assertFalse(managerA.retrieveRelevantContext("kota").contains("Jakarta"))
+        } finally {
+            db.close()
+        }
+    }
+}

@@ -13,7 +13,7 @@ import com.example.asu.termux.TermuxJobEntity
 
 @Database(
     entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class, MemoryConsentSnapshotEntity::class],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -128,7 +128,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private fun createTaskMemoryDenyTriggers(db: SupportSQLiteDatabase) {
+        internal fun createTaskMemoryDenyTriggers(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
                 CREATE TRIGGER IF NOT EXISTS `deny_unattested_task_memory_insert`
@@ -156,7 +156,7 @@ abstract class AppDatabase : RoomDatabase() {
          * present in the same Room transaction. All other TASK_MEMORY insert/update
          * attempts continue to fail at SQLite, including raw SQL and generic DAO writes.
          */
-        private fun createDVerifiedTaskMemoryWriteTriggers(db: SupportSQLiteDatabase) {
+        internal fun createDVerifiedTaskMemoryWriteTriggers(db: SupportSQLiteDatabase) {
             db.execSQL("DROP TRIGGER IF EXISTS `deny_unattested_task_memory_insert`")
             db.execSQL("DROP TRIGGER IF EXISTS `deny_unattested_task_memory_update`")
             db.execSQL("""
@@ -216,7 +216,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** E projection is immutable and may only accompany an active D one-shot permit. */
-        private fun createDVerifiedActionExperienceTriggers(db: SupportSQLiteDatabase) {
+        internal fun createDVerifiedActionExperienceTriggers(db: SupportSQLiteDatabase) {
             db.execSQL("""
                 CREATE TRIGGER IF NOT EXISTS `block_d_verified_experience_insert_when_disabled`
                 BEFORE INSERT ON `d_verified_action_experiences`
@@ -257,7 +257,7 @@ abstract class AppDatabase : RoomDatabase() {
             """.trimIndent())
         }
 
-        private fun createMemoryConsentTriggers(db: SupportSQLiteDatabase) {
+        internal fun createMemoryConsentTriggers(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
                 CREATE TRIGGER IF NOT EXISTS `block_memory_facts_insert_when_disabled`
@@ -382,8 +382,30 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Profile ownership for active memory. The old global unique index on `fact_key`
+         * becomes `(profile_id, fact_key)`, so two profiles may own the same key while a
+         * duplicate inside one profile stays impossible.
+         *
+         * Existing rows keep `profile_id` NULL. That is the quarantine representation: a
+         * legacy row is never assigned to whichever profile happens to be active, and
+         * SQLite treats NULL owners as distinct in a unique index, so legacy duplicates
+         * survive intact. No table rebuild happens, so every trigger, index and
+         * constraint on `memory_facts` is preserved as-is.
+         */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `memory_facts` ADD COLUMN `profile_id` TEXT")
+                db.execSQL("DROP INDEX IF EXISTS `index_memory_facts_fact_key`")
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_memory_facts_profile_id_fact_key` " +
+                        "ON `memory_facts` (`profile_id`, `fact_key`)"
+                )
+            }
+        }
+
         private val ALL_MIGRATIONS = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15
         )
 
         @Volatile
