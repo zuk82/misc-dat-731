@@ -332,8 +332,18 @@ class ActiveMemoryManager internal constructor(
         return result == true
     }
 
-    private suspend fun discardMemoryProjection(context: Context, claim: ConsumedAttestation) {
-        AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+    private suspend fun discardMemoryProjection(
+        context: Context,
+        claim: ConsumedAttestation,
+        projectionGateHeld: Boolean = false
+    ) {
+        if (projectionGateHeld) {
+            // saveDVerifiedExperienceCore already runs under D's mutex; do not
+            // re-enter withPendingExperienceProjection or the coroutine will deadlock.
+            AttestationAuthority.acknowledgeExperienceProjection(context, claim.handle, "DISCARDED")
+        } else {
+            AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+        }
         dVerifiedMemoryWriteDao?.deleteMemoryConsentSnapshot(claim.attemptId)
     }
 
@@ -349,7 +359,7 @@ class ActiveMemoryManager internal constructor(
             consentSnapshot.consentGeneration <= 0L ||
             consentState.consentGeneration != consentSnapshot.consentGeneration
         ) {
-            discardMemoryProjection(context, claim)
+            discardMemoryProjection(context, claim, projectionGateHeld = true)
             return false
         }
         val valid = claim.consumerId == D_ATTESTATION_CONSUMER_ID &&
@@ -373,7 +383,7 @@ class ActiveMemoryManager internal constructor(
             activeScope.sessionId != expected.conversationSessionId ||
             activeScope.generation != expected.profileGeneration || !memoryPermitted()
         ) {
-            discardMemoryProjection(context, claim)
+            discardMemoryProjection(context, claim, projectionGateHeld = true)
             return false
         }
         val scopeDigest = MessageDigest.getInstance("SHA-256")
@@ -385,7 +395,7 @@ class ActiveMemoryManager internal constructor(
         val target = Redactor.redact(claim.target).take(160)
         val value = Redactor.redact("Tujuan tindakan ${claim.action} pada $target diverifikasi.")
         if (!memoryPermitted()) {
-            discardMemoryProjection(context, claim)
+            discardMemoryProjection(context, claim, projectionGateHeld = true)
             return false
         }
         beforeDVerifiedExperienceWriteRecheck()
