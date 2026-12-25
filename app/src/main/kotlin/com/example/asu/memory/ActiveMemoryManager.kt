@@ -1,0 +1,509 @@
+package com.example.asu.memory
+
+import android.content.Context
+import com.example.asu.core.ActiveMemoryContext
+import com.example.asu.core.DVerifiedExperienceRequest
+import com.example.asu.core.MemoryCategories
+import com.example.asu.core.MemoryFactSummary
+import com.example.asu.core.MemoryProvenance
+import com.example.asu.core.MemoryVerification
+import com.example.asu.policy.Redactor
+import com.example.asu.policy.ConsumedAttestation
+import com.example.asu.policy.AttestationAuthority
+import com.example.asu.policy.AuthorizationGeneration
+import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+/**
+ * Manajer Memori Aktif (Active Memory) aSu.
+ * Bertanggung jawab atas:
+ * 1. Pemisahan kategori (PREFERENCE, DECISION, TASK_MEMORY, FACT).
+ * 2. Pelacakan asal usul informasi (USER_STATED, ACTION_OBSERVED, INFERENCE) dan verifikasi (VERIFIED, UNVERIFIED, SUPERSEDED, REFUTED).
+ * 3. Sanitasi rahasia (Redactor) sebelum persistensi.
+ * 4. Pencegahan duplikasi data identik dan penanganan superseding.
+ * 5. Pengambilan memori kontekstual yang relevan sebelum interaksi AI / perencana.
+ */
+
+/** Exact D/E1 operation identity required to publish verified task experience. */
+internal data class DVerifiedExperienceBinding(
+ val operationId: String, val taskId: String, val stepId: String,
+ val action: String, val target: String, val targetPackage: String?,
+ val grantId: String?, val authorizationGeneration: Long,
+ val profileId: String?, val conversationSessionId: String?, val profileGeneration: Long,
+ val providerPackage: String?, val providerInstallTime: Long?, val providerVersion: String?
+)
+
+class ActiveMemoryManager(
+    private val factDao: FactDao,
+    private val chatDao: ChatDao? = null,
+    private val memoryEnabled: () -> Boolean = { true },
+    private val memoryControlDao: MemoryControlDao? = null,
+    private val currentHistoryScope: () -> com.example.asu.prefs.ChatHistoryScope? = { null },
+    private val dVerifiedMemoryWriteDao: DVerifiedMemoryWriteDao? = null
+) : ActiveMemoryContext {
+
+    private suspend fun memoryPermitted(): Boolean = try {
+        memoryEnabled() && (memoryControlDao?.isEnabled() ?: true)
+    } catch (_: Exception) {
+        false
+    }
+
+    object Categories {
+        const val PREFERENCE = MemoryCategories.PREFERENCE
+        const val DECISION = MemoryCategories.DECISION
+        const val TASK_MEMORY = MemoryCategories.TASK_MEMORY
+        const val FACT = MemoryCategories.FACT
+    }
+
+    object Provenance {
+        const val USER_STATED = MemoryProvenance.USER_STATED
+        const val ACTION_OBSERVED = MemoryProvenance.ACTION_OBSERVED
+        const val D_ATTESTED_ACTION = MemoryProvenance.D_ATTESTED_ACTION
+        const val INFERENCE = MemoryProvenance.INFERENCE
+        const val LEGACY_UNVERIFIED = MemoryProvenance.LEGACY_UNVERIFIED
+    }
+
+    object Verification {
+        const val VERIFIED = MemoryVerification.VERIFIED
+        const val UNVERIFIED = MemoryVerification.UNVERIFIED
+        const val SUPERSEDED = MemoryVerification.SUPERSEDED
+        const val REFUTED = MemoryVerification.REFUTED
+    }
+
+    private suspend fun saveFact(
+        key: String,
+        value: String,
+        category: String = Categories.FACT,
+        source: String = Provenance.USER_STATED,
+        verificationStatus: String = Verification.VERIFIED,
+        confidence: Double = 1.0
+    ): FactEntity = withContext(Dispatchers.IO) {
+        check(memoryPermitted()) { "Active memory is disabled" }
+        val safeKey = Redactor.redact(key.trim())
+        val safeValue = Redactor.redact(value.trim())
+
+        require(safeKey.isNotBlank() && safeKey.length <= 160) { "Invalid memory key" }
+        require(safeValue.isNotBlank() && safeValue.length <= MAX_FACT_VALUE_CHARS) { "Invalid memory value" }
+        require(category in ALLOWED_CATEGORIES) { "Unsupported memory category" }
+        require(source in ALLOWED_PROVENANCE) { "Unsupported memory provenance" }
+        require(verificationStatus in ALLOWED_VERIFICATION) { "Unsupported verification status" }
+        require(confidence.isFinite() && confidence in 0.0..1.0) { "Invalid memory confidence" }
+        require(category != Categories.TASK_MEMORY ||
+            (source == Provenance.D_ATTESTED_ACTION && verificationStatus == Verification.VERIFIED)
+        ) { "Task memory requires a verified action outcome" }
+
+        val now = System.currentTimeMillis()
+        val saved = factDao.upsertMergedFact(
+            FactEntity(
+                factKey = safeKey,
+                factValue = safeValue,
+                timestamp = now,
+                category = category,
+                source = source,
+                verificationStatus = verificationStatus,
+                confidence = confidence,
+                updatedAt = now
+            )
+        )
+        return@withContext saved
+    }
+
+    suspend fun savePreference(key: String, value: String): FactEntity {
+        return saveFact(
+            key = key,
+            value = value,
+            category = Categories.PREFERENCE,
+            source = Provenance.USER_STATED,
+            verificationStatus = Verification.VERIFIED
+        )
+    }
+
+    suspend fun saveDecision(key: String, value: String): FactEntity {
+        return saveFact(
+            key = key,
+            value = value,
+            category = Categories.DECISION,
+            source = Provenance.USER_STATED,
+            verificationStatus = Verification.VERIFIED
+        )
+    }
+
+    suspend fun getFact(key: String): String? = withContext(Dispatchers.IO) {
+        val safeKey = Redactor.redact(key.trim())
+        factDao.getFact(safeKey)
+    }
+
+    suspend fun deleteFact(key: String) = withContext(Dispatchers.IO) {
+        val safeKey = Redactor.redact(key.trim())
+        factDao.deleteFact(safeKey)
+    }
+
+    override suspend fun deleteMemory(key: String): Boolean = withContext(Dispatchers.IO) {
+        val safeKey = Redactor.redact(key.trim())
+        if (safeKey.isBlank()) return@withContext false
+        factDao.deleteFactAndCount(safeKey) > 0
+    }
+
+    override suspend fun clearMemories(): Int = withContext(Dispatchers.IO) {
+        factDao.clearAllFacts()
+    }
+
+    /**
+     * Mengambil memori aktif yang relevan berdasarkan query pengguna.
+     * Menggabungkan preferensi aktif, memori tugas terbaru, dan fakta yang cocok dengan kata kunci.
+     */
+    override suspend fun retrieveRelevantContext(query: String, limit: Int): String = withContext(Dispatchers.IO) {
+        if (!memoryPermitted()) return@withContext ""
+        val cleanQuery = query.trim().lowercase(Locale.ROOT)
+        val sb = StringBuilder()
+
+        // Jangan masukkan fakta yang belum terverifikasi atau berkeyakinan rendah
+        // ke konteks model tanpa penanda yang jelas.
+        val activeScope = currentHistoryScope()
+        val taskMemoryPrefix = activeScope?.let {
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest((it.profileId + ":" + it.sessionId + ":" + it.generation).toByteArray(Charsets.UTF_8))
+                .joinToString("") { byte -> "%02x".format(byte) }.take(24)
+            "verified_action_${digest}_"
+        }
+        fun isContextEligible(fact: FactEntity): Boolean =
+            (fact.category != Categories.TASK_MEMORY ||
+                (fact.source == Provenance.D_ATTESTED_ACTION && taskMemoryPrefix != null &&
+                    fact.factKey.startsWith(taskMemoryPrefix))) &&
+                fact.confidence >= MIN_CONTEXT_CONFIDENCE &&
+                fact.verificationStatus == Verification.VERIFIED
+
+        val preferences = factDao.getFactsByCategory(Categories.PREFERENCE)
+            .filter(::isContextEligible)
+            .take(5)
+
+        val taskMemories = factDao.getFactsByCategory(Categories.TASK_MEMORY)
+            .filter(::isContextEligible)
+            .take(3)
+
+        // Abaikan kata umum agar retrieval tidak dipenuhi kecocokan yang lemah.
+        val queryTokens = cleanQuery.split(Regex("""[\s,?.!]+"""))
+            .filter { it.length > 2 && it !in QUERY_STOP_WORDS }
+        val matchingFacts = mutableMapOf<String, FactEntity>()
+
+        for (token in queryTokens) {
+            val results = factDao.searchFacts(token, limit)
+            for (fact in results) {
+                if (isContextEligible(fact) && fact.category == Categories.FACT) {
+                    matchingFacts[fact.factKey] = fact
+                }
+            }
+            if (matchingFacts.size >= limit) break
+        }
+
+        // Jika tidak ada kata kunci spesifik yang cocok, ambil fakta terbaru
+        if (matchingFacts.isEmpty()) {
+            val allFacts = factDao.getFactsByCategory(Categories.FACT)
+                .filter(::isContextEligible)
+                .take(4)
+            for (fact in allFacts) {
+                matchingFacts[fact.factKey] = fact
+            }
+        }
+
+        if (preferences.isEmpty() && taskMemories.isEmpty() && matchingFacts.isEmpty()) {
+            return@withContext ""
+        }
+
+        sb.append("[MEMORI AKTIF aSu]\n")
+
+        if (preferences.isNotEmpty()) {
+            sb.append("• PREFERENSI PENGGUNA:\n")
+            preferences.forEach { pref ->
+                sb.append("  - ${pref.factKey}: ${pref.factValue}\n")
+            }
+        }
+
+        if (matchingFacts.isNotEmpty()) {
+            sb.append("• FAKTA TERKAIT:\n")
+            matchingFacts.values.take(limit).forEach { fact ->
+                sb.append("  - ${fact.factKey}: ${fact.factValue} (status: ${fact.verificationStatus}, asal: ${fact.source})\n")
+            }
+        }
+
+        if (taskMemories.isNotEmpty()) {
+            sb.append("• MEMORI TUGAS TERAKHIR:\n")
+            taskMemories.forEach { task ->
+                sb.append("  - ${task.factKey}: ${task.factValue}\n")
+            }
+        }
+
+        // Batas keras agar memori tidak membanjiri prompt atau mengurangi ruang
+        // untuk instruksi pengguna dan hasil perencanaan.
+        return@withContext if (memoryPermitted()) sb.toString().trim().take(MAX_CONTEXT_CHARS) else ""
+    }
+
+
+    override suspend fun persistDVerifiedExperience(
+        context: Context, request: DVerifiedExperienceRequest
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (request.handle.isBlank() || request.operationId.isBlank() || request.taskId.isBlank() ||
+            request.stepId.isBlank() || request.action.isBlank() || request.profileId.isBlank() ||
+            request.profileSessionId.isBlank() || request.authorizationGeneration <= 0L
+        ) return@withContext false
+
+        val claim = AttestationAuthority.consume(context, request.handle, D_ATTESTATION_CONSUMER_ID)
+            ?: return@withContext false
+        val scope = currentHistoryScope()
+        if (scope == null || scope.profileId != request.profileId || scope.sessionId != request.profileSessionId ||
+            scope.generation != request.profileGeneration || !memoryPermitted()
+        ) {
+            AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+            return@withContext false
+        }
+        val provider = AttestationAuthority.providerIdentityFor(context, request.targetPackage)
+        val binding = DVerifiedExperienceBinding(
+            operationId = request.operationId, taskId = request.taskId, stepId = request.stepId,
+            action = request.action, target = request.target, targetPackage = request.targetPackage,
+            grantId = request.grantId, authorizationGeneration = request.authorizationGeneration,
+            profileId = request.profileId, conversationSessionId = request.profileSessionId,
+            profileGeneration = request.profileGeneration, providerPackage = provider.packageName,
+            providerInstallTime = provider.installTime, providerVersion = provider.version
+        )
+        val bound = claim.operationId == request.operationId && claim.taskId == request.taskId &&
+            claim.stepId == request.stepId && claim.action == request.action && claim.target == request.target &&
+            claim.targetPackage == request.targetPackage && claim.grantId == request.grantId &&
+            claim.authorizationGeneration == request.authorizationGeneration && claim.profileId == request.profileId &&
+            claim.profileSessionId == request.profileSessionId && claim.profileGeneration == request.profileGeneration &&
+            claim.providerPackage == provider.packageName && claim.providerInstallTime == provider.installTime &&
+            claim.providerVersion == provider.version && claim.authorizationGeneration == AuthorizationGeneration.snapshot()
+        if (!bound) {
+            AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+            return@withContext false
+        }
+        saveDVerifiedExperience(context, claim, binding)
+    }
+
+    /**
+     * The projection gate covers validation, Room's atomic permit+fact transaction and
+     * the D PERSISTED acknowledgement. A cancelled operation cannot publish from a
+     * previously copied ConsumedAttestation after its durable outbox row was discarded.
+     */
+    internal suspend fun saveDVerifiedExperience(
+        context: Context, claim: ConsumedAttestation, expected: DVerifiedExperienceBinding
+    ): Boolean = AttestationAuthority.withPendingExperienceProjection(context, claim.handle, claim.operationId) {
+        val written = try {
+            saveDVerifiedExperienceCore(context, claim, expected)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
+            false
+        }
+        if (written) {
+            AttestationAuthority.acknowledgeExperienceProjection(context, claim.handle, "PERSISTED")
+        } else false
+    } ?: false
+
+    /** Actual Room write; caller must hold D's pending-projection gate. */
+    private suspend fun saveDVerifiedExperienceCore(
+        context: Context, claim: ConsumedAttestation, expected: DVerifiedExperienceBinding
+    ): Boolean {
+        val now = System.currentTimeMillis()
+        val valid = claim.consumerId == D_ATTESTATION_CONSUMER_ID &&
+            claim.outcome == AttestationAuthority.OUTCOME_VERIFIED &&
+            claim.operationId == expected.operationId && claim.taskId == expected.taskId &&
+            claim.stepId == expected.stepId && claim.action == expected.action &&
+            claim.target == expected.target && claim.targetPackage == expected.targetPackage &&
+            claim.grantId == expected.grantId && claim.authorizationGeneration == expected.authorizationGeneration &&
+            claim.profileId == expected.profileId && expected.profileId != null &&
+            claim.profileSessionId == expected.conversationSessionId &&
+            claim.profileGeneration == expected.profileGeneration &&
+            claim.providerPackage == expected.providerPackage &&
+            claim.providerInstallTime == expected.providerInstallTime &&
+            claim.providerVersion == expected.providerVersion &&
+            claim.authorizationGeneration == AuthorizationGeneration.snapshot() &&
+            claim.authorizationGeneration > 0L && claim.evidenceDigest.matches(Regex("[0-9a-f]{64}")) &&
+            claim.verifiedAt in 0L..claim.issuedAt && claim.issuedAt < claim.expiresAt &&
+            now in claim.issuedAt until claim.expiresAt
+        val activeScope = currentHistoryScope() ?: return false
+        if (!valid || activeScope.profileId != expected.profileId ||
+            activeScope.sessionId != expected.conversationSessionId ||
+            activeScope.generation != expected.profileGeneration
+        ) return false
+        val scopeDigest = MessageDigest.getInstance("SHA-256")
+            .digest((activeScope.profileId + ":" + activeScope.sessionId + ":" + activeScope.generation).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }.take(24)
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest((claim.operationId + ":" + claim.attemptId).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val target = Redactor.redact(claim.target).take(160)
+        val value = Redactor.redact("Tujuan tindakan ${claim.action} pada $target diverifikasi.")
+        if (!memoryPermitted()) return false
+        val factKey = "verified_action_${scopeDigest}_${digest}"
+        val nowForWrite = System.currentTimeMillis()
+        val fact = FactEntity(
+            factKey = factKey,
+            factValue = value,
+            timestamp = nowForWrite,
+            category = Categories.TASK_MEMORY,
+            source = Provenance.D_ATTESTED_ACTION,
+            verificationStatus = Verification.VERIFIED,
+            confidence = 0.90,
+            updatedAt = nowForWrite
+        )
+        val permit = DVerifiedMemoryWritePermitEntity(
+            factKey = factKey,
+            evidenceDigest = claim.evidenceDigest,
+            authorizationGeneration = claim.authorizationGeneration,
+            createdAt = nowForWrite
+        )
+        val writer = dVerifiedMemoryWriteDao ?: return false
+        val saved = try {
+            writer.persistDVerifiedTaskMemory(fact, permit, claim.taskId)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
+            return false
+        }
+        if (saved == null) {
+            // The canonical planner row is cancelled/non-successful; it must not keep
+            // a replayable PENDING outbox entry that could resurrect on process restart.
+            AttestationAuthority.acknowledgeExperienceProjection(context, claim.handle, "DISCARDED")
+            return false
+        }
+        return saved.factKey == factKey &&
+            saved.category == Categories.TASK_MEMORY &&
+            saved.source == Provenance.D_ATTESTED_ACTION &&
+            saved.verificationStatus == Verification.VERIFIED
+    }
+
+    /** Outbox recovery shares the same D→Room gate as new writes and user cancellation. */
+    internal suspend fun recoverDVerifiedExperienceOutbox(context: Context): Int = withContext(Dispatchers.IO) {
+        val pending = AttestationAuthority.pendingExperienceClaims(context)
+        var persisted = 0
+        for (claim in pending) {
+            val scope = currentHistoryScope()
+            if (scope == null || claim.profileId != scope.profileId ||
+                claim.profileSessionId != scope.sessionId || claim.profileGeneration != scope.generation ||
+                !memoryPermitted()
+            ) {
+                AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+                continue
+            }
+            val now = System.currentTimeMillis()
+            if (now !in claim.issuedAt until claim.expiresAt ||
+                claim.authorizationGeneration != AuthorizationGeneration.snapshot()
+            ) {
+                AttestationAuthority.discardPendingExperienceProjection(context, claim.handle, claim.operationId)
+                continue
+            }
+            val provider = AttestationAuthority.providerIdentityFor(context, claim.providerPackage)
+            val binding = DVerifiedExperienceBinding(
+                operationId = claim.operationId,
+                taskId = claim.taskId,
+                stepId = claim.stepId,
+                action = claim.action,
+                target = claim.target,
+                targetPackage = claim.targetPackage,
+                grantId = claim.grantId,
+                authorizationGeneration = claim.authorizationGeneration,
+                profileId = claim.profileId,
+                conversationSessionId = claim.profileSessionId,
+                profileGeneration = claim.profileGeneration,
+                providerPackage = provider.packageName,
+                providerInstallTime = provider.installTime,
+                providerVersion = provider.version
+            )
+            if (saveDVerifiedExperience(context, claim, binding)) persisted++
+        }
+        persisted
+    }
+
+    override suspend fun saveStructuredFact(
+        key: String,
+        value: String,
+        category: String,
+        source: String,
+        verificationStatus: String,
+        confidence: Double
+    ): MemoryFactSummary {
+        // The generic public writer is only for user/inference facts. It cannot mint
+        // verified action memories; D's opaque attestation is required for that path.
+        require(category == Categories.FACT) { "Task/decision/preference writes require their scoped APIs" }
+        require(source in setOf(Provenance.USER_STATED, Provenance.INFERENCE, Provenance.LEGACY_UNVERIFIED)) {
+            "Action-observed memory requires the Stage D attestation"
+        }
+        require(source != Provenance.INFERENCE || verificationStatus != Verification.VERIFIED) {
+            "Inference cannot be promoted to verified truth"
+        }
+        require(source != Provenance.LEGACY_UNVERIFIED || verificationStatus == Verification.UNVERIFIED) {
+            "Legacy provenance must remain unverified"
+        }
+        val saved = saveFact(key, value, category, source, verificationStatus, confidence)
+        return MemoryFactSummary(saved.factKey, saved.factValue, saved.category, saved.verificationStatus)
+    }
+
+    override suspend fun saveStructuredPreference(key: String, value: String): MemoryFactSummary {
+        val saved = savePreference(key, value)
+        return MemoryFactSummary(saved.factKey, saved.factValue, saved.category, saved.verificationStatus)
+    }
+
+    override suspend fun listMemorySummaries(limit: Int): List<MemoryFactSummary> =
+        getAllFacts().take(limit.coerceAtLeast(0)).map { fact ->
+            MemoryFactSummary(fact.factKey, fact.factValue, fact.category, fact.verificationStatus)
+        }
+
+    override suspend fun isMemoryEnabled(): Boolean = withContext(Dispatchers.IO) {
+        memoryPermitted()
+    }
+
+    override suspend fun setMemoryEnabled(enabled: Boolean): Boolean = withContext(Dispatchers.IO) {
+        memoryControlDao?.setEnabled(enabled) ?: false
+    }
+
+    suspend fun getAllFacts(): List<FactEntity> = withContext(Dispatchers.IO) {
+        factDao.getAllFacts(100)
+    }
+
+    suspend fun getFactsByCategory(category: String): List<FactEntity> = withContext(Dispatchers.IO) {
+        factDao.getFactsByCategory(category)
+    }
+
+    companion object {
+        const val D_ATTESTATION_CONSUMER_ID = "e1-active-memory-experience-v1"
+        private const val MIN_CONTEXT_CONFIDENCE = 0.70
+        private const val MAX_CONTEXT_CHARS = 4_000
+        private const val MAX_FACT_VALUE_CHARS = 4_000
+        private val ALLOWED_CATEGORIES = setOf(
+            Categories.PREFERENCE, Categories.DECISION, Categories.FACT, Categories.TASK_MEMORY
+        )
+        private val ALLOWED_PROVENANCE = setOf(
+            Provenance.USER_STATED, Provenance.INFERENCE, Provenance.LEGACY_UNVERIFIED, Provenance.D_ATTESTED_ACTION
+        )
+        private val ALLOWED_VERIFICATION = setOf(
+            Verification.VERIFIED, Verification.UNVERIFIED, Verification.SUPERSEDED, Verification.REFUTED
+        )
+        private val QUERY_STOP_WORDS = setOf(
+            "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "ini", "itu",
+            "saya", "aku", "kamu", "anda", "the", "and", "or", "for", "with", "from",
+            "this", "that", "please", "tolong", "bisa", "buat", "lakukan", "mohon"
+        )
+
+        fun fromDatabase(
+            database: AppDatabase,
+            memoryEnabled: () -> Boolean = { true },
+            currentHistoryScope: () -> com.example.asu.prefs.ChatHistoryScope? = { null }
+        ): ActiveMemoryManager {
+            return ActiveMemoryManager(
+                database.factDao(), database.chatDao(), memoryEnabled, database.memoryControlDao(),
+                currentHistoryScope, database.dVerifiedMemoryWriteDao()
+            )
+        }
+
+        fun fromContext(context: Context): ActiveMemoryManager {
+            val app = context.applicationContext
+            val db = AppDatabase.getInstance(app)
+            val prefs = com.example.asu.prefs.UserPrefs(app)
+            return fromDatabase(db, { prefs.activeMemoryEnabled }, { prefs.currentChatHistoryScope() })
+        }
+    }
+}

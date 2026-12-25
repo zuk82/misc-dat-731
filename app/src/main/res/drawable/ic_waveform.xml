@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Bar 1 (Height 10) -->
+    <path
+        android:fillColor="@color/asu_primary"
+        android:pathData="M 4,11 h 2.5 a 1.25,1.25 0 0,1 1.25,1.25 v 7.5 a 1.25,1.25 0 0,1 -1.25,1.25 h -2.5 a 1.25,1.25 0 0,1 -1.25,-1.25 v -7.5 a 1.25,1.25 0 0,1 1.25,-1.25 z" />
+    <!-- Bar 2 (Height 18) -->
+    <path
+        android:fillColor="@color/asu_primary"
+        android:pathData="M 9,7 h 2.5 a 1.25,1.25 0 0,1 1.25,1.25 v 15.5 a 1.25,1.25 0 0,1 -1.25,1.25 h -2.5 a 1.25,1.25 0 0,1 -1.25,-1.25 v -15.5 a 1.25,1.25 0 0,1 1.25,-1.25 z" />
+    <!-- Bar 3 (Height 26) -->
+    <path
+        android:fillColor="@color/asu_primary"
+        android:pathData="M 14,3 h 2.5 a 1.25,1.25 0 0,1 1.25,1.25 v 23.5 a 1.25,1.25 0 0,1 -1.25,1.25 h -2.5 a 1.25,1.25 0 0,1 -1.25,-1.25 v -23.5 a 1.25,1.25 0 0,1 1.25,-1.25 z" />
+    <!-- Bar 4 (Height 16) -->
+    <path
+        android:fillColor="@color/asu_primary"
+        android:pathData="M 19,8 h 2.5 a 1.25,1.25 0 0,1 1.25,1.25 v 13.5 a 1.25,1.25 0 0,1 -1.25,1.25 h -2.5 a 1.25,1.25 0 0,1 -1.25,-1.25 v -13.5 a 1.25,1.25 0 0,1 1.25,-1.25 z" />
+    <!-- Bar 5 (Height 22) -->
+    <path
+        android:fillColor="@color/asu_primary"
+        android:pathData="M 24,5 h 2.5 a 1.25,1.25 0 0,1 1.25,1.25 v 19.5 a 1.25,1.25 0 0,1 -1.25,1.25 h -2.5 a 1.25,1.25 0 0,1 -1.25,-1.25 v -19.5 a 1.25,1.25 0 0,1 1.25,-1.25 z" />
+</vector>
