@@ -24,7 +24,7 @@ This repository is a **standalone public development snapshot**, not a replaceme
 - Snapshot repository: `zuk82/misc-dat-731`.
 - Source lineage: snapshot from the private working source `asu572/aSuu-v2` at source commit `cdc98be44bf0fa38da0e5ada07ae0c81b8d3fd0c`; the snapshot has a separate Git history.
 - Active isolated work branch: `development/executor2-stage-e`.
-- Protected public `main`: preserve unchanged. Check its live SHA before and after any authorized work.
+- Protected public `main`: preserve unchanged. Its HEAD was verified as `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` when this documentation commit was published; re-check live SHA before and after any later work.
 - The private backup and private source/fork are out of scope for this public-snapshot mandate. Do not write to, merge into, force-push, delete branches from, or trigger workflows in those repositories.
 - Commit coherent work only to `development/executor2-stage-e`; verify the resulting remote HEAD. No force-push, reset, unauthorized PR/merge, production release or deletion.
 - Keep GitHub Free usage economical. The current Android workflow is manually dispatched; do not create duplicate runs or push-triggered workflows merely for convenience. Run it only when a coherent code checkpoint is ready and record the exact tested SHA.
@@ -77,8 +77,9 @@ As of the context refresh:
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `1571e0696b83aad37fa3f5f5bae9668798e53304` |
-| Last completed Android workflow | Run `51810951207` (run #3), tested commit `afff1ef0ce5af955841be205782b8eb278be53bf` |
+| Branch HEAD after documentation commit | `e6b836a13097195d2b73cf30d75bbcdd34b967b7` (docs-only commit) |
+| Latest source-code commit | `1571e0696b83aad37fa3f5f5bae9668798e53304` |
+| Last completed Android workflow | [Run #3](https://github.com/zuk82/misc-dat-731/actions/runs/51810951207), tested commit `afff1ef0ce5af955841be205782b8eb278be53bf` |
 | Workflow result | **FAIL** at `:app:compileDebugUnitTestKotlin`; `FakeFactDao` lacked `clearAllDVerifiedMemoryPermits()` |
 | Code compilation | `:app:compileDebugKotlin` completed in that run |
 | Latest correction | Commit `1571e0696b83aad37fa3f5f5bae9668798e53304` adds the missing fake DAO cleanup override |
