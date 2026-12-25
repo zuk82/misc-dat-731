@@ -9,58 +9,62 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/**
+ * In-memory stand-in for [FactDao] that models only the `memory_facts` table.
+ *
+ * The primitives are implemented here and the DAO's own default bodies
+ * (`insertFact`, `deleteFact`, `deleteFactAndCount`, `clearAllFacts`,
+ * `upsertMergedFact`) are inherited on purpose, so tests exercise the real
+ * production control flow instead of a copy of it. The D-experience, consent
+ * snapshot and write-permit tables are not modelled, so their clears are no-ops;
+ * [rotateConsentGenerationForClear] still advances a local generation counter so
+ * the clear path stays truthful.
+ */
 class FakeFactDao : FactDao {
     private val memory = mutableMapOf<String, FactEntity>()
     private var autoId = 1L
+    private var consentGeneration = 1L
 
-    override suspend fun insertFact(fact: FactEntity): Long {
+    override suspend fun insertFactRow(fact: FactEntity): Long {
         val id = if (fact.id > 0) fact.id else autoId++
-        val entity = fact.copy(id = id)
-        memory[fact.factKey] = entity
+        memory[fact.factKey] = fact.copy(id = id)
         return id
     }
 
-    override suspend fun insertFactRow(fact: FactEntity): Long = insertFact(fact)
+    override suspend fun getFact(key: String): String? = memory[key]?.factValue
 
-    override suspend fun getFact(key: String): String? {
-        return memory[key]?.factValue
-    }
+    override suspend fun getFactEntity(key: String): FactEntity? = memory[key]
 
-    override suspend fun getFactEntity(key: String): FactEntity? {
-        return memory[key]
-    }
+    override suspend fun getFactsByCategory(category: String): List<FactEntity> =
+        memory.values.filter { it.category == category }
 
-    override suspend fun getFactsByCategory(category: String): List<FactEntity> {
-        return memory.values.filter { it.category == category }
-    }
+    override suspend fun getAllFacts(limit: Int): List<FactEntity> = memory.values.take(limit)
 
-    override suspend fun getAllFacts(limit: Int): List<FactEntity> {
-        return memory.values.take(limit)
-    }
-
-    override suspend fun searchFacts(query: String, limit: Int): List<FactEntity> {
-        return memory.values.filter {
+    override suspend fun searchFacts(query: String, limit: Int): List<FactEntity> =
+        memory.values.filter {
             it.factKey.contains(query, ignoreCase = true) || it.factValue.contains(query, ignoreCase = true)
         }.take(limit)
-    }
 
-    override suspend fun deleteFact(key: String) {
-        memory.remove(key)
-    }
+    override suspend fun deleteDVerifiedExperienceForFact(key: String) = Unit
 
-    override suspend fun deleteFactAndCount(key: String): Int =
-        if (memory.remove(key) != null) 1 else 0
+    override suspend fun deleteFactRow(key: String): Int = if (memory.remove(key) != null) 1 else 0
 
-    override suspend fun clearAllFacts(): Int {
+    override suspend fun clearAllFactRows(): Int {
         val removed = memory.size
         memory.clear()
         return removed
     }
 
-    // This lightweight fake does not model D-attested experience/permit tables.
     override suspend fun clearAllDVerifiedExperiences() = Unit
 
+    override suspend fun clearAllMemoryConsentSnapshots() = Unit
+
     override suspend fun clearAllDVerifiedMemoryPermits() = Unit
+
+    override suspend fun rotateConsentGenerationForClear(now: Long): Int {
+        consentGeneration = if (consentGeneration < Long.MAX_VALUE) consentGeneration + 1 else 1L
+        return 1
+    }
 
     override suspend fun activeMemoryEnabledForWrite(): Int = 1
 }
