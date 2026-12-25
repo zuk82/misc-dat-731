@@ -73,16 +73,16 @@ Use the real production call sites and the canonical D authority. Keep Room as t
 
 ## 6. Current checkpoint snapshot
 
-As of the last executor checkpoint (CP-07 public CI recovery):
+As of the last executor checkpoint (CP-08A + CP-08E):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `3ad59754801fd9a445f2d0e7cd45eb327c891b99` |
-| Latest source-code change | `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #10](https://github.com/zuk82/misc-dat-731/actions/runs/51829583859), tested commit `3ad59754801fd9a445f2d0e7cd45eb327c891b99` |
+| Branch HEAD | `785b1c27a2dcf5d9485b7811ee78e2d7f60bd0c6` |
+| Latest source-code change | `785b1c2` (profile-owned memory + v14→v15), `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #11](https://github.com/zuk82/misc-dat-731/actions/runs/51846982113), tested commit `785b1c27a2dcf5d9485b7811ee78e2d7f60bd0c6` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `3ad5975`: 107 tests, 9 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17865691946` (`misc-dat-731-debug-apk`), 31,428,508 bytes, SHA-256 `8580691a4d0fff4b02f6709ef3f00fe67970df9a760584abd7a8884d3459b200` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `785b1c2`: 125 tests, 11 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17873015058` (`misc-dat-731-debug-apk`), ZIP 16,064,533 bytes (digest `sha256:65fa133203e9435744745c7b84f1b2320677fc1f5a89a808907cb1c2e297d725`); `app-debug.apk` 31,447,380 bytes, SHA-256 `f8a4e964ce3d5a6242f2c93cac3066c3b731851811555d3717f7feebf0c3e4ea` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -96,6 +96,7 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 - [Run #8](https://github.com/zuk82/misc-dat-731/actions/runs/51825980013), `4370cbc` — **SUCCESS** (adds CP-08D-R1 strict checkpoint integrity).
 - [Run #9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008), `7d3623d` — **SUCCESS** (adds CP-08D-R2 null semantics + binding structure).
 - [Run #10](https://github.com/zuk82/misc-dat-731/actions/runs/51829583859), `3ad5975` — **SUCCESS** (adds CP-08D-R2A lossless long + monotonic sequence).
+- [Run #11](https://github.com/zuk82/misc-dat-731/actions/runs/51846982113), `785b1c2` — **SUCCESS** (adds CP-08A profile ownership + CP-08E v14→v15 migration).
 
 ### CP-07 root cause and correction
 
@@ -221,6 +222,45 @@ production sequence generation is untouched.
 Reverting only this parser makes two of the four new tests fail
 (`largeRequestSequenceRoundTripsWithoutPrecisionLoss`, `negativeRequestSequenceIsCorrupt`),
 which is the evidence that the guard actually covers the defect.
+
+### CP-08A + CP-08E — profile-owned memory and real-SQLite migration
+
+Before this checkpoint active memory had no owner: `fact_key` was globally unique and every
+FACT/PREFERENCE query read the whole table. Two profiles could not hold the same key, and one
+profile's facts reached another profile's model context.
+
+Ownership uses the identity that already existed — `ChatHistoryScope.profileId`, the durable
+UUID from the canonical chat-history store. No second identifier was invented and no session
+id was promoted to durable ownership.
+
+| Concern | Before | After |
+|---|---|---|
+| `memory_facts` owner | none | `profile_id TEXT` (NULL = legacy quarantine) |
+| Uniqueness | `(fact_key)` global | `(profile_id, fact_key)` |
+| Reads | whole table | exact active profile, else nothing |
+| Writes without a profile | ownerless row | refused (`require`), nothing persisted |
+| `deleteMemory` / `clearMemories` | global | active profile only, consent epoch rotated |
+| Settings memory list/delete/count | global | active profile only |
+| TASK_MEMORY | profile+session+generation key prefix | unchanged (stricter than profile) |
+
+`clearMemories` no longer reaches the old global wipe; the settings "delete all" action now
+routes through the manager. D→E1 verification is unchanged: `profile_digest`, consent epoch and
+authorization generation still gate every experience read and write.
+
+Schema 14→15 is `ALTER TABLE ADD COLUMN` plus an index swap, so the table is not rebuilt and
+every trigger, index and constraint survives. Trigger creators were made `internal` so the
+migration tests build historical fixtures with the production trigger SQL instead of a copy.
+
+Verification (both bound to `785b1c2`):
+
+- `ProfileIsolatedMemoryTest` — 11 cases on real Room: own-profile read, cross-profile denial,
+  same key in two profiles, in-profile dedup, fail-closed write/read without a profile,
+  scoped delete, scoped clear, legacy quarantine, profile-switch context isolation, consent off.
+- `RoomMigration15Test` — 7 cases on real SQLite: 14→15 data survival + quarantine, index swap,
+  all 7 `memory_facts` triggers present and still enforcing, profile-scoped uniqueness,
+  11→12→13→14→15 chain, and usable profile-scoped memory after the chain.
+- Negative proof: removing the profile predicate from the retrieval queries makes four
+  isolation cases fail; the file was restored and verified bit-identical.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.
