@@ -12,8 +12,8 @@ import com.example.asu.termux.TermuxJobDao
 import com.example.asu.termux.TermuxJobEntity
 
 @Database(
-    entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class],
-    version = 12,
+    entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class],
+    version = 13,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -215,6 +215,41 @@ abstract class AppDatabase : RoomDatabase() {
             """.trimIndent())
         }
 
+        /** E projection is immutable and may only accompany an active D one-shot permit. */
+        private fun createDVerifiedActionExperienceTriggers(db: SupportSQLiteDatabase) {
+            db.execSQL("""
+                CREATE TRIGGER IF NOT EXISTS `block_d_verified_experience_insert_when_disabled`
+                BEFORE INSERT ON `d_verified_action_experiences`
+                WHEN COALESCE((SELECT `enabled` FROM `active_memory_control` WHERE `id` = 1), 0) != 1
+                BEGIN
+                    SELECT RAISE(ABORT, 'active memory disabled');
+                END
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TRIGGER IF NOT EXISTS `deny_unattested_d_verified_experience_insert`
+                BEFORE INSERT ON `d_verified_action_experiences`
+                WHEN NOT EXISTS (
+                    SELECT 1 FROM `d_verified_memory_write_permits` p
+                    WHERE p.`fact_key` = NEW.`fact_key`
+                      AND p.`authorization_generation` = NEW.`authorization_generation`
+                      AND p.`evidence_digest` = NEW.`evidence_digest`
+                      AND p.`authorization_generation` > 0
+                      AND length(p.`evidence_digest`) = 64
+                      AND lower(p.`evidence_digest`) NOT GLOB '*[^0-9a-f]*'
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'E experience requires a Stage D permit');
+                END
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TRIGGER IF NOT EXISTS `deny_d_verified_experience_update`
+                BEFORE UPDATE ON `d_verified_action_experiences`
+                BEGIN
+                    SELECT RAISE(ABORT, 'D-attested E experiences are immutable');
+                END
+            """.trimIndent())
+        }
+
         private fun createMemoryConsentTriggers(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
@@ -295,8 +330,35 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `d_verified_action_experiences` (
+                        `fact_key` TEXT NOT NULL,
+                        `scope_digest` TEXT NOT NULL,
+                        `action` TEXT NOT NULL,
+                        `target_summary` TEXT NOT NULL,
+                        `target_package` TEXT,
+                        `provider_package` TEXT,
+                        `provider_install_time` INTEGER,
+                        `provider_version` TEXT,
+                        `authorization_generation` INTEGER NOT NULL,
+                        `evidence_digest` TEXT NOT NULL,
+                        `verified_at` INTEGER NOT NULL,
+                        `issued_at` INTEGER NOT NULL,
+                        `attestation_expires_at` INTEGER NOT NULL,
+                        `recorded_at` INTEGER NOT NULL,
+                        PRIMARY KEY(`fact_key`)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_d_verified_action_experiences_scope_digest_authorization_generation_verified_at` ON `d_verified_action_experiences` (`scope_digest`, `authorization_generation`, `verified_at`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_d_verified_action_experiences_provider_package_provider_install_time_provider_version_action` ON `d_verified_action_experiences` (`provider_package`, `provider_install_time`, `provider_version`, `action`)")
+                createDVerifiedActionExperienceTriggers(db)
+            }
+        }
+
         private val ALL_MIGRATIONS = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13
         )
 
         @Volatile
@@ -315,6 +377,7 @@ abstract class AppDatabase : RoomDatabase() {
                         )
                         createMemoryConsentTriggers(db)
                         createDVerifiedTaskMemoryWriteTriggers(db)
+                        createDVerifiedActionExperienceTriggers(db)
                     }
                 })
                 // Memasang APK lebih lama di atas database yang lebih baru tidak boleh membuat aplikasi crash.

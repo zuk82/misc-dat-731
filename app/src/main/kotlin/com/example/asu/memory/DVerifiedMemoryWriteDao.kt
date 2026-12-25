@@ -8,9 +8,8 @@ import androidx.room.Transaction
 import com.example.asu.core.TaskLifecycleStatus
 
 /**
- * The only SQLite path that can project a previously validated, consumed Stage D claim
- * into TASK_MEMORY. The marker and row write are one Room transaction; SQL triggers
- * consume the marker at the row boundary so generic DAO/raw writes remain denied.
+ * The only Room projection path for a consumed Stage D claim. The D permit protects
+ * both the TASK_MEMORY fact and E's structured experience row in one transaction.
  */
 @Dao
 interface DVerifiedMemoryWriteDao {
@@ -20,8 +19,14 @@ interface DVerifiedMemoryWriteDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFactRow(fact: FactEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertExperienceRow(experience: DVerifiedActionExperienceEntity): Long
+
     @Query("SELECT * FROM memory_facts WHERE fact_key = :factKey LIMIT 1")
     suspend fun getFactEntity(factKey: String): FactEntity?
+
+    @Query("SELECT * FROM d_verified_action_experiences WHERE fact_key = :factKey LIMIT 1")
+    suspend fun getExperienceEntity(factKey: String): DVerifiedActionExperienceEntity?
 
     @Query("DELETE FROM d_verified_memory_write_permits WHERE fact_key = :factKey")
     suspend fun deletePermit(factKey: String)
@@ -33,24 +38,72 @@ interface DVerifiedMemoryWriteDao {
     @Query("SELECT status FROM planner_tasks WHERE taskId = :taskId LIMIT 1")
     suspend fun plannerTaskStatusForWrite(taskId: String): String?
 
+    @Query("""
+        SELECT * FROM d_verified_action_experiences
+        WHERE scope_digest = :scopeDigest
+          AND authorization_generation = :authorizationGeneration
+          AND (:providerPackage IS NULL OR provider_package = :providerPackage)
+          AND (:providerInstallTime IS NULL OR provider_install_time = :providerInstallTime)
+          AND (:providerVersion IS NULL OR provider_version = :providerVersion)
+          AND (:action IS NULL OR action = :action)
+          AND (:targetPackage IS NULL OR target_package = :targetPackage)
+        ORDER BY verified_at DESC
+        LIMIT :limit
+    """)
+    suspend fun selectScopedExperiences(
+        scopeDigest: String,
+        authorizationGeneration: Long,
+        providerPackage: String?,
+        providerInstallTime: Long?,
+        providerVersion: String?,
+        action: String?,
+        targetPackage: String?,
+        limit: Int
+    ): List<DVerifiedActionExperienceEntity>
+
+    @Transaction
+    suspend fun listScopedExperiences(
+        scopeDigest: String,
+        authorizationGeneration: Long,
+        providerPackage: String?,
+        providerInstallTime: Long?,
+        providerVersion: String?,
+        action: String?,
+        targetPackage: String?,
+        limit: Int
+    ): List<DVerifiedActionExperienceEntity> {
+        if (activeMemoryEnabledForWrite() != 1 || authorizationGeneration <= 0L) return emptyList()
+        return selectScopedExperiences(
+            scopeDigest, authorizationGeneration, providerPackage, providerInstallTime,
+            providerVersion, action, targetPackage, limit.coerceIn(1, 20)
+        )
+    }
+
     @Transaction
     suspend fun persistDVerifiedTaskMemory(
         fact: FactEntity,
         permit: DVerifiedMemoryWritePermitEntity,
+        experience: DVerifiedActionExperienceEntity,
         taskId: String
     ): FactEntity? {
         require(fact.factKey.isNotBlank() && fact.category == ActiveMemoryManager.Categories.TASK_MEMORY)
         require(fact.source == ActiveMemoryManager.Provenance.D_ATTESTED_ACTION)
         require(fact.verificationStatus == ActiveMemoryManager.Verification.VERIFIED)
-        require(permit.factKey == fact.factKey)
+        require(permit.factKey == fact.factKey && experience.factKey == fact.factKey)
         require(permit.evidenceDigest.matches(Regex("[0-9a-f]{64}")))
-        require(permit.authorizationGeneration > 0L && permit.createdAt > 0L)
+        require(experience.evidenceDigest == permit.evidenceDigest)
+        require(experience.authorizationGeneration == permit.authorizationGeneration)
+        require(experience.authorizationGeneration > 0L && permit.createdAt > 0L)
+        require(experience.scopeDigest.matches(Regex("[0-9a-f]{24}")))
+        require(experience.action.isNotBlank() && experience.action.length <= 64)
+        require(experience.targetSummary.isNotBlank() && experience.targetSummary.length <= 160)
+        require(experience.verifiedAt in 0L..experience.issuedAt &&
+            experience.issuedAt < experience.attestationExpiresAt)
+        require(experience.recordedAt > 0L)
         check(activeMemoryEnabledForWrite() == 1) { "Active memory is disabled" }
         require(taskId.isNotBlank())
 
-        // A retry after Room commit but before D acknowledgement is idempotent. Verify
-        // that earlier committed row first: its planner status may since have advanced
-        // to CANCELLED, but the fact was already durably published before that stop.
+        // Retry after Room commit but before D acknowledgement is idempotent.
         val existing = getFactEntity(fact.factKey)
         if (existing != null) {
             check(existing.category == fact.category &&
@@ -58,28 +111,59 @@ interface DVerifiedMemoryWriteDao {
                 existing.verificationStatus == fact.verificationStatus &&
                 existing.factValue == fact.factValue
             ) { "Conflicting task-memory key" }
+            val priorExperience = getExperienceEntity(fact.factKey)
+            if (priorExperience == null) {
+                // Backfill only from a freshly consumed D claim after an older process died mid-outbox.
+                insertPermitRow(permit)
+                try {
+                    insertExperienceRow(experience)
+                } finally {
+                    deletePermit(fact.factKey)
+                }
+            } else {
+                check(
+                    priorExperience.scopeDigest == experience.scopeDigest &&
+                    priorExperience.action == experience.action &&
+                    priorExperience.targetSummary == experience.targetSummary &&
+                    priorExperience.targetPackage == experience.targetPackage &&
+                    priorExperience.providerPackage == experience.providerPackage &&
+                    priorExperience.providerInstallTime == experience.providerInstallTime &&
+                    priorExperience.providerVersion == experience.providerVersion &&
+                    priorExperience.authorizationGeneration == experience.authorizationGeneration &&
+                    priorExperience.evidenceDigest == experience.evidenceDigest &&
+                    priorExperience.verifiedAt == experience.verifiedAt &&
+                    priorExperience.issuedAt == experience.issuedAt &&
+                    priorExperience.attestationExpiresAt == experience.attestationExpiresAt
+                ) { "Conflicting E projection for D-attested fact" }
+            }
             return existing
         }
 
-        // The Room transaction serializes this status read with cancelObserved()/planner CAS.
-        // Missing task rows are allowed for CHAT/ONE_SHOT; existing planner rows must be
-        // terminally SUCCEEDED before their first experience row is published.
+        // Existing planner rows must be SUCCEEDED before the first projection.
         val taskStatus = plannerTaskStatusForWrite(taskId)
         if (taskStatus != null && taskStatus != TaskLifecycleStatus.SUCCEEDED) return null
 
         insertPermitRow(permit)
         try {
+            // E insertion is checked against this permit. The following fact insert
+            // consumes it via the existing AFTER INSERT trigger; any failure rolls back both.
+            insertExperienceRow(experience)
             val id = insertFactRow(fact)
             val stored = getFactEntity(fact.factKey)
                 ?: error("D-attested task-memory row was not persisted")
+            val storedExperience = getExperienceEntity(fact.factKey)
+                ?: error("D-attested E experience row was not persisted")
             check(stored.category == ActiveMemoryManager.Categories.TASK_MEMORY &&
                 stored.source == ActiveMemoryManager.Provenance.D_ATTESTED_ACTION &&
                 stored.verificationStatus == ActiveMemoryManager.Verification.VERIFIED &&
                 stored.factValue == fact.factValue
             ) { "D-attested task-memory read-back mismatch" }
+            check(storedExperience.evidenceDigest == experience.evidenceDigest &&
+                storedExperience.scopeDigest == experience.scopeDigest &&
+                storedExperience.authorizationGeneration == experience.authorizationGeneration
+            ) { "D-attested E read-back mismatch" }
             return stored.copy(id = id)
         } finally {
-            // AFTER INSERT/UPDATE consumes the permit first; this also handles rollback-safe cleanup.
             deletePermit(fact.factKey)
         }
     }

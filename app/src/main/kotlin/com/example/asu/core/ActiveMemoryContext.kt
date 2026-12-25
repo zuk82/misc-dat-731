@@ -38,6 +38,17 @@ data class MemoryFactSummary(
     val verificationStatus: String
 )
 
+/** Safe E read model. Raw task/attempt IDs and D evidence digests never leave the Room boundary. */
+data class DVerifiedExperienceSummary(
+    val action: String,
+    val target: String,
+    val targetPackage: String?,
+    val providerPackage: String?,
+    val providerInstallTime: Long?,
+    val providerVersion: String?,
+    val verifiedAt: Long
+)
+
 /**
  * Application-facing memory contract. Feature layers depend on this interface,
  * never on Room-backed ActiveMemoryManager or its implementation package.
@@ -61,4 +72,14 @@ interface ActiveMemoryContext {
     /** Delete all active-memory records; chat history and task planner records are separate. */
     suspend fun clearMemories(): Int
     suspend fun persistDVerifiedExperience(context: Context, request: DVerifiedExperienceRequest): Boolean = false
+
+    /** Returns only current-scope, current-authorization D-attested experience metadata. */
+    suspend fun listDVerifiedExperiences(
+        providerPackage: String? = null,
+        providerInstallTime: Long? = null,
+        providerVersion: String? = null,
+        action: String? = null,
+        targetPackage: String? = null,
+        limit: Int = 8
+    ): List<DVerifiedExperienceSummary> = emptyList()
 }

@@ -74,6 +74,16 @@ class DAttestationMemoryIntegrationTest {
   assertEquals(1, rows.size)
   assertEquals(ActiveMemoryManager.Provenance.D_ATTESTED_ACTION, rows.single().source)
   assertEquals(ActiveMemoryManager.Verification.VERIFIED, rows.single().verificationStatus)
+  val experiences = memory.listDVerifiedExperiences(
+   providerPackage = "com.spotify.music",
+   targetPackage = "com.spotify.music",
+   action = ToolRegistry.OPEN_APP
+  )
+  assertEquals("D consume must project exactly one E record with the Room task fact", 1, experiences.size)
+  assertEquals(ToolRegistry.OPEN_APP, experiences.single().action)
+  assertEquals("Spotify", experiences.single().target)
+  assertEquals("com.spotify.music", experiences.single().providerPackage)
+  assertEquals("com.spotify.music", experiences.single().targetPackage)
   assertNull(AttestationAuthority.consume(context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID))
  }
  @Test fun foreignOperationCannotWriteExperience() = runBlocking {
@@ -203,6 +213,60 @@ class DAttestationMemoryIntegrationTest {
    rows.size
   )
   assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
+ }
+
+ @Test fun EReadIsBoundToCurrentProfileAndConversationScope() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E claim")
+  assertTrue(memory.saveDVerifiedExperience(context, claim, expected()))
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+
+  val original = historyScope
+  historyScope = historyScope.copy(sessionId = java.util.UUID.randomUUID().toString())
+  assertTrue("A different conversation session must not see the earlier E record",
+   memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  historyScope = original
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+ }
+
+ @Test fun EReadFailsClosedOnConsentRevocationAndClearRemovesBothRoomRows() = runBlocking {
+  val attestation = issue()
+  val claim = AttestationAuthority.consume(
+   context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
+  ) ?: error("D did not consume the valid E claim")
+  assertTrue(memory.saveDVerifiedExperience(context, claim, expected()))
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+
+  assertTrue(memory.setMemoryEnabled(false))
+  assertTrue("Revoked memory consent must hide E rows immediately",
+   memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  assertTrue(memory.setMemoryEnabled(true))
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+
+  assertEquals(1, memory.clearMemories())
+  assertTrue(memory.getFactsByCategory(ActiveMemoryManager.Categories.TASK_MEMORY).isEmpty())
+  assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+ }
+
+ @Test fun rawRoomInsertCannotForgeAnEExperienceWithoutDPermit() {
+  try {
+   database.openHelper.writableDatabase.execSQL("""
+    INSERT INTO d_verified_action_experiences (
+     fact_key, scope_digest, action, target_summary, target_package,
+     provider_package, provider_install_time, provider_version,
+     authorization_generation, evidence_digest, verified_at, issued_at,
+     attestation_expires_at, recorded_at
+    ) VALUES (
+     'forged', '000000000000000000000000', 'OPEN_APP', 'Spotify', 'com.spotify.music',
+     'com.spotify.music', 1, '1', 1,
+     'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+     100, 100, 200, 100
+    )
+   """.trimIndent())
+   fail("E table must reject a row without the one-shot D permit")
+  } catch (_: android.database.sqlite.SQLiteException) { }
  }
 
  @Test fun genericWriterCannotMintVerifiedTaskExperience() = runBlocking {

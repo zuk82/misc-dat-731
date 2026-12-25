@@ -39,7 +39,6 @@ interface FactDao {
      */
     @Transaction
     suspend fun upsertMergedFact(incoming: FactEntity): FactEntity {
-        // This guard and the merge/write share one SQLite transaction with consent updates.
         check(activeMemoryEnabledForWrite() == 1) { "Active memory is disabled" }
         val existing = getFactEntity(incoming.factKey)
         val merged = when {
@@ -69,14 +68,36 @@ interface FactDao {
         return merged.copy(id = rowId)
     }
 
-    @Query("DELETE FROM memory_facts WHERE fact_key = :key")
-    suspend fun deleteFact(key: String)
+    @Query("DELETE FROM d_verified_action_experiences WHERE fact_key = :key")
+    suspend fun deleteDVerifiedExperienceForFact(key: String)
 
     @Query("DELETE FROM memory_facts WHERE fact_key = :key")
-    suspend fun deleteFactAndCount(key: String): Int
+    suspend fun deleteFactRow(key: String): Int
+
+    @Transaction
+    suspend fun deleteFact(key: String) {
+        deleteDVerifiedExperienceForFact(key)
+        deleteFactRow(key)
+    }
+
+    @Transaction
+    suspend fun deleteFactAndCount(key: String): Int {
+        deleteDVerifiedExperienceForFact(key)
+        return deleteFactRow(key)
+    }
 
     @Query("DELETE FROM memory_facts")
-    suspend fun clearAllFacts(): Int
+    suspend fun clearAllFactRows(): Int
+
+    @Query("DELETE FROM d_verified_action_experiences")
+    suspend fun clearAllDVerifiedExperiences()
+
+    @Transaction
+    suspend fun clearAllFacts(): Int {
+        val removed = clearAllFactRows()
+        clearAllDVerifiedExperiences()
+        return removed
+    }
 
     @Query("SELECT COALESCE((SELECT enabled FROM active_memory_control WHERE id = 1), 0)")
     suspend fun activeMemoryEnabledForWrite(): Int

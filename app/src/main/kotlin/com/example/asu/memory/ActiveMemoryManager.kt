@@ -355,9 +355,25 @@ class ActiveMemoryManager(
             authorizationGeneration = claim.authorizationGeneration,
             createdAt = nowForWrite
         )
+        val experience = DVerifiedActionExperienceEntity(
+            factKey = factKey,
+            scopeDigest = scopeDigest,
+            action = Redactor.redact(claim.action).take(64),
+            targetSummary = target,
+            targetPackage = claim.targetPackage,
+            providerPackage = claim.providerPackage,
+            providerInstallTime = claim.providerInstallTime,
+            providerVersion = claim.providerVersion,
+            authorizationGeneration = claim.authorizationGeneration,
+            evidenceDigest = claim.evidenceDigest,
+            verifiedAt = claim.verifiedAt,
+            issuedAt = claim.issuedAt,
+            attestationExpiresAt = claim.expiresAt,
+            recordedAt = nowForWrite
+        )
         val writer = dVerifiedMemoryWriteDao ?: return false
         val saved = try {
-            writer.persistDVerifiedTaskMemory(fact, permit, claim.taskId)
+            writer.persistDVerifiedTaskMemory(fact, permit, experience, claim.taskId)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -451,6 +467,49 @@ class ActiveMemoryManager(
         getAllFacts().take(limit.coerceAtLeast(0)).map { fact ->
             MemoryFactSummary(fact.factKey, fact.factValue, fact.category, fact.verificationStatus)
         }
+
+    override suspend fun listDVerifiedExperiences(
+        providerPackage: String?,
+        providerInstallTime: Long?,
+        providerVersion: String?,
+        action: String?,
+        targetPackage: String?,
+        limit: Int
+    ): List<com.example.asu.core.DVerifiedExperienceSummary> = withContext(Dispatchers.IO) {
+        if (!memoryPermitted()) return@withContext emptyList()
+        val scope = currentHistoryScope() ?: return@withContext emptyList()
+        val authorizationGeneration = AuthorizationGeneration.snapshot()
+        if (authorizationGeneration <= 0L) return@withContext emptyList()
+        val scopeDigest = MessageDigest.getInstance("SHA-256")
+            .digest((scope.profileId + ":" + scope.sessionId + ":" + scope.generation).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }.take(24)
+        val rows = dVerifiedMemoryWriteDao?.listScopedExperiences(
+            scopeDigest = scopeDigest,
+            authorizationGeneration = authorizationGeneration,
+            providerPackage = providerPackage,
+            providerInstallTime = providerInstallTime,
+            providerVersion = providerVersion,
+            action = action,
+            targetPackage = targetPackage,
+            limit = limit.coerceIn(1, 20)
+        ).orEmpty()
+        // A late DB result must not survive consent revoke, profile/session switch or auth rotation.
+        if (currentHistoryScope() != scope ||
+            AuthorizationGeneration.snapshot() != authorizationGeneration ||
+            !memoryPermitted()
+        ) return@withContext emptyList()
+        rows.map { row ->
+            com.example.asu.core.DVerifiedExperienceSummary(
+                action = row.action,
+                target = row.targetSummary,
+                targetPackage = row.targetPackage,
+                providerPackage = row.providerPackage,
+                providerInstallTime = row.providerInstallTime,
+                providerVersion = row.providerVersion,
+                verifiedAt = row.verifiedAt
+            )
+        }
+    }
 
     override suspend fun isMemoryEnabled(): Boolean = withContext(Dispatchers.IO) {
         memoryPermitted()
