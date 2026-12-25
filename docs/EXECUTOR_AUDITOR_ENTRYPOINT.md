@@ -114,6 +114,9 @@ Maintain complete traceability to:
 - eight action routes (AppFunctions, Framework API, Vendor API, Intent, URI/Deep Link, MCP, Accessibility, Web), plus preservation and verification of the existing Shell/Termux route;
 - all original work orders and requirements not fully represented by the summary tracker;
 
+
+- all security invariants and physical-device scenarios in the Master Blueprint.
+
 ### Reconciliation cautions from the Dropbox Master Blueprint cross-check (25 Dec 2026)
 
 The Dropbox copy of Master Blueprint Handoff Roadmap v4.0 was compared with this repository's public copy. All substantive sections and headings are present. The only content adaptation is the Master Project Control table: private-source repository/branch/main coordinates are replaced with this public snapshot, its isolated working branch and the protected public `main`. The public-context preamble is additive. Do not restore private-source coordinates into this repository's working instructions.
@@ -129,7 +132,6 @@ Preserve R4's historical verification detail as written in R4 §1/§6 and its ap
 
 Master Blueprint §9 and R4 §1/§6 also preserve distinct authorization-grid categories (including zero-dispatch remediation, partial contracts, post-dispatch and informational cases). Keep each original category and its acceptance rule; do not merge counts or infer that an informational/post-dispatch case is equivalent to a passing authorization case.
 
-- all security invariants and physical-device scenarios in the Master Blueprint.
 
 Do not reinterpret a roadmap phase as a feature list and do not silently drop requirements that are inconvenient or not represented in a current tracker row.
 
