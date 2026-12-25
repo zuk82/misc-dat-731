@@ -77,8 +77,8 @@ As of the context refresh:
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD after documentation commit | `e6b836a13097195d2b73cf30d75bbcdd34b967b7` (docs-only commit) |
-| Latest source-code commit | `1571e0696b83aad37fa3f5f5bae9668798e53304` |
+| Latest source-code commit | `1571e0696b83aad37fa3f5f5bae9668798e53304` (not yet tested by a later workflow) |
+| Documentation-only updates | Follow the latest source-code commit; re-read live branch HEAD before every task/run |
 | Last completed Android workflow | [Run #3](https://github.com/zuk82/misc-dat-731/actions/runs/51810951207), tested commit `afff1ef0ce5af955841be205782b8eb278be53bf` |
 | Workflow result | **FAIL** at `:app:compileDebugUnitTestKotlin`; `FakeFactDao` lacked `clearAllDVerifiedMemoryPermits()` |
 | Code compilation | `:app:compileDebugKotlin` completed in that run |
