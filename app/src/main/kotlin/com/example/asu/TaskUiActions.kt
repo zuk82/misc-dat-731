@@ -119,9 +119,11 @@ internal object TaskUiActions {
         if (result == StopResult.UNCHANGED) return result.message
 
         val repository = StageChainCheckpointRepository(dao)
-        val encodedChain = observed.stageChainState
-        val chain = if (encodedChain.isBlank()) null else repository.decode(encodedChain)
-        val chainDecodeFailed = encodedChain.isNotBlank() && chain == null
+        // Row-aware: an incomplete but still parseable checkpoint must never become
+        // authoritative evidence for a D revocation set.
+        val chainCheck = repository.inspect(observed)
+        val chain = chainCheck.chain
+        val chainDecodeFailed = chainCheck.state == StageChainCheckpointRepository.RowState.CORRUPT
         val operationIds = (chain?.dAttestationOperationIds.orEmpty() + observed.taskId)
             .filter { it.isNotBlank() }.toSortedSet()
 

@@ -1,11 +1,14 @@
 package com.example.asu.chat
 
 import android.content.Context
+import com.example.asu.TaskUiActions
 import com.example.asu.memory.AppDatabase
+import com.example.asu.planner.PlanStep
 import com.example.asu.planner.PlannerDao
 import com.example.asu.planner.PlannerEntity
 import com.example.asu.planner.PlannerStatus
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -274,6 +277,168 @@ class StageChainCheckpointRepositoryTest {
             failing.markRevocationPending(context, "chain-1", setOf("op-1"))
         )
         assertFalse(failing.clear(context, "chain-1"))
+    }
+
+    // ---------- CP-08D-R1: strict persisted checkpoint integrity ----------
+
+    /** Required fields only; every optional/legacy field is deliberately left out. */
+    private fun minimalJson(taskId: String, goal: String, savedAt: Long = System.currentTimeMillis()) =
+        JSONObject()
+            .put("taskId", taskId)
+            .put("goal", goal)
+            .put("wantsContinue", true)
+            .put("stage", 1)
+            .put("repairsLeft", 1)
+            .put("checksLeft", 1)
+            .put("notes", "")
+            .put("savedAt", savedAt)
+
+    private fun row(taskId: String, goal: String, stageChainState: String) = PlannerEntity(
+        taskId = taskId,
+        userGoal = goal,
+        status = PlannerStatus.READY,
+        stepsJson = "",
+        stageChainState = stageChainState
+    )
+
+    @Test
+    fun onlyTaskIdAndGoalIsCorrupt() = runBlocking {
+        val state = JSONObject().put("taskId", "t1").put("goal", "g").toString()
+        val entity = row("t1", "g", state)
+        dao.insertOrUpdateTask(entity)
+
+        assertEquals(StageChainCheckpointRepository.RowState.CORRUPT, repository.inspect(entity).state)
+        assertNull(repository.inspect(entity).chain)
+        assertTrue(repository.latest(context).isEmpty())
+        assertTrue(repository.pendingRevocations().blocked)
+        assertEquals(
+            StageChainCheckpointRepository.RevocationFence.FAILED,
+            repository.markRevocationPending(context, "t1", setOf("op-1"))
+        )
+        assertFalse(repository.clear(context, "t1"))
+        assertEquals(
+            "incomplete but parseable evidence must be preserved",
+            state,
+            dao.getTask("t1")!!.stageChainState
+        )
+    }
+
+    @Test
+    fun missingSavedAtIsCorrupt() = runBlocking {
+        val state = minimalJson("t1", "g").also { it.remove("savedAt") }.toString()
+        val entity = row("t1", "g", state)
+        dao.insertOrUpdateTask(entity)
+
+        assertEquals(StageChainCheckpointRepository.RowState.CORRUPT, repository.inspect(entity).state)
+        assertTrue(repository.latest(context).isEmpty())
+    }
+
+    @Test
+    fun missingStageMetadataIsCorrupt() = runBlocking {
+        val state = minimalJson("t1", "g").also { it.remove("stage") }.toString()
+        val entity = row("t1", "g", state)
+        dao.insertOrUpdateTask(entity)
+
+        assertEquals(StageChainCheckpointRepository.RowState.CORRUPT, repository.inspect(entity).state)
+        assertTrue(repository.latest(context).isEmpty())
+    }
+
+    @Test
+    fun wrongTypedOperationIdsDoesNotDegradeToTaskIdentity() = runBlocking {
+        val state = minimalJson("t1", "g").put("dAttestationOperationIds", "op-1").toString()
+        val entity = row("t1", "g", state)
+        dao.insertOrUpdateTask(entity)
+
+        assertEquals(StageChainCheckpointRepository.RowState.CORRUPT, repository.inspect(entity).state)
+        assertNull("the D identity set must not be inferred from taskId", repository.inspect(entity).chain)
+        assertTrue(repository.pendingRevocations().blocked)
+        assertEquals(
+            StageChainCheckpointRepository.RevocationFence.FAILED,
+            repository.markRevocationPending(context, "t1", setOf("op-1"))
+        )
+    }
+
+    @Test
+    fun invalidOperationIdEntriesAreCorrupt() = runBlocking {
+        listOf(
+            JSONArray(listOf("op-1", "")),
+            JSONArray(listOf("op-1", 7)),
+            JSONArray()
+        ).forEach { bad ->
+            val state = minimalJson("t1", "g").put("dAttestationOperationIds", bad).toString()
+            val entity = row("t1", "g", state)
+            dao.insertOrUpdateTask(entity)
+            assertEquals(
+                "collection=$bad",
+                StageChainCheckpointRepository.RowState.CORRUPT,
+                repository.inspect(entity).state
+            )
+        }
+        assertTrue(repository.latest(context).isEmpty())
+    }
+
+    @Test
+    fun wrongTypedRevocationFlagsAreCorrupt() = runBlocking {
+        val closedAsText = minimalJson("t1", "g").put("closed", "true").toString()
+        val pendingAsNumber = minimalJson("t2", "g").put("revocationPending", 1).toString()
+        dao.insertOrUpdateTask(row("t1", "g", closedAsText))
+        dao.insertOrUpdateTask(row("t2", "g", pendingAsNumber))
+
+        assertTrue(repository.latest(context).isEmpty())
+        assertTrue(repository.pendingRevocations().blocked)
+        assertEquals(
+            StageChainCheckpointRepository.RowState.CORRUPT,
+            repository.inspect(dao.getTask("t1")!!).state
+        )
+        assertEquals(
+            StageChainCheckpointRepository.RowState.CORRUPT,
+            repository.inspect(dao.getTask("t2")!!).state
+        )
+    }
+
+    @Test
+    fun legacyCheckpointWithoutChainIdAndOptionalFieldsStaysValid() = runBlocking {
+        val state = minimalJson("t-legacy", "legacy goal").toString()
+        dao.insertOrUpdateTask(row("t-legacy", "legacy goal", state))
+
+        val check = repository.inspect(dao.getTask("t-legacy")!!)
+
+        assertEquals(StageChainCheckpointRepository.RowState.VALID, check.state)
+        val chain = check.chain!!
+        assertEquals("absent chainId must fall back to taskId", "t-legacy", chain.chainId)
+        assertEquals("absent requestSequence must default to 0", 0L, chain.requestSequence)
+        assertEquals(
+            "absent operation ids must fall back to the task identity",
+            setOf("t-legacy"),
+            chain.dAttestationOperationIds
+        )
+        assertEquals("absent outcome fields must stay empty", emptySet<String>(), chain.provenOutcomes)
+        assertEquals(1, repository.latest(context).size)
+        assertFalse(repository.pendingRevocations().blocked)
+    }
+
+    @Test
+    fun cancellationWithIncompleteCheckpointNeverClaimsFullRevocation() = runBlocking {
+        val state = JSONObject().put("taskId", "t-cancel").put("goal", "stop me").toString()
+        val steps = PlannerEntity.serializeSteps(
+            listOf(PlanStep(stepId = "s1", description = "read", action = "openApp", target = "com.example"))
+        )
+        val entity = row("t-cancel", "stop me", state).copy(stepsJson = steps, currentStepIndex = 0)
+        dao.insertOrUpdateTask(entity)
+
+        val message = TaskUiActions.cancelPlannerTask(context, dao, entity)
+
+        assertTrue(message, message.contains("Identitas rantai tidak dapat dibaca"))
+        assertTrue(message, message.contains("Periksa hasil penghentian"))
+        assertFalse(
+            "an unreadable checkpoint must never be reported as a fully revoked D set",
+            message.contains("seluruh identitas D telah dipagari")
+        )
+        assertEquals(
+            "unreadable checkpoint evidence must survive cancellation",
+            state,
+            dao.getTask("t-cancel")!!.stageChainState
+        )
     }
 
     /** Delegates the whole DAO contract; only the read under test fails, loudly. */

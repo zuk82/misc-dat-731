@@ -137,34 +137,123 @@ object StageChainStore {
         put("evidenceBinding", state.evidenceBinding?.toJson() ?: JSONObject.NULL)
     }
 
+    /**
+     * Strict decoder for a persisted checkpoint.
+     *
+     * Missing required data, wrong types and impossible values throw instead of becoming
+     * permissive defaults, so a syntactically valid but incomplete object can never pass as a
+     * complete checkpoint. A default is kept only where an older persisted format is
+     * explicitly supported in code: `chainId` (falls back to `taskId`), `requestSequence`
+     * (0), `dAttestationOperationIds` (the task identity) and the additive outcome/evidence
+     * fields (`provenOutcomes`, `draftProven`, `recipientSelected`, `application`,
+     * `attachmentHash`, `evidenceBinding`).
+     */
     internal fun fromJson(o: JSONObject): ChainState = ChainState(
-        taskId = o.getString("taskId"), goal = o.optString("goal"), wantsContinue = o.optBoolean("wantsContinue"),
-        stage = o.optInt("stage", 1), repairsLeft = o.optInt("repairsLeft"), checksLeft = o.optInt("checksLeft"),
-        notes = o.optString("notes"), savedAt = o.optLong("savedAt", System.currentTimeMillis()),
-        chainId = o.optString("chainId").ifBlank { o.optString("taskId") },
-        requestSequence = o.optLong("requestSequence", 0L),
-        provenOutcomes = o.optJSONArray("provenOutcomes")?.let { array ->
-            buildSet {
-                for (i in 0 until array.length()) {
-                    array.optString(i).takeIf { it.isNotBlank() }?.let(::add)
-                }
+        taskId = o.strictString("taskId")?.takeIf { it.isNotBlank() } ?: invalid("taskId"),
+        goal = o.strictString("goal") ?: invalid("goal"),
+        wantsContinue = o.strictBoolean("wantsContinue") ?: invalid("wantsContinue"),
+        stage = o.strictInt("stage")?.takeIf { it >= 1 } ?: invalid("stage"),
+        repairsLeft = o.strictInt("repairsLeft")?.takeIf { it >= 0 } ?: invalid("repairsLeft"),
+        checksLeft = o.strictInt("checksLeft")?.takeIf { it >= 0 } ?: invalid("checksLeft"),
+        notes = o.strictString("notes") ?: invalid("notes"),
+        // Never default a missing timestamp to "now": that would make a stale checkpoint
+        // look fresh and eligible for recovery.
+        savedAt = o.strictLong("savedAt")?.takeIf { it > 0 } ?: invalid("savedAt"),
+        chainId = (if (o.rawPresent("chainId")) o.strictString("chainId") ?: invalid("chainId") else null)
+            ?.takeIf { it.isNotBlank() } ?: o.strictString("taskId")!!,
+        requestSequence = if (o.rawPresent("requestSequence")) {
+            o.strictLong("requestSequence") ?: invalid("requestSequence")
+        } else 0L,
+        provenOutcomes = if (o.rawPresent("provenOutcomes")) {
+            (o.strictStringArray("provenOutcomes") ?: invalid("provenOutcomes")).toSet()
+        } else emptySet(),
+        draftProven = if (o.rawPresent("draftProven")) {
+            o.strictBoolean("draftProven") ?: invalid("draftProven")
+        } else false,
+        recipientSelected = if (o.rawPresent("recipientSelected")) {
+            o.strictBoolean("recipientSelected") ?: invalid("recipientSelected")
+        } else false,
+        application = if (o.rawPresent("application")) {
+            o.strictString("application") ?: invalid("application")
+        } else "",
+        attachmentHash = if (o.rawPresent("attachmentHash")) {
+            o.strictString("attachmentHash") ?: invalid("attachmentHash")
+        } else "",
+        // A present-but-malformed collection must never degrade to just the task identity:
+        // that would understate the D revocation set.
+        dAttestationOperationIds = if (o.rawPresent("dAttestationOperationIds")) {
+            (o.strictStringArray("dAttestationOperationIds")?.takeIf { it.isNotEmpty() }
+                ?: invalid("dAttestationOperationIds")).toSet()
+        } else setOf(o.strictString("taskId")!!),
+        evidenceBinding = if (o.rawPresent("evidenceBinding")) {
+            val raw = o.opt("evidenceBinding") ?: invalid("evidenceBinding")
+            if (raw !is JSONObject) invalid("evidenceBinding")
+            (EvidenceBinding.fromJson(raw) ?: invalid("evidenceBinding")).takeIf {
+                it.chainId == o.optString("chainId") && it.sourceStage in 1..o.optInt("stage")
             }
-        } ?: emptySet(),
-        draftProven = o.optBoolean("draftProven", false),
-        recipientSelected = o.optBoolean("recipientSelected", false),
-        application = o.optString("application"),
-        attachmentHash = o.optString("attachmentHash"),
-        dAttestationOperationIds = o.optJSONArray("dAttestationOperationIds")?.let { array ->
-            buildSet {
-                for (i in 0 until array.length()) {
-                    array.optString(i).takeIf { it.isNotBlank() }?.let(::add)
-                }
-            }
-        } ?: setOf(o.optString("taskId").ifBlank { o.optString("chainId") }),
-        evidenceBinding = EvidenceBinding.fromJson(o.optJSONObject("evidenceBinding"))?.takeIf {
-            it.chainId == o.optString("chainId") && it.sourceStage in 1..o.optInt("stage")
-        }
+        } else null
     )
+
+    /** Repository-level flags must be real booleans when present; "true" text is corruption. */
+    internal fun flagsAreWellFormed(o: JSONObject): Boolean =
+        (!o.has("closed") || o.isNull("closed") || o.opt("closed") is Boolean) &&
+            (!o.has("revocationPending") || o.isNull("revocationPending") || o.opt("revocationPending") is Boolean)
+
+    private const val INVALID_PREFIX = "STAGE_CHAIN_CHECKPOINT_INVALID:"
+
+    private fun invalid(field: String): Nothing = throw IllegalArgumentException(INVALID_PREFIX + field)
+
+    private fun JSONObject.rawPresent(name: String): Boolean = has(name) && !isNull(name)
+
+    private fun JSONObject.strictString(name: String): String? = when (val value = opt(name)) {
+        is String -> value
+        else -> null
+    }
+
+    private fun JSONObject.strictBoolean(name: String): Boolean? = when (val value = opt(name)) {
+        is Boolean -> value
+        else -> null
+    }
+
+    private fun JSONObject.strictInt(name: String): Int? {
+        val value = opt(name)
+        val asDouble = when (value) {
+            is Int -> value.toDouble()
+            is Long -> value.toDouble()
+            is Double -> value
+            else -> return null
+        }
+        if (!asDouble.isFinite() || asDouble % 1.0 != 0.0 ||
+            asDouble < Int.MIN_VALUE || asDouble > Int.MAX_VALUE
+        ) return null
+        return asDouble.toInt()
+    }
+
+    private fun JSONObject.strictLong(name: String): Long? {
+        val value = opt(name)
+        val asDouble = when (value) {
+            is Int -> value.toDouble()
+            is Long -> value.toDouble()
+            is Double -> value
+            else -> return null
+        }
+        if (!asDouble.isFinite() || asDouble % 1.0 != 0.0 ||
+            asDouble < Long.MIN_VALUE || asDouble > Long.MAX_VALUE
+        ) return null
+        return asDouble.toLong()
+    }
+
+    /** Every entry must be a non-blank string; anything else is a malformed collection. */
+    private fun JSONObject.strictStringArray(name: String): List<String>? {
+        val array = opt(name) as? JSONArray ?: return null
+        val out = ArrayList<String>(array.length())
+        for (i in 0 until array.length()) {
+            val item = array.opt(i)
+            if (item !is String || item.isBlank()) return null
+            out += item
+        }
+        return out
+    }
 
     internal fun clearAllForTest() {
         synchronized(lock) {

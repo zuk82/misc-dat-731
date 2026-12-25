@@ -33,8 +33,34 @@ internal class StageChainCheckpointRepository(
         /** Blank state: the task carries no stage chain at all. */
         object Absent : RowIntegrity()
         data class Valid(val state: ChainState, val json: JSONObject) : RowIntegrity()
-        /** Non-empty but undecodable, or its identity disagrees with the owning Room row. */
+        /** Non-empty but undecodable, incomplete, or its identity disagrees with the Room row. */
         object Corrupt : RowIntegrity()
+    }
+
+    /** Three-way row state for every consumer, so UI and repository cannot disagree. */
+    enum class RowState { ABSENT, VALID, CORRUPT }
+
+    /** [chain] is non-null only when [state] is [RowState.VALID]. */
+    data class RowCheck(val state: RowState, val chain: ChainState?)
+
+    /**
+     * Single validation path: strict decode plus ownership identity plus flag well-formedness.
+     * Returns null for anything that is not a complete, self-consistent checkpoint.
+     */
+    private fun parseRow(row: PlannerEntity): Pair<ChainState, JSONObject>? {
+        if (row.stageChainState.isBlank()) return null
+        val json = try { JSONObject(row.stageChainState) } catch (_: Exception) { return null }
+        val state = try { StageChainStore.fromJson(json) } catch (_: Exception) { return null }
+        if (state.taskId != row.taskId || state.goal != row.userGoal) return null
+        if (!StageChainStore.flagsAreWellFormed(json)) return null
+        return state to json
+    }
+
+    /** Row-aware integrity result shared by recovery, revocation and UI cancellation. */
+    fun inspect(row: PlannerEntity): RowCheck {
+        if (row.stageChainState.isBlank()) return RowCheck(RowState.ABSENT, null)
+        val parsed = parseRow(row) ?: return RowCheck(RowState.CORRUPT, null)
+        return RowCheck(RowState.VALID, parsed.first)
     }
 
     /**
@@ -43,10 +69,8 @@ internal class StageChainCheckpointRepository(
      */
     private fun classify(row: PlannerEntity): RowIntegrity {
         if (row.stageChainState.isBlank()) return RowIntegrity.Absent
-        val json = try { JSONObject(row.stageChainState) } catch (_: Exception) { return RowIntegrity.Corrupt }
-        val state = try { StageChainStore.fromJson(json) } catch (_: Exception) { return RowIntegrity.Corrupt }
-        if (state.taskId != row.taskId || state.goal != row.userGoal) return RowIntegrity.Corrupt
-        return RowIntegrity.Valid(state, json)
+        val parsed = parseRow(row) ?: return RowIntegrity.Corrupt
+        return RowIntegrity.Valid(parsed.first, parsed.second)
     }
 
     /**

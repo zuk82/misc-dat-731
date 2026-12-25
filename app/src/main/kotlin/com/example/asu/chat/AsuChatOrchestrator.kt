@@ -1359,13 +1359,21 @@ class AsuChatOrchestrator(
                 )
             }
         } else {
-            val chainId = previousChain?.chainId ?: stageChainCheckpoints.decode(task.stageChainState)?.chainId
+            val chainCheck = stageChainCheckpoints.inspect(task)
+            val chainId = previousChain?.chainId ?: chainCheck.chain?.chainId
             if (chainId != null) {
-                val chain = previousChain ?: stageChainCheckpoints.decode(task.stageChainState)
+                val chain = previousChain ?: chainCheck.chain
                 val operationIds = chain?.dAttestationOperationIds ?: setOf(task.taskId)
                 retireStoppedStageChain(
                     context, chainId, operationIds.ifEmpty { setOf(task.taskId) },
                     "expired inspection was not launched"
+                )
+            } else if (chainCheck.state == StageChainCheckpointRepository.RowState.CORRUPT) {
+                // Never drop unreadable durable evidence silently: revoke the observed
+                // identity and leave the row for inspection instead of clearing it.
+                retireStoppedStageChain(
+                    context, task.taskId, setOf(task.taskId),
+                    "expired inspection with unreadable stage-chain checkpoint"
                 )
             } else {
                 StageChainStore.remove(context, task.taskId)
