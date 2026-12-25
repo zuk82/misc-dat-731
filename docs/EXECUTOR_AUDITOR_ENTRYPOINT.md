@@ -77,12 +77,12 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `9d09de511c56592490a2094aaf2e2f54682e9d7a` |
-| Latest source-code change | `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #6](https://github.com/zuk82/misc-dat-731/actions/runs/51821521358), tested commit `9d09de511c56592490a2094aaf2e2f54682e9d7a` |
+| Branch HEAD | `f0fc1164c298c7f69132d8486e82f5d906656a6e` |
+| Latest source-code change | `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #7](https://github.com/zuk82/misc-dat-731/actions/runs/51823666732), tested commit `f0fc1164c298c7f69132d8486e82f5d906656a6e` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `9d09de5`: 74 tests, 8 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17861783308` (`misc-dat-731-debug-apk`), 31,414,952 bytes, SHA-256 `6ecab09b2cb8dc74d0dd6ed49200f2bef7d80e5768eae496bbcb9de3f1767528` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `f0fc116`: 85 tests, 9 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17863750377` (`misc-dat-731-debug-apk`), 31,420,324 bytes, SHA-256 `576a652cbdd9eae2133b3790c703e410818bca9c1a9f223511e89219907ea012` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -92,6 +92,7 @@ As of the last executor checkpoint (CP-07 public CI recovery):
 - [Run #4](https://github.com/zuk82/misc-dat-731/actions/runs/51811989246), `1571e069` — **FAIL**: `FakeFactDao` still lacked `clearAllFactRows(): Int`; APK skipped. A genuine test-compilation failure, not a runner issue.
 - [Run #5](https://github.com/zuk82/misc-dat-731/actions/runs/51820732272), `47a4c3a` — **SUCCESS**.
 - [Run #6](https://github.com/zuk82/misc-dat-731/actions/runs/51821521358), `9d09de5` — **SUCCESS** (adds CP-08C startup recovery).
+- [Run #7](https://github.com/zuk82/misc-dat-731/actions/runs/51823666732), `f0fc116` — **SUCCESS** (adds CP-08D fail-closed corrupt checkpoint).
 
 ### CP-07 root cause and correction
 
@@ -121,6 +122,33 @@ user sent another chat message. `9d09de5` calls it from the existing startup coo
 `ActiveMemoryManager`, Room store and D ledger. No new scheduler or recovery manager.
 A `PERSISTED` claim is no longer pending, so a repeated startup projects nothing; a
 failure leaves the claim `PENDING` and is logged as `DEFERRED`, never as success.
+
+### CP-08D — corrupt stage-chain checkpoints fail closed
+
+One integrity classifier (`Absent` / `Valid` / `Corrupt`) now governs all four methods.
+Blank state stays absent; a non-empty row that cannot be decoded, or whose decoded
+identity disagrees with its owning Room row (`taskId`, `goal`), is `Corrupt`. Because a
+corrupt row carries no readable chain identity, any chain could be its sibling, so
+ownership cannot be proven and the repository blocks instead of guessing.
+
+| Method | Corrupt row | Durable read/write failure |
+|---|---|---|
+| `latest()` | empty result; pref pruning skipped | empty result |
+| `pendingRevocations()` | `PendingRevocationScan(blocked = true)` | `blocked = true` |
+| `markRevocationPending()` | `FAILED` | `FAILED` |
+| `clear()` | `false`, rows preserved | `false` |
+
+`resumePendingWork()` retries the revocations it can still read, then refuses automatic
+recovery while durable revocation state is uncertain. `retireStoppedStageChain()` still
+attempts the D revocation but can no longer report confirmation. The old
+`undecodableOwner` heuristic that tested planner `taskId` membership in the D
+operation-id set is gone.
+
+Operational consequence to record honestly: because ownership is unknowable, one corrupt
+row suspends automatic stage-chain recovery for every chain until an owner inspects and
+clears it. That is the mandated trade-off (block rather than guess), and the corrupt row
+is deliberately preserved rather than erased. No remediation path for a corrupt row is
+implemented yet.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.
