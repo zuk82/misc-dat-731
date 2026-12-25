@@ -14,7 +14,7 @@ import com.example.asu.core.TaskLifecycleStatus
 @Dao
 internal interface DVerifiedMemoryWriteDao {
     companion object {
-        private const val MAX_E_EXPERIENCES_PER_SCOPE = 512
+        private const val MAX_E_EXPERIENCES_PER_PROFILE = 512
     }
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -32,19 +32,19 @@ internal interface DVerifiedMemoryWriteDao {
     @Query("SELECT * FROM d_verified_action_experiences WHERE fact_key = :factKey LIMIT 1")
     suspend fun getExperienceEntity(factKey: String): DVerifiedActionExperienceEntity?
 
-    @Query("SELECT COUNT(*) FROM d_verified_action_experiences WHERE scope_digest = :scopeDigest")
-    suspend fun countScopedExperiences(scopeDigest: String): Int
+    @Query("SELECT COUNT(*) FROM d_verified_action_experiences WHERE profile_digest = :profileDigest")
+    suspend fun countProfileExperiences(profileDigest: String): Int
 
     @Query("""
         DELETE FROM d_verified_action_experiences
         WHERE fact_key IN (
             SELECT fact_key FROM d_verified_action_experiences
-            WHERE scope_digest = :scopeDigest
+            WHERE profile_digest = :profileDigest
             ORDER BY recorded_at ASC, fact_key ASC
             LIMIT :count
         )
     """)
-    suspend fun evictOldestScopedExperiences(scopeDigest: String, count: Int): Int
+    suspend fun evictOldestProfileExperiences(profileDigest: String, count: Int): Int
 
     @Query("DELETE FROM d_verified_memory_write_permits WHERE fact_key = :factKey")
     suspend fun deletePermit(factKey: String)
@@ -58,7 +58,7 @@ internal interface DVerifiedMemoryWriteDao {
 
     @Query("""
         SELECT * FROM d_verified_action_experiences
-        WHERE scope_digest = :scopeDigest
+        WHERE profile_digest = :profileDigest
           AND authorization_generation = :authorizationGeneration
           AND (:providerPackage IS NULL OR provider_package = :providerPackage)
           AND (:providerInstallTime IS NULL OR provider_install_time = :providerInstallTime)
@@ -68,8 +68,8 @@ internal interface DVerifiedMemoryWriteDao {
         ORDER BY verified_at DESC
         LIMIT :limit
     """)
-    suspend fun selectScopedExperiences(
-        scopeDigest: String,
+    suspend fun selectProfileExperiences(
+        profileDigest: String,
         authorizationGeneration: Long,
         providerPackage: String?,
         providerInstallTime: Long?,
@@ -80,8 +80,8 @@ internal interface DVerifiedMemoryWriteDao {
     ): List<DVerifiedActionExperienceEntity>
 
     @Transaction
-    suspend fun listScopedExperiences(
-        scopeDigest: String,
+    suspend fun listProfileExperiences(
+        profileDigest: String,
         authorizationGeneration: Long,
         providerPackage: String?,
         providerInstallTime: Long?,
@@ -91,8 +91,8 @@ internal interface DVerifiedMemoryWriteDao {
         limit: Int
     ): List<DVerifiedActionExperienceEntity> {
         if (activeMemoryEnabledForWrite() != 1 || authorizationGeneration <= 0L) return emptyList()
-        return selectScopedExperiences(
-            scopeDigest, authorizationGeneration, providerPackage, providerInstallTime,
+        return selectProfileExperiences(
+            profileDigest, authorizationGeneration, providerPackage, providerInstallTime,
             providerVersion, action, targetPackage, limit.coerceIn(1, 20)
         )
     }
@@ -112,7 +112,8 @@ internal interface DVerifiedMemoryWriteDao {
         require(experience.evidenceDigest == permit.evidenceDigest)
         require(experience.authorizationGeneration == permit.authorizationGeneration)
         require(experience.authorizationGeneration > 0L && permit.createdAt > 0L)
-        require(experience.scopeDigest.matches(Regex("[0-9a-f]{24}")))
+        require(experience.profileDigest.matches(Regex("[0-9a-f]{24}")) &&
+            experience.scopeDigest.matches(Regex("[0-9a-f]{24}")))
         require(experience.action.isNotBlank() && experience.action.length <= 64)
         require(experience.targetSummary.isNotBlank() && experience.targetSummary.length <= 160)
         require(experience.verifiedAt in 0L..experience.issuedAt &&
@@ -134,15 +135,16 @@ internal interface DVerifiedMemoryWriteDao {
                 // Backfill only from a freshly consumed D claim after an older process died mid-outbox.
                 insertPermitRow(permit)
                 try {
-                    val excess = (countScopedExperiences(experience.scopeDigest) - MAX_E_EXPERIENCES_PER_SCOPE + 1)
+                    val excess = (countProfileExperiences(experience.profileDigest) - MAX_E_EXPERIENCES_PER_PROFILE + 1)
                         .coerceAtLeast(0)
-                    if (excess > 0) evictOldestScopedExperiences(experience.scopeDigest, excess)
+                    if (excess > 0) evictOldestProfileExperiences(experience.profileDigest, excess)
                     insertExperienceRow(experience)
                 } finally {
                     deletePermit(fact.factKey)
                 }
             } else {
                 check(
+                    priorExperience.profileDigest == experience.profileDigest &&
                     priorExperience.scopeDigest == experience.scopeDigest &&
                     priorExperience.action == experience.action &&
                     priorExperience.targetSummary == experience.targetSummary &&
@@ -166,11 +168,11 @@ internal interface DVerifiedMemoryWriteDao {
 
         insertPermitRow(permit)
         try {
-            // Keep structured experience bounded per profile/session scope. Eviction and
+            // Keep structured experience bounded per profile scope. Eviction and
             // new row insertion share this transaction and sort ties deterministically.
-            val excess = (countScopedExperiences(experience.scopeDigest) - MAX_E_EXPERIENCES_PER_SCOPE + 1)
+            val excess = (countProfileExperiences(experience.profileDigest) - MAX_E_EXPERIENCES_PER_PROFILE + 1)
                 .coerceAtLeast(0)
-            if (excess > 0) evictOldestScopedExperiences(experience.scopeDigest, excess)
+            if (excess > 0) evictOldestProfileExperiences(experience.profileDigest, excess)
             // E insertion is checked against this permit. The following fact insert
             // consumes it via the existing AFTER INSERT trigger; any failure rolls back both.
             insertExperienceRow(experience)
@@ -185,6 +187,7 @@ internal interface DVerifiedMemoryWriteDao {
                 stored.factValue == fact.factValue
             ) { "D-attested task-memory read-back mismatch" }
             check(storedExperience.evidenceDigest == experience.evidenceDigest &&
+                storedExperience.profileDigest == experience.profileDigest &&
                 storedExperience.scopeDigest == experience.scopeDigest &&
                 storedExperience.authorizationGeneration == experience.authorizationGeneration
             ) { "D-attested E read-back mismatch" }

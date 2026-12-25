@@ -355,8 +355,12 @@ class ActiveMemoryManager internal constructor(
             authorizationGeneration = claim.authorizationGeneration,
             createdAt = nowForWrite
         )
+        val profileDigest = MessageDigest.getInstance("SHA-256")
+            .digest(activeScope.profileId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }.take(24)
         val experience = DVerifiedActionExperienceEntity(
             factKey = factKey,
+            profileDigest = profileDigest,
             scopeDigest = scopeDigest,
             action = Redactor.redact(claim.action).take(64),
             targetSummary = target,
@@ -480,11 +484,11 @@ class ActiveMemoryManager internal constructor(
         val scope = currentHistoryScope() ?: return@withContext emptyList()
         val authorizationGeneration = AuthorizationGeneration.snapshot()
         if (authorizationGeneration <= 0L) return@withContext emptyList()
-        val scopeDigest = MessageDigest.getInstance("SHA-256")
-            .digest((scope.profileId + ":" + scope.sessionId + ":" + scope.generation).toByteArray(Charsets.UTF_8))
+        val profileDigest = MessageDigest.getInstance("SHA-256")
+            .digest(scope.profileId.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }.take(24)
-        val rows = dVerifiedMemoryWriteDao?.listScopedExperiences(
-            scopeDigest = scopeDigest,
+        val rows = dVerifiedMemoryWriteDao?.listProfileExperiences(
+            profileDigest = profileDigest,
             authorizationGeneration = authorizationGeneration,
             providerPackage = providerPackage,
             providerInstallTime = providerInstallTime,

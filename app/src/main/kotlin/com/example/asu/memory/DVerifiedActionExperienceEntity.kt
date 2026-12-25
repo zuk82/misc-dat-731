@@ -15,7 +15,7 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "d_verified_action_experiences",
     indices = [
-        Index(value = ["scope_digest", "authorization_generation", "verified_at"]),
+        Index(value = ["profile_digest", "authorization_generation", "verified_at"]),
         Index(value = ["provider_package", "provider_install_time", "provider_version", "action"])
     ]
 )
@@ -23,6 +23,9 @@ data class DVerifiedActionExperienceEntity(
     @PrimaryKey
     @ColumnInfo(name = "fact_key")
     val factKey: String,
+    /** Stable profile scope; allows learning to continue across conversation sessions. */
+    @ColumnInfo(name = "profile_digest")
+    val profileDigest: String,
     @ColumnInfo(name = "scope_digest")
     val scopeDigest: String,
     @ColumnInfo(name = "action")

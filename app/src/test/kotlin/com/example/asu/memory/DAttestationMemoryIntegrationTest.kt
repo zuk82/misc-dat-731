@@ -215,7 +215,7 @@ class DAttestationMemoryIntegrationTest {
   assertEquals(0, memory.recoverDVerifiedExperienceOutbox(context))
  }
 
- @Test fun EReadIsBoundToCurrentProfileAndConversationScope() = runBlocking {
+ @Test fun EReadIsProfileScopedAcrossSessionsAndIsolatedAcrossProfiles() = runBlocking {
   val attestation = issue()
   val claim = AttestationAuthority.consume(
    context, attestation.handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID
@@ -224,9 +224,12 @@ class DAttestationMemoryIntegrationTest {
   assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
 
   val original = historyScope
+  // E history survives a new conversation session for the same profile.
   historyScope = historyScope.copy(sessionId = java.util.UUID.randomUUID().toString())
-  assertTrue("A different conversation session must not see the earlier E record",
-   memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+  // Switching profile must hide the previous profile's structured history.
+  historyScope = historyScope.copy(profileId = java.util.UUID.randomUUID().toString())
+  assertTrue(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
   historyScope = original
   assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
  }
@@ -256,6 +259,9 @@ class DAttestationMemoryIntegrationTest {
   val scopeDigest = java.security.MessageDigest.getInstance("SHA-256")
    .digest((scope.profileId + ":" + scope.sessionId + ":" + scope.generation).toByteArray(Charsets.UTF_8))
    .joinToString("") { "%02x".format(it) }.take(24)
+  val profileDigest = java.security.MessageDigest.getInstance("SHA-256")
+   .digest(scope.profileId.toByteArray(Charsets.UTF_8))
+   .joinToString("") { "%02x".format(it) }.take(24)
   val generation = AuthorizationGeneration.snapshot().coerceAtLeast(1L)
   val base = System.currentTimeMillis()
 
@@ -274,7 +280,7 @@ class DAttestationMemoryIntegrationTest {
     createdAt = base + index
    )
    val experience = DVerifiedActionExperienceEntity(
-    factKey = factKey, scopeDigest = scopeDigest, action = ToolRegistry.OPEN_APP,
+    factKey = factKey, profileDigest = profileDigest, scopeDigest = scopeDigest, action = ToolRegistry.OPEN_APP,
     targetSummary = "Capacity target $index", targetPackage = "com.spotify.music",
     providerPackage = "com.spotify.music", providerInstallTime = 1L, providerVersion = "1",
     authorizationGeneration = generation, evidenceDigest = suffix,
@@ -284,7 +290,7 @@ class DAttestationMemoryIntegrationTest {
    assertNotNull(dao.persistDVerifiedTaskMemory(fact, permit, experience, "capacity-fixture-task"))
   }
 
-  assertEquals(512, dao.countScopedExperiences(scopeDigest))
+  assertEquals(512, dao.countProfileExperiences(profileDigest))
   assertNull("Oldest structured experience must be evicted first",
    dao.getExperienceEntity("e_capacity_" + 0.toString(16).padStart(64, '0')))
   assertNotNull("Newest structured experience must remain",
@@ -295,12 +301,12 @@ class DAttestationMemoryIntegrationTest {
   try {
    database.openHelper.writableDatabase.execSQL("""
     INSERT INTO d_verified_action_experiences (
-     fact_key, scope_digest, action, target_summary, target_package,
+     fact_key, profile_digest, scope_digest, action, target_summary, target_package,
      provider_package, provider_install_time, provider_version,
      authorization_generation, evidence_digest, verified_at, issued_at,
      attestation_expires_at, recorded_at
     ) VALUES (
-     'forged', '000000000000000000000000', 'OPEN_APP', 'Spotify', 'com.spotify.music',
+     'forged', '111111111111111111111111', '000000000000000000000000', 'OPEN_APP', 'Spotify', 'com.spotify.music',
      'com.spotify.music', 1, '1', 1,
      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
      100, 100, 200, 100

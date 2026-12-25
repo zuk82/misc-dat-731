@@ -342,6 +342,7 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `d_verified_action_experiences` (
                         `fact_key` TEXT NOT NULL,
+                        `profile_digest` TEXT NOT NULL,
                         `scope_digest` TEXT NOT NULL,
                         `action` TEXT NOT NULL,
                         `target_summary` TEXT NOT NULL,
@@ -358,7 +359,7 @@ abstract class AppDatabase : RoomDatabase() {
                         PRIMARY KEY(`fact_key`)
                     )
                 """.trimIndent())
-                db.execSQL("CREATE INDEX IF NOT EXISTS `index_d_verified_action_experiences_scope_digest_authorization_generation_verified_at` ON `d_verified_action_experiences` (`scope_digest`, `authorization_generation`, `verified_at`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_d_verified_action_experiences_profile_digest_authorization_generation_verified_at` ON `d_verified_action_experiences` (`profile_digest`, `authorization_generation`, `verified_at`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_d_verified_action_experiences_provider_package_provider_install_time_provider_version_action` ON `d_verified_action_experiences` (`provider_package`, `provider_install_time`, `provider_version`, `action`)")
                 createDVerifiedActionExperienceTriggers(db)
             }
