@@ -12,7 +12,7 @@
 
 ## 1. Titik awal yang dikunci
 
-Repo privat: [[private source/archive repository]]([private GitHub repository URL redacted]). HEAD berikut dicek kembali secara read-only saat menyusun strategi ini.
+Repo privat: [private source/archive repository; URL omitted in this public copy]. HEAD berikut dicek kembali secara read-only saat menyusun strategi ini.
 
 | Ref | SHA yang dikunci | Keputusan |
 |---|---|---|
@@ -28,10 +28,10 @@ Repo privat: [[private source/archive repository]]([private GitHub repository UR
 
 | Kandidat | Commit sumber CI | Run yang tercatat lulus pada audit | Batas |
 |---|---|---|---|
-| D | e930365a50d7b7f281114c1ef09870e23f17f9f1 | [51554696155]([private GitHub repository URL redacted]/actions/runs/51554696155) | Terpisah dari E1 dan F |
-| E1 | 7ee444c9bc2b4975b796218539ad6d093069c887 | [51548347989]([private GitHub repository URL redacted]/actions/runs/51548347989) | Tidak membuktikan konsumsi keputusan D aktual |
-| F | 3ea4c263f1d30f0e12a0facc0eba3b1dce65dcdd | [51534091039]([private GitHub repository URL redacted]/actions/runs/51534091039) | Otoritas klaim test-only bukan bukti runtime produksi |
-| G | 1f19f429659932fc13a5c8ce7729e34aec60c91e | [51552987940]([private GitHub repository URL redacted]/actions/runs/51552987940) | B11 emulator terbatas; bukan uji fisik |
+| D | e930365a50d7b7f281114c1ef09870e23f17f9f1 | historical private Actions run #51554696155 (URL omitted; not current public CI evidence) | Terpisah dari E1 dan F |
+| E1 | 7ee444c9bc2b4975b796218539ad6d093069c887 | historical private Actions run #51548347989 (URL omitted; not current public CI evidence) | Tidak membuktikan konsumsi keputusan D aktual |
+| F | 3ea4c263f1d30f0e12a0facc0eba3b1dce65dcdd | historical private Actions run #51534091039 (URL omitted; not current public CI evidence) | Otoritas klaim test-only bukan bukti runtime produksi |
+| G | 1f19f429659932fc13a5c8ce7729e34aec60c91e | historical private Actions run #51552987940 (URL omitted; not current public CI evidence) | B11 emulator terbatas; bukan uji fisik |
 
 HEAD audit dan commit CI berbeda pada D, E1, G. Sebelum penggunaan bukti untuk kandidat final, buktikan bahwa selisih setelah commit CI tidak menyentuh produksi, tes, dependency, resource, atau konfigurasi relevan. Bila ada perubahan, jalankan hanya suite dampaknya. Jangan menganggap semua tes pada SHA lama otomatis berlaku pada SHA baru.
 
