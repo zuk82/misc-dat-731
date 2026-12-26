@@ -558,15 +558,21 @@ class RoomMigration16Test {
     @Test
     fun newerSchemaRefusesDowngradeWithoutErasingEvidence() {
         val name = newName("unsupported")
-        openMigrated(name).use { db ->
-            val raw = db.openHelper.writableDatabase
+        val fixture = openMigrated(name)
+        try {
+            val raw = fixture.openHelper.writableDatabase
             raw.execSQL("CREATE TABLE future_evidence(value TEXT)")
             raw.execSQL("INSERT INTO future_evidence VALUES ('keep')")
             raw.execSQL("PRAGMA user_version = 19")
+        } finally {
+            fixture.close()
         }
-        openMigrated(name).use { db ->
-            val error = runCatching { db.openHelper.writableDatabase }.exceptionOrNull()
+        val candidate = openMigrated(name)
+        try {
+            val error = runCatching { candidate.openHelper.writableDatabase }.exceptionOrNull()
             assertTrue(error.toString(), error is IllegalStateException)
+        } finally {
+            candidate.close()
         }
         android.database.sqlite.SQLiteDatabase.openDatabase(
             app.getDatabasePath(name).path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY

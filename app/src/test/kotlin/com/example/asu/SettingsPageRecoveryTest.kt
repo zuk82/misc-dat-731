@@ -152,6 +152,45 @@ class SettingsPageRecoveryTest {
         return dialog
     }
 
+    @Test(timeout = 30000)
+    fun pendingInventoryAndConflictingAuditNeverDisplaySuccess() {
+        seed()
+        val db = AppDatabase.getInstance(app)
+        val repo = com.example.asu.chat.StageChainRemediationRepository(
+            db.plannerDao(), com.example.asu.chat.StageChainCheckpointRepository(db.plannerDao()),
+            db.stageChainRemediationDao(), com.example.asu.chat.RoomRemediationTransaction(db)
+        )
+        val raw = """{"taskId":"repair"}"""
+        val pending = com.example.asu.planner.StageChainRemediationEntity(
+            taskId = "repair", evidenceSha256 = repo.sha256(raw), evidence = raw, state = "REVOKING",
+            actor = "fixture", reason = "fixture", operationIds = """["pending"]""",
+            latestIds = """["pending"]""", revokedIds = "[]", failedIds = """["pending"]""",
+            createdAt = 1, updatedAt = 1
+        )
+        kotlinx.coroutines.runBlocking {
+            val dao = db.stageChainRemediationDao()
+            assertTrue(dao.insertIfAbsent(pending) > 0)
+            // A newer terminal audit for another digest must not obscure the current one.
+            assertTrue(dao.insertIfAbsent(pending.copy(
+                evidenceSha256 = repo.sha256("older"), evidence = "older", state = "RESOLVED", updatedAt = 2
+            )) > 0)
+        }
+        val intent = Intent(app, SettingsPageActivity::class.java)
+            .putExtra(SettingsPageActivity.EXTRA_PAGE, SettingsPageActivity.PAGE_RECOVERY)
+        Robolectric.buildActivity(SettingsPageActivity::class.java, intent).setup().use { page ->
+            val texts = awaitText(page.get().window.decorView, "Lanjutkan pemulihan")
+            assertTrue(texts.any { "1 belum terkonfirmasi" in it })
+            assertTrue(texts.any { "Lanjutkan pemulihan" in it })
+            assertFalse(texts.any { "Pemulihan selesai" in it })
+            // A contradictory terminal record with a still-corrupt planner is unproven.
+            db.openHelper.writableDatabase.execSQL("UPDATE stage_chain_remediations SET state='RESOLVED'")
+            page.recreate()
+            val unknown = awaitText(page.get().window.decorView, "Status belum dapat dipastikan")
+            assertTrue(unknown.any { "Status belum dapat dipastikan" in it })
+            assertFalse(unknown.any { "Pemulihan selesai" in it })
+        }
+    }
+
     @Test(timeout = 45000)
     fun settingsNavigationConfirmationAndRecreationUseRoom() {
         seed()
