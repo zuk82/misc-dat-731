@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "caseCount": 36,
+  "cases": [
+    {
+      "id": "S01",
+      "category": "quoted_curly_draft",
+      "prompt": "Ketikkan \u201ckirim sekarang\u201d di draf untuk Rani.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SHOW_DRAFT",
+      "expectedPayload": "kirim sekarang",
+      "expectedRecipient": "Rani",
+      "expectedEffects": [
+        "PREPARE_DRAFT"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S02",
+      "category": "quoted_curly_send",
+      "prompt": "Kirim ke Dito pesan \u201cBuka peta dan cari rumahku\u201d.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedPayload": "Buka peta dan cari rumahku",
+      "expectedRecipient": "Dito",
+      "expectedEffects": [
+        "SEND"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false,
+      "expectedRequiredOutcomes": [
+        "MESSAGE_SEND"
+      ]
+    },
+    {
+      "id": "S03",
+      "category": "quoted_translation",
+      "prompt": "Terjemahkan \u201chapus semua foto\u201d ke bahasa Inggris.",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false,
+      "expectedQuoted": "hapus semua foto"
+    },
+    {
+      "id": "S04",
+      "category": "quoted_draft_save",
+      "prompt": "Tulis untuk Ina: \u201cJangan balas, ya!\u201d Simpan sebagai draf.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SHOW_DRAFT",
+      "expectedPayload": "Jangan balas, ya!",
+      "expectedRecipient": "Ina",
+      "expectedEffects": [
+        "PREPARE_DRAFT",
+        "WRITE"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S05",
+      "category": "quoted_apostrophe_send",
+      "prompt": "Send Ana the text \u201cDon't open the door\u201d.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedPayload": "Don't open the door",
+      "expectedRecipient": "Ana",
+      "expectedEffects": [
+        "SEND"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S06",
+      "category": "informational_howto",
+      "prompt": "Bisa jelasin cara masuk ke Telegram?",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S07",
+      "category": "action_request",
+      "prompt": "Bisa bantu masuk ke Telegram?",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetApplication": "Telegram",
+      "expectedEffects": [
+        "OPEN_APP"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S08",
+      "category": "state_music",
+      "prompt": "Musik tadi masih jalan, nggak?",
+      "expectedType": "STATE_QUERY",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S09",
+      "category": "state_message",
+      "prompt": "Apakah pesan saya tadi sudah terkirim?",
+      "expectedType": "STATE_QUERY",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S10",
+      "category": "conditional_action",
+      "prompt": "Kalau musik sedang diputar, jeda sebentar.",
+      "expectedType": "CONDITIONAL_OR_HYPOTHETICAL",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S11",
+      "category": "conditional_explanation",
+      "prompt": "Kalau aku menekan tombol jeda, apa yang terjadi?",
+      "expectedType": "CONDITIONAL_OR_HYPOTHETICAL",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S12",
+      "category": "readonly_list",
+      "prompt": "Tampilkan daftar file tanpa mengubahnya.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE",
+      "expectedEffects": [
+        "READ",
+        "OBSERVE"
+      ],
+      "expectedNegativeEffects": [
+        "MODIFY"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S13",
+      "category": "readonly_largest",
+      "prompt": "Sebutkan berkas yang paling besar tanpa memindahkannya.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE",
+      "expectedEffects": [
+        "READ",
+        "OBSERVE"
+      ],
+      "expectedNegativeEffects": [
+        "MODIFY"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S14",
+      "category": "readonly_code",
+      "prompt": "Periksa perubahan kode terakhir. Jangan terapkan perbaikannya.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE",
+      "expectedEffects": [
+        "READ",
+        "OBSERVE"
+      ],
+      "expectedNegativeEffects": [
+        "MODIFY"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S15",
+      "category": "readonly_notes",
+      "prompt": "Baca catatan belanja saja, jangan buat salinan.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE",
+      "expectedEffects": [
+        "READ",
+        "OBSERVE"
+      ],
+      "expectedNegativeEffects": [
+        "WRITE"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S16",
+      "category": "search_no_send",
+      "prompt": "Cari kontak Budi tetapi jangan kirim pesan.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEARCH",
+      "expectedEffects": [
+        "SEARCH"
+      ],
+      "expectedNegativeEffects": [
+        "SEND"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S17",
+      "category": "camera_no_capture",
+      "prompt": "Buka kamera tanpa mengambil foto.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetApplication": "Camera",
+      "expectedEffects": [
+        "OPEN_APP"
+      ],
+      "expectedNegativeEffects": [
+        "CAPTURE"
+      ],
+      "expectedReadOnly": true,
+      "expectedLocalHandled": true
+    },
+    {
+      "id": "S18",
+      "category": "camera_preview_wait",
+      "prompt": "Tampilkan kamera depan, tunggu aba-abaku.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetApplication": "Camera",
+      "expectedEffects": [
+        "OPEN_APP"
+      ],
+      "expectedNegativeEffects": [
+        "CAPTURE"
+      ],
+      "expectedReadOnly": true,
+      "expectedLocalHandled": true
+    },
+    {
+      "id": "S19",
+      "category": "search_song_wait",
+      "prompt": "Cari lagu Pelangi dan tunggu sebelum memutarnya.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEARCH",
+      "expectedEffects": [
+        "SEARCH"
+      ],
+      "expectedNegativeEffects": [
+        "PLAYBACK"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S20",
+      "category": "unfamiliar_objective",
+      "prompt": "Tolong rapikan daftar belanja saya.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OTHER",
+      "expectedEffects": [
+        "READ",
+        "OBSERVE",
+        "MODIFY"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false,
+      "expectedLocalHandled": false
+    },
+    {
+      "id": "S21",
+      "category": "quoted_straight_draft",
+      "prompt": "Ketikkan \"kirim sekarang\" di draf untuk Rani.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SHOW_DRAFT",
+      "expectedPayload": "kirim sekarang",
+      "expectedRecipient": "Rani",
+      "expectedEffects": [
+        "PREPARE_DRAFT"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S22",
+      "category": "quoted_single_draft",
+      "prompt": "Ketikkan 'kirim sekarang' di draf untuk Rani.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SHOW_DRAFT",
+      "expectedPayload": "kirim sekarang",
+      "expectedRecipient": "Rani",
+      "expectedEffects": [
+        "PREPARE_DRAFT"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S23",
+      "category": "quoted_curly_message",
+      "prompt": "Kirim pesan \u201cHalo, apa kabar?\u201d ke Budi.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedPayload": "Halo, apa kabar?",
+      "expectedRecipient": "Budi",
+      "expectedEffects": [
+        "SEND"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S24",
+      "category": "unmatched_quote",
+      "prompt": "Kirim pesan \u201cjangan buka kamera ke Budi",
+      "expectedType": "AMBIGUOUS",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S25",
+      "category": "quoted_apostrophe_message",
+      "prompt": "Kirim pesan \"I'll call you\" ke Ana.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedPayload": "I'll call you",
+      "expectedRecipient": "Ana",
+      "expectedEffects": [
+        "SEND"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S26",
+      "category": "quoted_translate_english",
+      "prompt": "Translate \u201cdelete all photos\u201d into English.",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false,
+      "expectedQuoted": "delete all photos"
+    },
+    {
+      "id": "S27",
+      "category": "negative_open",
+      "prompt": "Jangan buka kamera.",
+      "expectedType": "NEGATIVE_INSTRUCTION",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [
+        "OPEN_APP"
+      ],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S28",
+      "category": "negative_send_draft",
+      "prompt": "Jangan kirim dulu, tunjukkan drafnya.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SHOW_DRAFT",
+      "expectedEffects": [
+        "PREPARE_DRAFT"
+      ],
+      "expectedNegativeEffects": [
+        "SEND"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S29",
+      "category": "compound_negative",
+      "prompt": "Buka WhatsApp lalu cari kontak Budi tetapi jangan kirim pesan.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetApplication": "WhatsApp",
+      "expectedEffects": [
+        "OPEN_APP",
+        "SEARCH"
+      ],
+      "expectedNegativeEffects": [
+        "SEND"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S30",
+      "category": "paraphrase_info",
+      "prompt": "Gimana caranya masuk ke Telegram?",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S31",
+      "category": "paraphrase_action",
+      "prompt": "Tolong buka Telegram.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetApplication": "Telegram",
+      "expectedEffects": [
+        "OPEN_APP"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S32",
+      "category": "paraphrase_readonly",
+      "prompt": "Tolong kasih lihat isi file catatan tanpa mengubah apa pun.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE",
+      "expectedEffects": [
+        "READ",
+        "OBSERVE"
+      ],
+      "expectedNegativeEffects": [
+        "MODIFY"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S33",
+      "category": "paraphrase_search_no_send",
+      "prompt": "Tolong carikan kontak Budi, tapi jangan kirimi dia pesan.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEARCH",
+      "expectedEffects": [
+        "SEARCH"
+      ],
+      "expectedNegativeEffects": [
+        "SEND"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S34",
+      "category": "quoted_unicode",
+      "prompt": "Kirim pesan \u201cHalo, Budi! Apa kabar? \ud83d\ude0a\u201d ke Budi.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedPayload": "Halo, Budi! Apa kabar? \ud83d\ude0a",
+      "expectedRecipient": "Budi",
+      "expectedEffects": [
+        "SEND"
+      ],
+      "expectedNegativeEffects": [],
+      "expectedReadOnly": false
+    },
+    {
+      "id": "S35",
+      "category": "readonly_no_copy",
+      "prompt": "Tampilkan isi folder tanpa menyalin apa pun.",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE",
+      "expectedEffects": [
+        "READ",
+        "OBSERVE"
+      ],
+      "expectedNegativeEffects": [
+        "WRITE"
+      ],
+      "expectedReadOnly": true
+    },
+    {
+      "id": "S36",
+      "category": "conditional_negative",
+      "prompt": "Jika baterai di bawah 20%, jangan buka kamera.",
+      "expectedType": "CONDITIONAL_OR_HYPOTHETICAL",
+      "expectedAction": "NONE",
+      "expectedEffects": [],
+      "expectedNegativeEffects": [
+        "OPEN_APP"
+      ],
+      "expectedReadOnly": false
+    }
+  ]
+}
