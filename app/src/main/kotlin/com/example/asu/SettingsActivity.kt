@@ -62,6 +62,7 @@ class SettingsActivity : AppCompatActivity() {
         bindRow(R.id.catTermux, R.drawable.ic_set_terminal, "Termux dan Koneksi", "Eksekusi perintah dan SSH")
         bindRow(R.id.catSecurity, R.drawable.ic_set_security, "Keamanan", "Persetujuan dan perlindungan data")
         bindRow(R.id.catAbout, R.drawable.ic_set_about, "Tentang aSu", "Versi, informasi, dan diagnostik")
+        bindRow(R.id.catRecovery, R.drawable.ic_set_security, "Pemulihan Checkpoint", "Perbaikan checkpoint tahap yang rusak")
 
         findViewById<View>(R.id.catGeneral).setOnClickListener { openPage(SettingsPageActivity.PAGE_GENERAL) }
         findViewById<View>(R.id.catMode).setOnClickListener { openPage(SettingsPageActivity.PAGE_MODE) }
@@ -71,6 +72,7 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<View>(R.id.catTermux).setOnClickListener { startActivity(Intent(this, TermuxActivity::class.java)) }
         findViewById<View>(R.id.catSecurity).setOnClickListener { openPage(SettingsPageActivity.PAGE_SECURITY) }
         findViewById<View>(R.id.catAbout).setOnClickListener { openPage(SettingsPageActivity.PAGE_ABOUT) }
+        findViewById<View>(R.id.catRecovery).setOnClickListener { openPage(SettingsPageActivity.PAGE_RECOVERY) }
 
         if (intent.getBooleanExtra("SCROLL_TO_API_KEY", false)) {
             openPage(SettingsPageActivity.PAGE_AI)

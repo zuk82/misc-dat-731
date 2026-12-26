@@ -12,8 +12,8 @@ import com.example.asu.termux.TermuxJobDao
 import com.example.asu.termux.TermuxJobEntity
 
 @Database(
-    entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class, MemoryConsentSnapshotEntity::class],
-    version = 16,
+    entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class, MemoryConsentSnapshotEntity::class, com.example.asu.planner.StageChainRemediationEntity::class],
+    version = 17,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,6 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
     internal abstract fun dVerifiedMemoryWriteDao(): DVerifiedMemoryWriteDao
     abstract fun termuxJobDao(): TermuxJobDao
     abstract fun plannerDao(): PlannerDao
+    abstract fun stageChainRemediationDao(): com.example.asu.planner.StageChainRemediationDao
 
     companion object {
         private const val DB_NAME = "asu_memory.db"
@@ -451,8 +452,40 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * CP-08D-OR1: durable, owner-authorized remediation audit for corrupt checkpoints.
+         * Additive only: no existing table, row or trigger is touched.
+         */
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `stage_chain_remediations` (
+                        `taskId` TEXT NOT NULL,
+                        `evidenceSha256` TEXT NOT NULL,
+                        `evidence` TEXT NOT NULL,
+                        `state` TEXT NOT NULL,
+                        `actor` TEXT NOT NULL,
+                        `reason` TEXT NOT NULL,
+                        `operationIds` TEXT NOT NULL,
+                        `revokedIds` TEXT NOT NULL,
+                        `failedIds` TEXT NOT NULL,
+                        `blockedReason` TEXT NOT NULL DEFAULT '',
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`taskId`, `evidenceSha256`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_stage_chain_remediations_taskId` " +
+                        "ON `stage_chain_remediations` (`taskId`)"
+                )
+            }
+        }
+
         private val ALL_MIGRATIONS = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17
         )
 
         @Volatile

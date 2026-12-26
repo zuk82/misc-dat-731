@@ -165,6 +165,20 @@ class RoomMigration16Test {
         helper.close()
     }
 
+    /** A real v16 database: everything up to and including the CP-08A-R1 ownership migration. */
+    private fun createV16Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
+        val helper = openHistorical(name)
+        val db = helper.writableDatabase
+        AppDatabase.MIGRATION_11_12.migrate(db)
+        AppDatabase.MIGRATION_12_13.migrate(db)
+        AppDatabase.MIGRATION_13_14.migrate(db)
+        AppDatabase.MIGRATION_14_15.migrate(db)
+        AppDatabase.MIGRATION_15_16.migrate(db)
+        db.execSQL("PRAGMA user_version = 16")
+        seed(db)
+        helper.close()
+    }
+
     private fun createV11Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
         val helper = openHistorical(name)
         seed(helper.writableDatabase)
@@ -220,7 +234,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals(16, userVersion(db))
+            assertEquals("migrated to the current schema", 17, userVersion(db))
             assertEquals("legacy facts are preserved in place", 2, db.factDao().countQuarantinedFacts())
             assertEquals("no legacy row is auto-assigned", 0, db.factDao().countFactsForProfile(profileA.profileId))
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
@@ -361,7 +375,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals(16, userVersion(db))
+            assertEquals("migrated to the current schema", 17, userVersion(db))
             assertEquals("legacy row survives the whole chain", 1, db.factDao().countQuarantinedFacts())
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
 
@@ -407,7 +421,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals(16, userVersion(db))
+            assertEquals("migrated to the current schema", 17, userVersion(db))
             assertEquals("owned row survives", "Bandung", db.factDao().getFact(profileA.profileId, "kota"))
             assertEquals("legacy row stays quarantined, not deleted", 1, db.factDao().countQuarantinedFacts())
             assertNull(db.factDao().getFact(profileA.profileId, "legacy_kota"))
@@ -425,6 +439,50 @@ class RoomMigration16Test {
                 )
             }
             assertTrue("v15->v16 must block new unowned rows", unowned.isFailure)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path16To17AddsRemediationTableWithoutTouchingCheckpoints() = runBlocking {
+        val name = newName("16-17")
+        createV16Database(name) { db ->
+            db.execSQL(
+                "INSERT INTO planner_tasks (taskId, user_goal, status, steps_json, current_step_index, " +
+                    "checkpoint, error_summary, retry_count, created_at, updated_at, stage_chain_state) " +
+                    "VALUES ('t-corrupt', 'goal-t-corrupt', 'READY', '', 0, '', '', 0, 1, 1, '{not valid json')"
+            )
+        }
+
+        val db = openMigrated(name)
+        try {
+            assertEquals("migrated to the current schema", 17, userVersion(db))
+            val raw = db.openHelper.writableDatabase
+            raw.query("SELECT name FROM sqlite_master WHERE type='table' AND name='stage_chain_remediations'")
+                .use { c -> assertTrue("the remediation audit table must exist", c.moveToFirst()) }
+            assertEquals(
+                "existing checkpoint evidence must survive the migration",
+                "{not valid json",
+                db.plannerDao().getTask("t-corrupt")!!.stageChainState
+            )
+            assertEquals("a freshly migrated database has no remediation records", 0, db.stageChainRemediationDao().all().size)
+            db.stageChainRemediationDao().upsert(
+                com.example.asu.planner.StageChainRemediationEntity(
+                    taskId = "t-corrupt",
+                    evidenceSha256 = "abc",
+                    evidence = "{not valid json",
+                    state = "INTENT",
+                    actor = "device-owner(foreground-ui)",
+                    reason = "uji migrasi",
+                    operationIds = "[]",
+                    revokedIds = "[]",
+                    failedIds = "[]",
+                    createdAt = 1,
+                    updatedAt = 1
+                )
+            )
+            assertEquals(1, db.stageChainRemediationDao().all().size)
         } finally {
             db.close()
         }

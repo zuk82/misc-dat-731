@@ -31,6 +31,8 @@ import com.example.asu.memory.ActiveMemoryManager
 import com.example.asu.memory.MemoryActionOutcome
 import com.example.asu.memory.MemorySettingsActions
 import com.example.asu.memory.MemorySettingsView
+import com.example.asu.chat.StageChainCheckpointRepository
+import com.example.asu.chat.StageChainRemediationRepository
 import com.example.asu.core.AsuMode
 import com.example.asu.monitor.ModeStore
 import com.example.asu.monitor.MonitorLivenessStore
@@ -92,6 +94,7 @@ class SettingsPageActivity : AppCompatActivity() {
         const val PAGE_MEMORY = "memory"
         const val PAGE_SECURITY = "security"
         const val PAGE_ABOUT = "about"
+        const val PAGE_RECOVERY = "recovery"
         private const val LIVENESS_REFRESH_INTERVAL_MS = 5_000L
     }
 
@@ -142,6 +145,7 @@ class SettingsPageActivity : AppCompatActivity() {
             PAGE_MEMORY -> Pair("Memori", "Preferensi dan ingatan aSu")
             PAGE_SECURITY -> Pair("Keamanan", "Persetujuan dan perlindungan data")
             PAGE_ABOUT -> Pair("Tentang aSu", "Versi, informasi, dan diagnostik")
+            PAGE_RECOVERY -> Pair("Pemulihan Checkpoint", "Perbaikan checkpoint tahap yang rusak")
             else -> Pair("Umum", "Tema, nama, suara, dan getaran")
         }
 
@@ -224,6 +228,7 @@ class SettingsPageActivity : AppCompatActivity() {
             PAGE_MEMORY -> renderMemory()
             PAGE_SECURITY -> renderSecurity()
             PAGE_ABOUT -> renderAbout()
+            PAGE_RECOVERY -> renderRecovery()
             else -> renderGeneral()
         }
     }
@@ -659,6 +664,139 @@ class SettingsPageActivity : AppCompatActivity() {
     }
 
     // ---------- 8. Tentang aSu ----------
+
+    /**
+     * Owner remediation surface for corrupt stage-chain checkpoints.
+     *
+     * Candidates are identified from trusted Room columns plus D's ledger; the unreadable JSON
+     * is never used as identity. Nothing runs automatically: the owner must type the task ID,
+     * and the result shown is the durable outcome, never an optimistic message.
+     */
+    private fun renderRecovery() {
+        lifecycleScope.launch {
+            val db = AppDatabase.getInstance(applicationContext)
+            val repository = StageChainRemediationRepository(
+                db.plannerDao(),
+                StageChainCheckpointRepository(db.plannerDao()),
+                db.stageChainRemediationDao()
+            )
+            val scan = withContext(Dispatchers.IO) {
+                try { repository.scan(applicationContext) } catch (_: Exception) { null }
+            }
+            container.removeAllViews()
+            if (scan == null) {
+                addCard("Pemulihan checkpoint") {
+                    addView(text("Status checkpoint tidak dapat dibaca saat ini.", 13f, R.color.asu_text_muted, false, 6))
+                    addView(button("Muat ulang") { renderRecovery() })
+                }
+                return@launch
+            }
+            addCard("Status pemulihan") {
+                addView(
+                    text(
+                        if (scan.recoveryBlocked) {
+                            "Pemulihan otomatis sedang DITAHAN karena ada checkpoint tahap yang rusak. " +
+                                "Rantai yang masih valid tidak akan dilanjutkan sampai semua baris rusak diselesaikan."
+                        } else {
+                            "Tidak ada checkpoint tahap yang rusak. Pemulihan otomatis berjalan normal."
+                        },
+                        13f, R.color.asu_text_muted, false, 6
+                    )
+                )
+                addView(button("Muat ulang") { renderRecovery() })
+            }
+            if (scan.candidates.isEmpty()) return@launch
+            scan.candidates.forEach { candidate ->
+                addCard("Checkpoint rusak") {
+                    addView(text(candidate.taskId, 14f, R.color.asu_text_main, true, 6))
+                    addView(
+                        text(
+                            "Status tugas: ${candidate.taskStatus} • ${candidate.evidenceBytes} byte • " +
+                                "SHA-256 ${candidate.evidenceSha256.take(16)}…",
+                            12f, R.color.asu_text_muted, false, 4
+                        )
+                    )
+                    val discovery = candidate.discovery
+                    when (discovery) {
+                        is StageChainRemediationRepository.Discovery.Found -> addView(
+                            text(
+                                "Operasi D terkait (dari ledger D): ${discovery.ids.size}",
+                                12f, R.color.asu_text_muted, false, 4
+                            )
+                        )
+                        is StageChainRemediationRepository.Discovery.Ambiguous -> addView(
+                            text("TIDAK BISA DIPULIHKAN: ${discovery.reason}", 12f, R.color.asu_text_muted, false, 4)
+                        )
+                        StageChainRemediationRepository.Discovery.Unproven -> addView(
+                            text(
+                                "TIDAK BISA DIPULIHKAN: checkpoint tidak terbaca, identitas operasi tidak dapat dibuktikan",
+                                12f, R.color.asu_text_muted, false, 4
+                            )
+                        )
+                        StageChainRemediationRepository.Discovery.Unavailable -> addView(
+                            text("TIDAK BISA DIPULIHKAN: ledger D tidak dapat dibaca", 12f, R.color.asu_text_muted, false, 4)
+                        )
+                    }
+                    if (discovery is StageChainRemediationRepository.Discovery.Found) {
+                        addView(button("Perbaiki checkpoint ini") { confirmRemediation(db, repository, candidate) })
+                    }
+                }
+            }
+        }
+    }
+
+    private fun confirmRemediation(
+        db: AppDatabase,
+        repository: StageChainRemediationRepository,
+        candidate: StageChainRemediationRepository.Candidate
+    ) {
+        val input = android.widget.EditText(this).apply {
+            hint = candidate.taskId
+            setSingleLine()
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(text("Ketik ID tugas persis di bawah untuk mengonfirmasi. Tindakan ini mencabut semua operasi D " +
+                "terkait dan mengeluarkan checkpoint rusak dari jalur pemulihan. Bukti asli tetap diarsipkan.",
+                12f, R.color.asu_text_muted, false, 6))
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Pulihkan checkpoint rusak?")
+            .setView(box)
+            .setPositiveButton("Pulihkan") { _, _ ->
+                lifecycleScope.launch {
+                    val outcome = withContext(Dispatchers.IO) {
+                        try {
+                            repository.remediate(
+                                context = applicationContext,
+                                taskId = candidate.taskId,
+                                expectedEvidenceSha256 = candidate.evidenceSha256,
+                                typedConfirmation = input.text?.toString().orEmpty(),
+                                foregroundInteractive = !isFinishing && !isDestroyed,
+                                reason = "owner remediation dari layar Pemulihan Checkpoint"
+                            )
+                        } catch (_: Exception) { null }
+                    }
+                    toast(
+                        when (outcome?.outcome) {
+                            StageChainRemediationRepository.Outcome.RESOLVED -> "Pemulihan selesai; operasi dicabut ${outcome.revoked}"
+                            StageChainRemediationRepository.Outcome.PARTIAL ->
+                                "Pemulihan belum lengkap: ${outcome.remaining} operasi masih menunggu"
+                            StageChainRemediationRepository.Outcome.BLOCKED -> "Pemulihan DITAHAN: ${outcome.detail}"
+                            StageChainRemediationRepository.Outcome.REJECTED -> "Ditolak: ${outcome.detail}"
+                            StageChainRemediationRepository.Outcome.NOT_APPLICABLE -> outcome.detail
+                            StageChainRemediationRepository.Outcome.FAILED -> "Pemulihan gagal: ${outcome.detail}"
+                            null -> "Pemulihan gagal: kesalahan tak terduga"
+                        }
+                    )
+                    renderRecovery()
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
 
     private fun renderAbout() {
         lifecycleScope.launch {

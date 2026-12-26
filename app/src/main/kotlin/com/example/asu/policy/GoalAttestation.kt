@@ -436,6 +436,34 @@ object AttestationAuthority {
         }
     }
 
+    /**
+     * Authoritative D operation identity set for [taskId], read from D's own tables.
+     * Returns null when the ledger cannot be read, so callers stay fail-closed instead
+     * of treating an unreadable ledger as "no operations to revoke".
+     */
+    internal fun operationIdsForTask(context: Context, taskId: String): Set<String>? {
+        if (taskId.isBlank()) return emptySet()
+        val store = ledgerOrNull(context) ?: return null
+        return try {
+            store.operationIdsForTask(taskId)
+        } catch (error: Exception) {
+            Log.e(TAG, "OPERATION_IDS_FOR_TASK_FAILED", error)
+            null
+        }
+    }
+
+    /** True only when the ledger confirms this operation can no longer be attested. */
+    internal fun isOperationClosed(context: Context, operationId: String): Boolean? {
+        if (operationId.isBlank()) return false
+        val store = ledgerOrNull(context) ?: return null
+        return try {
+            store.operationIsClosed(operationId)
+        } catch (error: Exception) {
+            Log.e(TAG, "OPERATION_STATUS_FOR_REMEDIATION_FAILED", error)
+            null
+        }
+    }
+
     /** Revokes every unconsumed attestation of an operation and closes its attempts. */
     fun revoke(context: Context, operationId: String, reason: String): Int {
         val store = ledgerOrNull(context) ?: return 0
@@ -1216,6 +1244,30 @@ internal class AttestationLedger(context: Context) :
             if (!cursor.moveToFirst()) return null
             return cursor.getString(0)
         }
+    }
+
+    /**
+     * Every operation identity the ledger holds for one task. This is the authoritative
+     * source for remediation: it comes from D's own tables and never from checkpoint JSON.
+     */
+    fun operationIdsForTask(taskId: String): Set<String> {
+        if (taskId.isBlank()) return emptySet()
+        val ids = sortedSetOf<String>()
+        val db = writableDatabase
+        for (table in arrayOf("attempts", "attestations", "operation_claims")) {
+            db.query(table, arrayOf("operationId"), "taskId = ?", arrayOf(taskId), null, null, null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    cursor.getString(0)?.takeIf { it.isNotBlank() }?.let(ids::add)
+                }
+            }
+        }
+        return ids
+    }
+
+    /** Confirmed revocation state of an operation, read back from the ledger. */
+    fun operationIsClosed(operationId: String): Boolean {
+        val status = operationStatus(operationId) ?: return false
+        return status == ATTEMPT_REVOKED || status == ATTEMPT_CANCELLED
     }
 
     fun operationStatus(operationId: String): String? = operationStatus(writableDatabase, operationId)
