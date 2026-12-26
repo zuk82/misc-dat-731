@@ -3,104 +3,84 @@
 **Repository:** `zuk82/misc-dat-731` (public)
 **Working branch:** `development/executor2-stage-e`
 **Protected `main`:** `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` (unchanged)
-**Last executor checkpoint:** CP-08A + CP-08E — COMPLETE (source + tests + CI)
+**Last executor checkpoint:** CP-08A-R1 — COMPLETE (source + tests + CI)
 
 ## State at this checkpoint
 
 | Item | Value |
 |---|---|
-| Branch HEAD (docs commit) | `785b1c2` + docs |
-| Source/test SHA (CI-tested) | `785b1c27a2dcf5d9485b7811ee78e2d7f60bd0c6` |
-| CI run | [#11](https://github.com/zuk82/misc-dat-731/actions/runs/51846982113) — **SUCCESS** on `785b1c2` |
-| Tests (CI + local) | 125 tests / 11 classes / 0 failures / 0 errors / 0 skipped |
-| Debug APK | artifact `17873015058`, ZIP 16,064,533 bytes, digest `sha256:65fa1332…`; `app-debug.apk` 31,447,380 bytes, SHA-256 `f8a4e964ce3d5a6242f2c93cac3066c3b731851811555d3717f7feebf0c3e4ea` |
-| Schema version | 15 (paths 11→15 and 14→15 verified on real SQLite) |
+| Branch HEAD / source-test SHA (CI-tested) | `b22cfffa7e9b5751286639b1d04792cc9770b5ea` |
+| CI run | [#12](https://github.com/zuk82/misc-dat-731/actions/runs/51868024479) — **SUCCESS** on `b22cfff` |
+| Tests (CI + local) | 136 tests / 12 classes / 0 failures / 0 errors / 0 skipped |
+| Debug APK | artifact `17880014125`, ZIP 16,066,360 bytes, digest `sha256:55c1b744ac0231bbc80e14020ea91bd0af85806125c56137dbff340fac606a90`; `app-debug.apk` 31,453,496 bytes, SHA-256 `d0587d680b30314d13290cd02c7be03c5e82935df372ef037c3401123094a317` |
+| Schema version | 16 (paths 15→16 direct, 14→16 and 11→16 verified on real SQLite) |
 | Physical device | NOT_RUN |
 
-## CP-08A — profile ownership: PASS_LOCAL + PASS_CI (not independently accepted)
+## CP-08A-R1 — what changed
 
-Active memory had no owner. `fact_key` was globally unique, so two profiles could not share a
-key, and every FACT/PREFERENCE query read the whole table — one profile's facts reached another
-profile's model context.
-
-Owner = `ChatHistoryScope.profileId`, the durable UUID that already existed in the canonical
-chat-history store. No parallel identifier, no ephemeral session id as durable owner.
-
-| Concern | Before | After |
+| Finding | Defect | Correction |
 |---|---|---|
-| `memory_facts` owner | none | `profile_id TEXT`, NULL = legacy quarantine |
-| Uniqueness | `(fact_key)` global | `(profile_id, fact_key)` |
-| Reads | whole table | exact active profile, else empty |
-| Write without a profile | ownerless row | refused, nothing persisted |
-| `deleteMemory` / `clearMemories` | global | active profile only; consent epoch rotated |
-| Settings list / delete / count | global | active profile only |
-| TASK_MEMORY | profile+session+generation key prefix | unchanged (stricter) |
+| A | `retrieveRelevantContext` read the scope twice: queries used the first read, the task-memory prefix the second, and the final guard only rechecked consent | one immutable `ChatHistoryScope` snapshot drives prefix and queries; empty if the scope changed, checked before building and before returning |
+| A' | Router consumed the text even if the profile switched between read and prompt | router captures the scope and drops the memory block when it changed |
+| B | Eviction picked keys by `profile_digest` but deleted `memory_facts` by `fact_key` alone | delete constrained by `profile_id` and `category = 'TASK_MEMORY'`; owner/digest mismatch rejected |
+| C | `purge_d_verified_experience_after_fact_delete` ignored category and owner; the DAO delete only proved *some* row with the key existed | trigger fires only for a deleted `TASK_MEMORY` row; DAO requires the caller to own a `TASK_MEMORY` for the key |
+| D | `insertFactRow` was an exposed primitive without an owner check | SQLite `deny_unowned_memory_fact_insert` / `deny_unowned_memory_fact_update` abort NULL or blank `profile_id` |
+| E | Settings memory surfaces captured a profile before an async read and never rechecked | stale snapshot discarded; ownership re-verified before a delete |
 
-Fail-closed boundaries: `getFact`, `retrieveRelevantContext`, `listMemorySummaries`,
-`getAllFacts`, `getFactsByCategory` return empty without an owner; `saveFact` / `insertFact` /
-`upsertMergedFact` refuse with `IllegalArgumentException("Active profile identity unavailable")`,
-which the existing capability adapter already converts into a user-visible "tidak disimpan".
+`MIGRATION_15_16` upgrades an already-shipped v15 database in place (drops and recreates the
+guarded purge trigger, adds the two ownership triggers). No table rebuild, no data rewrite,
+quarantine preserved.
 
-D→E1 is unchanged: `profile_digest`, consent epoch and authorization generation still gate
-every experience write and read; `persistDVerifiedTaskMemory` now also requires the fact owner
-and looks the row up by `(profile_id, fact_key)`.
+## Regression tests (11 new; 136 total)
 
-## CP-08E — migration: PASS_LOCAL + PASS_CI
+`ProfileIsolationHardeningTest` (9): `profileSwitchDuringRetrievalDiscardsPriorProfileContext`,
+`historyResetDuringRetrievalDiscardsContext`, `unchangedScopeStillReturnsContext`,
+`evictionNeverDeletesAnotherProfilesCollidingFact`,
+`deletingForeignOrdinaryFactDoesNotPurgeExperience`,
+`rawDeleteOfForeignCollidingFactDoesNotPurgeExperience`,
+`clearingOneProfileDoesNotDeleteAnotherProfilesExperience`,
+`deletingOwnTaskMemoryStillPurgesItsExperience`, `ownerDigestMismatchIsRejectedAtTheBoundary`.
 
-`MIGRATION_14_15` = `ALTER TABLE memory_facts ADD COLUMN profile_id TEXT`, drop
-`index_memory_facts_fact_key`, create unique `index_memory_facts_profile_id_fact_key`. No table
-rebuild, so triggers/indices/constraints are preserved rather than recreated.
+`ProfileIsolatedMemoryTest` (12, +2): `unownedRowCannotBeCreatedAtTheSqliteBoundary`,
+`ownedRowCannotBeDowngradedToUnowned`.
 
-Legacy rows keep `profile_id` NULL: never auto-assigned, never retrieved, and SQLite treats NULL
-owners as distinct so pre-existing duplicate keys survive. Quarantine is the in-place
-representation — no second store, no competing ledger.
+`RoomMigration16Test` (8, +1): `path15To16PreservesOwnedAndQuarantinedRowsAndTightensRules`
+plus 14→16, 11→16 chain, index swap, full trigger set, trigger enforcement, uniqueness.
 
-Verified on real SQLite (`RoomMigration15Test`, 7 cases):
+Defect-restoration evidence (each re-introduced defect failed only its own tests, then the
+file was restored and verified bit-identical by SHA-256): A → the two retrieval-race cases;
+B → `evictionNeverDeletesAnotherProfilesCollidingFact`; C → both cross-profile deletion cases;
+D → `unownedRowCannotBeCreatedAtTheSqliteBoundary` and `ownedRowCannotBeDowngradedToUnowned`.
 
-1. 14→15 preserves legacy FACT/PREFERENCE/messages/planner rows and quarantines the facts.
-2. Index swap: profile-scoped unique index present, global `fact_key` index gone.
-3. All 7 `memory_facts` triggers exist after migration.
-4. Triggers still enforce: unattested TASK_MEMORY and permit-less E experience both abort.
-5. Profile-scoped uniqueness: same key in two profiles OK, duplicate inside one profile aborts.
-6. 11→12→13→14→15 chain preserves data and yields permits/experiences/snapshots tables.
-7. Memory is usable and isolated after the full chain.
+## Deliberately unchanged
 
-Fixtures are hand-built historical SQLite schemas (real DDL, real triggers via the production
-trigger creators, which were made `internal`); Room validates the migrated schema on open, so an
-inaccurate fixture fails loudly instead of passing.
-
-## Negative proof
-
-Removing the profile predicate from `getFact` / `getFactsByCategory` / `searchFacts` makes four
-isolation cases fail (`profileBCannotReadProfileAFacts`,
-`bothProfilesOwnTheSameFactKeyIndependently`, `legacyRowWithoutOwnerStaysQuarantinedAndInvisible`,
-`profileSwitchDoesNotRetainPreviousContext`). `FactDao.kt` was restored and verified
-bit-identical (SHA-256) afterwards.
+- Global consent generation: `clearMemories` still rotates the single global epoch, so a
+  profile-scoped clear also invalidates **other profiles' pending D projections**. This is a
+  conservative side effect, documented and kept: it cannot delete another profile's facts or
+  experiences (proved by `clearingOneProfileDoesNotDeleteAnotherProfilesExperience`).
+- Legacy NULL-owned rows: preserved and quarantined. Because the new ownership triggers key off
+  the *new* values in an INSERT/UPDATE, historical rows are untouched; any future remediation
+  must be an explicit owner decision, not automatic assignment.
 
 ## Remaining limitations (honest)
 
-- Legacy rows are quarantined but there is **no owner-run remediation UI** to inspect or adopt
-  them; that is a separate authorization, deliberately not built here.
-- `clearMemories` rotates the **global** consent epoch (consent is global, not per profile), so a
-  profile-scoped clear also invalidates other profiles' pending D projections. Conservative by
-  design; a per-profile consent epoch is a future decision, not a defect fix.
-- `d_verified_memory_write_permits` and `memory_consent_snapshots` have no profile column. They
-  remain global one-shot/attempt markers; D keys embed the scope digest, and permits are consumed
-  by triggers inside the same transaction.
-- `clearAllFacts()` still exists in `FactDao` as a global utility with **no production caller**
-  (used by integration-test fixtures). Left in place to avoid unrelated churn; it should be
-  removed once those fixtures move to profile-scoped cleanup.
-- Corrupt stage-chain rows still suspend automatic chain recovery and have no owner remediation
-  path (out of scope by mandate).
-- Physical device, independent acceptance and release remain NOT_RUN / HOLD.
+1. No owner remediation UI for quarantined legacy rows (out of scope by mandate).
+2. Settings UI scope guards (Finding E) are implemented and compile-verified but have **no
+   automated test** — they live inside Activities; treated as
+   IMPLEMENTED / NOT_TEST_COVERED rather than PASS.
+3. `d_verified_memory_write_permits` and `memory_consent_snapshots` remain global (no profile
+   column); D keys embed the scope digest and permits are consumed in the same transaction.
+4. `clearAllFacts()` still exists in `FactDao` with no production caller (test fixtures only).
+5. Corrupt stage-chain rows still suspend automatic chain recovery without an owner path.
+6. Physical device, independent acceptance and release remain NOT_RUN / HOLD.
 
 ## Next actions (each needs separate authorization)
 
-1. Owner remediation path for quarantined legacy facts (inspect/adopt/delete by explicit owner
-   decision; never automatic).
-2. CP-09 / CP-10 remain blocked pending authorization.
-3. CP-11 / CP-12 reconciliation; physical-device matrix is a separate stage.
-4. Optional cleanup: retire the now-unused global `clearAllFacts()` once fixtures migrate.
+1. Owner remediation path for quarantined legacy facts.
+2. Decide whether consent generation should become per-profile (would remove the documented
+   cross-profile projection invalidation).
+3. CP-09 / CP-10 remain blocked pending authorization.
+4. CP-11 / CP-12 reconciliation; physical-device matrix is a separate stage.
 
 ## Discipline reminders
 

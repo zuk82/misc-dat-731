@@ -73,16 +73,16 @@ Use the real production call sites and the canonical D authority. Keep Room as t
 
 ## 6. Current checkpoint snapshot
 
-As of the last executor checkpoint (CP-08A + CP-08E):
+As of the last executor checkpoint (CP-08A-R1):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `785b1c27a2dcf5d9485b7811ee78e2d7f60bd0c6` |
-| Latest source-code change | `785b1c2` (profile-owned memory + v14→v15), `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #11](https://github.com/zuk82/misc-dat-731/actions/runs/51846982113), tested commit `785b1c27a2dcf5d9485b7811ee78e2d7f60bd0c6` |
+| Branch HEAD | `b22cfffa7e9b5751286639b1d04792cc9770b5ea` |
+| Latest source-code change | `b22cfff` (CP-08A-R1 isolation hardening + v15→v16), `785b1c2` (profile-owned memory + v14→v15), `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #12](https://github.com/zuk82/misc-dat-731/actions/runs/51868024479), tested commit `b22cfffa7e9b5751286639b1d04792cc9770b5ea` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `785b1c2`: 125 tests, 11 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17873015058` (`misc-dat-731-debug-apk`), ZIP 16,064,533 bytes (digest `sha256:65fa133203e9435744745c7b84f1b2320677fc1f5a89a808907cb1c2e297d725`); `app-debug.apk` 31,447,380 bytes, SHA-256 `f8a4e964ce3d5a6242f2c93cac3066c3b731851811555d3717f7feebf0c3e4ea` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `b22cfff`: 136 tests, 12 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17880014125` (`misc-dat-731-debug-apk`), ZIP 16,066,360 bytes (digest `sha256:55c1b744ac0231bbc80e14020ea91bd0af85806125c56137dbff340fac606a90`); `app-debug.apk` 31,453,496 bytes, SHA-256 `d0587d680b30314d13290cd02c7be03c5e82935df372ef037c3401123094a317` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -97,6 +97,7 @@ As of the last executor checkpoint (CP-08A + CP-08E):
 - [Run #9](https://github.com/zuk82/misc-dat-731/actions/runs/51827431008), `7d3623d` — **SUCCESS** (adds CP-08D-R2 null semantics + binding structure).
 - [Run #10](https://github.com/zuk82/misc-dat-731/actions/runs/51829583859), `3ad5975` — **SUCCESS** (adds CP-08D-R2A lossless long + monotonic sequence).
 - [Run #11](https://github.com/zuk82/misc-dat-731/actions/runs/51846982113), `785b1c2` — **SUCCESS** (adds CP-08A profile ownership + CP-08E v14→v15 migration).
+- [Run #12](https://github.com/zuk82/misc-dat-731/actions/runs/51868024479), `b22cfff` — **SUCCESS** (adds CP-08A-R1 isolation hardening + v15→v16).
 
 ### CP-07 root cause and correction
 
@@ -261,6 +262,39 @@ Verification (both bound to `785b1c2`):
   11→12→13→14→15 chain, and usable profile-scoped memory after the chain.
 - Negative proof: removing the profile predicate from the retrieval queries makes four
   isolation cases fail; the file was restored and verified bit-identical.
+
+### CP-08A-R1 — closing the isolation gaps found in review
+
+Profile ownership was correct, but five paths could still cross a profile boundary.
+
+| Finding | Defect | Correction |
+|---|---|---|
+| A | Retrieval read the scope twice; the last guard only rechecked consent, so a switch mid-read returned the old profile's FACT/PREFERENCE | one immutable `ChatHistoryScope` snapshot drives the task-memory prefix and every query; empty if the scope is no longer current, checked before building and before returning |
+| A' | The router consumed the text even if the profile switched between read and prompt | the router captures the scope itself and drops the memory block when it changed |
+| B | Eviction selected experience keys by `profile_digest` but deleted facts by `fact_key` alone | the delete is also constrained by `profile_id` and `category = 'TASK_MEMORY'`; an owner/digest mismatch is rejected |
+| C | `purge_d_verified_experience_after_fact_delete` ignored category and owner; the DAO delete only proved *some* row with the key existed | the trigger fires only for a deleted `TASK_MEMORY` row; the DAO requires the caller to own a `TASK_MEMORY` for the key |
+| D | `insertFactRow` was an exposed primitive with no owner check | SQLite `deny_unowned_memory_fact_insert/update` abort a NULL or blank `profile_id`; legacy NULL rows are untouched by design |
+| E | Settings UI captured a profile before an async read and never rechecked it | a stale snapshot is discarded and ownership is re-verified before a delete |
+
+Schema 16 (`MIGRATION_15_16`) swaps the guarded purge trigger in place and adds the two
+ownership triggers, so an already-shipped v15 database is upgraded rather than recreated.
+
+Verification, all bound to `b22cfff`:
+
+- `ProfileIsolationHardeningTest` — 9 cases: mid-retrieval profile switch, mid-retrieval
+  history-generation change, unchanged-scope control, eviction collision, DAO delete and raw
+  trigger delete of a foreign colliding FACT, profile-scoped clear, own-row purge,
+  owner/digest mismatch, unowned insert and owner downgrade.
+- `ProfileIsolatedMemoryTest` — 12 cases, including the SQLite-boundary ownership rule.
+- `RoomMigration16Test` — 8 cases: 14→16, 15→16 direct, 11→16 chain, index/trigger/constraint
+  survival, quarantine preserved, ownership enforced after each upgrade.
+- Defect-restoration proof: re-introducing each finding individually fails its own test —
+  A: `profileSwitchDuringRetrievalDiscardsPriorProfileContext`,
+  `historyResetDuringRetrievalDiscardsContext`; B: `evictionNeverDeletesAnotherProfilesCollidingFact`;
+  C: `deletingForeignOrdinaryFactDoesNotPurgeExperience`,
+  `rawDeleteOfForeignCollidingFactDoesNotPurgeExperience`;
+  D: `unownedRowCannotBeCreatedAtTheSqliteBoundary`, `ownedRowCannotBeDowngradedToUnowned`.
+  Every file was restored and verified bit-identical by SHA-256.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.
