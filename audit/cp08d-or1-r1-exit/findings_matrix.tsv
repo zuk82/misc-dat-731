@@ -1,0 +1,8 @@
+ID	FINDING	STATUS	EVIDENCE	REMAINING
+F-01	Atomic Finalization	IMPLEMENTED_NOT_VERIFIED	src/chat/StageChainRemediationRepository.kt finalize()+RoomRemediationTransaction; tests StageChainRemediationTest.finalizationFailureAfterRevocationKeepsTheCheckpointFenced, intentAndArchiveFailureStopBeforeAnyRevocation	CI run; real process-kill test
+F-02	Runtime Owner Authorization	IMPLEMENTED_NOT_VERIFIED	src/chat/OwnerRemediationApproval.kt; OwnerRemediationApprovalTest (13 cases)	Activity end-to-end test
+F-03	Complete Revocation Verification	PARTIAL	remediate() uses AttestationAuthority.operationClosures; tests partialRevocationKeepsPendingStateAndBarrier, revokedOperationCanNeverBeAttestedAfterwards	kill-after-fence test; CI
+F-04	Strict CAS Consistency	IMPLEMENTED_NOT_VERIFIED	Cas enum + casState(); tests concurrencyGuardRejectsASecondRemediationOfTheSameSnapshot, concurrentChangeDuringFinalizationKeepsTheBarrier	true multi-thread concurrency test
+F-05	Durable Operation Inventory	IMPLEMENTED_NOT_VERIFIED	StageChainRemediationEntity(latestIds,transitionLog) + MIGRATION_17_18; test RoomMigration16Test.path17To18KeepsExistingRemediationEvidenceAndAddsInventory	CI
+F-06	Recovery & Concurrency Testing	PARTIAL	processDeathRetryIsSafeAndIdempotent + RemediationFaults	multi-thread + DB reopen tests
+F-07	Truthful UI Reporting	PARTIAL	chat/RemediationMessages.kt + SettingsPageActivity.renderRecovery/confirmRemediation	Activity navigation test; CI

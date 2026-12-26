@@ -32,6 +32,10 @@ import com.example.asu.memory.MemoryActionOutcome
 import com.example.asu.memory.MemorySettingsActions
 import com.example.asu.memory.MemorySettingsView
 import com.example.asu.chat.StageChainCheckpointRepository
+import androidx.lifecycle.Lifecycle
+import com.example.asu.chat.OwnerRemediationApproval
+import com.example.asu.chat.RemediationMessages
+import com.example.asu.chat.RoomRemediationTransaction
 import com.example.asu.chat.StageChainRemediationRepository
 import com.example.asu.core.AsuMode
 import com.example.asu.monitor.ModeStore
@@ -85,6 +89,18 @@ object ThemeStore {
  * Satu activity, isinya ditentukan oleh EXTRA_PAGE.
  */
 class SettingsPageActivity : AppCompatActivity() {
+    /** Guards against a double tap while one confirmation/remediation is in flight. */
+    private var remediationInFlight = false
+    private var recoveryGeneration = 0L
+    private var recoveryDialog: AlertDialog? = null
+
+    override fun onPause() {
+        recoveryGeneration++
+        recoveryDialog?.dismiss()
+        recoveryDialog = null
+        super.onPause()
+    }
+
 
     companion object {
         const val EXTRA_PAGE = "page"
@@ -673,18 +689,23 @@ class SettingsPageActivity : AppCompatActivity() {
      * and the result shown is the durable outcome, never an optimistic message.
      */
     private fun renderRecovery() {
+        val generation = ++recoveryGeneration
+        val scope = prefs.currentChatHistoryScope()
+        fun current() = generation == recoveryGeneration && scope == prefs.currentChatHistoryScope()
         lifecycleScope.launch {
             val db = AppDatabase.getInstance(applicationContext)
             val repository = StageChainRemediationRepository(
                 db.plannerDao(),
                 StageChainCheckpointRepository(db.plannerDao()),
-                db.stageChainRemediationDao()
+                db.stageChainRemediationDao(),
+                RoomRemediationTransaction(db)
             )
             val scan = withContext(Dispatchers.IO) {
                 try { repository.scan(applicationContext) } catch (_: Exception) { null }
             }
+            if (generation != recoveryGeneration) return@launch
             container.removeAllViews()
-            if (scan == null) {
+            if (scan == null || scan.unavailable || !current()) {
                 addCard("Pemulihan checkpoint") {
                     addView(text("Status checkpoint tidak dapat dibaca saat ini.", 13f, R.color.asu_text_muted, false, 6))
                     addView(button("Muat ulang") { renderRecovery() })
@@ -706,6 +727,10 @@ class SettingsPageActivity : AppCompatActivity() {
                 addView(button("Muat ulang") { renderRecovery() })
             }
             if (scan.candidates.isEmpty()) return@launch
+            val statuses = withContext(Dispatchers.IO) {
+                scan.candidates.associate { it.taskId to repository.statusFor(it.taskId, it.evidenceSha256) }
+            }
+            if (!current()) return@launch
             scan.candidates.forEach { candidate ->
                 addCard("Checkpoint rusak") {
                     addView(text(candidate.taskId, 14f, R.color.asu_text_main, true, 6))
@@ -737,8 +762,31 @@ class SettingsPageActivity : AppCompatActivity() {
                             text("TIDAK BISA DIPULIHKAN: ledger D tidak dapat dibaca", 12f, R.color.asu_text_muted, false, 4)
                         )
                     }
-                    if (discovery is StageChainRemediationRepository.Discovery.Found) {
-                        addView(button("Perbaiki checkpoint ini") { confirmRemediation(db, repository, candidate) })
+                    val record = statuses[candidate.taskId]
+                    if (record != null) {
+                        addView(
+                            text(
+                                RemediationMessages.progress(
+                                    if (record.state == "RESOLVED") "UNKNOWN" else record.state,
+                                    repository.parseIds(record.revokedIds).size,
+                                    repository.parseIds(record.failedIds).size
+                                ),
+                                12f, R.color.asu_text_muted, false, 4
+                            )
+                        )
+                    }
+                    if (scope == null) {
+                        addView(text("Profil tidak tersedia. Pemulihan ditahan.", 12f, R.color.asu_text_muted, false, 4))
+                    } else if (discovery is StageChainRemediationRepository.Discovery.Found) {
+                        val busy = record?.state == StageChainRemediationRepository.State.REVOKING.name
+                        addView(
+                            button(
+                                if (busy) "Lanjutkan pemulihan" else "Perbaiki checkpoint ini"
+                            ) {
+                                if (current()) confirmRemediation(repository, candidate, scope)
+                                else renderRecovery()
+                            }
+                        )
                     }
                 }
             }
@@ -746,10 +794,16 @@ class SettingsPageActivity : AppCompatActivity() {
     }
 
     private fun confirmRemediation(
-        db: AppDatabase,
         repository: StageChainRemediationRepository,
-        candidate: StageChainRemediationRepository.Candidate
+        candidate: StageChainRemediationRepository.Candidate,
+        scope: com.example.asu.prefs.ChatHistoryScope
     ) {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            toast("Layar tidak aktif; buka kembali layar Pemulihan Checkpoint")
+            return
+        }
+        // Block double submission while a confirmation is open.
+        if (remediationInFlight || recoveryDialog?.isShowing == true) return
         val input = android.widget.EditText(this).apply {
             hint = candidate.taskId
             setSingleLine()
@@ -762,35 +816,50 @@ class SettingsPageActivity : AppCompatActivity() {
                 12f, R.color.asu_text_muted, false, 6))
             addView(input)
         }
-        AlertDialog.Builder(this)
+        recoveryDialog = AlertDialog.Builder(this)
             .setTitle("Pulihkan checkpoint rusak?")
             .setView(box)
             .setPositiveButton("Pulihkan") { _, _ ->
+                if (remediationInFlight) return@setPositiveButton
+                val approval = OwnerRemediationApproval.request(
+                    context = applicationContext,
+                    taskId = candidate.taskId,
+                    evidenceSha256 = candidate.evidenceSha256,
+                    typedConfirmation = input.text?.toString().orEmpty(),
+                    activity = this,
+                    scope = scope
+                )
+                remediationInFlight = true
                 lifecycleScope.launch {
                     val outcome = withContext(Dispatchers.IO) {
                         try {
-                            repository.remediate(
-                                context = applicationContext,
-                                taskId = candidate.taskId,
-                                expectedEvidenceSha256 = candidate.evidenceSha256,
-                                typedConfirmation = input.text?.toString().orEmpty(),
-                                foregroundInteractive = !isFinishing && !isDestroyed,
-                                reason = "owner remediation dari layar Pemulihan Checkpoint"
+                            when (approval) {
+                                is OwnerRemediationApproval.Issue.Rejected ->
+                                    StageChainRemediationRepository.Result(
+                                        StageChainRemediationRepository.Outcome.REJECTED, null, approval.reason
+                                    )
+                                is OwnerRemediationApproval.Issue.Issued ->
+                                    repository.remediate(
+                                        context = applicationContext,
+                                        request = StageChainRemediationRepository.Request(
+                                            taskId = candidate.taskId,
+                                            evidenceSha256 = candidate.evidenceSha256,
+                                            approval = approval.ticket,
+                                            reason = "owner remediation dari layar Pemulihan Checkpoint"
+                                        )
+                                    )
+                            }
+                        } catch (_: Exception) {
+                            StageChainRemediationRepository.Result(
+                                StageChainRemediationRepository.Outcome.UNKNOWN, null,
+                                "kesalahan tak terduga"
                             )
-                        } catch (_: Exception) { null }
-                    }
-                    toast(
-                        when (outcome?.outcome) {
-                            StageChainRemediationRepository.Outcome.RESOLVED -> "Pemulihan selesai; operasi dicabut ${outcome.revoked}"
-                            StageChainRemediationRepository.Outcome.PARTIAL ->
-                                "Pemulihan belum lengkap: ${outcome.remaining} operasi masih menunggu"
-                            StageChainRemediationRepository.Outcome.BLOCKED -> "Pemulihan DITAHAN: ${outcome.detail}"
-                            StageChainRemediationRepository.Outcome.REJECTED -> "Ditolak: ${outcome.detail}"
-                            StageChainRemediationRepository.Outcome.NOT_APPLICABLE -> outcome.detail
-                            StageChainRemediationRepository.Outcome.FAILED -> "Pemulihan gagal: ${outcome.detail}"
-                            null -> "Pemulihan gagal: kesalahan tak terduga"
                         }
-                    )
+                    }
+                    remediationInFlight = false
+                    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
+                    if (prefs.isCurrentChatHistoryScope(scope)) toast(RemediationMessages.forResult(outcome))
+                    else toast("Ditolak: profil atau sesi berubah. Muat ulang status.")
                     renderRecovery()
                 }
             }

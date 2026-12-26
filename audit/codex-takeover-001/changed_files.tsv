@@ -1,0 +1,12 @@
+A	app/src/debug/kotlin/com/example/asu/chat/RemediationFaults.kt
+M	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt
+M	app/src/main/kotlin/com/example/asu/chat/OwnerRemediationApproval.kt
+M	app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt
+M	app/src/main/kotlin/com/example/asu/memory/AppDatabase.kt
+M	app/src/main/kotlin/com/example/asu/planner/StageChainRemediationEntity.kt
+M	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt
+A	app/src/release/kotlin/com/example/asu/chat/RemediationFaults.kt
+M	app/src/test/kotlin/com/example/asu/SettingsPageRecoveryTest.kt
+M	app/src/test/kotlin/com/example/asu/chat/OwnerRemediationApprovalTest.kt
+M	app/src/test/kotlin/com/example/asu/chat/StageChainRemediationTest.kt
+M	app/src/test/kotlin/com/example/asu/memory/RoomMigration16Test.kt

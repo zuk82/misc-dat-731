@@ -39,15 +39,16 @@ class SettingsPageRecoveryTest {
     fun setUp() {
         shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(true)
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
-        kotlinx.coroutines.runBlocking {
-            val dao = AppDatabase.getInstance(app).plannerDao()
-            dao.getAllTasks().forEach { dao.clearStageChainState(it.taskId) }
-        }
+        AppDatabase.setInstanceForTest(AppDatabase.create(app, dbName))
     }
+
+    private val dbName = "settings-recovery-${System.nanoTime()}.db"
 
     @After
     fun tearDown() {
-        app.deleteDatabase("asu_memory.db")
+        AppDatabase.getInstance(app).close()
+        AppDatabase.setInstanceForTest(null)
+        app.deleteDatabase(dbName)
     }
 
     private fun allTexts(root: View): List<String> = buildList {
@@ -122,5 +123,121 @@ class SettingsPageRecoveryTest {
         }
 
         activity.finish()
+    }
+
+    private fun views(root: View): List<View> = buildList {
+        add(root)
+        if (root is ViewGroup) for (i in 0 until root.childCount) addAll(views(root.getChildAt(i)))
+    }
+
+    private fun seed() = kotlinx.coroutines.runBlocking {
+        AppDatabase.getInstance(app).plannerDao().insertOrUpdateTask(
+            PlannerEntity(taskId = "repair", userGoal = "goal", status = PlannerStatus.READY,
+                stepsJson = "", stageChainState = """{"taskId":"repair"}""")
+        )
+    }
+
+    private fun confirm(activity: SettingsPageActivity): androidx.appcompat.app.AlertDialog {
+        val root = activity.window.decorView
+        val label = "Perbaiki checkpoint ini"
+        assertTrue(awaitText(root, label).contains(label))
+        val button = views(root).filterIsInstance<TextView>().single { it.text.toString() == label }
+        button.performClick()
+        idle()
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        button.performClick()
+        idle()
+        assertTrue(dialog === org.robolectric.shadows.ShadowDialog.getLatestDialog())
+        views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single().setText("repair")
+        return dialog
+    }
+
+    @Test(timeout = 30000)
+    fun pendingInventoryAndConflictingAuditNeverDisplaySuccess() {
+        seed()
+        val db = AppDatabase.getInstance(app)
+        val repo = com.example.asu.chat.StageChainRemediationRepository(
+            db.plannerDao(), com.example.asu.chat.StageChainCheckpointRepository(db.plannerDao()),
+            db.stageChainRemediationDao(), com.example.asu.chat.RoomRemediationTransaction(db)
+        )
+        val raw = """{"taskId":"repair"}"""
+        val pending = com.example.asu.planner.StageChainRemediationEntity(
+            taskId = "repair", evidenceSha256 = repo.sha256(raw), evidence = raw, state = "REVOKING",
+            actor = "fixture", reason = "fixture", operationIds = """["pending"]""",
+            latestIds = """["pending"]""", revokedIds = "[]", failedIds = """["pending"]""",
+            createdAt = 1, updatedAt = 1
+        )
+        kotlinx.coroutines.runBlocking {
+            val dao = db.stageChainRemediationDao()
+            assertTrue(dao.insertIfAbsent(pending) > 0)
+            // A newer terminal audit for another digest must not obscure the current one.
+            assertTrue(dao.insertIfAbsent(pending.copy(
+                evidenceSha256 = repo.sha256("older"), evidence = "older", state = "RESOLVED", updatedAt = 2
+            )) > 0)
+        }
+        val intent = Intent(app, SettingsPageActivity::class.java)
+            .putExtra(SettingsPageActivity.EXTRA_PAGE, SettingsPageActivity.PAGE_RECOVERY)
+        Robolectric.buildActivity(SettingsPageActivity::class.java, intent).setup().use { page ->
+            val texts = awaitText(page.get().window.decorView, "Lanjutkan pemulihan")
+            assertTrue(texts.any { "1 belum terkonfirmasi" in it })
+            assertTrue(texts.any { "Lanjutkan pemulihan" in it })
+            assertFalse(texts.any { "Pemulihan selesai" in it })
+            // A contradictory terminal record with a still-corrupt planner is unproven.
+            db.openHelper.writableDatabase.execSQL("UPDATE stage_chain_remediations SET state='RESOLVED'")
+            page.recreate()
+            val unknown = awaitText(page.get().window.decorView, "Status belum dapat dipastikan")
+            assertTrue(unknown.any { "Status belum dapat dipastikan" in it })
+            assertFalse(unknown.any { "Pemulihan selesai" in it })
+        }
+    }
+
+    @Test(timeout = 45000)
+    fun settingsNavigationConfirmationAndRecreationUseRoom() {
+        seed()
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().use { settings ->
+            settings.get().findViewById<View>(R.id.catRecovery).performClick()
+            val intent = shadowOf(settings.get()).nextStartedActivity
+            assertEquals(SettingsPageActivity::class.java.name, intent.component!!.className)
+            Robolectric.buildActivity(SettingsPageActivity::class.java, intent).setup().use { page ->
+                confirm(page.get()).getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+                val healthy = "Tidak ada checkpoint"
+                assertTrue(awaitText(page.get().window.decorView, healthy).any { healthy in it })
+                page.recreate()
+                assertTrue(awaitText(page.get().window.decorView, healthy).any { healthy in it })
+                kotlinx.coroutines.runBlocking {
+                    val db = AppDatabase.getInstance(app)
+                    assertEquals("RESOLVED", db.stageChainRemediationDao().all().single().state)
+                    assertTrue(org.json.JSONObject(db.plannerDao().getTask("repair")!!.stageChainState).getBoolean("closed"))
+                }
+            }
+        }
+    }
+
+    @Test(timeout = 30000)
+    fun changedProfileRejectsOpenDialogAndPauseDismissesIt() {
+        seed()
+        val intent = Intent(app, SettingsPageActivity::class.java)
+            .putExtra(SettingsPageActivity.EXTRA_PAGE, SettingsPageActivity.PAGE_RECOVERY)
+        Robolectric.buildActivity(SettingsPageActivity::class.java, intent).setup().use { page ->
+            val dialog = confirm(page.get())
+            assertTrue(com.example.asu.prefs.UserPrefs(app).selectChatHistoryProfile(java.util.UUID.randomUUID().toString()))
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+            idle()
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (System.nanoTime() < deadline &&
+                org.robolectric.shadows.ShadowToast.getTextOfLatestToast()?.startsWith("Ditolak") != true) {
+                idle()
+                Thread.yield()
+            }
+            assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().startsWith("Ditolak"))
+            page.pause().resume()
+            val next = confirm(page.get())
+            page.pause()
+            assertFalse(next.isShowing)
+            page.resume()
+            kotlinx.coroutines.runBlocking {
+                assertTrue(AppDatabase.getInstance(app).stageChainRemediationDao().all().isEmpty())
+            }
+        }
     }
 }

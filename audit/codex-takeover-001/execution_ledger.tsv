@@ -1,0 +1,14 @@
+log	command	outcome
+base.log	clean + 5 gates offline	BUILD FAILED in 4m 16s
+online.log	discovery lint DNS probe	BUILD FAILED in 1m 2s
+net.log	discovery lint proxy	BUILD SUCCESSFUL in 1m 47s
+base2.log	5 gates online	BUILD SUCCESSFUL in 2m 43s
+test1.log	:app:testDebugUnitTest WIP	BUILD FAILED in 5m 46s
+compat.log	R4 compile 225	BUILD FAILED in 7m 25s
+compat2.log	R4 app compile without 5 incompatible files	BUILD SUCCESSFUL in 5m 26s
+release.log	:app:compileReleaseKotlin	BUILD SUCCESSFUL in 7m 6s
+test2.log	clean + 5 gates offline	BUILD FAILED in 9m 41s
+final.log	5 gates + packageDebug --rerun offline	BUILD SUCCESSFUL in 1m 27s
+stress1.log	testDebugUnitTest --rerun 4 filters	BUILD SUCCESSFUL in 17s
+stress2.log	testDebugUnitTest --rerun 4 filters	BUILD SUCCESSFUL in 15s
+stress3.log	testDebugUnitTest --rerun 4 filters	BUILD SUCCESSFUL in 14s

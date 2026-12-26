@@ -1,0 +1,12 @@
+ACTION	PATH	ROLE	LINES
+A	app/src/main/kotlin/com/example/asu/chat/OwnerRemediationApproval.kt	owner ticket authority (F-02)	172
+A	app/src/main/kotlin/com/example/asu/chat/RemediationMessages.kt	truthful state messages (F-07)	43
+M	app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt	atomic finalize, CAS, inventory, verification (F-01,F-03,F-04,F-05)	613
+M	app/src/main/kotlin/com/example/asu/memory/AppDatabase.kt	schema 18 + MIGRATION_17_18 + taskId index	
+M	app/src/main/kotlin/com/example/asu/planner/StageChainRemediationEntity.kt	latestIds/transitionLog/insertIfAbsent	
+M	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	3-table closure proof	
+M	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt	ticket-based recovery UI	
+A	app/src/test/kotlin/com/example/asu/chat/OwnerRemediationApprovalTest.kt	ticket tests (13)	175
+D	app/src/test/kotlin/com/example/asu/chat/OwnerRemediationAuthorityTest.kt	replaced by ticket tests	84
+M	app/src/test/kotlin/com/example/asu/chat/StageChainRemediationTest.kt	migrated to Request+ticket; fault seams	
+M	app/src/test/kotlin/com/example/asu/memory/RoomMigration16Test.kt	v18 assertions + v17 fixture path	
