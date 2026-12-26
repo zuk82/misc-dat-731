@@ -179,6 +179,21 @@ class RoomMigration16Test {
         helper.close()
     }
 
+    /** A real v17 database: the first remediation audit schema. */
+    private fun createV17Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
+        val helper = openHistorical(name)
+        val db = helper.writableDatabase
+        AppDatabase.MIGRATION_11_12.migrate(db)
+        AppDatabase.MIGRATION_12_13.migrate(db)
+        AppDatabase.MIGRATION_13_14.migrate(db)
+        AppDatabase.MIGRATION_14_15.migrate(db)
+        AppDatabase.MIGRATION_15_16.migrate(db)
+        AppDatabase.MIGRATION_16_17.migrate(db)
+        db.execSQL("PRAGMA user_version = 17")
+        seed(db)
+        helper.close()
+    }
+
     private fun createV11Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
         val helper = openHistorical(name)
         seed(helper.writableDatabase)
@@ -234,7 +249,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 17, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             assertEquals("legacy facts are preserved in place", 2, db.factDao().countQuarantinedFacts())
             assertEquals("no legacy row is auto-assigned", 0, db.factDao().countFactsForProfile(profileA.profileId))
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
@@ -375,7 +390,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 17, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             assertEquals("legacy row survives the whole chain", 1, db.factDao().countQuarantinedFacts())
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
 
@@ -421,7 +436,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 17, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             assertEquals("owned row survives", "Bandung", db.factDao().getFact(profileA.profileId, "kota"))
             assertEquals("legacy row stays quarantined, not deleted", 1, db.factDao().countQuarantinedFacts())
             assertNull(db.factDao().getFact(profileA.profileId, "legacy_kota"))
@@ -445,7 +460,7 @@ class RoomMigration16Test {
     }
 
     @Test
-    fun path16To17AddsRemediationTableWithoutTouchingCheckpoints() = runBlocking {
+    fun path16To18AddsRemediationTableWithoutTouchingCheckpoints() = runBlocking {
         val name = newName("16-17")
         createV16Database(name) { db ->
             db.execSQL(
@@ -457,7 +472,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 17, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             val raw = db.openHelper.writableDatabase
             raw.query("SELECT name FROM sqlite_master WHERE type='table' AND name='stage_chain_remediations'")
                 .use { c -> assertTrue("the remediation audit table must exist", c.moveToFirst()) }
@@ -467,7 +482,7 @@ class RoomMigration16Test {
                 db.plannerDao().getTask("t-corrupt")!!.stageChainState
             )
             assertEquals("a freshly migrated database has no remediation records", 0, db.stageChainRemediationDao().all().size)
-            db.stageChainRemediationDao().upsert(
+            db.stageChainRemediationDao().insertIfAbsent(
                 com.example.asu.planner.StageChainRemediationEntity(
                     taskId = "t-corrupt",
                     evidenceSha256 = "abc",
@@ -483,6 +498,32 @@ class RoomMigration16Test {
                 )
             )
             assertEquals(1, db.stageChainRemediationDao().all().size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path17To18KeepsExistingRemediationEvidenceAndAddsInventory() = runBlocking {
+        val name = newName("17-18")
+        createV17Database(name) { db ->
+            db.execSQL(
+                "INSERT INTO stage_chain_remediations (taskId, evidenceSha256, evidence, state, actor, " +
+                    "reason, operationIds, revokedIds, failedIds, blockedReason, createdAt, updatedAt) " +
+                    "VALUES ('t-old', 'deadbeef', '{corrupt', 'BLOCKED', 'device-owner', 'lama', " +
+                    "'[\"op-1\"]', '[]', '[\"op-1\"]', 'identitas tidak terbukti', 11, 12)"
+            )
+        }
+
+        val db = openMigrated(name)
+        try {
+            assertEquals("migrated to the current schema", 18, userVersion(db))
+            val record = db.stageChainRemediationDao().get("t-old", "deadbeef")!!
+            assertEquals("raw evidence survives the migration", "{corrupt", record.evidence)
+            assertEquals("the archived operation inventory survives", "[\"op-1\"]", record.operationIds)
+            assertEquals("a v17 row gains an empty latest inventory", "[]", record.latestIds)
+            assertEquals("a v17 row gains an empty transition log", "", record.transitionLog)
+            assertEquals("BLOCKED", record.state)
         } finally {
             db.close()
         }

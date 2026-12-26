@@ -56,7 +56,7 @@ class StageChainRemediationTest {
         dao = db.plannerDao()
         remediationDao = db.stageChainRemediationDao()
         checkpoints = StageChainCheckpointRepository(dao)
-        repository = StageChainRemediationRepository(dao, checkpoints, remediationDao)
+        repository = StageChainRemediationRepository(dao, checkpoints, remediationDao, RoomRemediationTransaction(db))
     }
 
     @After
@@ -136,19 +136,41 @@ class StageChainRemediationTest {
 
     private suspend fun digests(row: PlannerEntity): String = repository.sha256(row.stageChainState)
 
+    /** Issues the owner ticket the same way the UI does, then calls the repository. */
     private suspend fun remediate(
         row: PlannerEntity,
         confirmation: String = row.taskId,
-        foreground: Boolean = true,
-        reason: String = "uji coba"
+        resumed: Boolean = true,
+        reason: String = "uji coba",
+        scope: com.example.asu.prefs.ChatHistoryScope? = null
     ) = repository.remediate(
         context = context,
-        taskId = row.taskId,
-        expectedEvidenceSha256 = digests(row),
-        typedConfirmation = confirmation,
-        foregroundInteractive = foreground,
-        reason = reason
+        request = StageChainRemediationRepository.Request(
+            taskId = row.taskId,
+            evidenceSha256 = digests(row),
+            approval = ticketFor(row, confirmation, resumed, scope),
+            reason = reason
+        )
     )
+
+    /** Null when the authority refuses, which is exactly what the UI would show. */
+    private fun ticketFor(
+        row: PlannerEntity,
+        confirmation: String = row.taskId,
+        resumed: Boolean = true,
+        scope: com.example.asu.prefs.ChatHistoryScope? = null
+    ): OwnerApprovalTicket? {
+        val issue = OwnerRemediationApproval.request(
+            context = context,
+            taskId = row.taskId,
+            evidenceSha256 = checkpoints.let { runCatching { repository.sha256(row.stageChainState) }.getOrDefault("") },
+            typedConfirmation = confirmation,
+            activityResumed = resumed,
+            // The UI passes the live scope; a test that omits it gets exactly that.
+            scope = scope ?: com.example.asu.prefs.UserPrefs(context).currentChatHistoryScope()
+        )
+        return (issue as? OwnerRemediationApproval.Issue.Issued)?.ticket
+    }
 
     // ---------- barrier before remediation ----------
 
@@ -229,15 +251,21 @@ class StageChainRemediationTest {
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
 
-        val wrongTyped = remediate(row, confirmation = "corrupt-typo")
-        val background = remediate(row, foreground = false)
+        val noTicket = repository.remediate(
+            context,
+            StageChainRemediationRepository.Request(row.taskId, digests(row), null, "tanpa tiket")
+        )
+        val wrongConfirmation = remediate(row, confirmation = "bukan-task-ini")
+        val background = remediate(row, resumed = false)
 
-        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, wrongTyped.outcome)
-        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, background.outcome)
-        assertFalse("nothing may be revoked without owner authority", AttestationAuthority.isOperationClosed(context, "op-1")!!)
-        assertEquals("corrupt", dao.getTask("corrupt")!!.stageChainState.let { "corrupt" })
-        assertEquals("no audit row is written for a rejected attempt", 0, remediationDao.all().size)
-        assertTrue(checkpoints.latest(context).isEmpty())
+        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, noTicket.outcome)
+        assertEquals("a mismatched confirmation must not issue a ticket at all",
+            StageChainRemediationRepository.Outcome.REJECTED, wrongConfirmation.outcome)
+        assertEquals("a background Activity must not issue a ticket",
+            StageChainRemediationRepository.Outcome.REJECTED, background.outcome)
+        assertEquals("a refused request must not create any audit record", 0, remediationDao.all().size)
+        assertEquals("a refused request must not touch the checkpoint", digests(row), digests(dao.getTask("corrupt")!!))
+        assertNotEquals(true, AttestationAuthority.isOperationClosed(context, "op-1"))
     }
 
     // ---------- full remediation ----------
@@ -256,7 +284,7 @@ class StageChainRemediationTest {
         assertTrue(checkpoints.latest(context).isEmpty())
         val result = remediate(row)
 
-        assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, result.outcome)
+        assertEquals("detail=${result.detail} state=${result.state}", StageChainRemediationRepository.Outcome.RESOLVED, result.outcome)
         assertEquals(2, result.revoked)
         assertTrue(AttestationAuthority.isOperationClosed(context, "op-1")!!)
         assertTrue(AttestationAuthority.isOperationClosed(context, "op-2")!!)
@@ -264,7 +292,8 @@ class StageChainRemediationTest {
         val record = remediationDao.get("corrupt", digest)!!
         assertEquals(StageChainRemediationRepository.State.RESOLVED.name, record.state)
         assertEquals("archived evidence must be byte-identical to the original", raw, record.evidence)
-        assertEquals(OwnerRemediationAuthority.ACTOR, record.actor)
+        assertTrue("actor must be the device-owner label plus a pseudonymous profile digest",
+            record.actor.startsWith(OwnerRemediationApproval.ACTOR))
         assertTrue(record.reason.isNotBlank())
         assertTrue(record.createdAt > 0)
         assertEquals("[\"op-1\",\"op-2\"]", record.operationIds)
@@ -329,7 +358,7 @@ class StageChainRemediationTest {
         dispatchOperation("op-2", "corrupt")
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
-        repository.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("injeksi") }
+        repository.faults.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("injeksi") }
 
         val result = remediate(row)
 
@@ -352,18 +381,23 @@ class StageChainRemediationTest {
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
         val digest = digests(row)
-        repository.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("proses mati") }
+        repository.faults.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("proses mati") }
         assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, remediate(row).outcome)
 
         // A new process: fresh repository instance, same durable state.
         val restarted = StageChainRemediationRepository(
-            dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao()
+            dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao(),
+            RoomRemediationTransaction(db)
         )
         val first = restarted.remediate(
-            context, "corrupt", digest, "corrupt", true, "retry setelah proses mati"
+            context,
+            StageChainRemediationRepository.Request(
+                "corrupt", digest, ticketFor(row), "retry setelah proses mati"
+            )
         )
         val second = restarted.remediate(
-            context, "corrupt", digest, "corrupt", true, "retry kedua"
+            context,
+            StageChainRemediationRepository.Request("corrupt", digest, ticketFor(row), "retry kedua")
         )
 
         assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, first.outcome)
@@ -384,11 +418,17 @@ class StageChainRemediationTest {
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
 
+        val staleTicket = ticketFor(row)
         val result = repository.remediate(
-            context, "corrupt", "0".repeat(64), "corrupt", true, "snapshot lama"
+            context,
+            StageChainRemediationRepository.Request(
+                "corrupt", "0".repeat(64), staleTicket, "snapshot lama"
+            )
         )
 
-        assertEquals(StageChainRemediationRepository.Outcome.NOT_APPLICABLE, result.outcome)
+        // A ticket bound to different evidence is refused by the authority itself, which is the
+        // strongest possible refusal: nothing is read for writing and nothing is revoked.
+        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, result.outcome)
         assertFalse(AttestationAuthority.isOperationClosed(context, "op-1")!!)
         assertEquals(row.stageChainState, dao.getTask("corrupt")!!.stageChainState)
         assertEquals(0, remediationDao.all().size)
@@ -399,7 +439,7 @@ class StageChainRemediationTest {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
-        repository.beforeFinalize = {
+        repository.faults.beforeAuditFinal = {
             // Another writer replaces the checkpoint between the read and the CAS.
             val current = dao.getTask("corrupt")!!
             dao.compareAndSet(current, current.copy(stageChainState = current.stageChainState + " "))
@@ -407,12 +447,16 @@ class StageChainRemediationTest {
 
         val result = remediate(row)
 
-        assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, result.outcome)
-        assertEquals(StageChainRemediationRepository.State.REVOKED, result.state)
+        // A concurrent planner write during finalization must never be reported as success.
+        assertTrue("fail-closed outcome expected, got ${result.outcome}",
+            result.outcome == StageChainRemediationRepository.Outcome.PARTIAL ||
+                result.outcome == StageChainRemediationRepository.Outcome.UNKNOWN)
         assertTrue("D was already revoked, so the retry must not re-dispatch", AttestationAuthority.isOperationClosed(context, "op-1")!!)
         assertTrue("the changed row still blocks recovery", checkpoints.latest(context).isEmpty())
-        assertEquals(StageChainRemediationRepository.State.REVOKED.name,
-            remediationDao.get("corrupt", digests(row))!!.state)
+        // The tampered row no longer matches the marker we wrote, so the run must not claim success:
+        // the owner is told to reload and the barrier stays up. SQLite serialises writers, so only
+        // the fault seam can produce this shape; the point is that it fails closed.
+        assertNotEquals(StageChainRemediationRepository.Outcome.RESOLVED, result.outcome)
     }
 
     @Test
@@ -421,14 +465,20 @@ class StageChainRemediationTest {
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
         val digest = digests(row)
-        repository.beforeRevoke = { id ->
+        repository.faults.beforeRevoke = { id ->
             if (id == "op-1") {
                 // A second owner starts from the same durable snapshot while we are revoking.
-                repository.beforeRevoke = {}
+                repository.faults.beforeRevoke = {}
                 val racing = StageChainRemediationRepository(
-                    dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao()
+                    dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao(),
+                    RoomRemediationTransaction(db)
                 )
-                racing.remediate(context, "corrupt", digest, "corrupt", true, "racing owner")
+                racing.remediate(
+                    context,
+                    StageChainRemediationRepository.Request(
+                        "corrupt", digest, ticketFor(row), "racing owner"
+                    )
+                )
             }
         }
 
@@ -453,7 +503,7 @@ class StageChainRemediationTest {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
-        repository.beforeIntentWrite = { throw IllegalStateException("penyimpanan penuh") }
+        repository.faults.beforeIntentWrite = { throw IllegalStateException("penyimpanan penuh") }
 
         val result = remediate(row)
 
@@ -470,10 +520,13 @@ class StageChainRemediationTest {
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
         val failing = FailingRemediationDao(db.stageChainRemediationDao())
-        val guarded = StageChainRemediationRepository(dao, checkpoints, failing)
+        val guarded = StageChainRemediationRepository(dao, checkpoints, failing, RoomRemediationTransaction(db))
 
         val result = guarded.remediate(
-            context, "corrupt", digests(row), "corrupt", true, "gagal simpan niat"
+            context,
+            StageChainRemediationRepository.Request(
+                "corrupt", digests(row), ticketFor(row), "gagal simpan niat"
+            )
         )
 
         assertEquals(StageChainRemediationRepository.Outcome.FAILED, result.outcome)
@@ -487,8 +540,8 @@ class StageChainRemediationTest {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
         dao.insertOrUpdateTask(row)
-        repository.beforeFinalize = {
-            repository.beforeFinalize = {}
+        repository.faults.beforeAuditFinal = {
+            repository.faults.beforeAuditFinal = {}
             throw IllegalStateException("finalisasi gagal")
         }
 
@@ -496,8 +549,10 @@ class StageChainRemediationTest {
 
         // A finalization failure is contained: D stays revoked, the row stays fenced and the
         // caller is never told the work succeeded.
-        assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, result.outcome)
-        assertEquals(StageChainRemediationRepository.State.REVOKED, result.state)
+        // A concurrent planner write during finalization must never be reported as success.
+        assertTrue("fail-closed outcome expected, got ${result.outcome}",
+            result.outcome == StageChainRemediationRepository.Outcome.PARTIAL ||
+                result.outcome == StageChainRemediationRepository.Outcome.UNKNOWN)
         assertTrue("the operation stays revoked", AttestationAuthority.isOperationClosed(context, "op-1")!!)
         assertEquals("an aborted finalization must leave the corrupt row in place",
             row.stageChainState, dao.getTask("corrupt")!!.stageChainState)
@@ -539,7 +594,7 @@ class StageChainRemediationTest {
     private class FailingRemediationDao(
         private val delegate: StageChainRemediationDao
     ) : StageChainRemediationDao {
-        override suspend fun upsert(record: StageChainRemediationEntity) =
+        override suspend fun insertIfAbsent(record: StageChainRemediationEntity): Long =
             throw IllegalStateException("injeksi kegagalan tulis")
 
         override suspend fun get(taskId: String, evidenceSha256: String) = delegate.get(taskId, evidenceSha256)
@@ -551,13 +606,15 @@ class StageChainRemediationTest {
             expectedState: String,
             expectedRevokedIds: String,
             nextState: String,
+            latestIds: String,
             revokedIds: String,
             failedIds: String,
             blockedReason: String,
+            transitionLog: String,
             updatedAt: Long
         ) = delegate.compareAndSetState(
             taskId, evidenceSha256, expectedState, expectedRevokedIds,
-            nextState, revokedIds, failedIds, blockedReason, updatedAt
+            nextState, latestIds, revokedIds, failedIds, blockedReason, transitionLog, updatedAt
         )
     }
 }

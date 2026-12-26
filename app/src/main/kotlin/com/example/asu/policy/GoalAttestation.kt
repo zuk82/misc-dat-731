@@ -97,6 +97,27 @@ data class AttemptRequest(
     val requiresCamera: Boolean = false
 )
 
+/**
+ * Every live row the ledger still holds for one operation.
+ *
+ * "Live" means a row that can still produce, spend or route a proof: an attempt that is not
+ * terminal, an issued (unconsumed) attestation, or a claimed operation. Anything already
+ * revoked, cancelled, abandoned, consumed or never created is settled.
+ */
+internal data class OperationClosure(
+    val operationId: String,
+    val liveAttempts: Int,
+    val liveAttestations: Int,
+    val liveClaims: Int
+) {
+    val closed: Boolean get() = liveAttempts == 0 && liveAttestations == 0 && liveClaims == 0
+
+    companion object {
+        /** A blank operation id refers to no ledger row at all. */
+        internal val EMPTY_CLOSED = OperationClosure("", 0, 0, 0)
+    }
+}
+
 /** Claims handed to a consumer that successfully spent an attestation. */
 internal data class SpecialistOperationClaimBinding(
     val taskId: String,
@@ -452,17 +473,36 @@ object AttestationAuthority {
         }
     }
 
-    /** True only when the ledger confirms this operation can no longer be attested. */
-    internal fun isOperationClosed(context: Context, operationId: String): Boolean? {
-        if (operationId.isBlank()) return false
+    /**
+     * Proof that an operation can no longer produce or spend a proof: every attempt, every
+     * attestation and every claim row for it must be terminal. A single live row means the
+     * operation is still open, so remediation must not treat it as revoked.
+     */
+    internal fun operationClosure(context: Context, operationId: String): OperationClosure? {
+        if (operationId.isBlank()) return OperationClosure.EMPTY_CLOSED
         val store = ledgerOrNull(context) ?: return null
         return try {
-            store.operationIsClosed(operationId)
+            store.operationClosure(operationId)
         } catch (error: Exception) {
-            Log.e(TAG, "OPERATION_STATUS_FOR_REMEDIATION_FAILED", error)
+            Log.e(TAG, "OPERATION_CLOSURE_READ_FAILED", error)
             null
         }
     }
+
+    /** Closure state of several operations in one ledger read. Null when the ledger is unreadable. */
+    internal fun operationClosures(context: Context, operationIds: Set<String>): Map<String, OperationClosure>? {
+        val store = ledgerOrNull(context) ?: return null
+        return try {
+            operationIds.associateWith { store.operationClosure(it) }
+        } catch (error: Exception) {
+            Log.e(TAG, "OPERATION_CLOSURES_READ_FAILED", error)
+            null
+        }
+    }
+
+    /** True only when the ledger confirms this operation can no longer be attested. */
+    internal fun isOperationClosed(context: Context, operationId: String): Boolean? =
+        operationClosure(context, operationId)?.closed
 
     /** Revokes every unconsumed attestation of an operation and closes its attempts. */
     fun revoke(context: Context, operationId: String, reason: String): Int {
@@ -1264,11 +1304,36 @@ internal class AttestationLedger(context: Context) :
         return ids
     }
 
-    /** Confirmed revocation state of an operation, read back from the ledger. */
-    fun operationIsClosed(operationId: String): Boolean {
-        val status = operationStatus(operationId) ?: return false
-        return status == ATTEMPT_REVOKED || status == ATTEMPT_CANCELLED
+    /**
+     * Closure proof for one operation across attempts, attestations and claims.
+     *
+     * An attempt is live while it is LIVE or ATTESTED; an attestation is live while ISSUED
+     * (still spendable); a claim is live while CLAIMED (still may be completed).
+     */
+    fun operationClosure(operationId: String): OperationClosure {
+        if (operationId.isBlank()) return OperationClosure.EMPTY_CLOSED
+        val db = writableDatabase
+        fun count(table: String, selection: String, args: Array<String>): Int =
+            db.query(table, arrayOf("COUNT(*)"), selection, args, null, null, null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+        val liveAttempts = count(
+            "attempts", "operationId = ? AND status IN (?, ?)",
+            arrayOf(operationId, ATTEMPT_LIVE, ATTEMPT_ATTESTED)
+        )
+        val liveAttestations = count(
+            "attestations", "operationId = ? AND status = ?",
+            arrayOf(operationId, STATUS_ISSUED)
+        )
+        val liveClaims = count(
+            "operation_claims", "operationId = ? AND status = ?",
+            arrayOf(operationId, "CLAIMED")
+        )
+        return OperationClosure(operationId, liveAttempts, liveAttestations, liveClaims)
     }
+
+    /** Confirmed revocation state of an operation, read back from the ledger. */
+    fun operationIsClosed(operationId: String): Boolean = operationClosure(operationId).closed
 
     fun operationStatus(operationId: String): String? = operationStatus(writableDatabase, operationId)
 
