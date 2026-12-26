@@ -19,7 +19,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * CP-08E: version 14 -> 15 and version 11 -> 15 migrations verified on real SQLite.
+ * CP-08E/CP-08A-R1: 14 -> 16, 15 -> 16 and 11 -> 16 migrations verified on real SQLite.
  *
  * The historical fixtures are built with real SQLite DDL and then upgraded with the
  * production [AppDatabase.MIGRATION_*] objects. Room validates the migrated schema against
@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
-class RoomMigration15Test {
+class RoomMigration16Test {
 
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val names = mutableListOf<String>()
@@ -152,6 +152,19 @@ class RoomMigration15Test {
         helper.close()
     }
 
+    /** A real v15 database: everything up to and including the profile-ownership migration. */
+    private fun createV15Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
+        val helper = openHistorical(name)
+        val db = helper.writableDatabase
+        AppDatabase.MIGRATION_11_12.migrate(db)
+        AppDatabase.MIGRATION_12_13.migrate(db)
+        AppDatabase.MIGRATION_13_14.migrate(db)
+        AppDatabase.MIGRATION_14_15.migrate(db)
+        db.execSQL("PRAGMA user_version = 15")
+        seed(db)
+        helper.close()
+    }
+
     private fun createV11Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
         val helper = openHistorical(name)
         seed(helper.writableDatabase)
@@ -189,8 +202,8 @@ class RoomMigration15Test {
     // ---------- Path B: 14 -> 15 ----------
 
     @Test
-    fun path14To15PreservesLegacyDataAndQuarantinesIt() = runBlocking {
-        val name = newName("14-15-data")
+    fun path14To16PreservesLegacyDataAndQuarantinesIt() = runBlocking {
+        val name = newName("14-16-data")
         createV14Database(name) { db ->
             seedLegacyFact(db, "kota", "Jakarta")
             seedLegacyFact(db, "gaya", "ringkas", category = "PREFERENCE")
@@ -207,7 +220,7 @@ class RoomMigration15Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals(15, userVersion(db))
+            assertEquals(16, userVersion(db))
             assertEquals("legacy facts are preserved in place", 2, db.factDao().countQuarantinedFacts())
             assertEquals("no legacy row is auto-assigned", 0, db.factDao().countFactsForProfile(profileA.profileId))
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
@@ -226,8 +239,8 @@ class RoomMigration15Test {
     }
 
     @Test
-    fun path14To15SwapsGlobalIndexForProfileScopedIndex() {
-        val name = newName("14-15-index")
+    fun path14To16SwapsGlobalIndexForProfileScopedIndex() {
+        val name = newName("14-16-index")
         createV14Database(name) { }
         val db = openMigrated(name)
         try {
@@ -246,8 +259,8 @@ class RoomMigration15Test {
     }
 
     @Test
-    fun path14To15KeepsEveryRequiredTrigger() {
-        val name = newName("14-15-triggers")
+    fun path14To16KeepsEveryRequiredTrigger() {
+        val name = newName("14-16-triggers")
         createV14Database(name) { }
         val db = openMigrated(name)
         try {
@@ -261,7 +274,9 @@ class RoomMigration15Test {
                     "deny_unattested_task_memory_update",
                     "consume_d_task_memory_permit_after_insert",
                     "consume_d_task_memory_permit_after_update",
-                    "purge_d_verified_experience_after_fact_delete"
+                    "purge_d_verified_experience_after_fact_delete",
+                    "deny_unowned_memory_fact_insert",
+                    "deny_unowned_memory_fact_update"
                 ),
                 triggers
             )
@@ -271,8 +286,8 @@ class RoomMigration15Test {
     }
 
     @Test
-    fun path14To15TriggersStillEnforceTheirRules() {
-        val name = newName("14-15-enforce")
+    fun path14To16TriggersStillEnforceTheirRules() {
+        val name = newName("14-16-enforce")
         createV14Database(name) { }
         val db = openMigrated(name)
         val raw = db.openHelper.writableDatabase
@@ -304,8 +319,8 @@ class RoomMigration15Test {
     }
 
     @Test
-    fun path14To15EnforcesProfileScopedUniqueness() = runBlocking {
-        val name = newName("14-15-unique")
+    fun path14To16EnforcesProfileScopedUniqueness() = runBlocking {
+        val name = newName("14-16-unique")
         createV14Database(name) { }
         val db = openMigrated(name)
         val raw = db.openHelper.writableDatabase
@@ -329,8 +344,8 @@ class RoomMigration15Test {
     // ---------- Path A: 11 -> 12 -> 13 -> 14 -> 15 ----------
 
     @Test
-    fun path11ThroughFullChainTo15PreservesDataAndBuildsFinalSchema() = runBlocking {
-        val name = newName("11-15-chain")
+    fun path11ThroughFullChainTo16PreservesDataAndBuildsFinalSchema() = runBlocking {
+        val name = newName("11-16-chain")
         createV11Database(name) { db ->
             seedLegacyFact(db, "kota", "Jakarta")
             db.execSQL(
@@ -346,7 +361,7 @@ class RoomMigration15Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals(15, userVersion(db))
+            assertEquals(16, userVersion(db))
             assertEquals("legacy row survives the whole chain", 1, db.factDao().countQuarantinedFacts())
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
 
@@ -374,8 +389,50 @@ class RoomMigration15Test {
     }
 
     @Test
-    fun path11To15ProducesUsableProfileScopedMemory() = runBlocking {
-        val name = newName("11-15-usable")
+    fun path15To16PreservesOwnedAndQuarantinedRowsAndTightensRules() = runBlocking {
+        val name = newName("15-16-direct")
+        createV15Database(name) { db ->
+            // One owned v15 row and one legacy NULL-owned row.
+            db.execSQL(
+                "INSERT INTO memory_facts (fact_key, fact_value, timestamp, category, source, " +
+                    "verification_status, confidence, updated_at, profile_id) " +
+                    "VALUES ('kota', 'Bandung', 1, 'FACT', 'USER_STATED', 'VERIFIED', 1.0, 1, '${profileA.profileId}')"
+            )
+            db.execSQL(
+                "INSERT INTO memory_facts (fact_key, fact_value, timestamp, category, source, " +
+                    "verification_status, confidence, updated_at, profile_id) " +
+                    "VALUES ('legacy_kota', 'Jakarta', 1, 'FACT', 'USER_STATED', 'VERIFIED', 1.0, 1, NULL)"
+            )
+        }
+
+        val db = openMigrated(name)
+        try {
+            assertEquals(16, userVersion(db))
+            assertEquals("owned row survives", "Bandung", db.factDao().getFact(profileA.profileId, "kota"))
+            assertEquals("legacy row stays quarantined, not deleted", 1, db.factDao().countQuarantinedFacts())
+            assertNull(db.factDao().getFact(profileA.profileId, "legacy_kota"))
+
+            val triggers = memoryFactTriggers(db)
+            assertTrue(triggers.contains("deny_unowned_memory_fact_insert"))
+            assertTrue(triggers.contains("deny_unowned_memory_fact_update"))
+
+            // The upgraded v15 database must now refuse a new ownerless row.
+            val unowned = runCatching {
+                db.openHelper.writableDatabase.execSQL(
+                    "INSERT INTO memory_facts (fact_key, fact_value, timestamp, category, source, " +
+                        "verification_status, confidence, updated_at, profile_id) " +
+                        "VALUES ('new_legacy', 'x', 1, 'FACT', 'USER_STATED', 'VERIFIED', 1.0, 1, NULL)"
+                )
+            }
+            assertTrue("v15->v16 must block new unowned rows", unowned.isFailure)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun path11To16ProducesUsableProfileScopedMemory() = runBlocking {
+        val name = newName("11-16-usable")
         createV11Database(name) { db -> seedLegacyFact(db, "kota", "Jakarta") }
 
         val db = openMigrated(name)

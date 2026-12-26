@@ -149,26 +149,52 @@ class ProfileIsolatedMemoryTest {
     }
 
     @Test
-    fun legacyRowWithoutOwnerStaysQuarantinedAndInvisible() = runBlocking {
-        // Represent a pre-v15 row: no profile_id, preserved in place.
-        db.openHelper.writableDatabase.execSQL(
-            """
-            INSERT INTO memory_facts
-            (fact_key, fact_value, timestamp, category, source, verification_status, confidence, updated_at, profile_id)
-            VALUES ('legacy_kota', 'Jakarta', 1, 'FACT', 'USER_STATED', 'VERIFIED', 1.0, 1, NULL)
-            """.trimIndent()
-        )
+    fun unownedRowCannotBeCreatedAtTheSqliteBoundary() = runBlocking {
+        // Pre-v16 legacy rows keep existing; a NEW ownerless row must be refused by SQLite,
+        // not only by the manager that happens to call the DAO.
+        val rawInsert = runCatching {
+            db.openHelper.writableDatabase.execSQL(
+                """
+                INSERT INTO memory_facts
+                (fact_key, fact_value, timestamp, category, source, verification_status, confidence, updated_at, profile_id)
+                VALUES ('legacy_kota', 'Jakarta', 1, 'FACT', 'USER_STATED', 'VERIFIED', 1.0, 1, NULL)
+                """.trimIndent()
+            )
+        }
+        assertTrue("raw unowned insert must abort", rawInsert.isFailure)
 
-        assertEquals(1, db.factDao().countQuarantinedFacts())
-        assertNull("a legacy row must never be handed to an active profile", manager.getFact("legacy_kota"))
-        assertFalse(manager.retrieveRelevantContext("legacy_kota").contains("Jakarta"))
-        assertTrue(manager.listMemorySummaries(50).isEmpty())
+        val blankOwner = runCatching {
+            db.openHelper.writableDatabase.execSQL(
+                """
+                INSERT INTO memory_facts
+                (fact_key, fact_value, timestamp, category, source, verification_status, confidence, updated_at, profile_id)
+                VALUES ('legacy_kota', 'Jakarta', 1, 'FACT', 'USER_STATED', 'VERIFIED', 1.0, 1, '   ')
+                """.trimIndent()
+            )
+        }
+        assertTrue("blank owner must abort", blankOwner.isFailure)
 
-        // Saving the same key under the active profile creates a distinct owned row.
-        manager.saveStructuredFact("legacy_kota", "Bandung")
-        assertEquals(1, db.factDao().countQuarantinedFacts())
+        val daoInsert = runCatching {
+            db.factDao().insertFactRow(FactEntity(factKey = "legacy_kota", factValue = "Jakarta"))
+        }
+        assertTrue("direct DAO insert without an owner must abort", daoInsert.isFailure)
+
+        assertEquals("nothing was created", 0, db.factDao().countQuarantinedFacts())
+        assertEquals(0, db.factDao().countFactsForProfile(profileA.profileId))
+    }
+
+    @Test
+    fun ownedRowCannotBeDowngradedToUnowned() = runBlocking {
+        manager.saveStructuredFact("kota", "Bandung")
+
+        val downgrade = runCatching {
+            db.openHelper.writableDatabase.execSQL(
+                "UPDATE memory_facts SET profile_id = NULL WHERE fact_key = 'kota'"
+            )
+        }
+        assertTrue("update to an unowned state must abort", downgrade.isFailure)
+        assertEquals("Bandung", manager.getFact("kota"))
         assertEquals(1, db.factDao().countFactsForProfile(profileA.profileId))
-        assertEquals("Bandung", manager.getFact("legacy_kota"))
     }
 
     @Test

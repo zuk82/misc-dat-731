@@ -39,7 +39,9 @@ class TwoBrainRouter(
     private val aiBrain: AiBrain,
     private val localAdapter: LocalCapabilityAdapter,
     private val memoryManager: ActiveMemoryContext? = null,
-    private val specialistCommandFactory: ((Context) -> SpecialistCommandPort)? = null
+    private val specialistCommandFactory: ((Context) -> SpecialistCommandPort)? = null,
+    /** Existing scope authority; used only to reject memory read under a stale scope. */
+    private val currentScope: (() -> com.example.asu.prefs.ChatHistoryScope?)? = null
 ) {
 
     suspend fun routeAndExecute(
@@ -102,8 +104,14 @@ class TwoBrainRouter(
             }
         }
 
-        // 2. Ambil konteks memori aktif yang relevan sebelum penalaran AI Online
-        val activeMemoryContext = memoryManager?.retrieveRelevantContext(safePrompt) ?: ""
+        // 2. Ambil konteks memori aktif yang relevan sebelum penalaran AI Online.
+        // The scope captured before the read must still be current when the prompt is
+        // assembled, otherwise the retrieved memory belongs to a previous profile.
+        val memoryScopeBefore = currentScope?.invoke()
+        val retrievedMemory = memoryManager?.retrieveRelevantContext(safePrompt) ?: ""
+        val activeMemoryContext =
+            if (retrievedMemory.isBlank() || currentScope == null) retrievedMemory
+            else if (currentScope.invoke() == memoryScopeBefore) retrievedMemory else ""
 
         val systemInstruction = buildString {
             append("Kamu adalah aSu, asisten AI otonom untuk perangkat Android.\n")

@@ -79,10 +79,20 @@ interface FactDao {
         return merged.copy(id = rowId)
     }
 
+    /**
+     * E projection is deleted only when the requesting profile actually owns a D-attested
+     * TASK_MEMORY row for this key. An ordinary FACT/PREFERENCE with a colliding key in
+     * another profile must never purge someone else's experience.
+     */
     @Query("""
         DELETE FROM d_verified_action_experiences
         WHERE fact_key = :key
-          AND EXISTS (SELECT 1 FROM memory_facts f WHERE f.fact_key = :key AND f.profile_id = :profileId)
+          AND EXISTS (
+              SELECT 1 FROM memory_facts f
+              WHERE f.fact_key = :key
+                AND f.profile_id = :profileId
+                AND f.category = 'TASK_MEMORY'
+          )
     """)
     suspend fun deleteDVerifiedExperienceForFact(profileId: String, key: String)
 

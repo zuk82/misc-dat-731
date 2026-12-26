@@ -48,6 +48,8 @@ class ActiveMemoryManager internal constructor(
     internal var beforeDVerifiedExperienceReadRecheck: suspend () -> Unit = {}
     /** Deterministic race seam for revocation between snapshot validation and Room transaction. */
     internal var beforeDVerifiedExperienceWriteRecheck: suspend () -> Unit = {}
+    /** Deterministic race seam between the context reads and the final scope recheck. */
+    internal var duringContextRetrieval: suspend () -> Unit = {}
 
     override suspend fun captureMemoryConsentGeneration(): Long? = withContext(Dispatchers.IO) {
         if (!memoryEnabled()) return@withContext null
@@ -201,17 +203,19 @@ class ActiveMemoryManager internal constructor(
      */
     override suspend fun retrieveRelevantContext(query: String, limit: Int): String = withContext(Dispatchers.IO) {
         if (!memoryPermitted()) return@withContext ""
-        // No active profile means no authorized memory scope: never fall back to global rows.
-        val profileId = activeProfileId() ?: return@withContext ""
+        // One immutable snapshot establishes the owner for this entire retrieval. Reading
+        // the scope twice would let a profile switch mix two owners in one result.
+        val activeScope = currentHistoryScope()?.takeIf { it.profileId.isNotBlank() }
+            ?: return@withContext ""
+        val profileId = activeScope.profileId
         val cleanQuery = query.trim().lowercase(Locale.ROOT)
         val sb = StringBuilder()
 
         // Jangan masukkan fakta yang belum terverifikasi atau berkeyakinan rendah
         // ke konteks model tanpa penanda yang jelas.
-        val activeScope = currentHistoryScope()
-        val taskMemoryPrefix = activeScope?.let {
+        val taskMemoryPrefix = run {
             val digest = MessageDigest.getInstance("SHA-256")
-                .digest((it.profileId + ":" + it.sessionId + ":" + it.generation).toByteArray(Charsets.UTF_8))
+                .digest((activeScope.profileId + ":" + activeScope.sessionId + ":" + activeScope.generation).toByteArray(Charsets.UTF_8))
                 .joinToString("") { byte -> "%02x".format(byte) }.take(24)
             "verified_action_${digest}_"
         }
@@ -255,6 +259,10 @@ class ActiveMemoryManager internal constructor(
             }
         }
 
+        duringContextRetrieval()
+        // A profile/session switch or history reset invalidates everything read above.
+        if (currentHistoryScope() != activeScope) return@withContext ""
+
         if (preferences.isEmpty() && taskMemories.isEmpty() && matchingFacts.isEmpty()) {
             return@withContext ""
         }
@@ -284,7 +292,8 @@ class ActiveMemoryManager internal constructor(
 
         // Batas keras agar memori tidak membanjiri prompt atau mengurangi ruang
         // untuk instruksi pengguna dan hasil perencanaan.
-        return@withContext if (memoryPermitted()) sb.toString().trim().take(MAX_CONTEXT_CHARS) else ""
+        val stillAuthorized = memoryPermitted() && currentHistoryScope() == activeScope
+        return@withContext if (stillAuthorized) sb.toString().trim().take(MAX_CONTEXT_CHARS) else ""
     }
 
 

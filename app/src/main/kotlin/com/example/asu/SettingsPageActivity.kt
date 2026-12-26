@@ -528,6 +528,12 @@ class SettingsPageActivity : AppCompatActivity() {
                     emptyList()
                 }
             }
+
+            // Discard a stale snapshot instead of rendering another profile's memory.
+            if (activeScope == null || !prefs.isCurrentChatHistoryScope(activeScope)) {
+                renderPage()
+                return@launch
+            }
             container.removeAllViews()
             addCard("Kontrol memori") {
                 addView(text(
@@ -602,7 +608,9 @@ class SettingsPageActivity : AppCompatActivity() {
                             .setPositiveButton("Hapus") { _, _ ->
                                 lifecycleScope.launch {
                                     withContext(Dispatchers.IO) {
-                                        activeScope?.profileId?.let { db.factDao().deleteFact(it, fact.factKey) }
+                                        if (activeScope != null && prefs.isCurrentChatHistoryScope(activeScope)) {
+                                            db.factDao().deleteFact(activeScope.profileId, fact.factKey)
+                                        }
                                     }
                                     toast("Memori dihapus")
                                     renderPage()

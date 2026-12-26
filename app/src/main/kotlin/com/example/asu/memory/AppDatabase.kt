@@ -13,7 +13,7 @@ import com.example.asu.termux.TermuxJobEntity
 
 @Database(
     entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class, MemoryConsentSnapshotEntity::class],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -248,11 +248,45 @@ abstract class AppDatabase : RoomDatabase() {
                     SELECT RAISE(ABORT, 'D-attested E experiences are immutable');
                 END
             """.trimIndent())
+            createExperiencePurgeTrigger(db)
+        }
+
+        /**
+         * A deleted memory row may purge an E projection only when it was itself the
+         * D-owned TASK_MEMORY row of that projection. Since v15 an ordinary FACT in another
+         * profile may share the same key and must not destroy the experience.
+         */
+        internal fun createExperiencePurgeTrigger(db: SupportSQLiteDatabase) {
             db.execSQL("""
                 CREATE TRIGGER IF NOT EXISTS `purge_d_verified_experience_after_fact_delete`
                 AFTER DELETE ON `memory_facts`
+                WHEN UPPER(OLD.`category`) = 'TASK_MEMORY'
                 BEGIN
                     DELETE FROM `d_verified_action_experiences` WHERE `fact_key` = OLD.`fact_key`;
+                END
+            """.trimIndent())
+        }
+
+        /**
+         * SQLite-level ownership rule. Legacy NULL-owned rows stay quarantined and readable
+         * only by maintenance queries, but no new ownerless row may be created and no row may
+         * be updated back to an unowned state.
+         */
+        internal fun createMemoryOwnerTriggers(db: SupportSQLiteDatabase) {
+            db.execSQL("""
+                CREATE TRIGGER IF NOT EXISTS `deny_unowned_memory_fact_insert`
+                BEFORE INSERT ON `memory_facts`
+                WHEN NEW.`profile_id` IS NULL OR TRIM(NEW.`profile_id`) = ''
+                BEGIN
+                    SELECT RAISE(ABORT, 'memory fact requires a profile owner');
+                END
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TRIGGER IF NOT EXISTS `deny_unowned_memory_fact_update`
+                BEFORE UPDATE ON `memory_facts`
+                WHEN NEW.`profile_id` IS NULL OR TRIM(NEW.`profile_id`) = ''
+                BEGIN
+                    SELECT RAISE(ABORT, 'memory fact requires a profile owner');
                 END
             """.trimIndent())
         }
@@ -404,8 +438,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Tightens the v15 rules in place: an E projection is purged only by deleting its own
+         * D-owned TASK_MEMORY row, and no ownerless memory row can be created or updated.
+         * Existing NULL-owned legacy rows are preserved untouched.
+         */
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TRIGGER IF EXISTS `purge_d_verified_experience_after_fact_delete`")
+                createExperiencePurgeTrigger(db)
+                createMemoryOwnerTriggers(db)
+            }
+        }
+
         private val ALL_MIGRATIONS = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16
         )
 
         @Volatile
@@ -425,6 +472,7 @@ abstract class AppDatabase : RoomDatabase() {
                         createMemoryConsentTriggers(db)
                         createDVerifiedTaskMemoryWriteTriggers(db)
                         createDVerifiedActionExperienceTriggers(db)
+                        createMemoryOwnerTriggers(db)
                     }
                 })
                 // Memasang APK lebih lama di atas database yang lebih baru tidak boleh membuat aplikasi crash.

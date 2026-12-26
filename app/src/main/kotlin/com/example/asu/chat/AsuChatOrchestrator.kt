@@ -136,14 +136,18 @@ class AsuChatOrchestrator(
     }
 
     private val aiBrain = AiBrain(prefs)
-    private val twoBrainRouter = TwoBrainRouter(aiBrain, localAdapter, memoryManager) { context ->
-        LocalTextReview(
-            context = context,
-            executor = actionExecutor,
-            taskId = "local-text-review",
-            profileId = { prefs.currentChatHistoryScope()?.profileId }
-        )
-    }
+    private val twoBrainRouter = TwoBrainRouter(
+        aiBrain, localAdapter, memoryManager,
+        specialistCommandFactory = { context ->
+            LocalTextReview(
+                context = context,
+                executor = actionExecutor,
+                taskId = "local-text-review",
+                profileId = { prefs.currentChatHistoryScope()?.profileId }
+            )
+        },
+        currentScope = { prefs.currentChatHistoryScope() }
+    )
     private val multiStepPlanner = MultiStepPlanner(plannerDao, memoryManager, actionExecutor)
 
     /** Reconcile interrupted work through the same planner instance used by live UI tasks. */

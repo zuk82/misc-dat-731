@@ -237,15 +237,18 @@ class SettingsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val db = AppDatabase.getInstance(applicationContext)
             // Memory is profile-owned: list only the active profile, never a global view.
-            val profileId = com.example.asu.prefs.UserPrefs(applicationContext)
-                .currentChatHistoryScope()?.profileId
+            val prefs = com.example.asu.prefs.UserPrefs(applicationContext)
+            val scope = prefs.currentChatHistoryScope()
             val facts = withContext(Dispatchers.IO) {
                 try {
-                    profileId?.let { db.factDao().getAllFacts(it, 50) } ?: emptyList()
+                    scope?.profileId?.let { db.factDao().getAllFacts(it, 50) } ?: emptyList()
                 } catch (_: Exception) {
                     emptyList()
                 }
             }
+
+            // The read is asynchronous: never render a snapshot from a profile that is gone.
+            if (scope == null || !prefs.isCurrentChatHistoryScope(scope)) return@launch
 
             if (facts.isEmpty()) {
                 AlertDialog.Builder(this@SettingsActivity)
@@ -267,8 +270,9 @@ class SettingsActivity : AppCompatActivity() {
                         .setMessage("Hapus '${selected.factKey}' dari memori aSu?")
                         .setPositiveButton("Hapus") { _, _ ->
                             lifecycleScope.launch(Dispatchers.IO) {
-                                if (profileId != null) {
-                                    db.factDao().deleteFact(profileId, selected.factKey)
+                                // Destructive action must re-check ownership at execution time.
+                                if (scope != null && prefs.isCurrentChatHistoryScope(scope)) {
+                                    db.factDao().deleteFact(scope.profileId, selected.factKey)
                                 }
                                 withContext(Dispatchers.Main) {
                                     Toast.makeText(this@SettingsActivity, "Memori dihapus", Toast.LENGTH_SHORT).show()

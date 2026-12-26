@@ -14,6 +14,13 @@ import com.example.asu.core.TaskLifecycleStatus
 @Dao
 internal interface DVerifiedMemoryWriteDao {
     companion object {
+        /** Mirrors the production digest so an owner/digest mismatch cannot pass silently. */
+        internal fun profileDigestOf(profileId: String): String =
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest(profileId.toByteArray(Charsets.UTF_8))
+                .joinToString("") { byte -> "%02x".format(byte) }
+                .take(24)
+
         private const val MAX_E_EXPERIENCES_PER_PROFILE = 512
         private const val MAX_CONSENT_SNAPSHOTS = 512
         private const val CONSENT_SNAPSHOT_RETENTION_MS = 24L * 60L * 60L * 1000L
@@ -37,16 +44,22 @@ internal interface DVerifiedMemoryWriteDao {
     @Query("SELECT COUNT(*) FROM d_verified_action_experiences WHERE profile_digest = :profileDigest")
     suspend fun countProfileExperiences(profileDigest: String): Int
 
+    /**
+     * Evicts only D-owned TASK_MEMORY rows of [profileId]. Since v15 the same fact_key may
+     * exist in other profiles, so deleting by key alone could destroy an unrelated row.
+     */
     @Query("""
         DELETE FROM memory_facts
-        WHERE fact_key IN (
-            SELECT fact_key FROM d_verified_action_experiences
-            WHERE profile_digest = :profileDigest
-            ORDER BY recorded_at ASC, fact_key ASC
-            LIMIT :count
-        )
+        WHERE profile_id = :profileId
+          AND category = 'TASK_MEMORY'
+          AND fact_key IN (
+              SELECT fact_key FROM d_verified_action_experiences
+              WHERE profile_digest = :profileDigest
+              ORDER BY recorded_at ASC, fact_key ASC
+              LIMIT :count
+          )
     """)
-    suspend fun evictOldestProfileExperiences(profileDigest: String, count: Int): Int
+    suspend fun evictOldestProfileExperiences(profileId: String, profileDigest: String, count: Int): Int
 
     @Query("SELECT * FROM memory_consent_snapshots WHERE attempt_id = :attemptId LIMIT 1")
     suspend fun getMemoryConsentSnapshot(attemptId: String): MemoryConsentSnapshotEntity?
@@ -206,6 +219,9 @@ internal interface DVerifiedMemoryWriteDao {
     ): FactEntity? {
         val profileId = fact.profileId
         require(!profileId.isNullOrBlank() && fact.category == ActiveMemoryManager.Categories.TASK_MEMORY)
+        require(profileDigestOf(profileId) == experience.profileDigest) {
+            "Task-memory owner does not match the projected profile digest"
+        }
         require(fact.source == ActiveMemoryManager.Provenance.D_ATTESTED_ACTION)
         require(fact.verificationStatus == ActiveMemoryManager.Verification.VERIFIED)
         require(permit.factKey == fact.factKey && experience.factKey == fact.factKey)
@@ -242,7 +258,7 @@ internal interface DVerifiedMemoryWriteDao {
                 try {
                     val excess = (countProfileExperiences(experience.profileDigest) - MAX_E_EXPERIENCES_PER_PROFILE + 1)
                         .coerceAtLeast(0)
-                    if (excess > 0) evictOldestProfileExperiences(experience.profileDigest, excess)
+                    if (excess > 0) evictOldestProfileExperiences(profileId, experience.profileDigest, excess)
                     insertExperienceRow(experience)
                 } finally {
                     deletePermit(fact.factKey)
@@ -277,7 +293,7 @@ internal interface DVerifiedMemoryWriteDao {
             // new row insertion share this transaction and sort ties deterministically.
             val excess = (countProfileExperiences(experience.profileDigest) - MAX_E_EXPERIENCES_PER_PROFILE + 1)
                 .coerceAtLeast(0)
-            if (excess > 0) evictOldestProfileExperiences(experience.profileDigest, excess)
+            if (excess > 0) evictOldestProfileExperiences(profileId, experience.profileDigest, excess)
             // E insertion is checked against this permit. The following fact insert
             // consumes it via the existing AFTER INSERT trigger; any failure rolls back both.
             insertExperienceRow(experience)
