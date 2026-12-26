@@ -73,16 +73,16 @@ Use the real production call sites and the canonical D authority. Keep Room as t
 
 ## 6. Current checkpoint snapshot
 
-As of the last executor checkpoint (CP-08A-R1A):
+As of the last executor checkpoint (CP-08D-OR1):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD (docs) | `ca4075489a8b72fcd4ec2a27d21e30e82e36100f` |
-| Latest source-code change | `ca40754` (CP-08A-R1A settings profile-safe actions), `b22cfff` (CP-08A-R1 isolation hardening + v15→v16), `785b1c2` (profile-owned memory + v14→v15), `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #13](https://github.com/zuk82/misc-dat-731/actions/runs/51884436358), tested commit `ca4075489a8b72fcd4ec2a27d21e30e82e36100f` |
+| Branch HEAD (docs) | `8b2f53673b78be60675c819a76597bb8f7e12efe` |
+| Latest source-code change | `8b2f536` (CP-08D-OR1 owner remediation for corrupt checkpoints), `ca40754` (CP-08A-R1A settings profile-safe actions), `b22cfff` (CP-08A-R1 isolation hardening + v15→v16), `785b1c2` (profile-owned memory + v14→v15), `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #14](https://github.com/zuk82/misc-dat-731/actions/runs/51906682448), tested commit `8b2f53673b78be60675c819a76597bb8f7e12efe` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `ca40754`: 149 tests, 14 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17886588119` (`misc-dat-731-debug-apk`), ZIP 16,078,690 bytes (digest `sha256:ed78cd297f203954b17a056a47dbec58e0521d1497b32b5b3b782a6636ee31e7`); `app-debug.apk` 31,474,132 bytes, SHA-256 `0e32e8dd4aa381e3d2a3362d5f7e7747af5b402bace1cade456bcdbe759ceb1c` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `8b2f536`: 177 tests, 17 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17895677154` (`misc-dat-731-debug-apk`), ZIP 16,108,710 bytes (digest `sha256:94a570701c044512a3d1a403d3c21b1fcf18ad0e4f9945e54418417f2bd38b8a`); `app-debug.apk` 31,552,008 bytes, SHA-256 `e3ea41d6bb7164a7bb83ed564a2256149aa5c072a52db755ed5cf59cd1d33e0c` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -99,6 +99,7 @@ As of the last executor checkpoint (CP-08A-R1A):
 - [Run #11](https://github.com/zuk82/misc-dat-731/actions/runs/51846982113), `785b1c2` — **SUCCESS** (adds CP-08A profile ownership + CP-08E v14→v15 migration).
 - [Run #12](https://github.com/zuk82/misc-dat-731/actions/runs/51868024479), `b22cfff` — **SUCCESS** (adds CP-08A-R1 isolation hardening + v15→v16).
 - [Run #13](https://github.com/zuk82/misc-dat-731/actions/runs/51884436358), `ca40754` — **SUCCESS** (adds CP-08A-R1A settings profile-safe actions).
+- [Run #14](https://github.com/zuk82/misc-dat-731/actions/runs/51906682448), `8b2f536` — **SUCCESS** (adds CP-08D-OR1 owner remediation for corrupt checkpoints, schema 17).
 
 ### CP-07 root cause and correction
 
@@ -327,6 +328,63 @@ Verification, all bound to `ca40754`:
 - Defect-restoration proof: stale bulk clear, stale single delete, stale snapshot render and
   the render recursion each fail their own tests when re-introduced; every file was restored
   and verified bit-identical by SHA-256.
+
+### CP-08D-OR1 — the owner can now resolve a corrupt checkpoint, provably
+
+A corrupt checkpoint blocks every automatic stage-chain recovery and hides whether a D
+operation is still live. Remediation is now an explicit, authorized, durable workflow.
+
+Operation identity comes from D, never from the checkpoint:
+
+- `AttestationAuthority.operationIdsForTask(context, taskId)` reads `attempts`,
+  `attestations` and `operation_claims` for the trusted Room `taskId` column.
+- The checkpoint JSON may only *confirm* identity (a readable `taskId` must equal the row's),
+  never supply it. Unreadable JSON = unproven; a foreign `taskId` = ambiguous; an unreadable
+  ledger = unavailable. All three stay BLOCKED with the global barrier intact.
+
+Actor authority reuses what the app already trusts: foreground Activity + unlocked device
+(`ModeGate.isScreenInteractive`) + the exact task ID typed by the owner. Every rejection
+happens before any write.
+
+State machine in `stage_chain_remediations` (schema 17, additive migration 16 -> 17):
+
+| State | Meaning |
+|---|---|
+| `INTENT` | raw evidence + SHA-256 archived verbatim, actor/reason/timestamps/operation ids recorded |
+| `REVOKING` | revocation started; per-operation results accumulate |
+| `REVOKED` | ledger confirmed every operation is closed |
+| `RESOLVED` | the planner row was CAS'd out of the recovery path into a closed `remediated:` marker |
+| `BLOCKED` | identity not provable; nothing revoked, barrier intact |
+
+Only after archival, durable intent and ledger-confirmed revocation of every operation is the
+row retired, by compare-and-set against the exact `PlannerEntity` snapshot. Partial, failed or
+unknown outcomes keep the pending state and the barrier. Retries are idempotent; a retry of a
+resolved row is a no-op. Archival, intent-write, revocation and finalization failures are
+contained and reported as failures, never as success.
+
+Verification on `8b2f536` (local and CI):
+
+- `StageChainRemediationTest` (16): barrier before remediation; ledger-derived identity;
+  unreadable and foreign identity BLOCKED; unauthorized owner rejected with zero writes;
+  complete revocation + archival + barrier cleared; revoked operation can never be attested;
+  no-operation task resolves with evidence kept; partial revocation keeps REVOKING + barrier;
+  process-death retry idempotent (one audit row); stale evidence digest rejected; concurrent
+  change during finalization keeps the barrier; racing remediation converges to one record;
+  intent/archive failure and durable-write failure stop before revocation; finalization failure
+  keeps the row fenced.
+- `OwnerRemediationAuthorityTest` (7): authorized only when foreground, unlocked, interactive
+  and exactly confirmed.
+- `SettingsPageRecoveryTest` (2): the page reports the barrier and lists candidates with their
+  digest, and rendering alone changes nothing.
+- `RoomMigration16Test` (9, +1): `16 -> 17` adds the audit table, keeps checkpoint evidence.
+
+Defect-restoration proof (each re-introduced defect failed only its own tests, files restored
+bit-identically): authority check removed -> `unauthorizedOwnerCannotRemediate`; identity taken
+from the checkpoint -> the two BLOCKED cases; partial revocation accepted -> partial + retry
+cases; snapshot binding removed -> stale-digest case.
+
+Not done, on purpose: no automatic remediation, no bypass around the barrier, no external
+dispatch, and a corrupt chain is never auto-resumed after remediation (its marker is closed).
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.

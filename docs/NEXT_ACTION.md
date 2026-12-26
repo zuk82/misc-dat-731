@@ -3,81 +3,83 @@
 **Repository:** `zuk82/misc-dat-731` (public)
 **Working branch:** `development/executor2-stage-e`
 **Protected `main`:** `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` (unchanged)
-**Last executor checkpoint:** CP-08A-R1A — COMPLETE (source + tests + CI)
+**Last executor checkpoint:** CP-08D-OR1 — COMPLETE (source + tests + CI)
+
+## Next priority
+
+**Owner remediation for corrupt stage-chain checkpoints — implementation done, awaiting
+independent audit.** The next engineering priority is to *harden what now exists*: exercise the
+workflow on a physical device with a real corrupt checkpoint, and decide the remaining open
+policy questions listed under "Remaining limitations". No new mandate is started here.
 
 ## Identities (do not conflate)
 
 | Identity | Value |
 |---|---|
-| Source/test SHA (CI-tested) | `ca4075489a8b72fcd4ec2a27d21e30e82e36100f` |
-| Branch HEAD (docs commit) | the docs commit that follows `ca40754` on this branch |
-| Previous accepted source SHA | `b22cfffa7e9b5751286639b1d04792cc9770b5ea` (run #12) |
-| CI run for this checkpoint | [#13](https://github.com/zuk82/misc-dat-731/actions/runs/51884436358) — **SUCCESS**, checkout `ca40754` |
-| Tests (CI + local) | 149 tests / 14 classes / 0 failures / 0 errors / 0 skipped |
-| Debug APK | artifact `17886588119`, ZIP 16,078,690 bytes, digest `sha256:ed78cd297f203954b17a056a47dbec58e0521d1497b32b5b3b782a6636ee31e7`; `app-debug.apk` 31,474,132 bytes, SHA-256 `0e32e8dd4aa381e3d2a3362d5f7e7747af5b402bace1cade456bcdbe759ceb1c` |
-| Schema version | 16 (unchanged by R1A) |
+| Starting HEAD for this mandate | `7dd6b0cc50eb4a8fb14c9bf8de78fbef57c3bb64` |
+| Source/test SHA (CI-tested) | `8b2f53673b78be60675c819a76597bb8f7e12efe` |
+| CI checkout SHA | `8b2f53673b78be60675c819a76597bb8f7e12efe` (run #14) |
+| Branch HEAD (docs commit) | the docs commit that follows `8b2f536` on this branch |
+| CI run | [#14](https://github.com/zuk82/misc-dat-731/actions/runs/51906682448) — **SUCCESS** |
+| Tests (CI + local) | 177 tests / 17 classes / 0 failures / 0 errors / 0 skipped |
+| Debug APK | artifact `17895677154`, ZIP 16,108,710 bytes, digest `sha256:94a570701c044512a3d1a403d3c21b1fcf18ad0e4f9945e54418417f2bd38b8a`; `app-debug.apk` 31,552,008 bytes, SHA-256 `e3ea41d6bb7164a7bb83ed564a2256149aa5c072a52db755ed5cf59cd1d33e0c` |
+| Schema version | 17 (additive `16 -> 17`: `stage_chain_remediations`) |
 | Physical device | NOT_RUN |
 
-## CP-08A-R1A — what changed
+## CP-08D-OR1 — design as implemented
 
-| Finding | Defect | Correction |
+| Concern | Authority used | Failure mode when unavailable |
 |---|---|---|
-| A | Bulk clear used `clearMemories()`, which re-resolves the active profile; a page rendered for A could clear B after a switch | `clearMemoriesForScope(renderedScope)` validates and returns null when stale; deletion uses that exact `profileId` + digest through the existing transactional DAO path |
-| B | Single-fact deletion skipped stale writes but always toasted success | `deleteMemoryForScope` returns null (stale) or the affected count; the UI maps deleted / not-found / cancelled / failed and only claims success for removed rows |
-| C | No owner → `renderMemory()` → `renderPage()` → `renderMemory()` unbounded | one stable placeholder with manual refresh, no rows, no destructive action, and no re-entry into `renderPage()` |
+| Which operations exist | D's ledger: `attempts`, `attestations`, `operation_claims` for the trusted Room `taskId` | BLOCKED, barrier intact, nothing revoked |
+| Is this checkpoint's identity proven | checkpoint JSON may only confirm the row's `taskId` | unreadable → unproven; foreign id → ambiguous; both BLOCKED |
+| Who may remediate | foreground Activity + unlocked device (`ModeGate.isScreenInteractive`) + exact task ID typed | REJECTED before any write |
+| Concurrency | compare-and-set on the exact `PlannerEntity` snapshot and on the audit row state | PARTIAL, row stays fenced |
 
-`MemorySettingsActions` is now the single coordinator both activities use for load, delete and
-clear. `clearMemories()` keeps its contract and shares one private deletion body, so there is no
-duplicate deletion logic, no second identity store and no schema change.
+States: `INTENT` (evidence + digest archived verbatim) → `REVOKING` → `REVOKED` → `RESOLVED`
+(planner row CAS'd into a closed `remediated:` marker), or `BLOCKED`.
 
-## Regression tests added (13; 149 total)
+## Files changed
 
-`MemorySettingsActionsTest` (10, real Room): `bulkClearUnderStaleScopeIsCancelledAndDeletesNothing`,
-`freshClearRemovesOnlyTheRenderedProfileAndRotatesConsent`, `bulkClearWithNothingStoredReportsNotFound`,
-`deleteReportsAffectedRowsOnlyWhenTheRowWasRemoved`,
-`deleteAfterScopeChangeIsCancelledAndReportsNoSuccess`, `deleteOfAbsentRowIsNotFoundNotSuccess`,
-`deleteDoesNotTouchCollidingKeyOwnedByAnotherProfile`, `loadWithoutOwnerShowsNothingAndIsStable`,
-`loadBecomesStaleWhenTheOwnerChangesDuringTheRead`, `loadReturnsOnlyTheRenderedOwnerFacts`.
+- `chat/StageChainRemediationRepository.kt` (new): scan, discovery, authority, state machine.
+- `planner/StageChainRemediationEntity.kt` (new): Room entity + DAO with CAS on state.
+- `memory/AppDatabase.kt`: version 17, `MIGRATION_16_17`, DAO accessor.
+- `policy/GoalAttestation.kt`: `operationIdsForTask`, `isOperationClosed` (read-only ledger APIs).
+- `SettingsPageActivity.kt` + `SettingsActivity.kt` + `activity_settings.xml`: owner surface
+  "Pemulihan Checkpoint".
+- Tests: `StageChainRemediationTest` (16), `OwnerRemediationAuthorityTest` (7),
+  `SettingsPageRecoveryTest` (2), `RoomMigration16Test` (+1, version assertions to 17).
 
-`SettingsPageMemoryNoProfileTest` (2, Robolectric page):
-`memoryPageWithoutOwnerShowsStablePlaceholderAndOffersNoDestructiveAction`,
-`placeholderOffersARefreshButStillNoDestructiveAction`.
+## Defect-restoration evidence
 
-`ProfileIsolationHardeningTest` (+1): `settingsSnapshotHidesTaskMemoryFromAnotherSessionOfTheSameProfile`.
-
-Defect-restoration evidence (each re-introduced defect failed only its own tests, then the file was
-restored and verified bit-identical by SHA-256): stale bulk clear → stale-clear case; stale single
-delete → stale-delete case; removed stale-snapshot check → stale-render case; re-added
-`renderPage()` in the unavailable branch → both page cases fail.
-
-## Deliberately unchanged
-
-- Global consent generation: `clearMemories`/`clearMemoriesForScope` still rotate the single global
-  epoch, so a profile-scoped clear invalidates other profiles' pending D projections. Conservative
-  by design; proved it cannot delete another profile's facts or experiences.
-- Legacy NULL-owned rows stay quarantined; the ownership triggers only judge the new values of an
-  INSERT/UPDATE, so historical rows are never rewritten or auto-assigned.
-- Schema v16 and its migrations are untouched by R1A.
+Each re-introduced defect failed only its own tests, then the file was restored and verified
+bit-identical by SHA-256: authority check removed → `unauthorizedOwnerCannotRemediate`; identity
+taken from checkpoint JSON → the two BLOCKED cases; partial revocation accepted → partial and
+retry cases; snapshot binding removed → stale-digest case.
 
 ## Remaining limitations (honest)
 
-1. No owner remediation UI for quarantined legacy rows (out of scope by mandate).
-2. Consent generation is global, not per profile — documented trade-off, not a defect fix.
-3. `d_verified_memory_write_permits` and `memory_consent_snapshots` remain global; D keys embed the
-   scope digest and permits are consumed in the same transaction.
-4. `clearAllFacts()` still exists in `FactDao` with no production caller (test fixtures only).
-5. Corrupt stage-chain rows still suspend automatic chain recovery without an owner path.
-6. Settings dialogs are covered through the shared coordinator plus the page-level Robolectric
-   cases; the `SettingsActivity` list dialog itself has no direct Activity test (its delete path is
-   the same coordinator call, exercised at coordinator level).
+1. A corrupt checkpoint whose JSON is not readable *at all* stays BLOCKED permanently. That is
+   deliberate — identity cannot be proven — but it means such a row needs a future
+   evidence-preserving manual procedure, not a guess.
+2. Remediation requires a matching `taskId` in the JSON. Corruption that mangles the `taskId`
+   itself is indistinguishable from ambiguity and is therefore blocked.
+3. The resolved marker is a synthetic closed chain (`remediated:<digest prefix>`). It is our own
+   identity, clearly labelled, and never claims to be the original chain — but it is a new id.
+4. Operation identity is scoped to one `taskId`; operations recorded under a foreign task id are
+   never revoked by this workflow (they are reported as ambiguous instead).
+5. `SettingsActivity` hub has no direct Activity test for the new row; navigation is covered by
+   the page-level Robolectric tests only.
+6. Consent generation remains global; legacy NULL-owned facts remain quarantined.
 7. Physical device, independent acceptance and release remain NOT_RUN / HOLD.
 
 ## Next actions (each needs separate authorization)
 
-1. Owner remediation path for quarantined legacy facts.
-2. Decide whether consent generation should become per-profile.
-3. CP-09 / CP-10 remain blocked pending authorization.
-4. CP-11 / CP-12 reconciliation; physical-device matrix is a separate stage.
+1. Independent audit of CP-08D-OR1 state machine and its failure paths.
+2. Physical-device exercise: create a real corrupt checkpoint on the S9/API29 target, remediate,
+   confirm the barrier lifts and no chain auto-resumes.
+3. Decide the policy for permanently blocked rows (unreadable identity) — requires an
+   owner-approved evidence-preserving procedure.
+4. CP-09 / CP-10 remain blocked pending authorization; CP-11 / CP-12 stay in reconciliation.
 
 ## Discipline reminders
 
