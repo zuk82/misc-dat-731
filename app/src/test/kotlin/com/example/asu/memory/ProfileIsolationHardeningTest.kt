@@ -257,6 +257,25 @@ class ProfileIsolationHardeningTest {
     }
 
     @Test
+    fun settingsSnapshotHidesTaskMemoryFromAnotherSessionOfTheSameProfile() = runBlocking {
+        // Same profile, different session: the D row belongs to a session that is no longer active.
+        val oldSession = ChatHistoryScope(profileA.profileId, "session-OLD", 1L)
+        val key = dKeyFor(oldSession)
+        seedDExperience(oldSession, key)
+        manager.saveStructuredFact("kota", "Bandung")
+
+        val actions = MemorySettingsActions(manager) { scope }
+        val view = actions.loadFacts(50)
+        assertTrue("the snapshot must render for the owner: $view", view is MemorySettingsView.Ready)
+        val visibleKeys = (view as MemorySettingsView.Ready).facts.map { it.factKey }
+
+        assertTrue(visibleKeys.contains("kota"))
+        assertFalse("another session's D task memory must not be listed", visibleKeys.contains(key))
+        assertNotNull("the row still exists; it is only kept out of the current session view",
+            db.factDao().getFactEntity(profileA.profileId, key))
+    }
+
+    @Test
     fun ownerDigestMismatchIsRejectedAtTheBoundary() = runBlocking {
         val key = dKeyFor(profileB)
         val now = System.currentTimeMillis()

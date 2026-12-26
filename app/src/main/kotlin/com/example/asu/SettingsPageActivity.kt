@@ -28,6 +28,9 @@ import androidx.lifecycle.lifecycleScope
 import com.example.asu.accessibility.ASuAccessibilityService
 import com.example.asu.memory.AppDatabase
 import com.example.asu.memory.ActiveMemoryManager
+import com.example.asu.memory.MemoryActionOutcome
+import com.example.asu.memory.MemorySettingsActions
+import com.example.asu.memory.MemorySettingsView
 import com.example.asu.core.AsuMode
 import com.example.asu.monitor.ModeStore
 import com.example.asu.monitor.MonitorLivenessStore
@@ -40,7 +43,6 @@ import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.security.MessageDigest
 
 /**
  * Menyimpan dan menerapkan tema aplikasi (Sistem / Terang / Gelap).
@@ -117,6 +119,15 @@ class SettingsPageActivity : AppCompatActivity() {
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
+
+    /** Success is reported only for rows the database actually removed. */
+    private fun memoryOutcomeMessage(outcome: MemoryActionOutcome, singular: String): String =
+        when (outcome) {
+            is MemoryActionOutcome.Deleted -> if (outcome.rows > 0) "$singular dihapus (${outcome.rows})" else "$singular tidak ditemukan"
+            MemoryActionOutcome.NotFound -> "$singular tidak ditemukan atau sudah dihapus"
+            MemoryActionOutcome.ScopeChanged -> "Profil berubah; penghapusan dibatalkan"
+            MemoryActionOutcome.Failed -> "Penghapusan gagal"
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -508,33 +519,28 @@ class SettingsPageActivity : AppCompatActivity() {
                 { prefs.activeMemoryEnabled },
                 { prefs.currentChatHistoryScope() }
             )
-            val activeScope = prefs.currentChatHistoryScope()
-            val taskMemoryPrefix = activeScope?.let { scope ->
-                val digest = MessageDigest.getInstance("SHA-256")
-                    .digest((scope.profileId + ":" + scope.sessionId + ":" + scope.generation).toByteArray(Charsets.UTF_8))
-                    .joinToString("") { "%02x".format(it) }.take(24)
-                "verified_action_${digest}_"
-            }
-            val facts = withContext(Dispatchers.IO) {
-                try {
-                    activeScope?.profileId?.let { db.factDao().getAllFacts(it, 100) }
-                        ?.filter { fact ->
-                        fact.category != ActiveMemoryManager.Categories.TASK_MEMORY ||
-                            (taskMemoryPrefix != null &&
-                                fact.source == ActiveMemoryManager.Provenance.D_ATTESTED_ACTION &&
-                                fact.factKey.startsWith(taskMemoryPrefix))
-                        }?.take(50) ?: emptyList()
-                } catch (_: Exception) {
-                    emptyList()
+            // One snapshot, one owner: every action below is bound to this exact scope.
+            val actions = MemorySettingsActions(memory) { prefs.currentChatHistoryScope() }
+            val view = withContext(Dispatchers.IO) { actions.loadFacts(50) }
+            container.removeAllViews()
+            val renderedScope = when (view) {
+                is MemorySettingsView.Ready -> view.scope
+                // No usable owner or an obsolete snapshot: show a stable placeholder and stop.
+                // Never re-enter renderPage() here, and never fall back to global memory.
+                MemorySettingsView.Unavailable, MemorySettingsView.Stale -> {
+                    val message = if (view == MemorySettingsView.Stale) {
+                        "Profil atau sesi berubah saat halaman ini dimuat. Muat ulang untuk melihat memori profil yang sekarang aktif."
+                    } else {
+                        "Profil memori belum tersedia di perangkat ini, jadi tidak ada memori yang ditampilkan atau dihapus."
+                    }
+                    addCard("Memori aSu") {
+                        addView(text(message, 13f, R.color.asu_text_muted, false, 6))
+                        addView(button("Muat ulang") { renderMemory() })
+                    }
+                    return@launch
                 }
             }
-
-            // Discard a stale snapshot instead of rendering another profile's memory.
-            if (activeScope == null || !prefs.isCurrentChatHistoryScope(activeScope)) {
-                renderPage()
-                return@launch
-            }
-            container.removeAllViews()
+            val facts = (view as MemorySettingsView.Ready).facts
             addCard("Kontrol memori") {
                 addView(text(
                     "Matikan untuk menghentikan pengambilan memori ke konteks model dan penulisan baru. Penghapusan hanya menyentuh catatan memori Room.",
@@ -578,9 +584,9 @@ class SettingsPageActivity : AppCompatActivity() {
                         .setMessage("Semua catatan memori Room untuk profil aktif akan dihapus. Riwayat chat dan checkpoint tugas tidak termasuk.")
                         .setPositiveButton("Hapus") { _, _ ->
                             lifecycleScope.launch {
-                                // Profile-scoped: another profile's memory must never be wiped here.
-                                val removed = withContext(Dispatchers.IO) { memory.clearMemories() }
-                                toast("$removed catatan memori dihapus")
+                                // Bound to the rendered owner; a stale page clears nothing and says so.
+                                val outcome = withContext(Dispatchers.IO) { actions.clearAll(renderedScope) }
+                                toast(memoryOutcomeMessage(outcome, singular = "catatan memori"))
                                 renderPage()
                             }
                         }
@@ -607,12 +613,10 @@ class SettingsPageActivity : AppCompatActivity() {
                             .setMessage("Hapus '${fact.factKey}' dari memori aSu?")
                             .setPositiveButton("Hapus") { _, _ ->
                                 lifecycleScope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        if (activeScope != null && prefs.isCurrentChatHistoryScope(activeScope)) {
-                                            db.factDao().deleteFact(activeScope.profileId, fact.factKey)
-                                        }
+                                    val outcome = withContext(Dispatchers.IO) {
+                                        actions.deleteFact(renderedScope, fact.factKey)
                                     }
-                                    toast("Memori dihapus")
+                                    toast(memoryOutcomeMessage(outcome, singular = "memori"))
                                     renderPage()
                                 }
                             }

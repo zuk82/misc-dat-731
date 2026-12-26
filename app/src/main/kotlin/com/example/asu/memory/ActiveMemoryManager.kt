@@ -191,9 +191,45 @@ class ActiveMemoryManager internal constructor(
 
     override suspend fun clearMemories(): Int = withContext(Dispatchers.IO) {
         val profileId = activeProfileId() ?: return@withContext 0
+        clearProfileMemory(profileId)
+    }
+
+    /**
+     * Clear the memory of an exact [expectedScope] — the owner a UI rendered earlier.
+     * Returns null when that scope is no longer current, so a stale page can never clear
+     * whichever profile happens to be active now.
+     */
+    suspend fun clearMemoriesForScope(expectedScope: com.example.asu.prefs.ChatHistoryScope): Int? =
+        withContext(Dispatchers.IO) {
+            if (currentHistoryScope() != expectedScope) return@withContext null
+            clearProfileMemory(expectedScope.profileId)
+        }
+
+    /**
+     * Delete one key for an exact [expectedScope]. Returns null when that scope is stale and
+     * the affected row count otherwise (0 means the row was already gone).
+     */
+    suspend fun deleteMemoryForScope(
+        expectedScope: com.example.asu.prefs.ChatHistoryScope,
+        key: String
+    ): Int? = withContext(Dispatchers.IO) {
+        if (currentHistoryScope() != expectedScope) return@withContext null
+        val safeKey = Redactor.redact(key.trim())
+        if (safeKey.isBlank()) return@withContext 0
+        factDao.deleteFactAndCount(expectedScope.profileId, safeKey)
+    }
+
+    /** Read-only listing for one explicit owner; never resolves the active profile. */
+    suspend fun getFactsForScope(profileId: String, limit: Int): List<FactEntity> =
+        withContext(Dispatchers.IO) {
+            if (profileId.isBlank()) return@withContext emptyList()
+            factDao.getAllFacts(profileId, limit.coerceAtLeast(0))
+        }
+
+    private suspend fun clearProfileMemory(profileId: String): Int {
         val now = System.currentTimeMillis()
         val profileDigest = profileDigestOf(profileId)
-        dVerifiedMemoryWriteDao?.clearProfileMemoryDataAndRevokePending(profileId, profileDigest, now)
+        return dVerifiedMemoryWriteDao?.clearProfileMemoryDataAndRevokePending(profileId, profileDigest, now)
             ?: factDao.clearProfileFactsAndRevoke(profileId, profileDigest, now)
     }
 

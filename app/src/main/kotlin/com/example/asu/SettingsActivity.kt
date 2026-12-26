@@ -238,17 +238,31 @@ class SettingsActivity : AppCompatActivity() {
             val db = AppDatabase.getInstance(applicationContext)
             // Memory is profile-owned: list only the active profile, never a global view.
             val prefs = com.example.asu.prefs.UserPrefs(applicationContext)
-            val scope = prefs.currentChatHistoryScope()
-            val facts = withContext(Dispatchers.IO) {
-                try {
-                    scope?.profileId?.let { db.factDao().getAllFacts(it, 50) } ?: emptyList()
-                } catch (_: Exception) {
-                    emptyList()
-                }
+            val memory = com.example.asu.memory.ActiveMemoryManager.fromDatabase(
+                db,
+                { prefs.activeMemoryEnabled },
+                { prefs.currentChatHistoryScope() }
+            )
+            val actions = com.example.asu.memory.MemorySettingsActions(memory) {
+                prefs.currentChatHistoryScope()
             }
-
-            // The read is asynchronous: never render a snapshot from a profile that is gone.
-            if (scope == null || !prefs.isCurrentChatHistoryScope(scope)) return@launch
+            val view = withContext(Dispatchers.IO) { actions.loadFacts(50) }
+            if (view !is com.example.asu.memory.MemorySettingsView.Ready) {
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle("Memori aSu")
+                    .setMessage(
+                        if (view == com.example.asu.memory.MemorySettingsView.Stale) {
+                            "Profil berubah saat memori dibaca. Buka ulang untuk melihat profil yang aktif."
+                        } else {
+                            "Profil memori belum tersedia, jadi tidak ada memori yang ditampilkan."
+                        }
+                    )
+                    .setPositiveButton("OK", null)
+                    .show()
+                return@launch
+            }
+            val renderedScope = view.scope
+            val facts = view.facts
 
             if (facts.isEmpty()) {
                 AlertDialog.Builder(this@SettingsActivity)
@@ -269,14 +283,25 @@ class SettingsActivity : AppCompatActivity() {
                         .setTitle("Hapus Memori?")
                         .setMessage("Hapus '${selected.factKey}' dari memori aSu?")
                         .setPositiveButton("Hapus") { _, _ ->
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                // Destructive action must re-check ownership at execution time.
-                                if (scope != null && prefs.isCurrentChatHistoryScope(scope)) {
-                                    db.factDao().deleteFact(scope.profileId, selected.factKey)
+                            lifecycleScope.launch {
+                                // Exact rendered owner; the outcome decides what the user is told.
+                                val outcome = withContext(Dispatchers.IO) {
+                                    actions.deleteFact(renderedScope, selected.factKey)
                                 }
-                                withContext(Dispatchers.Main) {
-                                    Toast.makeText(this@SettingsActivity, "Memori dihapus", Toast.LENGTH_SHORT).show()
-                                }
+                                Toast.makeText(
+                                    this@SettingsActivity,
+                                    when (outcome) {
+                                        is com.example.asu.memory.MemoryActionOutcome.Deleted ->
+                                            "Memori dihapus (${outcome.rows})"
+                                        com.example.asu.memory.MemoryActionOutcome.NotFound ->
+                                            "Memori tidak ditemukan atau sudah dihapus"
+                                        com.example.asu.memory.MemoryActionOutcome.ScopeChanged ->
+                                            "Profil berubah; penghapusan dibatalkan"
+                                        com.example.asu.memory.MemoryActionOutcome.Failed ->
+                                            "Penghapusan gagal"
+                                    },
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                         .setNegativeButton("Batal", null)
