@@ -1,0 +1,9 @@
+route	level	level_name	current_source	proven_boundary	remaining_gap	status
+AppFunctions	0	ABSENT	specialist/AgentRegistry.kt; SpecialistRuntime.kt	Registry/provider concepts only; no host dispatch	Host, OS permission, discovery, primary dispatch and runtime evidence absent	BLOCKED
+Android Framework API	1	CONTRACT / INTERFACE	llm/LocalCapabilityAdapter.kt; specialist contracts	Local capability contracts; no concrete service adapter	Concrete adapter, permissions, invocation, postcondition and tests absent	NOT_VERIFIED
+Vendor API	1	CONTRACT / INTERFACE	specialist/Proposal.kt; AgentRegistry.kt	Provider binding/version abstraction and synthetic fixtures	Real SDK/provider identity, install/version, credentials, trust, billing and runtime adapter absent	BLOCKED
+Intent	3	PRODUCTION WIRED	executor/IntentGestureActionExecutor.kt; ActionExecutor.kt	Explicit Intent route and target/URI guards	Business postcondition, result evidence, cancel/recovery and cross-app runtime matrix absent	PARTIAL
+URI / Deep Link	3	PRODUCTION WIRED	executor/IntentGestureActionExecutor.kt; IntentUriPolicy.kt	Limited ACTION_VIEW and scheme policy	Unsupported URI and goal completion evidence; target change tests absent	NOT_VERIFIED
+MCP	0	ABSENT	specialist/Proposal.kt; blueprint mappings	Concept/route mapping only	Transport, auth, capability, grant, identity, cancellation and replay absent	BLOCKED
+Accessibility	3	PRODUCTION WIRED	accessibility/ASuAccessibilityService.kt; ActionExecutor.kt	Service/executor exists; API29 tested service liveness only	Real actions, TalkBack, revoke/reconnect and physical postcondition absent	PARTIAL
+Web	3	PRODUCTION WIRED	executor/WebActionExecutor.kt	Read-only public search/fetch	No authenticated mutation route; budget/privacy and business outcome proof absent	PARTIAL

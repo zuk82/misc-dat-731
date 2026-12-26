@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">aSu</string>
+    <string name="app_full_name">Autonomous Smart Utility</string>
+    <string name="asu_greeting">Siap. Apa yang bisa aSu bantu?</string>
+    
+    <!-- Navigation Tabs -->
+    <string name="tab_activity">Aktivitas</string>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_chat">Chat</string>
+    
+    <!-- Home Actions -->
+    <string name="action_scan">Scan</string>
+    <string name="action_command">Perintah ke aSu</string>
+    <string name="action_settings">Pengaturan</string>
+    
+    <!-- Accessibility Labels -->
+    <string name="asu_accessibility_label">aSu accessibility observer</string>
+    <string name="asu_accessibility_description">Observes visible UI only when explicitly enabled by the user. It does not perform automatic actions.</string>
+    <string name="asu_notification_listener_label">aSu notification observer</string>
+    <string name="asu_notification_listener_description">Reads notification titles and text only while aSu is ON or a MONITOR session is active. Recent summaries stay temporarily in memory and are never written to storage or logs.</string>
+</resources>

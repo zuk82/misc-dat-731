@@ -1,0 +1,47 @@
+# Gradle
+.gradle/
+*/.gradle/
+build/
+app/build/
+*/build/
+*.log
+
+# Android
+local.properties
+*.apk
+*.apk.idsig
+*.ap_
+*.dex
+*.class
+captures/
+
+# IDE & Editor
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Backup & Temporary
+*.bak
+*.bak.*
+asu-build.log
+*.py
+
+# AI Studio Platform Artifacts
+.aistudio/
+.build-outputs/
+
+# Keystores & Signing
+debug.keystore
+debug.keystore.base64
+*.keystore
+*.jks
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.zip

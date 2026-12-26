@@ -1,0 +1,19 @@
+role	ref	sha	state	usage
+MAIN	main	51c77dfc799e7737e51a3f4d45940121aae4bee2	READ_ONLY	Never modify
+BASELINE	checkpoint/asu-stage-c	32f08edf6e3ff458702ae8fd514996f5c97ce944	FROZEN	Only integration parent
+CANDIDATE_D	checkpoint/asu-stage-d	2a3490f4da628483e1159a49100cbd2aee051802	FROZEN	Selective source and tests
+CANDIDATE_E1	checkpoint/asu-stage-e1	6c4475c67518a2e4214c7eabf10272bfb037b3a4	FROZEN	Selective source and tests
+CANDIDATE_F	checkpoint/asu-stage-f	3ea4c263f1d30f0e12a0facc0eba3b1dce65dcdd	FROZEN	Selective source and tests
+CANDIDATE_G	checkpoint/asu-stage-g	e7974ef02b9abf729979e4caa222ce0ed522602f	FROZEN	Selective source and tests
+REFERENCE_E	checkpoint/asu-stage-e	65106afe9a6efe453bdf9ca724c14ba2a0d4d4c8	READ_ONLY_COMPARISON	Do not auto-merge
+INTEGRATION	integration/asu-r4-selective-001	3033e51f9ab004a6dcef1815d50d2c61203d0631	CP00_CREATED	C-002 descendant
+INTEGRATION_SOURCE_HEAD	integration/asu-r4-selective-001	389c94580e01192cc9fe337015229a05ebfcae6d	SOURCE_CHECKPOINT	Resumed advanced source; 24 commits ahead and 0 behind old checkpoint 801e66f.
+MAIN_AFTER_VERIFICATION	main	51c77dfc799e7737e51a3f4d45940121aae4bee2	READ_ONLY_UNCHANGED	Verified after current source commits; recheck at handoff.
+CONTINUATION_005_HEAD	integration/asu-r4-selective-001	cdc98be44bf0fa38da0e5ada07ae0c81b8d3fd0c	SOURCE_COMMITTED_CI_NOT_RUN	Current HEAD; c0d190c/cdc98be source patch awaits CI because no runner was allocated
+CONTINUATION_005_MAIN	main	51c77dfc799e7737e51a3f4d45940121aae4bee2	READ_ONLY_UNCHANGED	Protected main checked after continuation pushes
+CONTINUATION_006_START_HEAD	integration/asu-r4-selective-001	87115ad77e32cf9a88de4a06b74f5347cef662eb	SOURCE_AND_DOC	Start of Executor 2; 87115ad is docs-only child of cdc98be
+CONTINUATION_006_END_HEAD	integration/asu-r4-selective-001	b5e42a230add8d5a90580a56eac2c3c9a333259f	TEST_ONLY_COMMITTED_CI_NOT_RUN	Adds 8 CP08 fence regression cases; production source still cdc98be
+CONTINUATION_006_PRODUCTION_SOURCE	integration/asu-r4-selective-001	cdc98be44bf0fa38da0e5ada07ae0c81b8d3fd0c	SOURCE_UNCHANGED_LOCAL_VERIFIED	Production source compile + 2,249 tests verified LOCAL, not CI
+CONTINUATION_006_MAIN	main	51c77dfc799e7737e51a3f4d45940121aae4bee2	READ_ONLY_UNCHANGED	Verified unchanged after continuation commits
+CONTINUATION_006_DOCS_TIP	integration/asu-r4-selective-001	11aba12	DOCS_ONLY	Handoff reconciliation commit; production source still cdc98be
+CONTINUATION_006_PUSH_RUN	integration/asu-r4-selective-001	bcc051e258ab0fdd7cdcdf8beee2218d044cd2c0	CI_RUNNER_NOT_ALLOCATED	Run 51746139053 build job runner_id=0 zero steps 16s; API29 skipped

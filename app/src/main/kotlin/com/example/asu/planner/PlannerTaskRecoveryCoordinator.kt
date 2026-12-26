@@ -1,0 +1,96 @@
+package com.example.asu.planner
+
+import com.example.asu.termux.TermuxJobEntity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Rebuilds durable planner checkpoints after the process has been interrupted.
+ * Termux state is reconciled before retry decisions so external commands are not
+ * reissued blindly. The caller owns completed-history retention policy.
+ */
+internal class PlannerTaskRecoveryCoordinator(
+    private val plannerDao: PlannerDao,
+    private val pruneOldHistory: suspend () -> Int
+) {
+    suspend fun recoverInterruptedTasks(
+        termuxJobLookup: (suspend (taskId: String, stepId: String) -> TermuxJobEntity?)? = null
+    ): List<PlannerEntity> = withContext(Dispatchers.IO) {
+        val recovered = mutableListOf<PlannerEntity>()
+        val activeTasks = plannerDao.getActiveTasks()
+        for (task in activeTasks) {
+            if (PlannerOwnership.active(task.taskId)) continue
+            if (task.status == PlannerStatus.WAITING_RESULT) {
+                recoverWaitingResultTask(task, termuxJobLookup)?.let { recovered.add(it) }
+                continue
+            }
+            if (task.status != PlannerStatus.RUNNING) continue
+            val updated = PlannerRecoveryPolicy.recoverInterruptedTask(
+                task = task,
+                now = System.currentTimeMillis()
+            ) ?: continue
+            // (WO#6) The database write boundary is the only place a stale snapshot can be
+            // rejected: a concurrent cancel, progress write or stage-chain clear must win.
+            val next = updated.honorStop(task)
+            if (plannerDao.compareAndSet(task, next) == 1) recovered.add(next)
+        }
+        pruneOldHistory()
+        recovered
+    }
+
+    private suspend fun recoverWaitingResultTask(
+        task: PlannerEntity,
+        termuxJobLookup: (suspend (taskId: String, stepId: String) -> TermuxJobEntity?)?
+    ): PlannerEntity? {
+        // (WO#5) Batas integritas struktural harus berjalan SEBELUM pemindaian permisif.
+        // Rencana yang tidak ter-decode PENUH tidak boleh membuat fungsi ini berhenti lebih
+        // awal (return null) hanya karena parser permisif gagal menemukan langkah
+        // WAITING_RESULT: kegagalan integritas harus eksplisit, bukan keadaan macet.
+        // Bila struktur tidak valid, delegasikan ke policy kanonik (job = null) agar
+        // menghasilkan status RESULT_UNKNOWN yang sama dan mempertahankan stepsJson mentah.
+        val structuralSteps = task.parseStepsStructural()
+        if (structuralSteps == null) {
+            val failed = PlannerRecoveryPolicy.recoverWaitingResultTask(
+                task = task,
+                job = null,
+                now = System.currentTimeMillis()
+            ) ?: return null
+            return persistRecoveryIfUnchanged(task, failed)
+        }
+        val step = structuralSteps.singleOrNull { it.status == PlannerStatus.WAITING_RESULT }
+        if (step == null) {
+            val message = "Langkah tunggu tidak konsisten. Periksa hasil sebelum melanjutkan."
+            val uncertain = structuralSteps.mapIndexed { index, candidate ->
+                if (candidate.status == PlannerStatus.WAITING_RESULT ||
+                    (index == task.currentStepIndex && candidate.status == PlannerStatus.PLANNED))
+                    candidate.copy(status = PlannerStatus.RESULT_UNKNOWN, result = message, dispatchStarted = null)
+                else candidate
+            }
+            return persistRecoveryIfUnchanged(task, task.copy(
+                status = PlannerStatus.RESULT_UNKNOWN,
+                stepsJson = PlannerEntity.serializeSteps(uncertain),
+                checkpoint = message, updatedAt = System.currentTimeMillis()
+            ))
+        }
+        val job = try {
+            termuxJobLookup?.invoke(task.taskId, step.stepId)
+        } catch (cancelled: CancellationException) {
+            // Cancellation is not evidence that the external job is missing or failed.
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        val updated = PlannerRecoveryPolicy.recoverWaitingResultTask(
+            task = task,
+            job = job,
+            now = System.currentTimeMillis()
+        ) ?: return null
+        return persistRecoveryIfUnchanged(task, updated)
+    }
+
+    private suspend fun persistRecoveryIfUnchanged(observed: PlannerEntity, result: PlannerEntity): PlannerEntity? {
+        val next = result.honorStop(observed)
+        return next.takeIf { plannerDao.compareAndSet(observed, next) == 1 }
+    }
+}
