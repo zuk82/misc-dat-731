@@ -1,0 +1,453 @@
+package com.example.asu.data
+
+import android.content.Context
+import android.util.Log
+import com.example.asu.memory.AppDatabase
+import com.example.asu.termux.TermuxBridge
+import com.example.asu.termux.TermuxJobDao
+import com.example.asu.termux.TermuxJobEntity
+import com.example.asu.termux.TermuxResult
+import com.example.asu.termux.TermuxStatus
+import com.example.asu.policy.Redactor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+/**
+ * Manajer siklus hidup pekerjaan Termux persisten.
+ * Menyimpan status pekerjaan Termux ke Room Database (TermuxJobEntity) secara terorkestrasi dan aman:
+ * - Menegakkan transisi status yang valid: CREATED -> DISPATCHED -> SUCCEEDED / FAILED / TIMED_OUT / RESULT_UNKNOWN.
+ * - Idempotensi dispatch: mencegah pengiriman ganda untuk pekerjaan atau token yang sama.
+ * - Pembaruan atomik bersyarat: status terminal (SUCCEEDED/FAILED/REJECTED/DISPATCH_FAILED) tidak dapat ditimpa oleh callback usang atau timeout.
+ * - Rekonsiliasi aman: pekerjaan menggantung dari proses mati ditandai RESULT_UNKNOWN tanpa menjalankan ulang perintah.
+ * - Output dan pesan selalu disanitasi menggunakan Redactor sebelum disimpan.
+ */
+object TermuxJobManager {
+    private const val TAG = "TermuxJobManager"
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val pendingCallbacks = java.util.concurrent.atomic.AtomicInteger()
+    private val processStartupReconciled = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    internal fun resetProcessReconciliationForTest() {
+        processStartupReconciled.set(false)
+    }
+
+    /** Test teardown must wait for callbacks that could otherwise run after the test database is detached. */
+    internal suspend fun awaitPendingCallbacksForTest() {
+        while (pendingCallbacks.get() > 0) kotlinx.coroutines.delay(10)
+    }
+
+    private fun launchCallback(block: suspend () -> Unit) {
+        pendingCallbacks.incrementAndGet()
+        scope.launch {
+            try { block() } finally { pendingCallbacks.decrementAndGet() }
+        }
+    }
+
+    /** Mencari pekerjaan Termux milik langkah Planner tertentu (terbaru lebih dulu). */
+    suspend fun findJobForStep(context: Context, taskId: String, stepId: String): TermuxJobEntity? =
+        withContext(Dispatchers.IO) {
+            if (taskId.isBlank() || stepId.isBlank()) return@withContext null
+            val appContext = context.applicationContext ?: context
+            try {
+                AppDatabase.getInstance(appContext).termuxJobDao().getRecentJobs(500)
+                    .firstOrNull { it.taskId == taskId && it.stepId == stepId }
+            } catch (e: Exception) {
+                Log.w(TAG, "Gagal mencari job untuk langkah $stepId", e)
+                null
+            }
+        }
+
+    /**
+     * Membuat dan mencatat entitas pekerjaan baru dalam status CREATED ke dalam database.
+     * Tidak mengirimkan intent ke Termux sampai dipanggilnya dispatchJob.
+     */
+    suspend fun createJob(
+        context: Context,
+        command: String,
+        customJobId: String? = null,
+        customToken: String? = null
+    ): TermuxJobEntity = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext ?: context
+        val jobId = customJobId ?: "job_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
+        val token = customToken ?: "tok_${jobId}"
+        val redactedCommand = Redactor.redact(command.trim())
+
+        val jobEntity = TermuxJobEntity(
+            jobId = jobId,
+            token = token,
+            command = redactedCommand,
+            status = TermuxStatus.CREATED.name,
+            summary = "Pekerjaan dicatat, menunggu pengiriman...",
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+
+        try {
+            AppDatabase.getInstance(appContext).termuxJobDao().insertJob(jobEntity)
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal mencatat job CREATED di database: $jobId", e)
+        }
+        jobEntity
+    }
+
+    /**
+     * Mengirimkan pekerjaan yang telah tercatat (status CREATED) ke Termux RunCommandService.
+     * Mencegah pengiriman ganda (idempotensi).
+     */
+    suspend fun dispatchJob(
+        context: Context,
+        jobId: String,
+        onResult: ((TermuxJobEntity) -> Unit)? = null
+    ): TermuxJobEntity = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext ?: context
+        val dao = AppDatabase.getInstance(appContext).termuxJobDao()
+        val job = dao.getJobById(jobId) ?: run {
+            Log.w(TAG, "Pekerjaan tidak ditemukan untuk dispatch: $jobId")
+            return@withContext TermuxJobEntity(
+                jobId = jobId,
+                token = "tok_missing",
+                command = "",
+                status = TermuxStatus.DISPATCH_FAILED.name,
+                summary = "Pekerjaan tidak ditemukan di database."
+            )
+        }
+
+        // Idempotensi: Jika pekerjaan sudah dikirim atau sedang aktif dimonitor, jangan kirim ulang intent
+        if (job.status != TermuxStatus.CREATED.name || TermuxBridge.isCommandMonitored(job.token)) {
+            Log.w(TAG, "Pengiriman ganda dicegah untuk jobId: $jobId (Status: ${job.status}, Dimonitor: ${TermuxBridge.isCommandMonitored(job.token)})")
+            return@withContext job
+        }
+
+        val dispatchResult = TermuxBridge.execute(appContext, job.command, job.token) { result: TermuxResult ->
+            if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
+                launchCallback {
+                    val updated = handleExecutionCallback(appContext, job.token, result)
+                    if (updated != null) {
+                        onResult?.invoke(updated)
+                    } else {
+                        Log.w(TAG, "Database gagal menyimpan/mengambil hasil Termux untuk token ${job.token}")
+                        val fallbackJob = job.copy(
+                            status = TermuxStatus.RESULT_UNKNOWN.name,
+                            summary = "Hasil diterima dari Termux tetapi gagal disimpan ke database lokal.",
+                            updatedAt = System.currentTimeMillis()
+                        )
+                        onResult?.invoke(fallbackJob)
+                    }
+                }
+            }
+        }
+
+        val targetStatus = dispatchResult.status.name
+        val now = System.currentTimeMillis()
+        dao.updateCreatedToDispatched(jobId, targetStatus, dispatchResult.message, now)
+
+        val updatedJob = dao.getJobById(jobId) ?: job.copy(
+            status = targetStatus,
+            summary = dispatchResult.message,
+            updatedAt = now
+        )
+        updatedJob
+    }
+
+    /**
+     * Membuat entitas pekerjaan dan langsung mengirimkannya ke Termux (non-blocking).
+     * Mencegah race condition: Mencatat entitas CREATED terlebih dahulu, kemudian memperbarui
+     * status pengiriman secara atomik bersyarat sehingga tidak menimpa status terminal callback yang cepat.
+     */
+    fun createAndDispatchJob(
+        context: Context,
+        command: String,
+        taskId: String = "",
+        stepId: String = "",
+        onResult: ((TermuxJobEntity) -> Unit)? = null
+    ): TermuxJobEntity = createAndDispatchJobWithTimeout(context, command, taskId, stepId, null, onResult)
+
+    fun createAndDispatchJobWithTimeout(
+        context: Context,
+        command: String,
+        taskId: String = "",
+        stepId: String = "",
+        timeoutOverrideMs: Long?,
+        onResult: ((TermuxJobEntity) -> Unit)? = null
+    ): TermuxJobEntity {
+        val appContext = context.applicationContext ?: context
+        val jobId = "job_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
+        val token = "tok_${jobId}"
+        val redactedCommand = Redactor.redact(command.trim())
+        val now = System.currentTimeMillis()
+
+        val initialJob = TermuxJobEntity(
+            jobId = jobId,
+            token = token,
+            command = redactedCommand,
+            status = TermuxStatus.CREATED.name,
+            summary = "Pekerjaan dicatat, menunggu pengiriman...",
+            createdAt = now,
+            updatedAt = now,
+            taskId = taskId,
+            stepId = stepId
+        )
+
+        // PERBAIKAN POIN 3: Simpan ke DB secara sinkron (runBlocking) sebelum dispatch
+        kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+            try {
+                AppDatabase.getInstance(appContext).termuxJobDao().insertJob(initialJob)
+            } catch (e: Exception) {
+                Log.e(TAG, "Gagal mencatat initial job CREATED: $jobId", e)
+            }
+        }
+
+        val dispatchResult = TermuxBridge.executeWithTimeout(appContext, command, token, timeoutOverrideMs) { result: TermuxResult ->
+            if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
+                launchCallback {
+                    val updated = handleExecutionCallback(appContext, token, result)
+                    if (updated != null) {
+                        onResult?.invoke(updated)
+                    } else {
+                        val fallbackJob = initialJob.copy(
+                            status = TermuxStatus.RESULT_UNKNOWN.name,
+                            summary = "Hasil diterima dari Termux tetapi gagal disimpan ke database lokal.",
+                            updatedAt = System.currentTimeMillis()
+                        )
+                        onResult?.invoke(fallbackJob)
+                    }
+                }
+            }
+        }
+
+        val targetStatus = dispatchResult.status.name
+        val dispatchedJob = initialJob.copy(
+            status = targetStatus,
+            summary = dispatchResult.message,
+            updatedAt = System.currentTimeMillis()
+        )
+
+        launchCallback {
+            try {
+                val dao = AppDatabase.getInstance(appContext).termuxJobDao()
+                val rows = dao.updateCreatedToDispatched(jobId, targetStatus, dispatchResult.message, System.currentTimeMillis())
+                if (rows == 0) {
+                    dao.updateJobNonTerminal(jobId, targetStatus, dispatchResult.message, System.currentTimeMillis())
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Gagal memperbarui status pengiriman job: $jobId", e)
+            }
+        }
+
+        return dispatchedJob
+    }
+
+    /**
+     * Versi suspend dari pembuatan dan dispatch pekerjaan untuk memastikan seluruh operasi database
+     * CREATED -> DISPATCHED/REJECTED selesai secara deterministik.
+     */
+    suspend fun createAndDispatchJobAsync(
+        context: Context,
+        command: String,
+        onResult: ((TermuxJobEntity) -> Unit)? = null
+    ): TermuxJobEntity = withContext(Dispatchers.IO) {
+        val job = createJob(context, command)
+        dispatchJob(context, job.jobId, onResult)
+    }
+
+    /**
+     * Memproses callback hasil eksekusi dari Termux secara atomik dan aman:
+     * - Status terminal (SUCCEEDED, FAILED, REJECTED, DISPATCH_FAILED) tidak akan tertimpa atau regresi.
+     * - Callback terlambat dapat memperbarui TIMED_OUT atau RESULT_UNKNOWN menjadi SUCCEEDED/FAILED jika token cocok.
+     * - Callback duplikat tidak merusak atau menduplikasi data di database.
+     * - Stdout dan stderr disanitasi menggunakan Redactor sebelum disimpan.
+     */
+    suspend fun handleExecutionCallback(
+        context: Context,
+        token: String,
+        result: TermuxResult
+    ): TermuxJobEntity? = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext ?: context
+        try {
+            val dao = AppDatabase.getInstance(appContext).termuxJobDao()
+            var existing = dao.getJobByToken(token)
+            if (existing == null) {
+                kotlinx.coroutines.delay(50)
+                existing = dao.getJobByToken(token)
+            }
+
+            if (existing == null) {
+                Log.w(TAG, "Callback Termux diterima untuk token tidak dikenal: $token")
+                return@withContext null
+            }
+
+            // Jika status sudah terminal, jangan timpa atau meregresikan status!
+            if (existing.isTerminal) {
+                Log.i(TAG, "Pekerjaan $token sudah berada di status terminal (${existing.status}); callback duplikat diabaikan.")
+                return@withContext existing
+            }
+
+            val now = System.currentTimeMillis()
+            val safeStdout = Redactor.redactLarge(result.stdout)
+            val safeStderr = Redactor.redactLarge(result.stderr)
+            val safeSummary = Redactor.redactLarge(result.message)
+
+            if (result.status == TermuxStatus.TIMED_OUT) {
+                dao.markTimedOutIfPending(token, safeSummary, now)
+            } else {
+                val targetStatus = when {
+                    result.exitCode == 0 -> TermuxStatus.SUCCEEDED.name
+                    result.exitCode != null && result.exitCode != 0 -> TermuxStatus.FAILED.name
+                    else -> result.status.name
+                }
+                dao.updateTerminalResult(
+                    token = token,
+                    status = targetStatus,
+                    exitCode = result.exitCode,
+                    stdout = safeStdout,
+                    stderr = safeStderr,
+                    summary = safeSummary,
+                    updatedAt = now
+                )
+            }
+
+            dao.getJobByToken(token) ?: existing
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal memproses callback Termux untuk token $token", e)
+            null
+        }
+    }
+
+    suspend fun getRecentJobs(context: Context, limit: Int = 20): List<TermuxJobEntity> =
+        withContext(Dispatchers.IO) {
+            try {
+                AppDatabase.getInstance(context).termuxJobDao().getRecentJobs(limit)
+            } catch (e: Exception) {
+                Log.e(TAG, "Gagal mengambil daftar pekerjaan Termux", e)
+                emptyList()
+            }
+        }
+
+    suspend fun getJobById(context: Context, jobId: String): TermuxJobEntity? =
+        withContext(Dispatchers.IO) {
+            try {
+                AppDatabase.getInstance(context).termuxJobDao().getJobById(jobId)
+            } catch (e: Exception) {
+                Log.e(TAG, "Gagal mengambil job by ID: $jobId", e)
+                null
+            }
+        }
+
+    suspend fun getJobByToken(context: Context, token: String): TermuxJobEntity? =
+        withContext(Dispatchers.IO) {
+            try {
+                AppDatabase.getInstance(context).termuxJobDao().getJobByToken(token)
+            } catch (e: Exception) {
+                Log.e(TAG, "Gagal mengambil job by token: $token", e)
+                null
+            }
+        }
+
+    /**
+     * Rekonsiliasi pada saat proses aplikasi dimulai ulang:
+     * Membedakan siklus hidup UI (Activity) dari siklus hidup proses aplikasi.
+     * Pekerjaan yang masih aktif dipantau oleh proses saat ini (terdaftar di TermuxBridge)
+     * TIDAK BOLEH ditandai RESULT_UNKNOWN hanya karena Activity dibuka ulang atau berpindah layar.
+     * Hanya pekerjaan menggantung dari proses sebelumnya (tidak lagi dipantau) yang ditandai RESULT_UNKNOWN.
+     * PENTING: Perintah TIDAK PERNAH dijalankan ulang secara otomatis saat pemulihan!
+     */
+    suspend fun reconcileDanglingJobs(context: Context, force: Boolean = false) = withContext(Dispatchers.IO) {
+        if (!force && processStartupReconciled.getAndSet(true)) {
+            Log.d(TAG, "Rekonsiliasi startup proses sudah pernah dijalankan; melewati siklus UI recreation.")
+            return@withContext
+        }
+
+        try {
+            val dao = AppDatabase.getInstance(context).termuxJobDao()
+            val jobs = dao.getRecentJobs(100)
+            val now = System.currentTimeMillis()
+            val activelyMonitoredTokens = TermuxBridge.getActiveTokens()
+
+            jobs.filter { job ->
+                (job.status == TermuxStatus.DISPATCHED.name || job.status == TermuxStatus.CREATED.name || job.status == "RUNNING") &&
+                !activelyMonitoredTokens.contains(job.token)
+            }.forEach { dangling ->
+                val rowsUpdated = dao.markJobUnknownIfPending(
+                    jobId = dangling.jobId,
+                    newStatus = TermuxStatus.RESULT_UNKNOWN.name,
+                    summary = "Aplikasi dimulai ulang; proses Termux tidak lagi dipantau.",
+                    updatedAt = now
+                )
+                if (rowsUpdated > 0) {
+                    Log.i(TAG, "Rekonsiliasi pekerjaan Termux menggantung dari proses sebelumnya: ${dangling.jobId} -> RESULT_UNKNOWN")
+                } else {
+                    Log.d(TAG, "Pekerjaan ${dangling.jobId} sudah mencapai status terminal secara bersamaan; tidak ditimpa.")
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal melakukan rekonsiliasi pekerjaan Termux menggantung", e)
+        }
+    }
+
+    suspend fun cancelJob(
+        context: Context,
+        jobId: String,
+        reason: String = "Dibatalkan oleh pengguna"
+    ): Boolean = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext ?: context
+        try {
+            val dao = AppDatabase.getInstance(appContext).termuxJobDao()
+            val job = dao.getJobById(jobId) ?: return@withContext false
+            if (job.isTerminal) return@withContext false
+            val now = System.currentTimeMillis()
+            TermuxBridge.cancelCommand(appContext, job.token)
+            val rows = dao.updateJobNonTerminal(jobId, TermuxStatus.CANCELLED.name, reason, now)
+            rows > 0
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal membatalkan job Termux $jobId", e)
+            false
+        }
+    }
+
+    fun getAllJobsFlow(context: Context): Flow<List<TermuxJobEntity>> =
+        AppDatabase.getInstance(context).termuxJobDao().getAllJobsFlow()
+
+    /**
+     * CATATAN BATASAN INTEGRASI TERMUX:
+     * Termux RunCommandService berkomunikasi secara one-way intent dan PendingIntent broadcast callback.
+     * Termux tidak menyediakan API IPC untuk memeriksa proses berjalan/PID secara langsung ataupun membatalkan proses via Intent.
+     * Oleh karena itu, status DISPATCHED menandakan perintah berhasil dikirimkan ke Termux RunCommandService,
+     * dan status RUNNING tidak pernah diklaim tanpa bukti runtime aktif.
+     */
+    fun formatJobSummary(job: TermuxJobEntity): String {
+        val statusSymbol = when (job.status) {
+            TermuxStatus.SUCCEEDED.name -> "✅ Berhasil"
+            TermuxStatus.FAILED.name -> "❌ Gagal (Kode: ${job.exitCode ?: -1})"
+            TermuxStatus.TIMED_OUT.name -> "⏳ Timeout (Perintah mungkin masih berjalan di latar)"
+            TermuxStatus.RESULT_UNKNOWN.name -> "❓ Status Tidak Pasti"
+            TermuxStatus.REJECTED.name -> "🚫 Ditolak"
+            TermuxStatus.DISPATCH_FAILED.name -> "⚠️ Pengiriman Gagal"
+            TermuxStatus.DISPATCHED.name -> "📤 Terkirim ke Termux (Menunggu respons)"
+            TermuxStatus.CREATED.name, TermuxStatus.QUEUED.name -> "📝 Dalam Antrean (Belum Dikirim)"
+            TermuxStatus.CANCELLED.name -> "🛑 Dibatalkan"
+            TermuxStatus.WAITING_APPROVAL.name -> "⏸️ Menunggu Persetujuan"
+            TermuxStatus.PAUSED.name -> "⏸️ Dijeda"
+            "RUNNING" -> "⚙️ Berjalan (Terverifikasi)"
+            else -> job.status
+        }
+        val builder = StringBuilder()
+        builder.append("Job ID: ${job.jobId}\n")
+        builder.append("Status: $statusSymbol\n")
+        builder.append("Perintah: ${job.command}\n")
+        if (job.summary.isNotBlank()) {
+            builder.append("Ringkasan: ${job.summary}\n")
+        }
+        if (job.stdout.isNotBlank()) {
+            builder.append("Output:\n${job.stdout.trim()}\n")
+        }
+        if (job.stderr.isNotBlank()) {
+            builder.append("Error:\n${job.stderr.trim()}\n")
+        }
+        return builder.toString().trim()
+    }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Asu" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/asu_primary</item>
+        <item name="colorOnPrimary">#121915</item>
+        <item name="colorPrimaryContainer">@color/asu_primary_light</item>
+        <item name="colorOnPrimaryContainer">@color/asu_primary_dark</item>
+        <item name="colorSurface">@color/asu_surface</item>
+        <item name="colorOnSurface">@color/asu_text_main</item>
+        <item name="colorSurfaceVariant">@color/asu_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/asu_text_muted</item>
+        <item name="android:windowBackground">@color/asu_bg</item>
+        <item name="android:statusBarColor">@color/asu_bg</item>
+        <item name="android:navigationBarColor">@color/asu_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

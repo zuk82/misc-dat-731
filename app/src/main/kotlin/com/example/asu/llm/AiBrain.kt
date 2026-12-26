@@ -1,0 +1,165 @@
+package com.example.asu.llm
+
+import com.example.asu.BuildConfig
+import com.example.asu.prefs.UserPrefs
+import com.example.asu.policy.Redactor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
+
+class AiBrain(
+    private val prefs: UserPrefs,
+    private val geminiProviderFactory: (String) -> LlmProvider = { GeminiProvider(it) },
+    private val groqProviderFactory: (String) -> LlmProvider = { GroqProvider(it) },
+    private val groqRateLimitFallbackFactory: (String, String) -> LlmProvider = { key, model ->
+        GroqProvider(key, model = model)
+    },
+    private val geminiRateLimitFallbackFactory: (String) -> LlmProvider = { key -> GeminiProvider(key) }
+) {
+
+    fun streamThink(
+        prompt: String,
+        systemInstruction: String? = null,
+        forceJson: Boolean = false
+    ): Flow<String> = flow {
+        val geminiKey = prefs.geminiApiKey.ifBlank {
+            BuildConfig.GEMINI_API_KEY.takeIf {
+                it.isNotBlank() && !it.startsWith("DEFAULT_") && it != "your_api_key_here" && !it.startsWith("AQ.")
+            } ?: ""
+        }
+        val groqKey = prefs.groqApiKey.ifBlank {
+            BuildConfig.GROQ_API_KEY.takeIf {
+                it.isNotBlank() && !it.startsWith("DEFAULT_") && it != "your_api_key_here"
+            } ?: ""
+        }
+
+        if (geminiKey.isNotBlank()) Redactor.registerSecret(geminiKey)
+        if (groqKey.isNotBlank()) Redactor.registerSecret(groqKey)
+
+        if (geminiKey.isBlank() && groqKey.isBlank()) {
+            throw LlmException("API Key kosong. Buka Pengaturan aSu dan masukkan kunci Gemini atau Groq.")
+        }
+
+        if (geminiKey.isNotBlank()) {
+            var geminiProducedOutput = false
+            var shouldUseGroqFallback = false
+
+            // Keep the provider flow upstream of catch so downstream collector failures
+            // are never mistaken for Gemini transport failures.
+            flow {
+                val provider = geminiProviderFactory(geminiKey)
+                val response = if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
+                    else provider.streamResponse(prompt, systemInstruction)
+                response.collect { chunk -> emit(chunk) }
+            }
+                .onEach { chunk ->
+                    if (chunk.isNotEmpty()) geminiProducedOutput = true
+                }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+
+                    val safeMsg = Redactor.redact(e.message ?: "Gemini API error")
+                    if (geminiProducedOutput || groqKey.isBlank()) {
+                        if (geminiProducedOutput) {
+                            throw LlmException(
+                                "Gemini stream terputus setelah respons parsial; respons provider tidak digabung. $safeMsg"
+                            )
+                        }
+                        throw LlmException(safeMsg)
+                    }
+
+                    // Fallback is safe only before Gemini emits any content.
+                    shouldUseGroqFallback = true
+                }
+                .collect { chunk -> emit(chunk) }
+
+            if (!shouldUseGroqFallback) return@flow
+        }
+
+        var groqProducedOutput = false
+        try {
+            val provider = groqProviderFactory(groqKey)
+            val response = if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
+                else provider.streamResponse(prompt, systemInstruction)
+            response.collect { chunk ->
+                if (chunk.isNotEmpty()) groqProducedOutput = true
+                emit(chunk)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            val safeMsg = Redactor.redact(e.message ?: "Groq API error")
+            if (!groqProducedOutput && isRateLimitFailure(safeMsg)) {
+                var groqFallbackProducedOutput = false
+                var groqFallbackFailure: Throwable? = null
+                flow {
+                    val fallback = groqRateLimitFallbackFactory(groqKey, GroqProvider.RATE_LIMIT_FALLBACK_MODEL)
+                    val response = if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
+                        else fallback.streamResponse(prompt, systemInstruction)
+                    response.collect { emit(it) }
+                }.onEach { if (it.isNotEmpty()) groqFallbackProducedOutput = true }
+                    .catch { error ->
+                        if (error is CancellationException) throw error
+                        groqFallbackFailure = error
+                    }.collect { emit(it) }
+
+                if (groqFallbackFailure == null) return@flow
+                if (groqFallbackProducedOutput) {
+                    throw LlmException("Model alternatif Groq terputus setelah respons parsial; output tidak digabung.")
+                }
+
+                if (geminiKey.isNotBlank()) {
+                    var geminiFallbackProducedOutput = false
+                    var geminiFallbackFailure: Throwable? = null
+                    flow {
+                        val fallback = geminiRateLimitFallbackFactory(geminiKey)
+                        val response = if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
+                            else fallback.streamResponse(prompt, systemInstruction)
+                        response.collect { emit(it) }
+                    }.onEach { if (it.isNotEmpty()) geminiFallbackProducedOutput = true }
+                        .catch { error ->
+                            if (error is CancellationException) throw error
+                            geminiFallbackFailure = error
+                        }.collect { emit(it) }
+
+                    if (geminiFallbackFailure == null) return@flow
+                    if (geminiFallbackProducedOutput) {
+                        throw LlmException("Gemini fallback terputus setelah respons parsial; output tidak digabung.")
+                    }
+                }
+                // Gemini hanya disebut gagal bila benar-benar dikonfigurasi dan dicoba.
+                throw LlmException(
+                    if (geminiKey.isNotBlank()) {
+                        "Batas penggunaan Groq tercapai. Model alternatif Groq dan Gemini yang tersedia juga gagal; tugas kompleks belum dijalankan."
+                    } else {
+                        "Batas penggunaan Groq tercapai. Model alternatif Groq juga gagal; Gemini belum dikonfigurasi sehingga tidak dicoba. Tugas kompleks belum dijalankan."
+                    }
+                )
+            } else {
+                throw LlmException(
+                    if (isRateLimitFailure(safeMsg)) "Batas penggunaan AI online sedang tercapai. Coba lagi setelah kuota tersedia."
+                    else "Provider AI online sedang tidak tersedia."
+                )
+            }
+        }
+    }.flowOn(Dispatchers.IO)
+
+    private fun isRateLimitFailure(message: String): Boolean =
+        message.contains("429") || message.contains("rate limit", ignoreCase = true)
+
+    suspend fun think(
+        prompt: String,
+        systemInstruction: String? = null,
+        forceJson: Boolean = false
+    ): String {
+        val sb = StringBuilder()
+        streamThink(prompt, systemInstruction, forceJson).collect { chunk ->
+            sb.append(chunk)
+        }
+        return sb.toString()
+    }
+}
