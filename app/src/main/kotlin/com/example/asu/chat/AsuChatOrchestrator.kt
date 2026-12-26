@@ -779,6 +779,11 @@ class AsuChatOrchestrator(
                 postAi(listener, "⚠️ Tahap berikutnya tidak dijalankan karena checkpoint lain sudah memiliki ID tugas ini.")
                 return
             }
+            AttestationAuthority.binding(context, taskSnapshot)?.let { owner ->
+                if (owner.chain == chainId && owner.seal.isEmpty()) {
+                    AttestationAuthority.bindNewTask(context, persistedNext, owner.profile, chainId)
+                }
+            }
             // The user's package authorization follows the logical task across inspect,
             // verification, recovery, retry and resume stage task IDs.
             TaskGrantStore.copyGrants(context, taskId, next.taskId)
@@ -1460,6 +1465,7 @@ class AsuChatOrchestrator(
         listener: ChatOrchestratorListener
     ) {
         val requestHistoryScope = historyScopeLocal.get()
+        val initialOwner = requestHistoryScope ?: prefs.recoveryScope()
         // Run privacy/session commands first. Normal turns recover only within the
         // currently active profile/session; D discards projections from stale scopes.
         if (!text.trimStart().startsWith("/konteks", ignoreCase = true)) {
@@ -1702,6 +1708,9 @@ class AsuChatOrchestrator(
                     if (plannerDao.insertTaskIfAbsent(persistedInitial) < 0L) {
                         postAi(listener, "⚠️ Rencana tidak dijalankan karena ID tugas sudah dimiliki checkpoint lain.")
                         return@withContext
+                    }
+                    if (initialOwner != null && initialOwner == prefs.recoveryScope()) {
+                        AttestationAuthority.bindNewTask(context, persistedInitial, initialOwner.profileId, firstChain.chainId)
                     }
                     StageChainStore.save(context, firstChain)
                     if (stageChainJobs.isStopRequested(firstChain.chainId)) {

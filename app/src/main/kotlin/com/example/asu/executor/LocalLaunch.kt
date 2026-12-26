@@ -68,7 +68,7 @@ internal class LocalLaunch(
             }
             val launch = LaunchPlanner(
                 Goal.Open(id), AndroidCapabilityDiscovery(context),
-                AndroidLaunchPort(context, observer, finalGuard),
+                AndroidLaunchPort(context, observer) { LaunchBoundary.reached("launch"); finalGuard() },
                 live, SystemClock::elapsedRealtime, requireApproval = false, bound = selected,
                 beforeIssue = { recheck(id) && resolve().selected?.handler?.sameInstallation(selected) == true && live() &&
                     claim(selected) && selected.isCurrentInstallation(context) && finalGuard() },
@@ -77,6 +77,7 @@ internal class LocalLaunch(
             planner = launch
             launch.start()
             dispatchState = launch.dispatchState
+            if (dispatchState == Dispatch.DISPATCHED) LaunchBoundary.reached("afterDispatch")
             if (launch.dispatchState == Dispatch.NONE) {
                 return if (!live()) stopped() else result(ActionStatus.FAILED, "Tujuan atau akses berubah. Aplikasi tidak dibuka.")
             }

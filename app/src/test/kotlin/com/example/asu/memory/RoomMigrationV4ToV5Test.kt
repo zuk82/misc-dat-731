@@ -25,14 +25,11 @@ class RoomMigrationV4ToV5Test {
     fun migratesRealSqliteDatabaseToLatestSchemaAndPreservesExistingOwnershipData() {
         LegacyRoomMigrationDatabase.create(context, databaseName, version = 4)
 
-        val database = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9, AppDatabase.MIGRATION_9_10, AppDatabase.MIGRATION_10_11, AppDatabase.MIGRATION_11_12)
-            .allowMainThreadQueries()
-            .build()
+        val database = AppDatabase.create(context, databaseName, allowMainThreadQueries = true)
 
         try {
             val sqlite = database.openHelper.writableDatabase
-            assertEquals(12, sqlite.version)
+            assertEquals(18, sqlite.version)
 
             sqlite.query(
                 "SELECT task_id, step_id, summary FROM termux_jobs WHERE jobId = 'legacy-job'"

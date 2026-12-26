@@ -194,7 +194,15 @@ internal class StageChainCheckpointRepository(
                 when (val integrity = classify(row)) {
                     RowIntegrity.Absent -> Unit
                     RowIntegrity.Corrupt -> corrupt++
-                    is RowIntegrity.Valid -> parsed += integrity.state to integrity.json
+                    is RowIntegrity.Valid -> {
+                        if (integrity.json.optBoolean("remediated")) {
+                            val binding = com.example.asu.policy.AttestationAuthority.binding(context, row)
+                            if (binding == null || binding.seal.isBlank() || binding.chain != integrity.state.chainId ||
+                                binding.seal != integrity.json.optString("remediationEvidenceSha256") ||
+                                !integrity.json.optBoolean("closed")) return emptyList()
+                        }
+                        parsed += integrity.state to integrity.json
+                    }
                 }
             }
             if (corrupt > 0) {
@@ -206,7 +214,7 @@ internal class StageChainCheckpointRepository(
             }
             // One pending marker fences every snapshot belonging to the same logical chain.
             val blockedChainIds = parsed.filter { (state, json) ->
-                json.optBoolean("closed") && json.optBoolean("revocationPending")
+                json.optBoolean("closed") && (json.optBoolean("revocationPending") || json.optBoolean("remediated"))
             }.map { it.first.chainId }.toSet()
             parsed.mapNotNull { (state, json) ->
                 if (state.chainId in blockedChainIds || json.optBoolean("closed")) null else state

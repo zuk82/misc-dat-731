@@ -28,18 +28,19 @@ class EntitySchemaGuardTest {
     @Test
     fun databaseVersionMatchesTheLastMigration() {
         val text = source("memory/AppDatabase.kt")
-        assertTrue(text.contains("version = 12,"))
+        assertTrue(text.contains("version = 18,"))
         assertTrue(text.contains("MIGRATION_6_7"))
         assertTrue(text.contains("MIGRATION_7_8"))
         assertTrue(text.contains("MIGRATION_8_9"))
         assertTrue(text.contains("MIGRATION_9_10"))
         assertTrue(text.contains("MIGRATION_10_11"))
         assertTrue(text.contains("MIGRATION_11_12"))
+        assertTrue(text.contains("MIGRATION_17_18"))
         assertTrue(text.contains("block_memory_facts_insert_when_disabled"))
         assertTrue(text.contains("block_memory_facts_update_when_disabled"))
         assertTrue(text.contains("deny_unattested_task_memory_insert"))
         assertTrue(text.contains("deny_unattested_task_memory_update"))
         assertTrue(text.contains("ActiveMemoryControlEntity::class"))
-        assertTrue(text.contains("fallbackToDestructiveMigrationOnDowngrade()"))
+        org.junit.Assert.assertFalse(text.contains("fallbackToDestructiveMigrationOnDowngrade()"))
     }
 }

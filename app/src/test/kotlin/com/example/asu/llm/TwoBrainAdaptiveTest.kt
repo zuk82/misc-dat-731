@@ -62,7 +62,7 @@ class TwoBrainAdaptiveTest {
 
     @Before
     fun setUp() {
-        memoryManager = ActiveMemoryManager(FakeFactDao())
+        memoryManager = ActiveMemoryManager(FakeFactDao(), currentHistoryScope = { com.example.asu.prefs.ChatHistoryScope("profile-test-owner","session-1",0L) })
         localAdapter = LocalCapabilityAdapter(memoryManager)
     }
 

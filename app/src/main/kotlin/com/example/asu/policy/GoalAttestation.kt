@@ -685,6 +685,42 @@ object AttestationAuthority {
         val version: String?
     )
 
+    /** Called only for newly inserted plans. Never backfill from the profile viewing Settings. */
+    internal fun bindNewTask(context: Context, row: com.example.asu.planner.PlannerEntity,
+        profile: String, chain: String) = runCatching {
+        require(profile.isNotBlank() && chain.isNotBlank())
+        ledgerOrNull(context)!!.writableDatabase.execSQL(
+            "INSERT OR IGNORE INTO recovery_binding(taskId,created,profile,chainId) VALUES(?,?,?,?)",
+            arrayOf(row.taskId, row.createdAt, profile, chain))
+        check(binding(context, row) == Binding(profile, chain, ""))
+    }.isSuccess
+
+    internal data class Binding(val profile: String, val chain: String, val seal: String)
+
+    internal fun binding(context: Context, row: com.example.asu.planner.PlannerEntity): Binding? = runCatching {
+        ledgerOrNull(context)!!.readableDatabase.rawQuery(
+            "SELECT profile,chainId,seal FROM recovery_binding WHERE taskId=? AND created=?",
+            arrayOf(row.taskId, row.createdAt.toString())
+        ).use { if (it.moveToFirst()) Binding(it.getString(0), it.getString(1), it.getString(2)) else null }
+    }.getOrNull()
+
+    // Lock admission in D while checking the entire inventory. A Room rollback leaves
+    // this digest sealed, so a retry can finish but a late dispatch cannot start.
+    internal fun sealTask(context: Context, row: com.example.asu.planner.PlannerEntity,
+        digest: String, ids: Set<String>, profile: String): Boolean {
+        val store = ledgerOrNull(context) ?: return false
+        val db = store.writableDatabase
+        db.beginTransaction()
+        try {
+            val owner = binding(context, row) ?: return false
+            if (owner.profile != profile || (owner.seal.isNotEmpty() && owner.seal != digest) ||
+                store.operationIdsForTask(row.taskId) != ids || ids.any { !store.operationClosure(it).closed }) return false
+            db.execSQL("UPDATE recovery_binding SET seal=? WHERE taskId=?", arrayOf(digest, row.taskId))
+            db.setTransactionSuccessful()
+            return true
+        } finally { db.endTransaction() }
+    }
+
     /** Tests only: drop the cached handle so a fresh ledger file is opened. */
     internal fun resetForTest(context: Context) {
         synchronized(this) {
@@ -702,6 +738,15 @@ object AttestationAuthority {
  */
 internal class AttestationLedger(context: Context) :
     SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
+
+    private fun createRecoveryBindings(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS recovery_binding(
+            taskId TEXT PRIMARY KEY NOT NULL, created INTEGER NOT NULL, profile TEXT NOT NULL,
+            chainId TEXT NOT NULL, seal TEXT NOT NULL DEFAULT '')""")
+        for (table in listOf("attempts", "attestations", "operation_claims")) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_${table}_task_op ON $table(taskId, operationId)")
+        }
+    }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -788,15 +833,13 @@ internal class AttestationLedger(context: Context) :
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_operation_claim_status ON operation_claims(status)")
+        createRecoveryBindings(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Additive only: preserve pre-existing attempts, attestations and operation claims.
         if (oldVersion < 3) {
-            db.execSQL("DROP TABLE IF EXISTS attestations")
-            db.execSQL("DROP TABLE IF EXISTS attempts")
-            onCreate(db)
-            return
+            error("Unsupported legacy ledger: preserve for recovery")
         }
         if (oldVersion < 4) createOperationClaimsTable(db)
         if (oldVersion < 5) {
@@ -808,6 +851,7 @@ internal class AttestationLedger(context: Context) :
         if (oldVersion < 6) {
             db.execSQL("ALTER TABLE attestations ADD COLUMN projectionStatus TEXT NOT NULL DEFAULT 'NONE'")
         }
+        if (oldVersion < 7) createRecoveryBindings(db)
     }
 
     private fun createOperationClaimsTable(db: SQLiteDatabase) {
@@ -857,6 +901,11 @@ internal class AttestationLedger(context: Context) :
         val status: String
     )
 
+    private fun barred(db: SQLiteDatabase, task: String, profile: String?): Boolean =
+        db.rawQuery("SELECT seal,profile FROM recovery_binding WHERE taskId=?", arrayOf(task)).use {
+            it.moveToFirst() && (it.getString(0).isNotEmpty() || (profile != null && profile != it.getString(1)))
+        }
+
     fun insertAttempt(
         attemptId: String,
         request: AttemptRequest,
@@ -889,6 +938,7 @@ internal class AttestationLedger(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         return try {
+            if (barred(db, request.taskId, request.profileId)) return false
             // This status check and insert share the cancellation transaction boundary.
             if (operationStatus(db, request.operationId) in setOf(ATTEMPT_CANCELLED, ATTEMPT_REVOKED)) {
                 return false
@@ -1121,7 +1171,7 @@ internal class AttestationLedger(context: Context) :
                     return if (same) "DUPLICATE" else "DENIED"
                 }
             }
-            if (operationStatus(db, operationId) != null) return "DENIED"
+            if (barred(db, binding.taskId, binding.profileId) || operationStatus(db, operationId) != null) return "DENIED"
             val count = db.rawQuery("SELECT COUNT(*) FROM operation_claims", null).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getInt(0) else OPERATION_CLAIM_CAPACITY
             }
@@ -1428,7 +1478,7 @@ internal class AttestationLedger(context: Context) :
 
     companion object {
         private const val DB_NAME = "asu-attestation.db"
-        private const val DB_VERSION = 6
+        private const val DB_VERSION = 7
         private const val OPERATION_CLAIM_CAPACITY = 16384
 
         internal const val ATTEMPT_LIVE = "LIVE"

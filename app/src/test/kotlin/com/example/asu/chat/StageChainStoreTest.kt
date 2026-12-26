@@ -147,6 +147,7 @@ class StageChainStoreTest {
         assertEquals(setOf("PHOTO_CAPTURE"), restored.provenOutcomes)
 
         val legacy = org.json.JSONObject()
+            .put("savedAt", 1L)
             .put("taskId", "legacy")
             .put("goal", "g")
             .put("wantsContinue", true)

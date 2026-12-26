@@ -39,6 +39,7 @@ class SettingsPageRecoveryTest {
     fun setUp() {
         shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(true)
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
+        com.example.asu.policy.AttestationAuthority.resetForTest(app)
         AppDatabase.setInstanceForTest(AppDatabase.create(app, dbName))
     }
 
@@ -93,7 +94,7 @@ class SettingsPageRecoveryTest {
     fun corruptCheckpointIsListedWithItsEvidenceDigestAndAnOwnerAction() {
         val db = AppDatabase.getInstance(app)
         kotlinx.coroutines.runBlocking {
-            db.plannerDao().insertOrUpdateTask(
+            insertOwned(
                 PlannerEntity(
                     taskId = "task-rusak",
                     userGoal = "goal-rusak",
@@ -130,8 +131,14 @@ class SettingsPageRecoveryTest {
         if (root is ViewGroup) for (i in 0 until root.childCount) addAll(views(root.getChildAt(i)))
     }
 
+    private suspend fun insertOwned(row: PlannerEntity) {
+        AppDatabase.getInstance(app).plannerDao().insertOrUpdateTask(row)
+        val profile = requireNotNull(com.example.asu.prefs.UserPrefs(app).currentChatHistoryScope())
+        assertTrue(com.example.asu.policy.AttestationAuthority.bindNewTask(app, row, profile.profileId, row.taskId))
+    }
+
     private fun seed() = kotlinx.coroutines.runBlocking {
-        AppDatabase.getInstance(app).plannerDao().insertOrUpdateTask(
+        insertOwned(
             PlannerEntity(taskId = "repair", userGoal = "goal", status = PlannerStatus.READY,
                 stepsJson = "", stageChainState = """{"taskId":"repair"}""")
         )
@@ -219,6 +226,7 @@ class SettingsPageRecoveryTest {
         val intent = Intent(app, SettingsPageActivity::class.java)
             .putExtra(SettingsPageActivity.EXTRA_PAGE, SettingsPageActivity.PAGE_RECOVERY)
         Robolectric.buildActivity(SettingsPageActivity::class.java, intent).setup().use { page ->
+            val original = com.example.asu.prefs.UserPrefs(app).recoveryScope()!!.profileId
             val dialog = confirm(page.get())
             assertTrue(com.example.asu.prefs.UserPrefs(app).selectChatHistoryProfile(java.util.UUID.randomUUID().toString()))
             dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
@@ -230,6 +238,11 @@ class SettingsPageRecoveryTest {
                 Thread.yield()
             }
             assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().startsWith("Ditolak"))
+            page.pause().resume()
+            assertTrue(awaitText(page.get().window.decorView, "Pemilik belum terverifikasi")
+                .any { "Pemilik belum terverifikasi" in it })
+            assertFalse(allTexts(page.get().window.decorView).contains("repair"))
+            assertTrue(com.example.asu.prefs.UserPrefs(app).selectChatHistoryProfile(original))
             page.pause().resume()
             val next = confirm(page.get())
             page.pause()

@@ -690,8 +690,8 @@ class SettingsPageActivity : AppCompatActivity() {
      */
     private fun renderRecovery() {
         val generation = ++recoveryGeneration
-        val scope = prefs.currentChatHistoryScope()
-        fun current() = generation == recoveryGeneration && scope == prefs.currentChatHistoryScope()
+        val scope = prefs.recoveryScope()
+        fun current() = generation == recoveryGeneration && scope == prefs.recoveryScope()
         lifecycleScope.launch {
             val db = AppDatabase.getInstance(applicationContext)
             val repository = StageChainRemediationRepository(
@@ -719,12 +719,18 @@ class SettingsPageActivity : AppCompatActivity() {
                             "Pemulihan otomatis sedang DITAHAN karena ada checkpoint tahap yang rusak. " +
                                 "Rantai yang masih valid tidak akan dilanjutkan sampai semua baris rusak diselesaikan."
                         } else {
-                            "Tidak ada checkpoint tahap yang rusak. Pemulihan otomatis berjalan normal."
+                            "Tidak ada checkpoint tahap yang rusak dalam pemeriksaan ini."
                         },
                         13f, R.color.asu_text_muted, false, 6
                     )
                 )
                 addView(button("Muat ulang") { renderRecovery() })
+            }
+            if (scan.hidden > 0) {
+                addCard("Pemilik belum terverifikasi") {
+                    addView(text("Gunakan profil pemilik tugas. Tugas lama tanpa bukti kepemilikan tetap ditahan.",
+                        13f, R.color.asu_text_muted, false, 6))
+                }
             }
             if (scan.candidates.isEmpty()) return@launch
             val statuses = withContext(Dispatchers.IO) {
@@ -858,7 +864,7 @@ class SettingsPageActivity : AppCompatActivity() {
                     }
                     remediationInFlight = false
                     if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
-                    if (prefs.isCurrentChatHistoryScope(scope)) toast(RemediationMessages.forResult(outcome))
+                    if (prefs.recoveryScope() == scope) toast(RemediationMessages.forResult(outcome))
                     else toast("Ditolak: profil atau sesi berubah. Muat ulang status.")
                     renderRecovery()
                 }

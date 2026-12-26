@@ -643,11 +643,13 @@ class ActionExecutor(
             }
             var claimGranted = false
             val claim: (Handler) -> Boolean = { handler ->
+                LaunchBoundary.reached("acquire")
                 val granted = OpenClaim.acquire(revision, { handler.isCurrentInstallation(context) }) {
                     approved?.let { ActionApprovalManager.claimOpen(it, handler) } ?: true
                 }
                 if (granted) {
                     claimGranted = true
+                    LaunchBoundary.reached("afterClaim")
                     // acquire() advances the revision exactly once on success.
                     // Any later OpenClaim.change() must force a fresh policy read.
                     claimRevision = revision + 1

@@ -156,7 +156,7 @@ internal object OwnerRemediationApproval {
 
     private fun isCurrentScope(context: Context, scope: ChatHistoryScope?): Boolean = try {
         // A null scope can also mean unreadable preferences. Never authorize on absence.
-        scope != null && UserPrefs(context.applicationContext).isCurrentChatHistoryScope(scope)
+        scope != null && UserPrefs(context.applicationContext).recoveryScope() == scope
     } catch (error: Exception) {
         Log.e(TAG, "REMEDIATION_SCOPE_READ_FAILED", error)
         false

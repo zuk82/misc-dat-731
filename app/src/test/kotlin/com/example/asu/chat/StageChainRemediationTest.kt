@@ -51,6 +51,46 @@ class StageChainRemediationTest {
     private lateinit var remediationDao: StageChainRemediationDao
     private lateinit var checkpoints: StageChainCheckpointRepository
     private lateinit var repository: StageChainRemediationRepository
+    @Test
+    fun roomRollbackAfterDurableSealIsRetryable() = runBlocking {
+        val row = attributableCorruptRow("rollback")
+        insertOwned(row)
+        dispatchOperation("first", row.taskId)
+        val failCommit = object : RemediationTransaction {
+            override suspend fun <T> run(block: suspend () -> T): T =
+                RoomRemediationTransaction(db).run {
+                    block()
+                    error("interrupted after D commit")
+                }
+        }
+        repository = StageChainRemediationRepository(dao, checkpoints, remediationDao, failCommit)
+        assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, remediate(row).outcome)
+        reopen()
+        assertEquals(row, dao.getTask(row.taskId))
+        assertEquals("REVOKED", remediationDao.all().single().state)
+        assertEquals(digests(row), AttestationAuthority.binding(context, row)?.seal)
+        assertTrue(repository.scan(context).recoveryBlocked)
+        assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, remediate(row).outcome)
+        assertFalse(repository.scan(context).recoveryBlocked)
+    }
+
+    @Test
+    fun upgradeSixRetainsAttemptsWithoutAdoptingLegacyTasks() {
+        val row = attributableCorruptRow("legacy")
+        dispatchOperation("legacy-op", row.taskId)
+        com.example.asu.policy.AttestationLedger(context).use { helper ->
+            helper.writableDatabase.apply {
+                execSQL("ALTER TABLE recovery_binding RENAME TO unused_fixture")
+                version = 6
+            }
+        }
+        com.example.asu.policy.AttestationLedger(context).use { helper ->
+            assertEquals(7, helper.writableDatabase.version)
+            assertEquals(setOf("legacy-op"), helper.operationIdsForTask(row.taskId))
+            assertNull(AttestationAuthority.binding(context, row))
+        }
+    }
+
 
     @Before
     fun setUp() {
@@ -75,6 +115,65 @@ class StageChainRemediationTest {
     }
 
 
+    private suspend fun insertOwned(row: PlannerEntity, chain: String = row.taskId) {
+        val profile = requireNotNull(com.example.asu.prefs.UserPrefs(context).currentChatHistoryScope())
+        dao.insertOrUpdateTask(row)
+        assertTrue(AttestationAuthority.bindNewTask(context, row, profile.profileId, chain))
+    }
+
+    @Test
+    fun disabledHistoryPreservesBoundOwnerButNeverAdoptsLegacy() = runBlocking {
+        val prefs = com.example.asu.prefs.UserPrefs(context)
+        val row = attributableCorruptRow("owned")
+        insertOwned(row)
+        val legacy = attributableCorruptRow("legacy")
+        dao.insertOrUpdateTask(legacy)
+        try {
+            assertTrue(prefs.setChatHistoryContextPermission(false))
+            assertNull(prefs.currentChatHistoryScope())
+            assertEquals(StageChainRemediationRepository.Outcome.UNKNOWN, remediate(legacy).outcome)
+            assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, remediate(row).outcome)
+            assertNull(prefs.currentChatHistoryScope())
+            assertEquals(legacy, dao.getTask("legacy"))
+            assertEquals(1, repository.scan(context).hidden)
+        } finally { prefs.setChatHistoryContextPermission(true) }
+    }
+
+    @Test
+    fun wrongProfileCannotListOrRevokeAndLateDispatchIsDenied() = runBlocking {
+        val row = attributableCorruptRow("owner")
+        insertOwned(row, "siblings")
+        insertOwned(validRow("old", chainId = "siblings"))
+        dispatchOperation("prior", row.taskId)
+        val prefs = com.example.asu.prefs.UserPrefs(context)
+        val original = prefs.recoveryScope()!!.profileId
+        assertTrue(prefs.selectChatHistoryProfile(java.util.UUID.randomUUID().toString()))
+        assertTrue(repository.scan(context).candidates.isEmpty())
+        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, remediate(row).outcome)
+        assertFalse(AttestationAuthority.isOperationClosed(context, "prior")!!)
+        assertTrue(prefs.selectChatHistoryProfile(original))
+        assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, remediate(row).outcome)
+        reopen()
+        assertTrue(checkpoints.latest(context).isEmpty())
+        assertNull(AttestationAuthority.beginAttempt(context, AttemptRequest(
+            operationId = "new", taskId = row.taskId, stepId = "s", action = ToolRegistry.OPEN_APP,
+            target = "Spotify", targetPackage = "com.spotify.music")))
+    }
+
+    @Test
+    fun repeatedBlockedAttemptsPreserveHistoryWithoutDuplicateLines() = runBlocking {
+        val row = unreadableCorruptRow("repeat")
+        insertOwned(row)
+        assertEquals(StageChainRemediationRepository.Outcome.BLOCKED, remediate(row).outcome)
+        val first = remediationDao.all().single()
+        repeat(250) { assertEquals(StageChainRemediationRepository.Outcome.BLOCKED, remediate(row).outcome) }
+        reopen()
+        val last = remediationDao.all().single()
+        assertEquals(first.transitionLog, last.transitionLog)
+        assertEquals(first.evidence, last.evidence)
+        assertTrue(last.updatedAt >= first.updatedAt)
+    }
+
     private fun reopen() {
         db.close()
         db = AppDatabase.create(context, dbName, allowMainThreadQueries = true)
@@ -89,7 +188,7 @@ class StageChainRemediationTest {
         val row = attributableCorruptRow("persist").copy(
             status = PlannerStatus.SUCCEEDED, stepsJson = """[{"outcomeEvidence":"preserved"}]"""
         )
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         dispatchOperation("first", row.taskId)
         dispatchOperation("second", row.taskId)
         repository.faults.beforeTransitionRevoking = { error("interrupt") }
@@ -127,7 +226,7 @@ class StageChainRemediationTest {
     fun missingFenceAndMalformedInventoryNeverCountAsProof() = runBlocking {
         assertFalse(AttestationAuthority.operationClosures(context, setOf("missing"))!!.getValue("missing").closed)
         val row = attributableCorruptRow("missing")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         dispatchOperation("gone", row.taskId)
         repository.faults.beforeCommit = { error("interrupt") }
         assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, remediate(row).outcome)
@@ -144,7 +243,7 @@ class StageChainRemediationTest {
     @Test
     fun sessionRotationBeforeCommitRollsBackRoomOnly() = runBlocking {
         val row = attributableCorruptRow("rotation")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         dispatchOperation("closed", row.taskId)
         repository.faults.beforeCommit = { assertTrue(com.example.asu.prefs.UserPrefs(context).rotateChatHistorySession()) }
         assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, remediate(row).outcome)
@@ -156,7 +255,7 @@ class StageChainRemediationTest {
     @Test
     fun lateOperationPreventsCommitAndIsRecoveredOnRetry() = runBlocking {
         val row = attributableCorruptRow("late")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         repository.faults.beforeCommit = { dispatchOperation("late-id", row.taskId) }
         assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, remediate(row).outcome)
         reopen()
@@ -168,7 +267,7 @@ class StageChainRemediationTest {
     @Test
     fun staleAuditCasCannotEraseInventoryAndInvalidMarkerIsUnknown() = runBlocking {
         val row = attributableCorruptRow("stale")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         repository.faults.beforeTransitionRevoking = { error("interrupt") }
         assertTrue(runCatching { remediate(row) }.isFailure)
         val intent = remediationDao.all().single()
@@ -190,7 +289,7 @@ class StageChainRemediationTest {
     @Test
     fun sharedOperationCannotRevokeAnotherTasksAttempt() = runBlocking {
         val row = attributableCorruptRow("mine")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         dispatchOperation("shared-op", row.taskId)
         dispatchOperation("shared-op", "other")
         assertEquals(StageChainRemediationRepository.Outcome.BLOCKED, remediate(row).outcome)
@@ -201,7 +300,7 @@ class StageChainRemediationTest {
     private suspend fun race(same: Boolean) {
         val rows = listOf("left", if (same) "left" else "right").map(::attributableCorruptRow)
         rows.distinct().forEach {
-            dao.insertOrUpdateTask(it)
+            insertOwned(it)
             dispatchOperation("op-" + it.taskId, it.taskId)
         }
         val barrier = java.util.concurrent.CyclicBarrier(2)
@@ -237,7 +336,7 @@ class StageChainRemediationTest {
     fun competingWriterBeforeFinalTransactionWinsWithoutLostUpdate() = runBlocking {
         val row = attributableCorruptRow("writer")
         val changed = row.copy(updatedAt = row.updatedAt + 1000)
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         val pool = java.util.concurrent.Executors.newSingleThreadExecutor()
         try {
             repository.faults.beforeRevalidation = {
@@ -353,7 +452,7 @@ class StageChainRemediationTest {
             typedConfirmation = confirmation,
             activity = (if (resumed) owner else owner.pause()).get(),
             // The UI passes the live scope; a test that omits it gets exactly that.
-            scope = scope ?: com.example.asu.prefs.UserPrefs(context).currentChatHistoryScope()
+            scope = scope ?: com.example.asu.prefs.UserPrefs(context).recoveryScope()
         )
         return (issue as? OwnerRemediationApproval.Issue.Issued)?.ticket
     }
@@ -362,8 +461,8 @@ class StageChainRemediationTest {
 
     @Test
     fun corruptRowBlocksRecoveryBeforeRemediation() = runBlocking {
-        dao.insertOrUpdateTask(validRow("chain-row", chainId = "chain-1"))
-        dao.insertOrUpdateTask(attributableCorruptRow("corrupt"))
+        insertOwned(validRow("chain-row", chainId = "chain-1"))
+        insertOwned(attributableCorruptRow("corrupt"))
 
         assertTrue("the global barrier must hold while a corrupt row exists", checkpoints.latest(context).isEmpty())
         val scan = repository.scan(context)
@@ -380,7 +479,7 @@ class StageChainRemediationTest {
         dispatchOperation("op-1", "corrupt")
         dispatchOperation("op-2", "corrupt")
         dispatchOperation("op-other", "other-task")
-        dao.insertOrUpdateTask(attributableCorruptRow("corrupt"))
+        insertOwned(attributableCorruptRow("corrupt"))
 
         val candidate = repository.scan(context).candidates.single()
 
@@ -393,7 +492,7 @@ class StageChainRemediationTest {
     fun unreadableCheckpointKeepsRemediationBlocked() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = unreadableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
 
         val result = remediate(row)
 
@@ -419,7 +518,7 @@ class StageChainRemediationTest {
             // Names another task and is otherwise incomplete, so it is corrupt and ambiguous.
             stageChainState = JSONObject().put("taskId", "other-task").put("goal", "goal-corrupt").toString()
         )
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
 
         val result = remediate(row)
 
@@ -435,7 +534,7 @@ class StageChainRemediationTest {
     fun unauthorizedOwnerCannotRemediate() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
 
         val noTicket = repository.remediate(
             context,
@@ -461,9 +560,9 @@ class StageChainRemediationTest {
         dispatchOperation("op-1", "corrupt")
         dispatchOperation("op-2", "corrupt")
         val valid = validRow("sibling", chainId = "chain-2")
-        dao.insertOrUpdateTask(valid)
+        insertOwned(valid)
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         val raw = row.stageChainState
         val digest = digests(row)
 
@@ -503,7 +602,7 @@ class StageChainRemediationTest {
     fun revokedOperationCanNeverBeAttestedAfterwards() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
 
         assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, remediate(row).outcome)
 
@@ -526,7 +625,7 @@ class StageChainRemediationTest {
     @Test
     fun remediationWithoutOperationsStillResolvesAndKeepsEvidence() = runBlocking {
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
 
         val result = remediate(row)
 
@@ -545,7 +644,7 @@ class StageChainRemediationTest {
         dispatchOperation("op-1", "corrupt")
         dispatchOperation("op-2", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         repository.faults.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("injeksi") }
 
         val result = remediate(row)
@@ -567,7 +666,7 @@ class StageChainRemediationTest {
         dispatchOperation("op-1", "corrupt")
         dispatchOperation("op-2", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         val digest = digests(row)
         repository.faults.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("proses mati") }
         assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, remediate(row).outcome)
@@ -604,7 +703,7 @@ class StageChainRemediationTest {
     fun staleEvidenceDigestIsRejectedWithoutAnyWrite() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
 
         val staleTicket = ticketFor(row)
         val result = repository.remediate(
@@ -626,7 +725,7 @@ class StageChainRemediationTest {
     fun concurrentChangeDuringFinalizationKeepsTheBarrier() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         repository.faults.beforeAuditFinal = {
             // Another writer replaces the checkpoint between the read and the CAS.
             val current = dao.getTask("corrupt")!!
@@ -651,7 +750,7 @@ class StageChainRemediationTest {
     fun concurrencyGuardRejectsASecondRemediationOfTheSameSnapshot() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         val digest = digests(row)
         repository.faults.beforeRevoke = { id ->
             if (id == "op-1") {
@@ -690,7 +789,7 @@ class StageChainRemediationTest {
     fun intentAndArchiveFailureStopBeforeAnyRevocation() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         repository.faults.beforeIntentWrite = { throw IllegalStateException("penyimpanan penuh") }
 
         val result = remediate(row)
@@ -706,7 +805,7 @@ class StageChainRemediationTest {
     fun durableIntentWriteFailureStopsBeforeRevocation() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         val failing = FailingRemediationDao(db.stageChainRemediationDao())
         val guarded = StageChainRemediationRepository(dao, checkpoints, failing, RoomRemediationTransaction(db))
 
@@ -727,7 +826,7 @@ class StageChainRemediationTest {
     fun finalizationFailureAfterRevocationKeepsTheCheckpointFenced() = runBlocking {
         dispatchOperation("op-1", "corrupt")
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         repository.faults.beforeAuditFinal = {
             repository.faults.beforeAuditFinal = {}
             throw IllegalStateException("finalisasi gagal")
@@ -753,8 +852,8 @@ class StageChainRemediationTest {
 
     @Test
     fun pendingRevocationScanStaysUsableWhileACorruptRowExists() = runBlocking {
-        dao.insertOrUpdateTask(validRow("pending", chainId = "chain-9"))
-        dao.insertOrUpdateTask(attributableCorruptRow("corrupt"))
+        insertOwned(validRow("pending", chainId = "chain-9"))
+        insertOwned(attributableCorruptRow("corrupt"))
 
         val scan = checkpoints.pendingRevocations()
 
@@ -765,7 +864,7 @@ class StageChainRemediationTest {
     @Test
     fun remediatedRowIsExcludedFromRecoveryButKeepsItsArchivedEvidence() = runBlocking {
         val row = attributableCorruptRow("corrupt")
-        dao.insertOrUpdateTask(row)
+        insertOwned(row)
         val digest = digests(row)
 
         remediate(row)

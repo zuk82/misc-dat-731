@@ -25,24 +25,11 @@ class RoomMigrationV3ToV4Test {
     fun migratesRealSqliteDatabaseToLatestSchemaAndPreservesRows() {
         LegacyRoomMigrationDatabase.create(context, databaseName, version = 3)
 
-        val database = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(
-                AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5,
-                AppDatabase.MIGRATION_5_6,
-                AppDatabase.MIGRATION_6_7,
-                AppDatabase.MIGRATION_7_8,
-                AppDatabase.MIGRATION_8_9,
-                AppDatabase.MIGRATION_9_10,
-                AppDatabase.MIGRATION_10_11,
-                AppDatabase.MIGRATION_11_12
-            )
-            .allowMainThreadQueries()
-            .build()
+        val database = AppDatabase.create(context, databaseName, allowMainThreadQueries = true)
 
         try {
             val sqlite = database.openHelper.writableDatabase
-            assertEquals(12, sqlite.version)
+            assertEquals(18, sqlite.version)
 
             sqlite.query(
                 "SELECT priority, queued_at, created_at FROM planner_tasks WHERE taskId = 'legacy-task'"

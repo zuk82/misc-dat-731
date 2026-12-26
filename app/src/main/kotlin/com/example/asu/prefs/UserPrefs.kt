@@ -53,6 +53,17 @@ open class UserPrefs(
         ChatHistoryScope(profile, session, generation)
     }
 
+    // Reading an owner never enables history or creates a missing identity.
+    fun recoveryScope(): ChatHistoryScope? = synchronized(CHAT_HISTORY_LOCK) {
+        try {
+            prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) // Reject malformed storage, accept either preference.
+            val profile = UUID.fromString(prefs.getString(KEY_CHAT_HISTORY_PROFILE, null) ?: return@synchronized null)
+            val session = UUID.fromString(prefs.getString(KEY_CHAT_HISTORY_SESSION, null) ?: return@synchronized null)
+            val generation = prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L)
+            if (generation < 0) null else ChatHistoryScope(profile.toString(), session.toString(), generation)
+        } catch (_: Exception) { null }
+    }
+
     fun isCurrentChatHistoryScope(scope: ChatHistoryScope): Boolean = synchronized(CHAT_HISTORY_LOCK) {
         try {
             prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) &&

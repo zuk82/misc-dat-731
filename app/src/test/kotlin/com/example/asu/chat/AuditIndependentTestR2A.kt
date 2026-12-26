@@ -496,7 +496,6 @@ checkChat("Buka Nila 47")
     }
     private fun drain(): ComponentName? { val all=generateSequence{shadowOf(app).nextStartedActivity}.map{it.component}.toList(); println("QUEUE|$all"); check(all.size<=1);return all.singleOrNull() }
     private val counters = "executeAction openLocal resumeOpen openBound claimOpen acquire afterClaim launch afterDispatch foreground decide".split(" ")
-    private val probe get() = ClassLoader.getSystemClassLoader().loadClass("Probe")
     private fun startTrace() {
         counters.forEach { System.setProperty("r2a."+it,"0") }
         System.setProperty("r2a.active","yes")
@@ -510,7 +509,7 @@ checkChat("Buka Nila 47")
         report(scenario.methodName)
         System.clearProperty("r2a.active")
         System.clearProperty("r2a.when")
-        probe.getField("hook").set(null,null)
+        com.example.asu.executor.LaunchBoundary.listener.remove()
     }
     @Test fun boundaryGrid() {
         val mgr=com.example.asu.policy.ActionApprovalManager
@@ -551,10 +550,10 @@ checkChat("Buka Nila 47")
             }
             startTrace()
             System.setProperty("r2a.when",point)
-            probe.getField("hook").set(null,effect)
+            com.example.asu.executor.LaunchBoundary.listener.set { if (it == point && !fired) effect.run() }
             if(point=="before")effect.run()
             val result=try { resume.resumeOpen(app,req) } finally {Thread.interrupted()}
-            probe.getField("hook").set(null,null)
+            com.example.asu.executor.LaunchBoundary.listener.remove()
             val sent=generateSequence{shadowOf(app).nextStartedActivity}.map{it.component}.toList()
             report("$point:$change")
             startTrace()

@@ -68,7 +68,7 @@ internal class StageChainRemediationRepository(
         val discovery: Discovery
     )
 
-    data class Scan(val candidates: List<Candidate>, val recoveryBlocked: Boolean, val unavailable: Boolean = false)
+    data class Scan(val candidates: List<Candidate>, val recoveryBlocked: Boolean, val unavailable: Boolean = false, val hidden: Int = 0)
 
     enum class Outcome { RESOLVED, PARTIAL, BLOCKED, REJECTED, NOT_APPLICABLE, FAILED, UNKNOWN }
 
@@ -99,8 +99,21 @@ internal class StageChainRemediationRepository(
             if (error is kotlinx.coroutines.CancellationException) throw error
             return Scan(emptyList(), recoveryBlocked = true, unavailable = true)
         }
+        val profile = com.example.asu.prefs.UserPrefs(context).recoveryScope()?.profileId
+        var hidden = 0
+        var uncertain = false
         val corrupt = rows.mapNotNull { row ->
             if (checkpoints.inspect(row).state != StageChainCheckpointRepository.RowState.CORRUPT) {
+                val digest = archivedDigestOf(row.stageChainState)
+                if (digest == null && runCatching { JSONObject(row.stageChainState).optBoolean("remediated") }.getOrDefault(false)) uncertain = true
+                if (digest != null && alreadyRemediated(context, row, row.taskId, digest).outcome != Outcome.RESOLVED) {
+                    uncertain = true
+                }
+                return@mapNotNull null
+            }
+            val binding = AttestationAuthority.binding(context, row)
+            if (binding == null || profile != binding.profile) {
+                hidden++
                 return@mapNotNull null
             }
             Candidate(
@@ -112,7 +125,7 @@ internal class StageChainRemediationRepository(
                 discovery = discover(context, row)
             )
         }
-        return Scan(corrupt, recoveryBlocked = corrupt.isNotEmpty())
+        return Scan(corrupt, corrupt.isNotEmpty() || hidden > 0 || uncertain, uncertain, hidden)
     }
 
     /** Durable audit record for this exact snapshot; the UI reads this instead of guessing. */
@@ -166,6 +179,12 @@ internal class StageChainRemediationRepository(
             return Result(Outcome.FAILED, null, "Tidak dapat membaca checkpoint")
         } ?: return Result(Outcome.NOT_APPLICABLE, null, "Tugas tidak ditemukan")
 
+        val owner = AttestationAuthority.binding(context, row)
+            ?: return Result(Outcome.UNKNOWN, null, "Pemilik tugas belum dapat dibuktikan")
+        if (owner.profile != request.approval?.scope?.profileId) return invalidated()
+        if (owner.seal.isNotEmpty() && owner.seal != digest) {
+            return Result(Outcome.UNKNOWN, null, "Bukti pemulihan berbeda")
+        }
         if (archivedDigestOf(row.stageChainState) == digest) {
             // This exact corruption was already remediated and the row carries our closed marker.
             return alreadyRemediated(context, row, taskId, digest)
@@ -203,6 +222,10 @@ internal class StageChainRemediationRepository(
         val confirmed = AttestationAuthority.operationClosures(context, targetIds)
             ?.filterValues { it.closed }?.keys
             ?: return Result(Outcome.UNKNOWN, null, "Ledger tidak tersedia")
+        if (record.state == State.REVOKED.name && confirmed == targetIds &&
+            parseIds(record.revokedIds) == confirmed && parseIds(record.failedIds).isEmpty()) {
+            return finalize(context, row, taskId, digest, confirmed, request)
+        }
         val needsRevokingPhase = record.state != State.REVOKING.name ||
             parseIds(record.latestIds) != targetIds || parseIds(record.failedIds) != (targetIds - confirmed)
 
@@ -327,7 +350,8 @@ internal class StageChainRemediationRepository(
                 checksLeft = 0,
                 notes = "",
                 savedAt = System.currentTimeMillis(),
-                chainId = "remediated:${digest.take(16)}",
+                chainId = AttestationAuthority.binding(context, snapshot)?.chain
+                    ?: return Result(Outcome.UNKNOWN, null, "Identitas rantai tidak tersedia"),
                 // A closed marker must remain decodable even for an empty ledger.
                 // The audit retains the exact empty inventory.
                 dAttestationOperationIds = confirmed.ifEmpty { setOf(taskId) }
@@ -386,15 +410,16 @@ internal class StageChainRemediationRepository(
                 faults.beforeCommit()
                 if (plannerDao.getTask(taskId) != snapshot.copy(stageChainState = marker.toString()) ||
                     remediationDao.get(taskId, digest)?.state != State.RESOLVED.name ||
-                    !proven(context, taskId, confirmed) ||
-                    !OwnerRemediationApproval.stillActive(context, request.approval)) {
+                    !OwnerRemediationApproval.stillActive(context, request.approval) ||
+                    !AttestationAuthority.sealTask(context, snapshot, digest, confirmed,
+                        requireNotNull(request.approval?.scope?.profileId))) {
                     throw abort.withReason("Bukti atau persetujuan berubah")
                 }
             }
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             val reason = if (error is AtomicAbort && error.reason.isNotBlank()) error.reason
-            else "Finalisasi gagal; tidak ada perubahan yang disimpan"
+            else "Finalisasi Room belum terkonfirmasi. Periksa kembali bukti pencabutan."
             Log.e(TAG, "REMEDIATION_FINALIZE_ROLLED_BACK task=$taskId: $reason", error)
             return Result(Outcome.PARTIAL, State.REVOKED, reason, confirmed.size, 0)
         }
@@ -406,6 +431,7 @@ internal class StageChainRemediationRepository(
         }
         val durableRecord = loadRecord(taskId, digest)
         val committed = durableRecord?.state == State.RESOLVED.name &&
+            AttestationAuthority.binding(context, snapshot)?.seal == digest &&
             inventory(durableRecord) == confirmed && proven(context, taskId, confirmed) &&
             durableRow?.stageChainState == marker.toString()
         if (!committed) {
@@ -513,7 +539,9 @@ internal class StageChainRemediationRepository(
         val done = loadRecord(taskId, digest)
         val ids = done?.let(::inventory)
         val marker = runCatching { JSONObject(row.stageChainState) }.getOrNull()
+        val binding = AttestationAuthority.binding(context, row)
         if (done?.state == State.RESOLVED.name && ids != null &&
+            binding?.seal == digest && binding.chain == checkpoints.inspect(row).chain?.chainId &&
             sha256(done.evidence) == digest && archivedDigestOf(row.stageChainState) == digest &&
             marker?.opt("closed") == true && marker.opt("remediated") == true &&
             marker.opt("revocationPending") == false && checkpoints.inspect(row).chain?.dAttestationOperationIds == ids.ifEmpty { setOf(taskId) } &&
@@ -639,6 +667,8 @@ internal class StageChainRemediationRepository(
     // ---------- helpers ----------
 
     private fun appendLog(existing: String, line: String): String {
+        // Keep the first occurrence of a repeated observation. updatedAt tracks the last.
+        if (existing.substringAfterLast('\n').substringAfter(' ') == line) return existing
         val entry = "${System.currentTimeMillis()} $line"
         return if (existing.isBlank()) entry else "$existing\n$entry"
     }
