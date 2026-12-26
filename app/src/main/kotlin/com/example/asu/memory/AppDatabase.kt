@@ -520,8 +520,7 @@ abstract class AppDatabase : RoomDatabase() {
                         createMemoryOwnerTriggers(db)
                     }
                 })
-                // Memasang APK lebih lama di atas database yang lebih baru tidak boleh membuat aplikasi crash.
-                .fallbackToDestructiveMigrationOnDowngrade()
+            // Refuse unknown newer schemas rather than discarding the owner’s audit history.
             if (allowMainThreadQueries) builder.allowMainThreadQueries()
             return builder.build()
         }

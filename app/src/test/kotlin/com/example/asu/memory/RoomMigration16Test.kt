@@ -524,6 +524,14 @@ class RoomMigration16Test {
             assertEquals("a v17 row gains an empty latest inventory", "[]", record.latestIds)
             assertEquals("a v17 row gains an empty transition log", "", record.transitionLog)
             assertEquals("BLOCKED", record.state)
+            val dao = db.stageChainRemediationDao()
+            assertEquals(-1L, dao.insertIfAbsent(record.copy(state = "RESOLVED", evidence = "replacement")))
+            assertEquals(record, dao.forTask("t-old").single())
+            db.openHelper.readableDatabase.query("PRAGMA index_list(stage_chain_remediations)").use { cursor ->
+                val indexes = mutableSetOf<String>()
+                while (cursor.moveToNext()) indexes += cursor.getString(1)
+                assertTrue("index_stage_chain_remediations_taskId" in indexes)
+            }
         } finally {
             db.close()
         }
@@ -544,6 +552,30 @@ class RoomMigration16Test {
             assertFalse(managerA.retrieveRelevantContext("kota").contains("Jakarta"))
         } finally {
             db.close()
+        }
+    }
+
+    @Test
+    fun newerSchemaRefusesDowngradeWithoutErasingEvidence() {
+        val name = newName("unsupported")
+        openMigrated(name).use { db ->
+            val raw = db.openHelper.writableDatabase
+            raw.execSQL("CREATE TABLE future_evidence(value TEXT)")
+            raw.execSQL("INSERT INTO future_evidence VALUES ('keep')")
+            raw.execSQL("PRAGMA user_version = 19")
+        }
+        openMigrated(name).use { db ->
+            val error = runCatching { db.openHelper.writableDatabase }.exceptionOrNull()
+            assertTrue(error.toString(), error is IllegalStateException)
+        }
+        android.database.sqlite.SQLiteDatabase.openDatabase(
+            app.getDatabasePath(name).path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+        ).use { raw ->
+            assertEquals(19, raw.version)
+            raw.rawQuery("SELECT value FROM future_evidence", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("keep", it.getString(0))
+            }
         }
     }
 }

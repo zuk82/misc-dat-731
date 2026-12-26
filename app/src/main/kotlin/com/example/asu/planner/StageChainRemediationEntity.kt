@@ -77,12 +77,18 @@ interface StageChainRemediationDao {
           AND evidenceSha256 = :evidenceSha256
           AND state = :expectedState
           AND revokedIds = :expectedRevokedIds
+          AND latestIds = :expectedLatestIds
+          AND failedIds = :expectedFailedIds
+          AND transitionLog = :expectedLog
     """)
     suspend fun compareAndSetState(
         taskId: String,
         evidenceSha256: String,
         expectedState: String,
         expectedRevokedIds: String,
+        expectedLatestIds: String,
+        expectedFailedIds: String,
+        expectedLog: String,
         nextState: String,
         latestIds: String,
         revokedIds: String,

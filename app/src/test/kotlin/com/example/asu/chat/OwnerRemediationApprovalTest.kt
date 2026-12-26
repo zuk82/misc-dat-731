@@ -22,6 +22,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class OwnerRemediationApprovalTest {
+    private val owner by lazy {
+        org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup()
+    }
+
+    @org.junit.After
+    fun closeOwner() { owner.close() }
+
 
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val taskId = "task-123"
@@ -44,7 +51,7 @@ class OwnerRemediationApprovalTest {
         taskId = taskId,
         evidenceSha256 = boundDigest,
         typedConfirmation = confirmation,
-        activityResumed = resumed,
+        activity = (if (resumed) owner else owner.pause()).get(),
         scope = scope
     )
 
@@ -171,5 +178,33 @@ class OwnerRemediationApprovalTest {
         assertEquals(actor, OwnerRemediationApproval.actorFor(scope()))
         assertEquals(OwnerRemediationApproval.ACTOR, OwnerRemediationApproval.actorFor(null))
         assertNotEquals(OwnerRemediationApproval.actorFor(null), actor)
+    }
+
+    @Test
+    fun missingOwnerAndBlankTaskCannotAuthorize() {
+        device()
+        assertTrue(OwnerRemediationApproval.request(app, " ", digest, " ", owner.get(), scope())
+            is OwnerRemediationApproval.Issue.Rejected)
+        val prefs = UserPrefs(app)
+        try {
+            assertTrue(prefs.setChatHistoryContextPermission(false))
+            assertTrue(issue(scope = null) is OwnerRemediationApproval.Issue.Rejected)
+        } finally {
+            prefs.setChatHistoryContextPermission(true)
+        }
+    }
+
+    @Test
+    fun expirationBoundaryPauseAndSessionRotationInvalidateTickets() {
+        device()
+        val issued = ticket()
+        assertEquals(120_000L, issued.expiresAt - issued.issuedAt)
+        assertTrue(verify(issued, now = issued.expiresAt) is OwnerRemediationApproval.Verdict.Invalid)
+        val stale = ticket()
+        assertTrue(UserPrefs(app).rotateChatHistorySession())
+        assertTrue(verify(stale) is OwnerRemediationApproval.Verdict.Invalid)
+        val paused = ticket()
+        owner.pause()
+        assertTrue(verify(paused) is OwnerRemediationApproval.Verdict.Invalid)
     }
 }

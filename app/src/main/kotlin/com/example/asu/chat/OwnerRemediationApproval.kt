@@ -1,6 +1,9 @@
 package com.example.asu.chat
 
 import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import java.lang.ref.WeakReference
 import android.util.Log
 import com.example.asu.monitor.ModeGate
 import com.example.asu.prefs.ChatHistoryScope
@@ -34,6 +37,7 @@ internal data class OwnerApprovalTicket(
     val issuedAt: Long,
     val expiresAt: Long,
     internal val nonce: String,
+    internal val activity: WeakReference<ComponentActivity>,
     internal val signature: String
 )
 
@@ -46,7 +50,7 @@ internal object OwnerRemediationApproval {
     private const val TAG = "aSuRemediationAuth"
 
     private val key: ByteArray = ByteArray(32).also { SecureRandom().nextBytes(it) }
-    private val issuedNonces = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val issuedNonces = java.util.concurrent.ConcurrentHashMap<String, OwnerApprovalTicket>()
     private val random = SecureRandom()
 
     sealed interface Issue {
@@ -68,13 +72,13 @@ internal object OwnerRemediationApproval {
         taskId: String,
         evidenceSha256: String,
         typedConfirmation: String,
-        activityResumed: Boolean,
-        scope: ChatHistoryScope?,
-        now: Long = System.currentTimeMillis()
+        activity: ComponentActivity,
+        scope: ChatHistoryScope?
     ): Issue {
+        val now = System.currentTimeMillis()
         if (taskId.isBlank()) return Issue.Rejected("ID tugas kosong")
         if (evidenceSha256.isBlank()) return Issue.Rejected("Bukti checkpoint tidak dikenal")
-        if (!activityResumed) {
+        if (activity.lifecycle.currentState != Lifecycle.State.RESUMED) {
             return Issue.Rejected("Pemulihan hanya boleh dimulai dari layar aplikasi yang sedang aktif")
         }
         if (!ModeGate.isScreenInteractive(context)) {
@@ -90,10 +94,11 @@ internal object OwnerRemediationApproval {
         val nonce = ByteArray(16).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
         val expiresAt = now + TTL_MS
         val signature = sign(taskId, evidenceSha256, scope, now, expiresAt, nonce)
-        issuedNonces[nonce] = expiresAt
-        return Issue.Issued(
-            OwnerApprovalTicket(taskId, evidenceSha256, scope, now, expiresAt, nonce, signature)
+        val ticket = OwnerApprovalTicket(
+            taskId, evidenceSha256, scope, now, expiresAt, nonce, WeakReference(activity), signature
         )
+        issuedNonces[nonce] = ticket
+        return Issue.Issued(ticket)
     }
 
     /**
@@ -113,13 +118,16 @@ internal object OwnerRemediationApproval {
         if (t.taskId != taskId || t.evidenceSha256 != evidenceSha256) {
             return Verdict.Invalid("Persetujuan tidak cocok dengan tugas atau bukti yang ditampilkan")
         }
-        if (now > t.expiresAt) return Verdict.Invalid("Persetujuan kedaluwarsa; ulangi konfirmasi")
-        if (issuedNonces.remove(t.nonce) == null) {
+        if (now < t.issuedAt || now >= t.expiresAt) return Verdict.Invalid("Persetujuan kedaluwarsa; ulangi konfirmasi")
+        if (!issuedNonces.remove(t.nonce, t)) {
             return Verdict.Invalid("Persetujuan sudah dipakai; ulangi konfirmasi")
         }
         val expected = sign(t.taskId, t.evidenceSha256, t.scope, t.issuedAt, t.expiresAt, t.nonce)
         if (!MessageDigest.isEqual(expected.toByteArray(), t.signature.toByteArray())) {
             return Verdict.Invalid("Persetujuan tidak sah")
+        }
+        if (t.activity.get()?.lifecycle?.currentState != Lifecycle.State.RESUMED) {
+            return Verdict.Invalid("Layar pemulihan tidak aktif")
         }
         if (!isCurrentScope(context, t.scope)) {
             return Verdict.Invalid("Profil atau sesi berubah sejak persetujuan; ulangi konfirmasi")
@@ -129,6 +137,12 @@ internal object OwnerRemediationApproval {
         }
         return Verdict.Valid
     }
+
+    /** Only for continuing an already verified request, never for ticket admission. */
+    fun stillActive(context: Context, ticket: OwnerApprovalTicket?): Boolean =
+        ticket != null && System.currentTimeMillis() in ticket.issuedAt until ticket.expiresAt &&
+            ticket.activity.get()?.lifecycle?.currentState == Lifecycle.State.RESUMED &&
+            isCurrentScope(context, ticket.scope) && ModeGate.isScreenInteractive(context)
 
     /** Pseudonymous actor label: a stable digest, never the raw profile or session identity. */
     fun actorFor(scope: ChatHistoryScope?): String {
@@ -141,17 +155,15 @@ internal object OwnerRemediationApproval {
     }
 
     private fun isCurrentScope(context: Context, scope: ChatHistoryScope?): Boolean = try {
-        // A missing scope is an environment without profile separation; it must still be the
-        // same absence that was observed at confirmation time.
-        if (scope == null) UserPrefs(context.applicationContext).currentChatHistoryScope() == null
-        else UserPrefs(context.applicationContext).isCurrentChatHistoryScope(scope)
+        // A null scope can also mean unreadable preferences. Never authorize on absence.
+        scope != null && UserPrefs(context.applicationContext).isCurrentChatHistoryScope(scope)
     } catch (error: Exception) {
         Log.e(TAG, "REMEDIATION_SCOPE_READ_FAILED", error)
         false
     }
 
     private fun purgeExpired(now: Long) {
-        issuedNonces.entries.removeIf { it.value < now }
+        issuedNonces.entries.removeIf { it.value.expiresAt <= now }
     }
 
     private fun sign(
