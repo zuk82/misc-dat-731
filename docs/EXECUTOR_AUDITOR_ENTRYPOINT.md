@@ -73,16 +73,16 @@ Use the real production call sites and the canonical D authority. Keep Room as t
 
 ## 6. Current checkpoint snapshot
 
-As of the last executor checkpoint (CP-08A-R1):
+As of the last executor checkpoint (CP-08A-R1A):
 
 | Item | Verified state |
 |---|---|
-| Branch HEAD | `b22cfffa7e9b5751286639b1d04792cc9770b5ea` |
-| Latest source-code change | `b22cfff` (CP-08A-R1 isolation hardening + v15→v16), `785b1c2` (profile-owned memory + v14→v15), `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
-| Last completed Android workflow | [Run #12](https://github.com/zuk82/misc-dat-731/actions/runs/51868024479), tested commit `b22cfffa7e9b5751286639b1d04792cc9770b5ea` |
+| Branch HEAD (docs) | `ca4075489a8b72fcd4ec2a27d21e30e82e36100f` |
+| Latest source-code change | `ca40754` (CP-08A-R1A settings profile-safe actions), `b22cfff` (CP-08A-R1 isolation hardening + v15→v16), `785b1c2` (profile-owned memory + v14→v15), `3ad5975` (lossless long + monotonic sequence), `7d3623d` (absent-vs-null + binding structure), `4370cbc` (strict persisted checkpoint + unified inspection), `f0fc116` (fail-closed corrupt checkpoint), `9d09de5` (startup outbox recovery), `47a4c3a` (D→E projection gate), `bef9781` (`FakeFactDao` contract) |
+| Last completed Android workflow | [Run #13](https://github.com/zuk82/misc-dat-731/actions/runs/51884436358), tested commit `ca4075489a8b72fcd4ec2a27d21e30e82e36100f` |
 | Workflow result | **SUCCESS** — tests, debug signing, APK build and upload all passed |
-| Unit/Robolectric tests | **PASS_LOCAL + CI** on `b22cfff`: 136 tests, 12 classes, 0 failures/errors/skips |
-| Debug APK | artifact `17880014125` (`misc-dat-731-debug-apk`), ZIP 16,066,360 bytes (digest `sha256:55c1b744ac0231bbc80e14020ea91bd0af85806125c56137dbff340fac606a90`); `app-debug.apk` 31,453,496 bytes, SHA-256 `d0587d680b30314d13290cd02c7be03c5e82935df372ef037c3401123094a317` |
+| Unit/Robolectric tests | **PASS_LOCAL + CI** on `ca40754`: 149 tests, 14 classes, 0 failures/errors/skips |
+| Debug APK | artifact `17886588119` (`misc-dat-731-debug-apk`), ZIP 16,078,690 bytes (digest `sha256:ed78cd297f203954b17a056a47dbec58e0521d1497b32b5b3b782a6636ee31e7`); `app-debug.apk` 31,474,132 bytes, SHA-256 `0e32e8dd4aa381e3d2a3362d5f7e7747af5b402bace1cade456bcdbe759ceb1c` |
 | Protected `main` | `6e002ff7252c6eb34ae775894c332a3ed2bac3cb` — unchanged |
 | Physical Android device | NOT_RUN |
 
@@ -98,6 +98,7 @@ As of the last executor checkpoint (CP-08A-R1):
 - [Run #10](https://github.com/zuk82/misc-dat-731/actions/runs/51829583859), `3ad5975` — **SUCCESS** (adds CP-08D-R2A lossless long + monotonic sequence).
 - [Run #11](https://github.com/zuk82/misc-dat-731/actions/runs/51846982113), `785b1c2` — **SUCCESS** (adds CP-08A profile ownership + CP-08E v14→v15 migration).
 - [Run #12](https://github.com/zuk82/misc-dat-731/actions/runs/51868024479), `b22cfff` — **SUCCESS** (adds CP-08A-R1 isolation hardening + v15→v16).
+- [Run #13](https://github.com/zuk82/misc-dat-731/actions/runs/51884436358), `ca40754` — **SUCCESS** (adds CP-08A-R1A settings profile-safe actions).
 
 ### CP-07 root cause and correction
 
@@ -295,6 +296,37 @@ Verification, all bound to `b22cfff`:
   `rawDeleteOfForeignCollidingFactDoesNotPurgeExperience`;
   D: `unownedRowCannotBeCreatedAtTheSqliteBoundary`, `ownedRowCannotBeDowngradedToUnowned`.
   Every file was restored and verified bit-identical by SHA-256.
+
+### CP-08A-R1A — the settings page acts on the profile it rendered
+
+The storage layer was already profile-scoped; the settings surfaces were not.
+
+| Finding | Defect | Correction |
+|---|---|---|
+| A | Bulk clear called `clearMemories()`, which re-resolves the active profile, so a page rendered for A could clear B once the profile switched | `clearMemoriesForScope(renderedScope)` validates the scope and returns null when it is stale; the delete uses that exact `profileId` and digest through the existing transactional DAO path |
+| B | Both single-fact deletions skipped a stale write and still toasted "Memori dihapus" | `deleteMemoryForScope` returns null for a stale scope and the affected count otherwise; the UI maps deleted / not-found / cancelled / failed and only claims success for removed rows |
+| C | With no owner, `renderMemory()` called `renderPage()`, which dispatched back to `renderMemory()` — an unbounded loop | one stable placeholder with a manual refresh, no rows and no destructive action, and no re-entry into `renderPage()` |
+
+`MemorySettingsActions` is the single coordinator both activities now use for loading,
+deleting and clearing, so the message shown is the outcome Room produced. `clearMemories()`
+keeps its contract for ordinary callers and shares one private deletion body — no second
+deletion implementation, no second identity authority, no schema change (still v16).
+
+Verification, all bound to `ca40754`:
+
+- `MemorySettingsActionsTest` — 10 cases on real Room: stale bulk clear cancelled with both
+  profiles intact and consent unrotated, fresh clear bounded to the rendered profile plus
+  consent rotation, empty clear = not-found, delete result = affected rows, stale delete
+  cancelled, absent row = not-found, colliding key in another profile untouched, no-owner
+  load stable and empty, snapshot stale after the read, only-owner facts listed.
+- `SettingsPageMemoryNoProfileTest` — 2 Robolectric page cases: the placeholder appears,
+  exactly one instance survives repeated renders, no `Hapus...` action exists, a manual
+  `Muat ulang` keeps the page navigable.
+- `ProfileIsolationHardeningTest` +1: another session's D task memory stays out of the
+  settings snapshot while the row itself still exists.
+- Defect-restoration proof: stale bulk clear, stale single delete, stale snapshot render and
+  the render recursion each fail their own tests when re-introduced; every file was restored
+  and verified bit-identical by SHA-256.
 
 CI success is not independent acceptance. Physical device work and independent audit
 remain open.
