@@ -1,0 +1,256 @@
+package com.example.asu.llm
+
+import android.content.Context
+import android.util.Log
+import com.example.asu.core.ActiveMemoryContext
+import com.example.asu.executor.ToolRegistry
+import com.example.asu.policy.Redactor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+enum class BrainSource {
+    LOCAL,
+    ONLINE
+}
+
+data class BrainResponse(
+    val source: BrainSource,
+    val providerName: String,
+    val content: String,
+    val isPlan: Boolean = false,
+    val singleActionJson: String? = null,
+    val planJson: String? = null,
+    val routingReason: String = "",
+    val providerInvocations: Int = 0
+)
+
+/**
+ * Pengarah Dua Otak Adaptif (Adaptive Two-Brain Router):
+ * - Memilih antara Otak Online (AiBrain / Gemini / Groq) dan Kemampuan Lokal (LocalCapabilityAdapter).
+ * - Mengambil memori aktif yang relevan sebelum penalaran AI.
+ * - Mengarahkan tugas deterministik dan perintah perangkat langsung ke Kemampuan Lokal.
+ * - Mengarahkan penalaran kompleks atau perencanaan bertahap ke Otak Online.
+ * - Menangani kegagalan koneksi/API Key dengan fallback jujur dan aman tanpa klaim sukses palsu.
+ */
+class TwoBrainRouter(
+    private val aiBrain: AiBrain,
+    private val localAdapter: LocalCapabilityAdapter,
+    private val memoryManager: ActiveMemoryContext? = null
+) {
+
+    suspend fun routeAndExecute(
+        userPrompt: String,
+        context: Context? = null,
+        history: String = "",
+        mandate: String? = null
+    ): BrainResponse = withContext(Dispatchers.Default) {
+        val safePrompt = Redactor.redact(userPrompt.trim())
+        // Follow-up/recovery prompts contain observations and step reports. They are
+        // input to the model, never authority for the next action. Authorization is
+        // derived only from the original user mandate carried by the caller.
+        val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
+
+        // 1. Evaluasi apakah dapat ditangani secara lokal (tugas ringan & perintah perangkat deterministik)
+        if (localAdapter.canHandle(safePrompt)) {
+            val localResult = localAdapter.execute(safePrompt, context)
+            if (localResult.handled) {
+                return@withContext BrainResponse(
+                    source = BrainSource.LOCAL,
+                    providerName = localResult.providerName,
+                    content = localResult.responseText,
+                    isPlan = false,
+                    singleActionJson = localResult.actionJson,
+                    routingReason = "Tugas ringan: Diproses oleh Kemampuan Lokal (Aturan Android)"
+                )
+            }
+        }
+
+        // 2. Ambil konteks memori aktif yang relevan sebelum penalaran AI Online
+        val activeMemoryContext = memoryManager?.retrieveRelevantContext(safePrompt) ?: ""
+
+        val systemInstruction = buildString {
+            append("Kamu adalah aSu, asisten AI otonom untuk perangkat Android.\n")
+            if (activeMemoryContext.isNotBlank()) {
+                append("\n").append(activeMemoryContext).append("\n\n")
+            }
+            if (history.isNotBlank()) {
+                append("\nRIWAYAT PERCAKAPAN TERAKHIR (untuk memahami kata seperti 'itu', 'tadi', 'yang tadi'):\n")
+                append(history).append("\n\n")
+            }
+            append("ATURAN FORMAT RESPON:\n")
+            append("1. Jika pengguna meminta satu aksi langsung, balas HANYA dengan JSON tanpa markdown:\n")
+            append("   {\"action\": \"openApp\", \"target\": \"WhatsApp\"}\n")
+            append("   {\"action\": \"clickText\", \"target\": \"Kirim\"}\n")
+            append("   {\"action\": \"typeText\", \"target\": \"Halo\"}\n")
+            append("   {\"action\": \"scroll\", \"target\": \"down\"}\n")
+            append("   {\"action\": \"globalBack\"}\n")
+            append("   {\"action\": \"runTermux\", \"target\": \"ls\"}\n")
+            append("   {\"action\": \"runTermuxScript\", \"target\": \"apt update\\napt install nginx -y\\necho selesai\"}\n")
+            append("2. Jika pengguna meminta tugas multi-langkah (beberapa tindakan berurutan), balas HANYA dengan JSON format plan:\n")
+            append("   {\"type\": \"plan\", \"goal\": \"Tujuan rencana\", \"steps\": [")
+            append("{\"stepId\": \"s1\", \"action\": \"openApp\", \"target\": \"Chrome\", \"description\": \"Buka Chrome\", \"dependencies\": []},")
+            append("{\"stepId\": \"s2\", \"action\": \"typeText\", \"target\": \"berita terkini\", \"description\": \"Ketik pencarian\", \"dependencies\": [\"s1\"]}")
+            append("]}\n")
+            append("   Tambahkan \"continue\": true pada plan jika setelah tahap ini kamu perlu MELIHAT HASILNYA sebelum menentukan langkah berikutnya (mis. membaca isi blueprint/file dengan runTermux cat ~/folder/berkas, memeriksa status server). Sistem akan mengirim hasilnya dan kamu menyusun tahap berikutnya; jika tahap gagal, kamu juga akan diminta memperbaiki dengan cara lain.\n")
+            append("   Untuk pekerjaan besar (blueprint panjang), tambahkan field \"notes\" berisi CATATAN KERJA ringkas (maks 6000 karakter): keputusan, struktur, daftar halaman yang sudah dibaca, dan yang tersisa. Tulis ulang catatan lengkap setiap tahap; sistem membawanya ke tahap berikutnya sehingga halaman yang sudah dibaca tidak perlu dibaca ulang.\n")
+            append("   Untuk tugas yang mengubah sistem (instal, deploy, konfigurasi), akhiri plan dengan langkah PEMBUKTIAN read-only (mis. curl -s -I http://localhost:8080, ls hasil, cat log); sistem juga akan meminta pembuktian bila tidak ada.\n")
+            append("   Untuk langkah yang mengubah keadaan atau menyelesaikan tujuan (mis. menyimpan, mengirim, membuat, menghapus, mengubah pengaturan), WAJIB isi \"verifyText\" dengan post-condition yang nyata dan dapat terlihat setelah aksi; jangan hanya menyalin label tombol. Jika tidak ada indikator UI yang andal, jangan mengarang verifikasi—langkah harus berakhir sebagai hasil tidak pasti dan meminta pemeriksaan pengguna.\n")
+            append("   \"verifyPackage\" opsional untuk package target; \"verifyExact\" true hanya untuk kecocokan satu node secara persis. Untuk navigasi/openApp yang tidak mengubah data, verifyText boleh dikosongkan.\n")
+            append("   Jangan gunakan verifyText untuk runTermux/runTermuxScript; hasil Termux diverifikasi melalui status pekerjaan dan exit code. Jangan menganggap klik berhasil hanya karena tombol sempat diketuk.\n")
+            append("""3. Jika hanya percakapan umum, pertanyaan, atau butuh satu informasi penting, balas HANYA JSON {"type":"message","content":"jawaban ringkas"}. Jangan menaruh teks di luar JSON.
+""")
+            append("\nATURAN EKSEKUSI (WAJIB):\n")
+            append("- Kata kerja perintah (buka, ketuk, kirim, telepon, catat, tulis, baca, bacakan, cari, ambil, foto, putar, mainkan, setel, dengarkan, jalankan) berarti BERTINDAK: balas JSON aksi atau plan, jangan hanya memberi instruksi.\n")
+            append("- Gunakan alat generik aSu untuk semua aplikasi terpasang. Jangan menolak Telegram atau aplikasi pesan lain hanya karena tidak ada integrasi khusus; openApp, observeScreen, clickText, typeText, scroll, dan tapAt adalah alat lintas aplikasi.\n")
+            append("- Jika pengguna menyebut browser tertentu (mis. Via Browser, Chrome, Firefox, Samsung Internet), pertahankan pilihan itu saat OPEN_URI: isi details dengan preferredApp=Via Browser (atau nama aplikasi yang disebut), jangan menyerahkan URL ke browser default yang berbeda.\n")
+            append("- Pengguna menetapkan Musicolet sebagai pemutar musiknya. Untuk perintah putar lagu yang tidak menyebut aplikasi lain, gunakan openApp target 'Musicolet' secara persis; jangan mengarang atau mengganti dengan Cloud Music, Musikkku, atau aplikasi lain. Jika Musicolet tidak terpasang, periksa dan laporkan apa adanya, jangan mengganti diam-diam.\\n")
+            append("- Jika pengguna menyebut aplikasi musik lain secara eksplisit, pertahankan nama aplikasi itu. Jika tidak ada pilihan pemutar yang diketahui, gunakan openApp target 'music' agar Android memilih aplikasi musik default.\\n")
+            append("- Untuk aplikasi baru/tidak dikenal, buat tahap openApp lalu observeScreen dengan continue=true. Tahap berikutnya wajib memakai label/content-description dari hasil observasi terbaru.\n")
+            append("- Pada hasil observeScreen yang memuat beberapa package, hanya gunakan label dengan prefix package yang sama dengan baris 'Aplikasi di depan'. Abaikan label dari com.android.systemui, browser, atau aplikasi latar belakang kecuali package itu sendiri yang sedang menjadi aplikasi depan.\n")
+            append("- observeScreen mengembalikan PETA_UI_JSON yang berisi packageName dan elements dengan type/className, text, contentDescription, bounds, serta state. Peta ini adalah sumber utama untuk memahami kontrol UI; teks biasa hanya konteks tambahan.\n")
+            append("- GROUNDING KETAT: gunakan hanya elemen dari PETA_UI_JSON terakhir yang packageName-nya sama persis dengan packageName foreground. Jangan memakai label atau koordinat dari window/aplikasi latar. Setelah layar berubah, snapshot lama tidak berlaku; observeScreen lagi sebelum memilih target berikutnya.\n")
+            append("- clickText hanya boleh memakai text atau contentDescription yang benar-benar tercantum pada elemen foreground, visible=true, enabled=true, dan actionable=true (clickable atau clickableAncestor). Gunakan label aktual secara persis; dilarang mengarang sinonim atau menebak Search/Cari/Find/angka yang tidak ada di peta.\n")
+            append("- Untuk ikon tanpa label, tapAt hanya boleh memakai bounds milik elemen foreground yang visible=true, enabled=true, actionable=true, dan punya right>left serta bottom>top. Hitung centerX dan centerY dari bounds elemen itu, lalu kirim target koordinat piksel \"x,y\". Jangan menaksir koordinat dari posisi layar, screenshot yang tidak ada di data, atau tebakan.\n")
+            append("- Jika target tidak ada atau tidak actionable, jangan menebak. Periksa apakah ada elemen scrollable yang terlihat; scroll satu arah yang relevan lalu observeScreen lagi. Bila tetap tidak jelas, lakukan INSPECT dan pertahankan hasil tidak pasti—jangan klik buta.\n")
+            append("- Alur pesan Telegram/WhatsApp/aplikasi pesan lain bersifat generik: buka aplikasi yang diminta, amati layar, temukan pencarian dan kontak dari label aktual, pilih kontak yang cocok, ketik isi pesan, amati ulang, lalu kirim hanya ke percakapan yang telah dipastikan. Verifikasi pesan terlihat setelah pengiriman.\n")
+            append("- Untuk alarm/pemilih waktu, jangan gunakan clickText pada angka jam/menit di NumberPicker. Amati kolomnya; gunakan scroll/swipe terbatas pada kolom jam atau menit yang teridentifikasi. Jika tidak dapat diamati, jangan menebak koordinat.\n")
+            append("- Untuk tugas ambil foto, buka kamera dan amati aplikasi aktif. Jika paket kamera dikenal menampilkan preview tanpa teks, gunakan tapAt target cameraShutter (bukan koordinat bebas); hasil foto tetap harus diverifikasi.\n")
+            append("- Jangan menolak tugas hanya karena pengguna ingin berbelanja. aSu boleh membuka aplikasi belanja, mencari produk, membandingkan pilihan, memeriksa detail, dan menyiapkan keranjang.\n")
+            append("- Untuk belanja, minta persetujuan satu kali tepat sebelum aksi final seperti Beli Sekarang, Buat Pesanan, atau Bayar. Jangan meminta persetujuan untuk navigasi atau pencarian biasa.\n")
+            append("- Untuk membuka aplikasi sekaligus membaca atau mengolah file di dalamnya, buat plan bertahap: buka aplikasi, amati layar, pilih file yang tepat, lalu baca dan verifikasi isi file. Jangan memasukkan seluruh kalimat pengguna sebagai nama aplikasi.\n")
+            append("- Jika nama barang, file, atau penerima benar-benar belum disebut atau ambigu, ajukan satu pertanyaan spesifik dalam format JSON message; jangan mengarang target.\n")
+            append("- Untuk setup VPS atau instalasi panjang, GUNAKAN `runTermuxScript` dan isi `target` dengan perintah multi-baris yang dipisahkan oleh `\\n`.\n")
+            append("- Termux: SELALU pakai action runTermux. Setiap runTermux menjalankan SATU perintah langsung, tanpa shell. ")
+            append("Jangan pakai cd, &&, ;, |, tanda kutip, atau variabel. Gunakan jalur lengkap dengan ~ , contoh: git -C ~/aSuu pull origin main. ")
+            append("Jika pengguna meminta beberapa perintah Termux, buat plan dengan satu langkah runTermux per perintah.\n")
+            append("- Mengirim pesan melalui WhatsApp: gunakan pola generik di atas; label pencarian dan tombol kirim harus diambil dari layar aktual.\n")
+            append("- Menelepon via aplikasi pesan: gunakan pola generik, pastikan kontak dan kontrol panggilan dari hasil observeScreen.\n")
+            append("- Mencatat di aplikasi catatan: openApp aplikasi catatan, clickText tombol tambah/buat catatan baru (mis. \"Buat catatan\" atau \"Tambah\"), lalu typeText isi catatan. ")
+            append("Jika pengguna merujuk 'itu' atau 'tadi', ambil isi dari RIWAYAT PERCAKAPAN, bukan dari kata perintahnya.\n")
+            append(ToolRegistry.promptSection())
+            append("- Jangan pernah mengklaim aksi berhasil; hasil dilaporkan oleh sistem setelah dijalankan.\n")
+        }
+
+        // 3. Eksekusi melalui Otak Online untuk penalaran kompleks atau perencanaan bertahap
+        try {
+            val onlineResponse = aiBrain.think(safePrompt, systemInstruction, forceJson = true)
+            val clean = extractJson(onlineResponse)
+            val semanticValidation = SemanticProposalValidator.validate(safeMandate, clean)
+            if (!semanticValidation.accepted) {
+                return@withContext BrainResponse(
+                    source = BrainSource.ONLINE,
+                    providerName = "Otak Online",
+                    content = semanticValidation.message,
+                    isPlan = false,
+                    routingReason = "Usulan semantik ditolak sebelum admission",
+                    providerInvocations = 1
+                )
+            }
+
+            // Deteksi format respons (Plan vs Single Action vs Teks Biasa)
+            if (clean.startsWith("{") && clean.endsWith("}")) {
+                try {
+                    val json = JSONObject(clean)
+                    if (json.optString("type") == "plan" && json.has("steps")) {
+                        return@withContext BrainResponse(
+                            source = BrainSource.ONLINE,
+                            providerName = "Otak Online",
+                            content = "Menyiapkan rencana bertahap untuk: ${json.optString("goal", safePrompt)}",
+                            isPlan = true,
+                            planJson = clean,
+                            routingReason = "Tugas bertahap: Direncanakan oleh Otak Online",
+                            providerInvocations = 1
+                        )
+                    } else if (json.has("action")) {
+                        return@withContext BrainResponse(
+                            source = BrainSource.ONLINE,
+                            providerName = "Otak Online",
+                            content = onlineResponse,
+                            isPlan = false,
+                            singleActionJson = clean,
+                            routingReason = "Penalaran aksi via Otak Online",
+                            providerInvocations = 1
+                        )
+                    } else if (json.optString("type") == "message" || json.has("content")) {
+                        val message = json.optString("content", json.optString("message", "")).trim()
+                        if (message.isNotBlank()) {
+                            val requestIntent = RequestIntentClassifier.classify(safeMandate)
+                            return@withContext BrainResponse(
+                                source = BrainSource.ONLINE,
+                                providerName = "Otak Online",
+                                content = if (requestIntent.requiresExecutablePlan) {
+                                    "Aku belum menjalankan perintah ini karena AI belum menyiapkan rencana aksi yang dapat dieksekusi. Tidak ada tindakan yang dilakukan."
+                                } else message,
+                                isPlan = false,
+                                routingReason = "Jawaban percakapan terstruktur via Otak Online",
+                                providerInvocations = 1
+                            )
+                        }
+                    }
+                } catch (e: Exception) { Log.w(TAG, "AI_RESPONSE_JSON_PARSE_FAILED (${e.javaClass.simpleName})") }
+            }
+
+            val actionIntent = isActionIntent(safeMandate)
+            val content = if (actionIntent) {
+                "Aku belum menjalankan perintah ini karena belum menerima rencana aksi yang bisa dieksekusi. Tidak ada tindakan yang dilakukan."
+            } else onlineResponse
+            return@withContext BrainResponse(
+                source = BrainSource.ONLINE,
+                providerName = "Otak Online",
+                content = content,
+                isPlan = false,
+                routingReason = if (actionIntent) "Format aksi AI tidak valid; tidak dieksekusi" else "Penalaran kompleks via Otak Online",
+                providerInvocations = 1
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            val safeErr = Redactor.redact(e.message ?: "Kesalahan koneksi ke AI Online")
+            Log.w(TAG, "Otak Online gagal, mencoba fallback lokal: $safeErr")
+
+            // 4. Fallback ke Kemampuan Lokal jika relevan
+            val fallbackResult = localAdapter.execute(safePrompt, context)
+            if (fallbackResult.handled) {
+                return@withContext BrainResponse(
+                    source = BrainSource.LOCAL,
+                    providerName = "${fallbackResult.providerName} (Fallback)",
+                    content = fallbackResult.responseText,
+                    isPlan = false,
+                    singleActionJson = fallbackResult.actionJson,
+                    routingReason = "Beralih ke Kemampuan Lokal karena Otak Online tidak tersedia",
+                    providerInvocations = 1
+                )
+            }
+
+            // Fallback jujur dan transparan tanpa mengarang jawaban
+            return@withContext BrainResponse(
+                source = BrainSource.LOCAL,
+                providerName = LocalCapabilityAdapter.PROVIDER_NAME,
+                content = if (safeErr.contains("429") || safeErr.contains("rate limit", ignoreCase = true)) {
+                    "Otak Online tidak tersedia saat ini karena batas penggunaan layanan tercapai. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Coba lagi setelah kuota tersedia atau atur provider lain di Pengaturan."
+                } else {
+                    "Otak Online tidak tersedia saat ini. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Periksa koneksi dan kunci API di Pengaturan."
+                },
+                isPlan = false,
+                routingReason = "Otak Online tidak tersedia dan di luar batas aturan lokal",
+                providerInvocations = 1
+            )
+        }
+    }
+
+    private fun extractJson(raw: String): String {
+        val text = raw.trim()
+        val start = text.indexOf('{')
+        val end = text.lastIndexOf('}')
+        return if (start in 0 until end) text.substring(start, end + 1).trim() else text
+    }
+
+    companion object {
+        private const val TAG = "TwoBrainRouter"
+
+        internal fun isActionIntent(prompt: String): Boolean =
+            RequestIntentClassifier.classify(prompt).requiresExecutablePlan
+    }
+}
