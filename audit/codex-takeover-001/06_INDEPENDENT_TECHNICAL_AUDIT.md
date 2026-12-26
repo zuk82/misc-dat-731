@@ -1,0 +1,13 @@
+# Audit alur pemulihan
+
+1. PlannerDao.compareAndSet sudah membandingkan seluruh PlannerEntity dan RoomRemediationTransaction memakai withTransaction. Rescue membaca ulang marker setelah commit. Perubahan di dalam transaksi sesudah CAS bisa meninggalkan audit RESOLVED walau hasil UNKNOWN. Sekarang pemeriksaan sebelum commit mencakup planner, audit, ledger D dan otorisasi. Hasil diamati lagi sesudah commit.
+2. Rescue menerima boolean foreground, scope null jika keduanya null dan waktu tepat expiresAt. UserPrefs dapat mengembalikan null saat izin mati maupun metadata rusak. Persetujuan sekarang perlu Activity RESUMED dan scope valid. Nonce proses, HMAC, digest dan scope tetap dipakai. Perubahan sesudah verifikasi diperiksa lagi di batas aksi. Model ini membuktikan akses UI perangkat yang terbuka, tanpa autentikasi biometrik terpisah.
+3. Nol baris live sebelumnya dianggap cukup untuk closure dan revokedIds lama digabung tanpa verifikasi baru. Sekarang operasi harus punya penanda terminal dan tidak memiliki attempt, claim atau attestation aktif. Pembacaan batch satu transaksi SQLite. Identitas lintas tugas ambigu menghentikan remediasi. Cancel melalui pengunci proyeksi E1. Ledger terpisah dari Room, sehingga pencabutan yang sudah tersimpan tidak ikut rollback.
+4. Kondisi state dan revokedIds saja tidak mendeteksi daftar baru atau transisi pada state sama. SQL CAS juga membandingkan latestIds, failedIds dan transitionLog. Retry terminal mencocokkan marker tertutup, digest, bukti mentah dan ledger. Perubahan snapshot ditolak.
+5. Decoder StageChainStore.fromJson menolak dAttestationOperationIds kosong. Marker kosong pada rescue dapat tetap memblokir pemulihan. Kandidat memakai identitas task sebagai fallback marker sesuai ChainState, sambil menyimpan inventaris aktual kosong di audit dan memvalidasi marker sebelum CAS. Format arsip yang rusak menghasilkan UNKNOWN.
+6. Simulasi sebelumnya membuat repository baru tanpa menutup Room. Pengujian baru memisahkan reopen, interupsi terkontrol dan race dua thread.
+7. Layar sebelumnya mengambil catatan terakhir untuk suatu task, membaca EditText dari IO dan baru memasang guard sesudah persetujuan. Kini pencarian per digest, pengambilan input di thread utama, scope saat render, dismissal saat pause serta penolakan dialog ganda.
+
+## Batas konsistensi
+
+Tidak ada transaksi atomik lintas dua file SQLite. Operasi baru masih dapat muncul sesudah observasi terakhir. Perubahan di antara observasi dan commit dapat menghasilkan UNKNOWN. Tidak ada klaim rollback aksi eksternal. Status sesi memverifikasi pemilik yang menyetujui tindakan tingkat perangkat. PlannerEntity tidak menyediakan kolom kepemilikan profil permanen untuk membuktikan profil asal semua task lama.
