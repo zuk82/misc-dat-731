@@ -1,0 +1,47 @@
+package com.example.asu.core
+
+object MemoryCategories {
+    const val PREFERENCE = "PREFERENCE"
+    const val DECISION = "DECISION"
+    const val TASK_MEMORY = "TASK_MEMORY"
+    const val FACT = "FACT"
+}
+
+object MemoryProvenance {
+    const val USER_STATED = "USER_STATED"
+    const val ACTION_OBSERVED = "ACTION_OBSERVED"
+    const val INFERENCE = "INFERENCE"
+    const val LEGACY_UNVERIFIED = "LEGACY_UNVERIFIED"
+}
+
+object MemoryVerification {
+    const val VERIFIED = "VERIFIED"
+    const val UNVERIFIED = "UNVERIFIED"
+    const val SUPERSEDED = "SUPERSEDED"
+    const val REFUTED = "REFUTED"
+}
+
+data class MemoryFactSummary(
+    val factKey: String,
+    val factValue: String,
+    val category: String,
+    val verificationStatus: String
+)
+
+/**
+ * Application-facing memory contract. Feature layers depend on this interface,
+ * never on Room-backed ActiveMemoryManager or its implementation package.
+ */
+interface ActiveMemoryContext {
+    suspend fun retrieveRelevantContext(query: String, limit: Int = 8): String
+    suspend fun saveStructuredFact(
+        key: String,
+        value: String,
+        category: String = MemoryCategories.FACT,
+        source: String = MemoryProvenance.USER_STATED,
+        verificationStatus: String = MemoryVerification.VERIFIED,
+        confidence: Double = 1.0
+    ): MemoryFactSummary
+    suspend fun saveStructuredPreference(key: String, value: String): MemoryFactSummary
+    suspend fun listMemorySummaries(limit: Int = 100): List<MemoryFactSummary>
+}
