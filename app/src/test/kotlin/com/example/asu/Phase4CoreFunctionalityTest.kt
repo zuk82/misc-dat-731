@@ -647,7 +647,10 @@ class Phase4CoreFunctionalityTest {
         override fun getPackageName(): String = "com.example.asu"
         override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = sharedPrefs
 
-        override fun registerReceiver(receiver: android.content.BroadcastReceiver?, filter: android.content.IntentFilter?): Intent? {
+        override fun registerReceiver(receiver: android.content.BroadcastReceiver?, filter: android.content.IntentFilter?): Intent? =
+            rememberReceiver(receiver, filter)
+
+        private fun rememberReceiver(receiver: android.content.BroadcastReceiver?, filter: android.content.IntentFilter?): Intent? {
             val action = filter?.getAction(0) ?: "default_action"
             if (receiver != null) {
                 registeredReceivers[action] = receiver
@@ -656,7 +659,7 @@ class Phase4CoreFunctionalityTest {
         }
 
         override fun registerReceiver(receiver: android.content.BroadcastReceiver?, filter: android.content.IntentFilter?, flags: Int): Intent? =
-            registerReceiver(receiver, filter)
+            rememberReceiver(receiver, filter)
 
         override fun unregisterReceiver(receiver: android.content.BroadcastReceiver?) {
             if (receiver != null) {

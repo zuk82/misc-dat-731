@@ -184,7 +184,10 @@ class TermuxReliabilityPhase4Test {
         override fun getPackageName(): String = "com.example.asu"
         override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = sharedPrefs
 
-        override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?): Intent? {
+        override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?): Intent? =
+            rememberReceiver(receiver, filter)
+
+        private fun rememberReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?): Intent? {
             val action = if (filter != null && filter.countActions() > 0) filter.getAction(0) else "default_action"
             if (receiver != null) {
                 registeredReceivers[action] = receiver
@@ -193,15 +196,15 @@ class TermuxReliabilityPhase4Test {
         }
 
         override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?, flags: Int): Intent? {
-            return registerReceiver(receiver, filter)
+            return rememberReceiver(receiver, filter)
         }
 
         override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?, broadcastPermission: String?, scheduler: Handler?): Intent? {
-            return registerReceiver(receiver, filter)
+            return rememberReceiver(receiver, filter)
         }
 
         override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?, broadcastPermission: String?, scheduler: Handler?, flags: Int): Intent? {
-            return registerReceiver(receiver, filter)
+            return rememberReceiver(receiver, filter)
         }
 
         override fun unregisterReceiver(receiver: BroadcastReceiver?) {

@@ -209,7 +209,7 @@ class RoomOpenCompatibilityTest {
             assertTrue("SQLite guard rejects task-memory insert regardless of caller",
                 runCatching {
                     first.factDao().insertFactRow(
-                        FactEntity(profileId = scope.profileId, 
+                        FactEntity(profileId = scope.profileId,
                             factKey = "unauthorised_task",
                             factValue = "not attested",
                             category = "TASK_MEMORY",
@@ -226,7 +226,7 @@ class RoomOpenCompatibilityTest {
             assertTrue("Even with consent, raw Task Memory insert requires D attestation",
                 runCatching {
                     first.factDao().insertFactRow(
-                        FactEntity(profileId = scope.profileId, 
+                        FactEntity(profileId = scope.profileId,
                             factKey = "task_memory_without_attestation",
                             factValue = "dispatch cannot authorize learning",
                             category = "TASK_MEMORY",
