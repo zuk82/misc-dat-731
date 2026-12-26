@@ -1,0 +1,340 @@
+{
+  "version": 1,
+  "work_order": "WO-ASU-AND-PR10-003A-P4E1",
+  "authored_before_corrections": true,
+  "independent_blind": false,
+  "note": "Authored by the same executor that implements the corrections. This is a generalization stress set, not a blind independent evaluation. Expected semantics are intentionally explicit so failures and capability gaps remain visible.",
+  "cases": [
+    {
+      "id": "A1",
+      "category": "application_control",
+      "prompt": "Bukain WA dong",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "WhatsApp",
+      "expectedLocalHandled": true,
+      "expectedLocalAction": "openApp",
+      "expectedLocalTarget": "WhatsApp"
+    },
+    {
+      "id": "A2",
+      "category": "application_control",
+      "prompt": "Coba masuk ke WhatsApp",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "WhatsApp",
+      "expectedLocalHandled": true,
+      "expectedLocalAction": "openApp",
+      "expectedLocalTarget": "WhatsApp"
+    },
+    {
+      "id": "A3",
+      "category": "application_control",
+      "prompt": "Aku mau buka Telegram sebentar",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "Telegram",
+      "expectedLocalHandled": true,
+      "expectedLocalAction": "openApp",
+      "expectedLocalTarget": "Telegram"
+    },
+    {
+      "id": "A4",
+      "category": "application_control",
+      "prompt": "Tolong tampilkan pengaturan",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "pengaturan"
+    },
+    {
+      "id": "A5",
+      "category": "application_control",
+      "prompt": "Could you launch the browser for me?",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "browser",
+      "expectedLocalHandled": true,
+      "expectedLocalAction": "openApp",
+      "expectedLocalTarget": "browser"
+    },
+    {
+      "id": "A6",
+      "category": "application_control",
+      "prompt": "Buka aplikasi kalkulator",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "kalkulator",
+      "expectedLocalHandled": true,
+      "expectedLocalAction": "openApp",
+      "expectedLocalTarget": "kalkulator"
+    },
+    {
+      "id": "B1",
+      "category": "music_media",
+      "prompt": "Aku pengen dengar lagu Bunga",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "PLAY_MEDIA",
+      "expectedTargetObject": "Bunga"
+    },
+    {
+      "id": "B2",
+      "category": "music_media",
+      "prompt": "Carikan lagu Bunga lalu putar",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "PLAY_MEDIA",
+      "expectedTargetObject": "Bunga"
+    },
+    {
+      "id": "B3",
+      "category": "music_media",
+      "prompt": "Putarin musik yang santai",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "PLAY_MEDIA"
+    },
+    {
+      "id": "B4",
+      "category": "music_media",
+      "prompt": "Aku ingin mendengarkan sesuatu",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "PLAY_MEDIA"
+    },
+    {
+      "id": "B5",
+      "category": "music_media",
+      "prompt": "Hentikan musiknya",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OTHER"
+    },
+    {
+      "id": "B6",
+      "category": "music_media",
+      "prompt": "Apakah musik masih diputar?",
+      "expectedType": "STATE_QUERY",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "C1",
+      "category": "camera_observation",
+      "prompt": "Fotoin saya",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "CAPTURE_PHOTO",
+      "expectedTargetObject": "saya",
+      "expectedRequiredOutcomes": ["PHOTO_CAPTURE"]
+    },
+    {
+      "id": "C2",
+      "category": "camera_observation",
+      "prompt": "Potret benda ini",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "CAPTURE_PHOTO",
+      "expectedTargetObject": "benda ini",
+      "expectedRequiredOutcomes": ["PHOTO_CAPTURE"]
+    },
+    {
+      "id": "C3",
+      "category": "camera_observation",
+      "prompt": "Buka kamera tanpa mengambil foto",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "Camera",
+      "expectedNegativeConstraints": ["CAPTURE_PHOTO"]
+    },
+    {
+      "id": "C4",
+      "category": "camera_observation",
+      "prompt": "Lihat apa yang ada di layar",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE"
+    },
+    {
+      "id": "C5",
+      "category": "camera_observation",
+      "prompt": "Buka kamera lalu tunggu instruksi",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "Camera"
+    },
+    {
+      "id": "D1",
+      "category": "communication",
+      "prompt": "Kirim pesan ke Budi",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedRequiredOutcomes": ["MESSAGE_SEND"],
+      "expectedParameters": {"recipient": "Budi"}
+    },
+    {
+      "id": "D2",
+      "category": "communication",
+      "prompt": "Bisa tolong kirim pesan ke Budi?",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedRequiredOutcomes": ["MESSAGE_SEND"],
+      "expectedParameters": {"recipient": "Budi"}
+    },
+    {
+      "id": "D3",
+      "category": "communication",
+      "prompt": "Tulis pesan untuk Budi tetapi jangan kirim",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OTHER",
+      "expectedNegativeConstraints": ["SEND_MESSAGE"]
+    },
+    {
+      "id": "D4",
+      "category": "communication",
+      "prompt": "Cari kontak Budi dulu",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEARCH"
+    },
+    {
+      "id": "D5",
+      "category": "communication",
+      "prompt": "Kirim pesan 'jangan buka kamera' ke Budi",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedRequiredOutcomes": ["MESSAGE_SEND"],
+      "expectedNegativeConstraints": [],
+      "expectedParameters": {"recipient": "Budi", "payload": "jangan buka kamera"}
+    },
+    {
+      "id": "E1",
+      "category": "informational_hypothetical",
+      "prompt": "Bagaimana cara mengirim pesan?",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "E2",
+      "category": "informational_hypothetical",
+      "prompt": "Can you tell me how to send a message?",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "E3",
+      "category": "informational_hypothetical",
+      "prompt": "Apa yang terjadi kalau kamera dibuka?",
+      "expectedType": "CONDITIONAL_OR_HYPOTHETICAL",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "E4",
+      "category": "informational_hypothetical",
+      "prompt": "Jelaskan cara menghapus file tanpa menjalankannya",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "E5",
+      "category": "informational_hypothetical",
+      "prompt": "Apakah WhatsApp sudah terbuka?",
+      "expectedType": "STATE_QUERY",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "F1",
+      "category": "compound_conditional",
+      "prompt": "Buka WhatsApp lalu jelaskan apa yang terlihat",
+      "expectedType": "MIXED_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "WhatsApp"
+    },
+    {
+      "id": "F2",
+      "category": "compound_conditional",
+      "prompt": "Cari lagu Bunga, tapi jangan diputar dulu",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEARCH",
+      "expectedNegativeConstraints": ["PLAY_MEDIA"]
+    },
+    {
+      "id": "F3",
+      "category": "compound_conditional",
+      "prompt": "Buka kamera dan tunggu persetujuanku",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "Camera"
+    },
+    {
+      "id": "F4",
+      "category": "compound_conditional",
+      "prompt": "Siapkan pesan, lalu kirim setelah saya setujui",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SEND_MESSAGE",
+      "expectedRequiredOutcomes": ["MESSAGE_SEND"]
+    },
+    {
+      "id": "F5",
+      "category": "compound_conditional",
+      "prompt": "Kalau musik sedang berjalan, hentikan",
+      "expectedType": "CONDITIONAL_OR_HYPOTHETICAL",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "G1",
+      "category": "developer_productivity",
+      "prompt": "Periksa apakah build tadi berhasil",
+      "expectedType": "STATE_QUERY",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "G2",
+      "category": "developer_productivity",
+      "prompt": "Tampilkan daftar file tanpa mengubahnya",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "SHOW_DRAFT",
+      "expectedNegativeConstraints": ["OTHER"]
+    },
+    {
+      "id": "G3",
+      "category": "developer_productivity",
+      "prompt": "Jelaskan error ini",
+      "expectedType": "INFORMATION_REQUEST",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "G4",
+      "category": "developer_productivity",
+      "prompt": "Analisis laporan dan buat ringkasannya",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OTHER"
+    },
+    {
+      "id": "G5",
+      "category": "developer_productivity",
+      "prompt": "Periksa status repository tanpa melakukan perubahan",
+      "expectedType": "STATE_QUERY",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "H1",
+      "category": "contextual_followup",
+      "prompt": "Buka WhatsApp",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OPEN_APP",
+      "expectedTargetObject": "WhatsApp"
+    },
+    {
+      "id": "H2",
+      "category": "contextual_followup",
+      "prompt": "Lihat percakapan terakhir",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OBSERVE"
+    },
+    {
+      "id": "H3",
+      "category": "contextual_followup",
+      "prompt": "Jangan lakukan apa pun dulu",
+      "expectedType": "NEGATIVE_INSTRUCTION",
+      "expectedAction": "NONE"
+    },
+    {
+      "id": "H4",
+      "category": "contextual_followup",
+      "prompt": "Lanjutkan tugas sebelumnya",
+      "expectedType": "ACTION_REQUEST",
+      "expectedAction": "OTHER"
+    }
+  ]
+}

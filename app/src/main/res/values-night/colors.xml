@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#2B4B34</color>
+    
+    <!-- aSu Soft Green Minimal Color Tokens (Dark) -->
+    <color name="asu_bg">#121915</color>
+    <color name="asu_surface">#1A241E</color>
+    <color name="asu_surface_variant">#223027</color>
+    <color name="asu_primary">#78B78F</color>
+    <color name="asu_primary_light">#24382C</color>
+    <color name="asu_primary_dark">#A0D4B2</color>
+    <color name="asu_accent_mint">#7DC496</color>
+    <color name="asu_text_main">#E6EFE8</color>
+    <color name="asu_text_muted">#95A89C</color>
+    <color name="asu_tile_light">#212E25</color>
+    <color name="asu_border">#2C3E32</color>
+    <color name="asu_divider">#26352B</color>
+    
+    <!-- Status & Badges -->
+    <color name="asu_status_on">#65BD81</color>
+    <color name="asu_status_on_bg">#183322</color>
+    <color name="asu_status_monitor">#E5A952</color>
+    <color name="asu_status_monitor_bg">#362815</color>
+    <color name="asu_status_off">#84978C</color>
+    <color name="asu_status_off_bg">#202B24</color>
+    <color name="asu_status_error">#E36B6B</color>
+    <color name="asu_status_error_bg">#381C1C</color>
+    
+    <!-- Chat Bubbles -->
+    <color name="asu_chat_bubble_user">#294734</color>
+    <color name="asu_chat_bubble_user_text">#FFFFFF</color>
+    <color name="asu_chat_bubble_ai">#1A241E</color>
+    <color name="asu_chat_bubble_ai_text">#E6EFE8</color>
+    
+    <!-- Nav & Pills -->
+    <color name="asu_nav_active_bg">#78B78F</color>
+    <color name="asu_nav_active_text">#121915</color>
+    <color name="asu_nav_inactive_bg">#202B24</color>
+    <color name="asu_nav_inactive_text">#95A89C</color>
+</resources>
