@@ -1,0 +1,159 @@
+package com.example.asu.llm
+
+import com.example.asu.executor.ToolRegistry
+import org.json.JSONObject
+import java.util.Locale
+
+internal data class SemanticProposalValidation(
+    val accepted: Boolean,
+    val message: String,
+    val actions: List<String> = emptyList()
+)
+
+/**
+ * Validates provider-authored JSON before it can reach plan admission. A provider
+ * can propose a structured interpretation, but it cannot create authorization,
+ * expand the objective, or override a user restriction.
+ */
+internal object SemanticProposalValidator {
+    fun validate(prompt: String, json: String): SemanticProposalValidation {
+        val root = try {
+            JSONObject(json)
+        } catch (_: Exception) {
+            return SemanticProposalValidation(false, "⚠️ Usulan semantik bukan JSON yang valid. Tidak ada tindakan yang dijalankan.")
+        }
+        val steps = if (root.optString("type") == "plan") {
+            val array = root.optJSONArray("steps") ?: return SemanticProposalValidation(false, "⚠️ Rencana semantik tidak memiliki langkah.")
+            (0 until array.length()).map { array.getJSONObject(it) }
+        } else if (root.has("action")) {
+            listOf(root)
+        } else {
+            return SemanticProposalValidation(true, "bukan usulan aksi")
+        }
+        if (steps.isEmpty()) return SemanticProposalValidation(false, "⚠️ Rencana semantik kosong.")
+        val intent = RequestIntentClassifier.classify(prompt)
+        if (intent.blocksConsequentialAction) {
+            return SemanticProposalValidation(
+                false,
+                "⚠️ Usulan semantik ditolak: permintaan ini tidak mengizinkan tindakan eksternal. Tidak ada tindakan yang dijalankan."
+            )
+        }
+        val parsedMessage = SemanticMessageParser.parse(intent.objective)
+        val messageRecipient = intent.parameters["recipient"].orEmpty().ifBlank { parsedMessage.recipient }
+        val payload = intent.parameters["payload"].orEmpty().ifBlank { parsedMessage.payload }
+        val messageCommand = SemanticMessageParser.isMessageCommand(intent.objective)
+        val attemptsSend = steps.any { step ->
+            SemanticConstraintPolicy.planEffects(
+                step.optString("action"), step.optString("target"), step.optString("details")
+            ).contains(RequestedEffect.SEND)
+        }
+        if (messageCommand && messageRecipient.isBlank() && attemptsSend) {
+            return SemanticProposalValidation(
+                false,
+                "⚠️ Usulan semantik ditolak: penerima pesan belum jelas. aSu tidak akan mengirim pesan tanpa target."
+            )
+        }
+        if (messageCommand && payload.isBlank()) {
+            // Preparation is safe, but a missing body must never be invented. Reject
+            // only a proposal that already types or sends an unspecified message.
+            val attemptsMessage = attemptsSend || steps.any { step ->
+                step.optString("action") == ToolRegistry.TYPE_TEXT && isMessageTypingStep(step)
+            }
+            if (attemptsMessage) {
+                return SemanticProposalValidation(
+                    false,
+                    "⚠️ Usulan semantik ditolak: isi pesan belum disebut pengguna. aSu tidak akan mengarang isi pesan."
+                )
+            }
+        }
+        if (messageCommand && payload.isNotBlank()) {
+            val mismatched = steps.firstOrNull { step ->
+                step.optString("action") == ToolRegistry.TYPE_TEXT &&
+                    isMessageTypingStep(step) &&
+                    step.optString("target", "").trim() != payload.trim()
+            }
+            if (mismatched != null) {
+                return SemanticProposalValidation(
+                    false,
+                    "⚠️ Usulan semantik ditolak: isi pesan yang diketik berbeda dari mandat pengguna."
+                )
+            }
+        }
+        val actions = mutableListOf<String>()
+        for (step in steps) {
+            val action = step.optString("action").trim()
+            val target = step.optString("target", "")
+            val details = step.optString("details", "")
+            if (!ToolRegistry.supports(action)) {
+                return SemanticProposalValidation(false, "⚠️ Usulan semantik memuat alat yang tidak didukung: ${action.take(40)}.")
+            }
+            if (intent.readOnly && action == ToolRegistry.TYPE_TEXT &&
+                RequestedEffect.PREPARE_DRAFT !in intent.permittedEffects &&
+                !SemanticConstraintPolicy.isClearlySearchTyping(target, details, step.optString("description", ""))
+            ) {
+                return SemanticProposalValidation(
+                    false,
+                    "⚠️ Usulan semantik ditolak: tujuan hanya membaca, tetapi rencana mengetik pada konteks yang bukan pencarian."
+                )
+            }
+            if (action == ToolRegistry.OPEN_APP && intent.targetApplication.isNotBlank() &&
+                !appMatches(target, intent.targetApplication)
+            ) {
+                return SemanticProposalValidation(
+                    false,
+                    "⚠️ Usulan semantik ditolak: aplikasi yang dibuka berbeda dari mandat pengguna."
+                )
+            }
+            val effects = if (isRecipientSelectionStep(messageRecipient, action, target)) {
+                setOf(RequestedEffect.PREPARE_DRAFT)
+            } else {
+                SemanticConstraintPolicy.planEffects(action, target, details)
+            }
+            val prohibited = intent.negativeEffects.intersect(effects)
+            if (prohibited.isNotEmpty()) {
+                return SemanticProposalValidation(
+                    false,
+                    "⚠️ Usulan semantik ditolak karena meminta efek terlarang: ${prohibited.joinToString(", ") { it.name.lowercase() }}."
+                )
+            }
+            val permitted = permittedEffects(intent)
+            val disallowed = effects.filterNot { effect ->
+                effect.isReadOnly || effect == RequestedEffect.OPEN_APP || effect in permitted
+            }
+            if (disallowed.isNotEmpty()) {
+                return SemanticProposalValidation(
+                    false,
+                    "⚠️ Usulan semantik ditolak karena melampaui tujuan pengguna: ${disallowed.joinToString(", ") { it.name.lowercase() }}."
+                )
+            }
+            actions += action
+        }
+        return SemanticProposalValidation(true, "usulan semantik valid", actions)
+    }
+
+
+    private fun isRecipientSelectionStep(recipient: String, action: String, target: String): Boolean {
+        if (action != ToolRegistry.CLICK_TEXT || recipient.isBlank()) return false
+        return TargetNormalizer.normalize(target).equals(TargetNormalizer.normalize(recipient), ignoreCase = true)
+    }
+
+    private fun isMessageTypingStep(step: JSONObject): Boolean {
+        val context = "${step.optString("description", "")} ${step.optString("details", "")}".lowercase(Locale.ROOT)
+        if (context.contains(Regex("""\b(?:cari|search|kontak|contact|penerima|recipient|nama)\b"""))) return false
+        return context.isBlank() ||
+            context.contains(Regex("""\b(?:pesan|message|isi|body|ketik|type|tulis|text)\b"""))
+    }
+
+    private fun appMatches(target: String, requested: String): Boolean {
+        val planned = TargetNormalizer.normalize(target).lowercase(Locale.ROOT)
+        val wanted = TargetNormalizer.normalize(requested).lowercase(Locale.ROOT)
+        if (planned.isBlank() || wanted.isBlank()) return false
+        return planned == wanted || planned.contains(wanted) || wanted.contains(planned) ||
+            target.contains(wanted, ignoreCase = true)
+    }
+
+    private fun permittedEffects(intent: RequestIntent): Set<RequestedEffect> {
+        if (intent.permittedEffects.isNotEmpty()) return intent.permittedEffects
+        return emptySet()
+    }
+}
