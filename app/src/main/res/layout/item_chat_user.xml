@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="end"
+    android:paddingVertical="7dp"
+    android:paddingStart="40dp"
+    android:paddingEnd="4dp">
+
+    <TextView
+        android:id="@+id/tvMessage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxWidth="320dp"
+        android:background="@drawable/bg_chat_user"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="3dp"
+        android:paddingHorizontal="17dp"
+        android:paddingVertical="14dp"
+        android:textColor="@color/asu_chat_bubble_user_text"
+        android:textSize="15sp" />
+</LinearLayout>

@@ -1,0 +1,55 @@
+package com.example.asu.chat
+
+import android.content.Context
+import com.example.asu.AsuApplication
+import android.util.Log
+import com.example.asu.memory.AppDatabase
+import com.example.asu.prefs.UserPrefs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Listener kosong untuk pekerjaan latar belakang tanpa UI (pesan tetap tersimpan di database chat). */
+object NoopChatListener : ChatOrchestratorListener {
+    override fun onUserMessageAdded(text: String) {}
+    override fun onAiMessageAdded(text: String) {}
+    override fun onAiMessageUpdated(text: String) {}
+    override fun onSpeechRequested(text: String) {}
+    override fun onProcessingStateChanged(isProcessing: Boolean) {}
+}
+
+/**
+ * Dipanggil sekali per proses (MainActivity atau MonitorService): memulihkan tugas terputus, lalu melanjutkan
+ * tugas READY yang sudah berprogres dan rantai tahap otonom tanpa menunggu tombol Resume.
+ */
+object PendingWorkResumer {
+    private val started = AtomicBoolean(false)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private const val TAG = "PendingWorkResumer"
+
+    fun runOnce(appContext: Context) {
+        if (!started.compareAndSet(false, true)) return
+        scope.launch {
+            var completed = false
+            try {
+                val db = AppDatabase.getInstance(appContext)
+                val orchestrator = (appContext.applicationContext as? AsuApplication)?.chatOrchestrator
+                    ?: AsuChatOrchestrator(db, UserPrefs(appContext))
+                val recovered = orchestrator.recoverInterruptedTasks(appContext)
+                if (recovered.isNotEmpty()) Log.w(TAG, "Pemulihan planner: ${recovered.size} tugas dipulihkan")
+                orchestrator.resumePendingWork(appContext, NoopChatListener)
+                completed = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Pemulihan pekerjaan tertunda gagal", e)
+            } finally {
+                // Kegagalan sementara (mis. DB belum siap) boleh dicoba lagi pada proses yang sama.
+                if (!completed) started.set(false)
+            }
+        }
+    }
+}
