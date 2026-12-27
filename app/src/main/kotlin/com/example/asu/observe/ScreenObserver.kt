@@ -35,7 +35,8 @@ data class UiElementSnapshot(
     val checked: Boolean = false,
     val selected: Boolean = false,
     // Local only. Never include source strings or evidence metadata in model output.
-    val contentComplete: Boolean = true
+    val contentComplete: Boolean = true,
+    val progressPercent: Int? = null
 ) {
     val centerX: Int get() = (left + right) / 2
     val centerY: Int get() = (top + bottom) / 2
@@ -52,6 +53,7 @@ internal fun resolveUiElementRole(className: String, editable: Boolean = false):
         simple.contains("radiobutton") -> "RADIO_BUTTON"
         simple.contains("switch") -> "SWITCH"
         simple.contains("button") -> "BUTTON"
+        simple == "progressbar" -> "PROGRESS"
         simple.contains("seekbar") -> "SEEK_BAR"
         simple.contains("spinner") -> "SPINNER"
         simple.contains("recyclerview") || simple.contains("listview") -> "LIST"
@@ -142,6 +144,7 @@ data class ScreenDigest(
             append(",\"longClickable\":").append(element.longClickable)
             append(",\"checkable\":").append(element.checkable)
             append(",\"checked\":").append(element.checked)
+            if (element.role == "PROGRESS" && !element.editable) element.progressPercent?.takeIf { it in 0..100 }?.let { append(",\"progressPercent\":").append(it) }
             append(",\"selected\":").append(element.selected)
             append("}}")
         }
@@ -176,7 +179,8 @@ data class ScreenDigest(
         }
         val safeLimit = maxChars.coerceIn(512, 8000)
         val mapJson = structuredJson(maxChars = (safeLimit * 2 / 3).coerceAtLeast(512))
-        val header = "Aplikasi di depan: " + packageName.ifBlank { "(tidak diketahui)" } + "\n" +
+        val progress = ProgressVision.structured(this)?.let { "Indikator $it%. Hasil akhir perlu diverifikasi.\n" }.orEmpty()
+        val header = progress + "Aplikasi di depan: " + packageName.ifBlank { "(tidak diketahui)" } + "\n" +
             "PETA_UI_JSON (hanya elemen package foreground yang boleh menjadi target aksi):\n" +
             mapJson + "\nTeks terlihat: "
         val remaining = (safeLimit - header.length).coerceAtLeast(0)

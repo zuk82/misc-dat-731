@@ -691,6 +691,10 @@ class ASuAccessibilityService : AccessibilityService(), AccessibilityModeControl
                                             className = nodeClassName,
                                             text = nodeText,
                                             contentComplete = readable,
+                                            progressPercent = if (nodeClassName == "android.widget.ProgressBar" && !nodeEditable)
+                                                runCatching { node.rangeInfo?.let { range ->
+                                                    com.example.asu.observe.ProgressVision.percent(range.min, range.max, range.current)
+                                                } }.getOrNull() else null,
                                             contentDescription = nodeDescription,
                                             resourceId = nodeResourceId,
                                             left = nodeBounds.left,

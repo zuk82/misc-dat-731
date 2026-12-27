@@ -127,6 +127,36 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         else Toast.makeText(requireContext(), "Izin mikrofon diperlukan", Toast.LENGTH_SHORT).show()
     }
 
+    private data class CropRequest(val owner: ExecutionControl.Ticket, val at: Long)
+    private var cropRequest: CropRequest? = null
+    private val progressPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val request = cropRequest ?: return@registerForActivityResult
+        cropRequest = null
+        val ctx = context?.applicationContext ?: return@registerForActivityResult
+        if (uri?.scheme != "content" || view == null) return@registerForActivityResult
+        fun age() = android.os.SystemClock.elapsedRealtime() - request.at
+        fun valid() = age() in 0L..120000L && ExecutionControl.valid(ctx, request.owner)
+        if (!valid()) return@registerForActivityResult
+        localJob?.cancel()
+        localJob = viewLifecycleOwner.lifecycleScope.launch {
+            val answer = withContext(Dispatchers.IO) {
+                withCancellationSafeFallback("Gambar tidak dapat dibaca. Pilih potongan yang lebih kecil.") {
+                    com.example.asu.observe.ProgressVision.inspect(null, age(), valid()) {
+                        ctx.contentResolver.openInputStream(uri)
+                    }
+                }
+            }
+            if (isResumed && valid()) {
+                localDialog?.dismiss()
+                localDialog = AlertDialog.Builder(requireContext()).setMessage(answer)
+                    .setPositiveButton(android.R.string.ok, null).create().apply {
+                        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                        show()
+                    }
+            }
+        }
+    }
+
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -199,7 +229,21 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         }
 
         btnAttach.setOnClickListener {
-            filePickerLauncher.launch("*/*")
+            AlertDialog.Builder(ctx).setTitle("Lampiran")
+                .setItems(arrayOf("Baca dokumen", "Perkirakan progres dari gambar")) { _, which ->
+                    if (which == 0) filePickerLauncher.launch("*/*")
+                    else AlertDialog.Builder(ctx).setTitle("Indikator tanpa angka")
+                        .setMessage("Jika angka tidak tersedia, pilih potongan rapat satu batang dari kiri, maksimal 2 MB. Hindari data pribadi. Analisis hanya di perangkat, tanpa menyimpan gambar atau jawaban.")
+                        .setNegativeButton("Batal", null)
+                        .setPositiveButton("Pilih potongan") { _, _ ->
+                            prefs.currentChatHistoryScope()
+                            val ticket = ExecutionControl.ticket(ctx)
+                            if (ticket.owner != null && ExecutionControl.valid(ctx, ticket)) {
+                                cropRequest = CropRequest(ticket, android.os.SystemClock.elapsedRealtime())
+                                progressPicker.launch("image/*")
+                            } else Toast.makeText(ctx, "Periksa sesi dan kontrol di Aktivitas.", Toast.LENGTH_SHORT).show()
+                        }.show()
+                }.show()
         }
 
         btnClearChat.setOnClickListener {
@@ -848,6 +892,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         releaseTts()
         stopWaveformAnimation()
         mainHandler.removeCallbacksAndMessages(null)
+        cropRequest = null
         super.onDestroyView()
     }
 
