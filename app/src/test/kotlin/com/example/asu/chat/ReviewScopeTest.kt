@@ -44,6 +44,15 @@ class ReviewScopeTest {
         assertEquals(95, DurationId.parse("sejam lebih tiga puluh lima menit")?.minutes)
     }
 
+    @Test fun addedStatusExtendsSelectionButCorrectionReplacesIt() {
+        assertEquals(setOf(WorkFilter.FAILED, WorkFilter.UNCERTAIN),
+            BriefPlan.parse("Periksa tugas gagal dan lihat juga yang belum jelas")?.filters)
+        assertEquals(setOf(WorkFilter.UNCERTAIN),
+            BriefPlan.parse("Periksa tugas gagal, ralat, yang belum jelas")?.filters)
+        assertEquals(setOf(WorkFilter.RUNNING),
+            BriefPlan.parse("Tugas berjalan dan hasil Termux terakhir gagal?")?.filters)
+    }
+
     @Test fun foreignFocusIsNotResurrected() {
         val a = ChatHistoryScope("p", "s", 1)
         val review = WorkReview()

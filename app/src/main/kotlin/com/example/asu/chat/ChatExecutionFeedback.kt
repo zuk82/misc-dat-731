@@ -22,7 +22,7 @@ internal object ChatExecutionFeedback {
         return when {
             result.exitCode != 0 -> "Hasil proses Termux belum dapat dipastikan."
             "ASU_CLEANUP_FAILED" in result.stderr -> "Proses keluar 0. Pembersihan gagal. Periksa berkas sementara di Termux."
-            else -> "Proses Termux keluar dengan kode 0. Periksa hasil pada target secara terpisah."
+            else -> "✅ Proses Termux keluar dengan kode 0. Periksa hasil pada target secara terpisah."
         }
     }
     fun asyncResult(

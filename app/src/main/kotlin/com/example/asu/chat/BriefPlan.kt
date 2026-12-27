@@ -5,7 +5,7 @@ import kotlinx.coroutines.*
 /** A bounded local fan-out. No specialist gets an executor or a free-form instruction. */
 internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unclearBudget: Boolean = false,
                               val needsSubject: Boolean = false, val deadline: String? = null,
-                              val filter: WorkFilter = WorkFilter.ALL, val yesterday: Boolean = false) {
+                              val filters: Set<WorkFilter> = setOf(WorkFilter.ALL), val yesterday: Boolean = false) {
     enum class Topic(val title: String) {
         BATTERY("Baterai"), WORK("Pekerjaan"), SHELL("Termux"), PLAN("Prioritas"), EXPERIENCE("Pengalaman")
     }
@@ -48,7 +48,8 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
             val omitted = mutableSetOf<Topic>()
             var unknownShell = false
             var yesterday = false
-            var filter = WorkFilter.ALL
+            val filters = linkedSetOf<WorkFilter>()
+            var correcting = false
             // A negated list stays negated across conjunctions. Only a contrast
             // or a new, explicitly requested clause can reopen inspection.
             var negative = false
@@ -77,12 +78,19 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
                         targets += Topic.SHELL
                     else unknownShell = true
                 }
-                if (work.containsMatchIn(clause) && (pending.containsMatchIn(clause) || targets === omitted)) {
+                if (Regex("""\b(?:ralat|koreksi|maksudku)\b""").containsMatchIn(clause)) correcting = true
+                val explicitWork = work.containsMatchIn(clause) && (pending.containsMatchIn(clause) || targets === omitted)
+                val moreWork = Topic.WORK in parts && "termux" !in clause && !battery.containsMatchIn(clause) &&
+                    Regex("""^(?:(?:cek|lihat|periksa|tampilkan|rangkum) )?(?:juga )?yang """).containsMatchIn(clause)
+                if (explicitWork || moreWork) {
                     targets += Topic.WORK
-                    if (targets === parts) filter = WorkFilter.resolve(clause)
-                } else if (Topic.WORK in parts && targets === parts &&
-                    Regex("""\b(?:ralat|koreksi|maksudku)\b""").containsMatchIn(line.take(offset)) &&
-                    clause.startsWith("yang ")) filter = WorkFilter.resolve(clause)
+                    if (targets === parts) {
+                        val requested = WorkFilter.matches(clause)
+                        if (correcting && requested.isNotEmpty()) filters.clear()
+                        filters.addAll(requested)
+                        correcting = false
+                    }
+                }
                 if (priority.containsMatchIn(clause)) targets += Topic.PLAN
                 if (advice.containsMatchIn(clause) && past.containsMatchIn(clause)) targets += Topic.EXPERIENCE
             }
@@ -95,7 +103,7 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
                 if (!inspect.containsMatchIn(line) || LocalAdvice.parse(raw) != null) return null
             }
             if (deadline != null && (minutes == null || Topic.PLAN !in parts)) return null
-            return BriefPlan(parts, minutes, deadline = deadline?.value, filter = filter, yesterday = yesterday)
+            return BriefPlan(parts, minutes, deadline = deadline?.value, filters = filters.ifEmpty { setOf(WorkFilter.ALL) }, yesterday = yesterday)
         }
     }
 }

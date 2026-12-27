@@ -106,7 +106,7 @@ class ChallengeChatTest {
                                     else -> ("SHELL" in topics) == ("Termux •" in answer)
                                 }
                                 topics == expected.split(',').toSet() && budget == fields[2] &&
-                                    (plan?.filter?.name ?: "-") == fields[1] && plan?.needsSubject != true &&
+                                    (plan?.filters?.singleOrNull()?.name ?: "-") == fields[1] && plan?.needsSubject != true &&
                                     visible && schedule && shellStatus && answer.isNotBlank() &&
                                     ("BATTERY" in topics) == ("12%" in answer) &&
                                     selected == ("Pilih tugas tertentu" in answer) &&

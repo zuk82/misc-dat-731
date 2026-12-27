@@ -16,7 +16,7 @@ internal enum class WorkFilter(val label: String, val states: Set<String>, val h
     ALL("terbuka", emptySet(), Regex("(?!)"));
 
     companion object {
-        fun resolve(text: String) = values().filter { it.hint.containsMatchIn(text) }.singleOrNull() ?: ALL
+        fun matches(text: String) = values().filter { it.hint.containsMatchIn(text) }.toSet()
     }
 }
 
@@ -66,7 +66,7 @@ internal class WorkReview {
         val line = text.lowercase().trim()
         if (reference.matches(line)) {
             val same = focus?.let { owner == it.owner && SystemClock.elapsedRealtime() - it.at in 0..300000 } == true
-            return BriefPlan(setOf(BriefPlan.Topic.WORK), null, needsSubject = !same, filter = WorkFilter.resolve(line))
+            return BriefPlan(setOf(BriefPlan.Topic.WORK), null, needsSubject = !same, filters = WorkFilter.matches(line).ifEmpty { setOf(WorkFilter.ALL) })
         }
         val alternatives = range.findAll(line).singleOrNull() ?: return BriefPlan.parse(text)
         val core = BriefPlan.parse(line.replaceRange(alternatives.range, "")) ?: return null
@@ -79,23 +79,25 @@ internal class WorkReview {
         else BriefPlan(setOf(BriefPlan.Topic.PLAN), null, unclearBudget = true)
     }
 
-    suspend fun inspect(context: Context, dao: PlannerDao, filter: WorkFilter = WorkFilter.ALL): String {
+    suspend fun inspect(context: Context, dao: PlannerDao, filters: Set<WorkFilter> = setOf(WorkFilter.ALL)): String {
         val rows = dao.reviewCandidates().filter { ManagedPlan.admitted(context, it) }
         fun count(vararg states: String) = rows.count { it.status in states }
-        val selected = rows.filter { filter == WorkFilter.ALL || it.status in filter.states }
+        val all = WorkFilter.ALL in filters
+        val selected = rows.filter { row -> all || filters.any { row.status in it.states } }
         val uncertain = count(PlannerStatus.RESULT_UNKNOWN, PlannerStatus.WAITING_RESULT)
         val approval = count(PlannerStatus.WAITING_APPROVAL)
         val failed = count(PlannerStatus.FAILED)
         val blocked = count(PlannerStatus.BLOCKED)
         return buildString {
             appendLine("Dari maksimal 50 catatan terbuka, ${rows.size} pekerjaan profil ini belum tuntas.")
-            if (filter == WorkFilter.ALL)
+            if (all)
                 appendLine("$approval menunggu izin, $uncertain perlu pemeriksaan hasil, $failed gagal, $blocked terhambat.")
-            else if (filter == WorkFilter.UNCERTAIN)
-                appendLine("$uncertain perlu pemeriksaan hasil.")
-            else appendLine("${selected.size} ${filter.label}.")
-            if (uncertain > 0 && filter in setOf(WorkFilter.ALL, WorkFilter.UNCERTAIN)) appendLine("Periksa efek di tujuan dahulu. Hasil yang belum pasti tidak boleh diulang.")
-            if (approval > 0 && filter in setOf(WorkFilter.ALL, WorkFilter.APPROVAL)) appendLine("Tinjau izin untuk langkah tertunda di Aktivitas.")
+            else for (filter in filters) {
+                if (filter == WorkFilter.UNCERTAIN) appendLine("$uncertain perlu pemeriksaan hasil.")
+                else appendLine("${selected.count { it.status in filter.states }} ${filter.label}.")
+            }
+            if (uncertain > 0 && (all || WorkFilter.UNCERTAIN in filters)) appendLine("Periksa efek di tujuan dahulu. Hasil yang belum pasti tidak boleh diulang.")
+            if (approval > 0 && (all || WorkFilter.APPROVAL in filters)) appendLine("Tinjau izin untuk langkah tertunda di Aktivitas.")
             selected.sortedWith(compareByDescending<PlannerEntity> { it.priority }.thenBy { it.createdAt })
                 .take(5).forEach { row ->
                     val steps = row.parseStepsStructural()
