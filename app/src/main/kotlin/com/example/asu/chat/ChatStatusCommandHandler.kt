@@ -14,8 +14,8 @@ import kotlinx.coroutines.withContext
  */
 internal class ChatStatusCommandHandler(
     private val plannerDao: PlannerDao,
-    private val recentTermuxJobSummaries: suspend (Context, Int) -> List<String> = { context, limit ->
-        TermuxJobManager.getRecentJobs(context, limit).map { TermuxJobManager.formatJobSummary(it) }
+    private val recentTermuxJobSummaries: suspend (Context, Int) -> List<String> = { context, _ ->
+        listOf(TermuxJobManager.latestStatus(context))
     },
     private val postToMain: suspend (suspend () -> Unit) -> Unit = { block ->
         withContext(Dispatchers.Main) { block() }

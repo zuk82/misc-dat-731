@@ -152,7 +152,7 @@ class TermuxActivity : AppCompatActivity() {
         } else {
             content.addView(card("Termux", Kind.READY, listOf("Terpasang. Versi $version.")))
             if (granted) {
-                content.addView(card("Koneksi perintah", Kind.READY, listOf("Izin menjalankan perintah sudah diberikan.")))
+                content.addView(card("Izin perintah", Kind.READY, listOf("Izin Android diberikan. Layanan belum diuji. Periksa allow-external-apps pada Termux.")))
             } else {
                 content.addView(
                     card(

@@ -33,21 +33,37 @@ object TermuxJobManager {
     private val pendingCallbacks = java.util.concurrent.atomic.AtomicInteger()
     private val processStartupReconciled = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    // Volatile reference only. Never substitute the newest device-wide job.
+    // Never substitute the newest device-wide job. Only persist opaque identifiers.
     private data class Recent(val ticket: ExecutionControl.Ticket, val id: String, val token: String)
     @Volatile private var recent: Recent? = null
 
-    private fun remember(ticket: ExecutionControl.Ticket, job: TermuxJobEntity) {
-        if (ticket.owner != null) recent = Recent(ticket, job.jobId, job.token)
+    private fun remember(context: Context, ticket: ExecutionControl.Ticket, job: TermuxJobEntity) {
+        if (ticket.owner == null || !ExecutionControl.valid(context, ticket)) return
+        recent = Recent(ticket, job.jobId, job.token)
+        // Do not persist caller-provided identifiers or command text.
+        if (job.jobId.matches(Regex("job_[0-9]+_[a-f0-9]{6}")) && job.token == "tok_" + job.jobId) runCatching {
+            context.getSharedPreferences("recent_shell", 0).edit()
+                .putString("owner", ticket.owner).putString("revision", ticket.revision)
+                .putString("id", job.jobId).putString("token", job.token).apply()
+        }
     }
 
     internal suspend fun latestStatus(context: Context): String {
         val missing = "Belum ada pekerjaan Termux yang dapat dikaitkan dengan sesi ini."
-        val ref = recent ?: return missing
+        val ref = recent ?: runCatching {
+            val prefs = context.getSharedPreferences("recent_shell", 0).all
+            val ticket = ExecutionControl.Ticket(prefs["revision"] as String, prefs["owner"] as String)
+            Recent(ticket, prefs["id"] as String, prefs["token"] as String)
+        }.getOrNull() ?: return missing
         if (!ExecutionControl.valid(context, ref.ticket)) return missing
         val job = getJobById(context, ref.id) ?: return missing
-        if (job.token != ref.token || recent !== ref || !ExecutionControl.valid(context, ref.ticket)) return missing
-        return statusLabel(job)
+        if (job.token != ref.token || (recent != null && recent != ref) || !ExecutionControl.valid(context, ref.ticket)) return missing
+        val detail = when (job.status) {
+            "SUCCEEDED" -> "Kode keluar 0. Perubahan pada target perlu bukti terpisah."
+            "TIMED_OUT", "RESULT_UNKNOWN", "CANCELLED" -> "Periksa hasil pada target sebelum mencoba lagi."
+            else -> "Tidak ada perintah yang diulang."
+        }
+        return statusLabel(job) + ". " + detail
     }
 
     internal fun resetProcessReconciliationForTest() {
@@ -108,7 +124,7 @@ object TermuxJobManager {
         try {
             if (AppDatabase.getInstance(appContext).termuxJobDao().insertJob(jobEntity) == -1L)
                 return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Identitas sudah digunakan.")
-            remember(owner, jobEntity)
+            remember(appContext, owner, jobEntity)
         } catch (e: Exception) {
             return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Gagal mencatat pekerjaan.")
         }
@@ -231,7 +247,7 @@ object TermuxJobManager {
         if (!recorded) return initialJob.copy(status = TermuxStatus.DISPATCH_FAILED.name,
             summary = "Pekerjaan tidak tercatat. Perintah tidak dikirim.").also { onResult?.invoke(it) }
 
-        remember(owner, initialJob)
+        remember(appContext, owner, initialJob)
         val dispatchResult = TermuxBridge.executeWithTimeout(appContext, command, token, timeoutOverrideMs) { result: TermuxResult ->
             if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                 launchCallback {

@@ -423,6 +423,17 @@ object TermuxBridge {
     /**
      * Parsing bundle hasil yang dikembalikan oleh Termux RunCommandService.
      */
+    internal fun parseCallback(intent: Intent?): TermuxResult = try {
+        when {
+            intent == null -> parseResultBundle(null)
+            intent.hasExtra("result") -> parseResultBundle(intent.getBundleExtra("result"))
+            intent.hasExtra(EXTRA_RESULT_BUNDLE) -> parseResultBundle(intent.getBundleExtra(EXTRA_RESULT_BUNDLE))
+            intent.hasExtra("exitCode") -> parseResult(intent.getStringExtra("stdout"),
+                intent.getStringExtra("stderr"), intent.getIntExtra("exitCode", -1))
+            else -> parseResultBundle(null)
+        }
+    } catch (_: RuntimeException) { parseResultBundle(null) }
+
     internal fun parseResultBundle(bundle: Bundle?): TermuxResult {
         if (bundle == null) {
             return TermuxResult(
@@ -431,6 +442,10 @@ object TermuxBridge {
             )
         }
 
+        // Termux Errno uses Activity.RESULT_OK (-1), independently of the child exit code.
+        if (bundle.containsKey("err") && bundle.getInt("err", 0) != android.app.Activity.RESULT_OK)
+            return TermuxResult(TermuxStatus.RESULT_UNKNOWN,
+                message = "Termux melaporkan kendala layanan. Periksa izin dan konfigurasi sebelum melanjutkan.")
         val stdout = bundle.getString("stdout")
         val stderr = bundle.getString("stderr")
         val exitCode = if (bundle.containsKey("exitCode")) bundle.getInt("exitCode", -1) else null
@@ -514,18 +529,7 @@ object TermuxBridge {
                 if (intent != null && intent.action != null && intent.action != action) return
                 mainHandler.removeCallbacks(timeoutRunnable)
 
-                val bundle = intent?.getBundleExtra(EXTRA_RESULT_BUNDLE)
-                val parsedResult = if (bundle != null && bundle.containsKey("exitCode")) {
-                    parseResultBundle(bundle).copy(token = token)
-                } else if (intent != null && intent.hasExtra("exitCode")) {
-                    parseResult(
-                        intent.getStringExtra("stdout"),
-                        intent.getStringExtra("stderr"),
-                        intent.getIntExtra("exitCode", -1)
-                    ).copy(token = token)
-                } else {
-                    parseResultBundle(bundle).copy(token = token)
-                }
+                val parsedResult = parseCallback(intent).copy(token = token)
                 deliver(appContext, token, execution, parsedResult)
             }
         }
