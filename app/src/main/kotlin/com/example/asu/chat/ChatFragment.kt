@@ -41,6 +41,7 @@ import com.example.asu.R
 import com.example.asu.files.FileReader
 import com.example.asu.memory.AppDatabase
 import com.example.asu.memory.ChatDao
+import com.example.asu.ExecutionControl
 import com.example.asu.core.AsuMode
 import com.example.asu.core.AccessibilityModeControllerRegistry
 import com.example.asu.monitor.ModeStore
@@ -245,9 +246,14 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (!isAdded || view == null || !::chatModeLabel.isInitialized || !::chatModeDot.isInitialized) return
         val ctx = context ?: return
         val mode = modeStore.get()
-        chatModeLabel.text = mode.name
+        val admission = ExecutionControl.state(ctx)
+        chatModeLabel.text = when (admission) {
+            ExecutionControl.State.ACTIVE -> mode.name
+            ExecutionControl.State.PAUSED -> getString(R.string.chat_paused)
+            ExecutionControl.State.STOPPED -> getString(R.string.chat_stopped)
+        }
 
-        val (dotColor, textColor) = when (mode) {
+        val (dotColor, textColor) = when (if (admission == ExecutionControl.State.ACTIVE) mode else AsuMode.OFF) {
             AsuMode.ON -> Pair(
                 ContextCompat.getColor(ctx, R.color.asu_status_on),
                 ContextCompat.getColor(ctx, R.color.asu_status_on)
@@ -372,8 +378,13 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         adapter.submitList(emptyList())
     }
 
+    private val controlListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "state") updateModeUi()
+    }
+
     override fun onStart() {
         super.onStart()
+        requireContext().getSharedPreferences("dispatch_control", 0).registerOnSharedPreferenceChangeListener(controlListener)
         modeListener = modeStore.addListener {
             mainHandler.post {
                 if (!isAdded || view == null) return@post
@@ -404,6 +415,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         stopSpeechRecognition()
         releaseTts()
         stopWaveformAnimation()
+        context?.getSharedPreferences("dispatch_control", 0)?.unregisterOnSharedPreferenceChangeListener(controlListener)
         super.onStop()
     }
 

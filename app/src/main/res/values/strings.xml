@@ -23,4 +23,6 @@
     <string name="dispatch_stop">Stop darurat</string>
     <string name="dispatch_resume">Akhiri jeda</string>
     <string name="dispatch_new">Izinkan tugas baru</string>
+    <string name="chat_paused">Dijeda</string>
+    <string name="chat_stopped">Stop darurat</string>
 </resources>

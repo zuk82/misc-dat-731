@@ -407,6 +407,17 @@ class SettingsPageActivity : AppCompatActivity() {
             }
             addView(group)
         }
+        addCard("Riwayat kontrol perangkat") {
+            addView(text("Maksimal 20 perubahan mode dan 20 perubahan aturan aplikasi. Nama aplikasi dan isi tugas tidak dicatat. Izin sistem Android terpisah.", 13f, R.color.asu_text_muted))
+            addView(button("Lihat riwayat") {
+                android.app.AlertDialog.Builder(this@SettingsPageActivity)
+                    .setTitle("Perubahan terakhir di perangkat")
+                    .setMessage(PolicyHistory.display(this@SettingsPageActivity))
+                    .setPositiveButton("Tutup", null)
+                    .setNeutralButton("Hapus riwayat") { _, _ -> PolicyHistory.clear(this@SettingsPageActivity) }
+                    .show()
+            })
+        }
         addCard("Liveness layanan monitor") {
             livenessStateView = text("", 14f, R.color.asu_text_main, true).apply {
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE

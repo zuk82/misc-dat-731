@@ -1,5 +1,6 @@
 package com.example.asu.monitor
 
+import com.example.asu.PolicyHistory
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -50,7 +51,7 @@ class ModeStore(context: Context) {
     }
 
     private fun writeUnlocked(mode: AsuMode): Boolean = try {
-        prefs.edit().putString(KEY_MODE, mode.name)
+        val edit = prefs.edit().putString(KEY_MODE, mode.name)
             .remove(InteractionSession.KEY_LAST_ACTIVITY)
             .remove(InteractionSession.KEY_WEB_PAGE_COUNT)
             .remove(OneShotGrantStore.KEY_ID)
@@ -58,7 +59,8 @@ class ModeStore(context: Context) {
             .remove(OneShotGrantStore.KEY_FINGERPRINT)
             .remove(OneShotGrantStore.KEY_ISSUED_AT)
             .remove(OneShotGrantStore.KEY_EXPIRES_AT)
-            .commit()
+        if (mode != readUnlocked()) PolicyHistory.record(prefs, edit, PolicyHistory.Event.valueOf(mode.name))
+        edit.commit()
     } catch (_: Exception) {
         false
     }
