@@ -159,16 +159,21 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         }
     }
 
+    private var documentRequest: CropRequest? = null
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        if (uri != null && isAdded && view != null) {
+        val request = documentRequest ?: return@registerForActivityResult
+        documentRequest = null
+        if (uri?.scheme == "content" && isAdded && view != null) {
             val ctx = context?.applicationContext ?: return@registerForActivityResult
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            if (!documentCurrent(ctx,request)) return@registerForActivityResult
+            localJob?.cancel()
+            localJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                 val fileText = FileReader.readAttachment(ctx, uri)
                 withContext(Dispatchers.Main) {
-                    if (isAdded && view != null) {
-                        showAttachmentDialog(fileText)
+                    viewLifecycleOwner.lifecycle.withResumed {
+                        if (documentCurrent(ctx,request)) showAttachmentDialog(fileText,request)
                     }
                 }
             }
@@ -233,7 +238,14 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         btnAttach.setOnClickListener {
             AlertDialog.Builder(ctx).setTitle("Lampiran")
                 .setItems(arrayOf("Baca dokumen", "Perkirakan progres dari gambar")) { _, which ->
-                    if (which == 0) filePickerLauncher.launch("*/*")
+                    if (which == 0) {
+                        prefs.currentChatHistoryScope()
+                        val ticket = ExecutionControl.ticket(ctx)
+                        if (ticket.owner != null && ExecutionControl.valid(ctx,ticket)) {
+                            documentRequest = CropRequest(ticket,android.os.SystemClock.elapsedRealtime())
+                            filePickerLauncher.launch("*/*")
+                        } else Toast.makeText(ctx,"Periksa sesi dan kontrol.",Toast.LENGTH_SHORT).show()
+                    }
                     else AlertDialog.Builder(ctx).setTitle("Indikator tanpa angka")
                         .setMessage("Jika angka tidak tersedia, pilih potongan rapat satu batang horizontal atau vertikal, maksimal 2 MB. Hindari data pribadi. Analisis hanya di perangkat, tanpa menyimpan gambar atau jawaban.")
                         .setNegativeButton("Batal", null)
@@ -319,18 +331,27 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         chatModeLabel.setTextColor(textColor)
     }
 
-    private fun showAttachmentDialog(fileContent: String) {
+    private fun documentCurrent(ctx: android.content.Context, request: CropRequest) =
+        ExecutionControl.valid(ctx,request.owner) &&
+            android.os.SystemClock.elapsedRealtime() - request.at in 0L..120000L
+
+    private fun showAttachmentDialog(fileContent: String, request: CropRequest) {
         val ctx = requireContext()
         val input = EditText(ctx).apply {
             hint = "Tambahkan instruksi (opsional)..."
             setPadding(24, 20, 24, 20)
         }
 
-        AlertDialog.Builder(ctx)
-            .setTitle("Lampiran File Terbaca")
-            .setMessage("File berhasil dipindai (${fileContent.take(120)}...).\nBeri instruksi untuk asisten:")
+        localDialog?.dismiss()
+        localDialog = AlertDialog.Builder(ctx)
+            .setTitle("Pratinjau dokumen")
+            .setMessage("Isi yang terbaca dapat dikirim ke penyedia AI saat kamu memilih Kirim. Periksa data pribadi.\n\n${fileContent.take(120)}…")
             .setView(input)
             .setPositiveButton("Kirim ke aSu") { _, _ ->
+                if (!documentCurrent(ctx,request)) {
+                    Toast.makeText(ctx,"Sesi atau izin berubah. Pilih dokumen lagi.",Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val userNote = input.text.toString().trim()
                 val prompt = if (userNote.isNotBlank()) {
                     "$userNote\n\n[Isi Dokumen Terlampir]:\n$fileContent"
@@ -340,7 +361,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                 sendMessage(prompt)
             }
             .setNegativeButton("Batal", null)
-            .show()
+            .create().apply {
+                window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                show()
+            }
     }
 
     private fun setVoiceState(stateText: String) {
