@@ -60,14 +60,28 @@ internal suspend fun boardPipeline(context: Context, scenario: String, read: () 
             ScreenObservationStore.publish(pkg, lines())
         }
         if (scenario == "cancel") TaskUiActions.cancelPlannerTask(context, db.plannerDao(), row)
-        val result = planner.executePlan(row, context)
+        val result = planner.executePlan(row, context, onStepProgress = { _, _, _ ->
+            if (scenario == "pause" || scenario == "stop") {
+                ExecutionControl.change(context, ExecutionControl.State.ACTIVE,
+                    if (scenario == "pause") ExecutionControl.State.PAUSED else ExecutionControl.State.STOPPED)
+            }
+        })
         val saved = requireNotNull(db.plannerDao().getTask(row.taskId))
         val success = scenario in setOf("success", "delay", "disabled", "delete")
         check(result.goalVerified == success) { "$scenario $result " + saved.parseSteps().last().result }
-        check(count == if (scenario in setOf("cancel", "missing", "denied")) 0 else 1)
+        check(count == if (scenario in setOf("cancel", "missing", "denied", "pause", "stop")) 0 else 1)
+        if (scenario in setOf("pause", "stop")) {
+            check(saved.status == PlannerStatus.PLANNED)
+            check(!ExecutionControl.allowed(context, saved.createdAt))
+            ExecutionControl.change(context, ExecutionControl.state(context), ExecutionControl.State.ACTIVE)
+            check(ExecutionControl.allowed(context, saved.createdAt) == (scenario == "pause"))
+        }
         if (success) {
             check(saved.status == PlannerStatus.SUCCEEDED)
             check(saved.parseSteps().last().dAttestationAttemptId.isNotBlank())
+            check(planner.updateStepFromAsyncResult(row.taskId, 0, ActionResult(ActionStatus.SUCCEEDED,
+                "late duplicate", step.action, step.target), step.stepId, context = context) == null)
+            check(db.plannerDao().getTask(row.taskId) == saved)
             planner.resumeTask(row.taskId, context)
             check(count == 1)
         }

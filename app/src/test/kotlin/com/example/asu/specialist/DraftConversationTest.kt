@@ -40,6 +40,16 @@ class DraftConversationTest {
         assertNull(chat.interpret("lihat agenda", scope))
     }
 
+    @Test fun missingDurationAndUnrelatedTurn() {
+        say("Tolong atur jadwal. Waktu 60 menit, menulis wajib.")
+        assertTrue(say("15 menit").commands.single().contains("!menulis|15|3"))
+        assertNull(chat.interpret("Kenapa langit biru?", scope))
+        assertNull(chat.interpret("Hapus foto terbaru", scope))
+        assertTrue(say("Kenapa dipilih?").reply.contains("kombinasi"))
+        assertTrue(say("Tolong jangan tambah renang 5 menit").commands.isEmpty())
+        assertFalse(say("lihat agenda").commands.single().contains("renang"))
+    }
+
     @Test fun textAndPreviewAreAdvisory() {
         assertTrue(say("Cek tulisan ini supaya lebih sopan").commands.isEmpty())
         val review = say("Perbaiki kalimat ini supaya tegas: Kirim laporan hari ini!")

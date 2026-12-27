@@ -1503,7 +1503,7 @@ class AsuChatOrchestrator(
         listener: ChatOrchestratorListener
     ) {
         val scope = prefs.currentChatHistoryScope()
-        val identity = prefs.recoveryScope()
+        val identity = scope ?: prefs.recoveryScope()
         val turn = drafts.interpret(text, identity)
         if (turn != null) {
             kotlinx.coroutines.coroutineScope { consultLocal(turn, identity, context, listener) }

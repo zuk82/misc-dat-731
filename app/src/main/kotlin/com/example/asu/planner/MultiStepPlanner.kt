@@ -332,8 +332,8 @@ class MultiStepPlanner(
         claimed: Boolean = false, allowInsert: Boolean = false
     ): PlanExecutionResult {
         suspend fun latest() = resultFromPersistedState(task.taskId, "Checkpoint berubah. Periksa status tugas.", null)
-        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return ownerBlocked(task)
         val session = if (task.stageChainState.isNotBlank()) UserPrefs(context).recoveryScope() ?: return ownerBlocked(task) else null
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return ownerBlocked(task)
         PlannerOwnership.enter(task.taskId)
         try {
             val stored = plannerDao.getTask(task.taskId)
@@ -761,6 +761,16 @@ class MultiStepPlanner(
             ))
 
             onStepProgress?.invoke(step, index + 1, totalSteps)
+            // The observer may have paused or switched sessions. No effect was sent:
+            // restore the resumable step instead of stranding a RUNNING checkpoint.
+            if (stale() || !com.example.asu.ExecutionControl.allowed(context, task.createdAt)) {
+                step.status = PlannerStatus.PLANNED
+                val held = currentTask.copy(status = PlannerStatus.PLANNED,
+                    stepsJson = PlannerEntity.serializeSteps(steps),
+                    checkpoint = "Ditahan sebelum pengiriman. Periksa sesi dan izin di Aktivitas.")
+                checkpoint(held)
+                return@withContext resultFromPersistedState(task.taskId, held.checkpoint, null)
+            }
             // Re-check after observers/UI callbacks, immediately before the external action boundary.
             if (stopRequested(shouldStopBeforeNextStep)) {
                 return@withContext stopAtSafeBoundary(index, step, notifyProgress = false)
@@ -871,7 +881,7 @@ class MultiStepPlanner(
                     if (stale()) return@callback
                     if (asyncResult.status == ActionStatus.RESULT_UNKNOWN) recordUncertainCoordinateTapBounds()
                     // Callback hanya memperbarui checkpoint lalu memberi sinyal ke antrean tunggal.
-                    handleAsyncResult(
+                    handleAsyncResult(session,
                         taskId = currentTask.taskId,
                         stepIndex = index,
                         stepId = step.stepId,
@@ -1040,7 +1050,7 @@ class MultiStepPlanner(
                     } else null
                     try {
                         val retryAsyncResultCallback: (ActionResult) -> Unit = { asyncResult ->
-                            handleAsyncResult(
+                            handleAsyncResult(session,
                                 taskId = currentTask.taskId,
                                 stepIndex = index,
                                 stepId = step.stepId,
@@ -1158,7 +1168,7 @@ class MultiStepPlanner(
                                         stepId = step.stepId,
                                         riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step)
                                     ) { asyncResult ->
-                                        handleAsyncResult(
+                                        handleAsyncResult(session,
                                             taskId = currentTask.taskId,
                                             stepIndex = index,
                                             stepId = step.stepId,
@@ -1223,6 +1233,10 @@ class MultiStepPlanner(
                 rebaselineForResolvedTarget(currentTask, context, resolvedPlayerPackage)
             }
 
+            if (stale()) {
+                persistInterruptedAction(context, currentTask, steps, index, totalSteps)
+                throw LostCheckpoint()
+            }
             lastResult = result
 
             when (result.status) {
@@ -1726,6 +1740,7 @@ class MultiStepPlanner(
             errorSummary = "",
             updatedAt = System.currentTimeMillis()
         )
+        if (stale()) throw LostCheckpoint()
         if (!persistGoalStateIfUnchanged(context, currentTask, successTask)) {
             return@withContext resultFromPersistedState(currentTask.taskId, successTask.checkpoint, lastResult)
         }
@@ -1735,7 +1750,7 @@ class MultiStepPlanner(
             completedSteps = totalSteps, totalSteps = totalSteps, checkpoint = successTask.checkpoint
         ))
 
-        if (goalProven) persistVerifiedPlannerExperience(context, successTask, steps)
+        if (goalProven && !stale() && com.example.asu.ExecutionControl.allowed(context, task.createdAt)) persistVerifiedPlannerExperience(context, successTask, steps)
 
         return@withContext PlanExecutionResult(
             taskId = successTask.taskId,
@@ -2532,6 +2547,7 @@ class MultiStepPlanner(
 
     /** Callback Termux hanya memperbarui checkpoint; antrean utama yang melanjutkan rencana. */
     private fun handleAsyncResult(
+        session: com.example.asu.prefs.ChatHistoryScope?,
         taskId: String,
         stepIndex: Int,
         stepId: String,
@@ -2568,6 +2584,7 @@ class MultiStepPlanner(
                     }
                 } ?: return@launch
 
+                if (session != null && UserPrefs(context).recoveryScope() != session) return@launch
                 val callbackStep = observedTask.parseSteps().getOrNull(stepIndex) ?: return@launch
                 if (callbackStep.stepId != stepId) return@launch
                 if (observedTask.status !in listOf(PlannerStatus.WAITING_RESULT, PlannerStatus.RESULT_UNKNOWN) ||
@@ -2606,6 +2623,7 @@ class MultiStepPlanner(
                         message = persistedStep.result
                     )
                 } else effectiveResult
+                if (session != null && UserPrefs(context).recoveryScope() != session) return@launch
                 onAsyncResult?.invoke(callbackResult)
                 if (callbackResult.status == ActionStatus.SUCCEEDED &&
                     updated.status == PlannerStatus.READY &&

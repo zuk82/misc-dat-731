@@ -13,7 +13,9 @@ internal object ExecutionControl {
     enum class State { ACTIVE, PAUSED, STOPPED }
     private fun store(c: Context) = c.getSharedPreferences("dispatch_control", Context.MODE_PRIVATE)
     private val consultations = mutableSetOf<Job>()
-    private fun scope(c: Context) = UserPrefs(c).recoveryScope()?.sessionId
+    private fun scope(c: Context) = UserPrefs(c).recoveryScope()?.let {
+        listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
+    }
 
     fun state(c: Context): State = try {
         State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
@@ -53,6 +55,7 @@ internal object ExecutionControl {
         if (next == State.ACTIVE) return "Jeda berakhir. Periksa mode dan izin. Tidak ada tugas yang dijalankan oleh tombol ini."
         consultations.toList().forEach { it.cancel() }
         ActionApprovalManager.clearAll()
+        com.example.asu.monitor.OneShotGrantStore(c).clear()
         if (next == State.STOPPED) {
             if (!ModeStore(c).set(AsuMode.OFF)) return "Pengiriman ditahan. Mode OFF gagal disimpan. Periksa pengaturan."
             return "Stop darurat. Tugas lama ditahan. Tindakan yang sudah terkirim mungkin tetap selesai."

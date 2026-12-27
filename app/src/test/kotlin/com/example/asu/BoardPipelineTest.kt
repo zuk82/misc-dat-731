@@ -21,6 +21,8 @@ class BoardPipelineTest {
             it == "Terbitkan"
         }
     }
+    @Test fun pauseAtLastObserver() = runCase("pause")
+    @Test fun emergencyAtLastObserver() = runCase("stop")
     @Test fun confirmed() = runCase("success")
     @Test fun noEffect() = runCase("none")
     @Test fun wrongArticle() = runCase("wrong")

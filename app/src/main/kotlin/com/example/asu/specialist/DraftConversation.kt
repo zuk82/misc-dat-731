@@ -51,18 +51,27 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         val ranking = Regex("""\b(paling penting|urutan prioritas|tanpa jadwal|jangan (?:buat|susun) jadwal)\b""").containsMatchIn(text)
         val preview = Regex("""jangan (?:jalan|laku|eksekusi)|(?:lihat|tampilkan) (?:dulu )?rencana""").containsMatchIn(text)
         val fresh = request.containsMatchIn(text) && !ranking && !preview
-        val follow = previous != null && (ranking || duration.containsMatchIn(text) &&
-            Regex("""\b(tambah\w*|tinggal|sisa\w*|waktu\w*|jadi|ubah)\b""").containsMatchIn(text) ||
-            duration.matches(text) || Regex("""^(kenapa|mengapa|bandingkan|alternatif|kembali ke (?:agenda|draf)|lihat agenda|hapus |coret |buang )""").containsMatchIn(text) ||
-            previous.tasks.any { text.contains(it.label.lowercase()) } && (attribute.containsMatchIn(text) || duration.containsMatchIn(text)))
+        val mentionsTask = previous?.tasks?.any {
+            Regex("""\b""" + Regex.escape(it.label) + """(?:nya)?\b""").containsMatchIn(text)
+        } == true
+        val explain = Regex("""^(kenapa|mengapa)(\??$|.*\b(agenda|jadwal|dipilih|ditunda|prioritas)\b)""").containsMatchIn(text)
+        val standaloneTime = duration.matches(text)
+        val follow = previous != null && (ranking || explain || standaloneTime ||
+            duration.containsMatchIn(text) && (previous.tasks.isEmpty() ||
+                Regex("""\b(tambah\w*|tinggal|sisa\w*|waktu\w*)\b""").containsMatchIn(text)) ||
+            Regex("""^(bandingkan (?:alternatif|agenda|rencana)|alternatif\??$|kembali ke (?:agenda|draf)|lihat agenda|tambah(?:kan)? )""").containsMatchIn(text) ||
+            mentionsTask && (attribute.containsMatchIn(text) || duration.containsMatchIn(text) ||
+                Regex("""^(hapus |coret |buang )""").containsMatchIn(text)))
         if (!fresh && !follow && !preview && !(ranking && request.containsMatchIn(text))) return null
-        if (text.startsWith("jangan") && !ranking && !preview) return Turn("Agenda tidak diubah.", next = previous)
+        if (Regex("""\b(jangan|tidak usah|gak usah)\b""").containsMatchIn(text) && !ranking && !preview) return Turn("Agenda tidak diubah.", next = previous)
         val base = if (fresh) Draft() else previous ?: Draft()
         fun clarify(message: String) = Turn(message, next = previous)
         if (text.contains('|') || Regex("""\d[.,]\d|-\d|atau\s+\d""").containsMatchIn(text))
             return clarify("Gunakan satu durasi dalam menit penuh untuk tiap tugas dan waktu tersedia.")
         val tasks = base.tasks.toMutableList()
         var budget = base.budget
+        val awaiting = tasks.indexOfFirst { it.minutes == null }
+        val fillsTask = standaloneTime && budget != null && awaiting >= 0
         var specified = false
         val changed = mutableSetOf<String>()
         val clauses = text.split(Regex("""[,;.!?\n]+|\s+(?:dan|sama|lalu)\s+"""))
@@ -72,6 +81,10 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             if (times.size > 1) return clarify("Pisahkan waktu tersedia dan tiap tugas dengan koma.")
             val time = times.singleOrNull()?.let(::minutes)
             if (time != null && time !in 1..1440) return clarify("Durasi harus 1 sampai 1.440 menit.")
+            if (time != null && fillsTask) {
+                tasks[awaiting] = tasks[awaiting].copy(minutes = time)
+                continue
+            }
             if (time != null && (duration.matches(clause) || Regex("""\b(waktu\w*|tinggal|sisa\w*|luang|tersedia|punya)\b""").containsMatchIn(clause))) {
                 if (specified && time != budget) return clarify("Berapa menit yang tersedia untuk seluruh agenda?")
                 budget = time
@@ -119,7 +132,8 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             "; " + (if (it.required) "!" else "") + it.label + "|" + it.minutes + "|" + it.weight
         }
         val compare = text.startsWith("bandingkan") || text.startsWith("alternatif")
-        return Turn("Tugas wajib didahulukan. Bobot standar 3/5, penting 5/5, bisa nanti 1/5.\n",
+        val reason = if (explain) "Setelah tugas wajib, aSu memilih kombinasi dengan total bobot tertinggi yang muat. Jika seri, lebih banyak tugas lalu durasi lebih singkat diutamakan.\n" else ""
+        return Turn(reason + "Tugas wajib didahulukan. Bobot standar 3/5, penting 5/5, bisa nanti 1/5.\n",
             if (compare) listOf(command(" prioritas"), command(" jumlah")) else listOf(command("")), draft)
     }
 }

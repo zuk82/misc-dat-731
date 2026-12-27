@@ -1,6 +1,8 @@
 package com.example.asu.chat
 
 import android.content.Context
+import com.example.asu.ExecutionControl
+import com.example.asu.planner.PlannerStatus
 import androidx.room.withTransaction
 import com.example.asu.memory.AppDatabase
 import com.example.asu.planner.PlannerEntity
@@ -23,14 +25,15 @@ internal object ManagedPlan {
     }.getOrNull()
 
     fun admitted(context: Context?, row: PlannerEntity, terminalRead: Boolean = false): Boolean {
-        if (!(terminalRead && row.status == com.example.asu.planner.PlannerStatus.SUCCEEDED) && context != null && !com.example.asu.ExecutionControl.allowed(context, row.createdAt)) return false
+        val historical = terminalRead && row.status == PlannerStatus.SUCCEEDED
+        if (!historical && context != null && !ExecutionControl.allowed(context, row.createdAt)) return false
         if (row.stageChainState.isBlank()) {
             // Context-free planner simulations have no Android storage.
             if (context == null || context.applicationContext !is android.app.Application) return true
             return AttestationAuthority.unreserved(context, row.taskId)
         }
         if (context == null) return false
-        val id = chain(row, terminalRead && row.status == com.example.asu.planner.PlannerStatus.SUCCEEDED) ?: return false
+        val id = chain(row, historical) ?: return false
         val owner = AttestationAuthority.binding(context, row) ?: return false
         return owner.chain == id && owner.seal.isEmpty() &&
             UserPrefs(context).recoveryScope()?.profileId == owner.profile
