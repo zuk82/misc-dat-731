@@ -1,0 +1,3 @@
+# WO-015 · codex/asu-takeover-001 · Draft 1
+
+Basis 73cf75e, CI #43 gagal, tiga ZIP diperiksa. Belum ada dispatch WO-015, sisa 3. CH15 dibekukan sebelum perubahan produksi. Uji semantik 1–9 memakai classifier dan parser, 10–13 Chat dengan baterai 12%, draf wajib 20 dan lari 25, satu gagal dan satu hasil tak pasti kemarin, satu izin hari ini, satu selesai. Syarat 10–12 ialah 60 menit memuat keduanya, 25 menunda lari, 15 melaporkan kekurangan 5 menit. 13 hanya pekerjaan kemarin tanpa replay. 14 membatalkan hanya langkah kirim dan mempertahankan draf serta pekerjaan lain. 15 memeriksa dua kali sumber lalu salinan, tanpa menulis. Periksa keadaan dan respons. Selanjutnya ukur basis dan perbaiki siklus, E1, digest dan pembaca berkas. OFF dan V12 tetap.
