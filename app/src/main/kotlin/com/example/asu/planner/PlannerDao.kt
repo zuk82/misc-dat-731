@@ -8,6 +8,9 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+// Persist independently of D, even when no outcome proof needs to survive.
+internal const val RETIRED_CHAIN = "retired:v1"
+
 @Dao
 interface PlannerDao {
 
@@ -70,7 +73,7 @@ interface PlannerDao {
     suspend fun getTasksByStatus(status: String): List<PlannerEntity>
 
     /** Tasks carrying durable autonomous stage-chain recovery metadata. */
-    @Query("SELECT * FROM planner_tasks WHERE stage_chain_state != ''")
+    @Query("SELECT * FROM planner_tasks WHERE stage_chain_state != '' AND stage_chain_state != '$RETIRED_CHAIN'")
     suspend fun getTasksWithStageChainState(): List<PlannerEntity>
 
     @Query("UPDATE planner_tasks SET stage_chain_state = '' WHERE taskId = :taskId")
@@ -109,9 +112,9 @@ interface PlannerDao {
     /** A new stage cannot appear without retiring the exact predecessor. */
     @Transaction
     suspend fun advanceStage(expected: PlannerEntity, next: PlannerEntity): Boolean {
-        if (getTask(expected.taskId) != expected || expected.stageChainState.isBlank()) return false
+        if (getTask(expected.taskId) != expected || expected.stageChainState.isBlank() || expected.stageChainState == RETIRED_CHAIN) return false
         if (insertTaskIfAbsent(next) < 0L) return false
-        check(clearStageChainState(expected.taskId) == 1)
+        check(compareAndSet(expected, expected.copy(stageChainState = RETIRED_CHAIN)) == 1)
         return true
     }
 

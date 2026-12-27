@@ -110,7 +110,7 @@ class PlannerDAttestationCancellationTest {
             assertEquals(StopResult.PENDING.message, message)
             assertEquals(PlannerStatus.RUNNING, stopped.status)
             assertTrue(stopped.parseSteps().single().stopAfterResult)
-            assertTrue("Successful revocation should retire the closed chain checkpoint", stopped.stageChainState.isBlank())
+            assertTrue("Successful revocation should retire the closed chain checkpoint", stopped.stageChainState == RETIRED_CHAIN)
             assertNull(
                 "A callback for the previous stage must not revive its D attempt",
                 AttestationAuthority.resumeAttempt(context, previousAttempt.attemptId, previousRequest)

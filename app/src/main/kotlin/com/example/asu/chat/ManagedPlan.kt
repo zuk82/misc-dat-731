@@ -23,7 +23,11 @@ internal object ManagedPlan {
     }.getOrNull()
 
     fun admitted(context: Context?, row: PlannerEntity, terminalRead: Boolean = false): Boolean {
-        if (row.stageChainState.isBlank()) return true // Independent planner entry.
+        if (row.stageChainState.isBlank()) {
+            // Context-free planner simulations have no Android storage.
+            if (context == null || context.applicationContext !is android.app.Application) return true
+            return AttestationAuthority.unreserved(context, row.taskId)
+        }
         if (context == null) return false
         val id = chain(row, terminalRead && row.status == com.example.asu.planner.PlannerStatus.SUCCEEDED) ?: return false
         val owner = AttestationAuthority.binding(context, row) ?: return false

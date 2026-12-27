@@ -65,7 +65,24 @@ class StageChainRemediationTest {
         assertFalse(ManagedPlan.publish(db, context, second, scope))
         assertNull(dao.getTask(second.taskId))
         assertTrue(ManagedPlan.publish(db, context, validRow("third", "c", 2), scope, first))
-        assertTrue(dao.getTask(first.taskId)!!.stageChainState.isBlank())
+        assertEquals(com.example.asu.planner.RETIRED_CHAIN, dao.getTask(first.taskId)!!.stageChainState)
+        assertFalse(ManagedPlan.admitted(context, dao.getTask(first.taskId)!!))
+    }
+
+    @Test fun retirementSurvivesRestartAndLossOfLedger() = runBlocking {
+        val row = validRow("retire")
+        assertTrue(ManagedPlan.publish(db, context, row, com.example.asu.prefs.UserPrefs(context).currentChatHistoryScope()))
+        assertTrue(checkpoints.clear(context, row.taskId))
+        reopen()
+        val retired = dao.getTask(row.taskId)!!
+        assertEquals(com.example.asu.planner.RETIRED_CHAIN, retired.stageChainState)
+        val blank = row.copy(stageChainState = "")
+        assertFalse(ManagedPlan.admitted(context, blank))
+        assertFalse(ManagedPlan.admitted(context, blank.copy(createdAt = row.createdAt + 1)))
+        assertTrue(ManagedPlan.admitted(context, blank.copy(taskId = "independent")))
+        AttestationAuthority.resetForTest(context)
+        assertFalse(ManagedPlan.admitted(context, retired))
+        assertEquals(PlannerStatus.BLOCKED, com.example.asu.planner.MultiStepPlanner(dao).resumeTask(row.taskId, context).status)
     }
 
     @Test fun profileSwitchAndMissingBindingBlockPlannerBeforeClaim() = runBlocking {

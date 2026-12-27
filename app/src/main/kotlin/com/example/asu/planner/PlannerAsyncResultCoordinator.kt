@@ -26,6 +26,8 @@ internal class PlannerAsyncResultCoordinator(
     ): PlannerEntity? = withContext(Dispatchers.IO) {
         val task = plannerDao.getTask(taskId) ?: return@withContext null
         if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return@withContext null
+        val owner = if (task.stageChainState.isNotBlank() && context != null)
+            com.example.asu.prefs.UserPrefs(context).recoveryScope() ?: return@withContext null else null
         // (F-1B) BATAS INTEGRITAS STRUKTURAL atas snapshot tersimpan yang SEDANG diubah.
         // Callback ini men-serialisasi ulang langkah dan melakukan CAS, sehingga payload yang
         // tidak ter-decode PENUH (ekor/anggota tengah rusak, dokumen terpotong, `dependencies`
@@ -130,6 +132,8 @@ internal class PlannerAsyncResultCoordinator(
         )
 
         val next = updatedTask.honorStop(task)
+        if (owner != null && (context == null || com.example.asu.prefs.UserPrefs(context).recoveryScope() != owner)) return@withContext null
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return@withContext null
         if (plannerDao.compareAndSet(task, next) == 1) return@withContext next
         // Only a concurrent stop on this exact operation permits a second attempt.
         val stopped = task.withStopRequest() ?: return@withContext null

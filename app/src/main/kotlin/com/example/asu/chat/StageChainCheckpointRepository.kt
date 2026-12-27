@@ -48,7 +48,7 @@ internal class StageChainCheckpointRepository(
      * Returns null for anything that is not a complete, self-consistent checkpoint.
      */
     private fun parseRow(row: PlannerEntity): Pair<ChainState, JSONObject>? {
-        if (row.stageChainState.isBlank()) return null
+        if (row.stageChainState.isBlank() || row.stageChainState == com.example.asu.planner.RETIRED_CHAIN) return null
         val json = try { JSONObject(row.stageChainState) } catch (_: Exception) { return null }
         val state = try { StageChainStore.fromJson(json) } catch (_: Exception) { return null }
         if (state.taskId != row.taskId || state.goal != row.userGoal) return null
@@ -58,7 +58,7 @@ internal class StageChainCheckpointRepository(
 
     /** Row-aware integrity result shared by recovery, revocation and UI cancellation. */
     fun inspect(row: PlannerEntity): RowCheck {
-        if (row.stageChainState.isBlank()) return RowCheck(RowState.ABSENT, null)
+        if (row.stageChainState.isBlank() || row.stageChainState == com.example.asu.planner.RETIRED_CHAIN) return RowCheck(RowState.ABSENT, null)
         val parsed = parseRow(row) ?: return RowCheck(RowState.CORRUPT, null)
         return RowCheck(RowState.VALID, parsed.first)
     }
@@ -68,7 +68,7 @@ internal class StageChainCheckpointRepository(
      * its sibling. Every caller therefore blocks instead of guessing once one exists.
      */
     private fun classify(row: PlannerEntity): RowIntegrity {
-        if (row.stageChainState.isBlank()) return RowIntegrity.Absent
+        if (row.stageChainState.isBlank() || row.stageChainState == com.example.asu.planner.RETIRED_CHAIN) return RowIntegrity.Absent
         val parsed = parseRow(row) ?: return RowIntegrity.Corrupt
         return RowIntegrity.Valid(parsed.first, parsed.second)
     }
@@ -275,7 +275,7 @@ internal class StageChainCheckpointRepository(
                     .put("closed", true)
                     .also { it.remove("revocationPending") }
                     .toString()
-            } else ""
+            } else com.example.asu.planner.RETIRED_CHAIN
             val updated = try {
                 plannerDao.compareAndSet(task, task.copy(stageChainState = retained))
             } catch (cancelled: CancellationException) {

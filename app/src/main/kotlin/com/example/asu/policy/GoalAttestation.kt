@@ -699,6 +699,13 @@ object AttestationAuthority {
         check(binding(context, row) == Binding(profile, chain, ""))
     }.isSuccess
 
+    // A reservation fences even a recreated Room row with a different timestamp.
+    internal fun unreserved(context: Context, taskId: String): Boolean = runCatching {
+        ledgerOrNull(context)!!.readableDatabase.rawQuery(
+            "SELECT 1 FROM recovery_binding WHERE taskId=?", arrayOf(taskId)
+        ).use { !it.moveToFirst() }
+    }.getOrDefault(false)
+
     internal data class Binding(val profile: String, val chain: String, val seal: String)
 
     internal fun binding(context: Context, row: com.example.asu.planner.PlannerEntity): Binding? = runCatching {

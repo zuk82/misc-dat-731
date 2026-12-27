@@ -117,7 +117,7 @@ internal object TaskUiActions {
     suspend fun cancelPlannerTask(context: Context, dao: PlannerDao, observed: PlannerEntity): String {
         // Keep emergency stop available for legacy jobs, but never let a different
         // known profile revoke another owner's task.
-        if (observed.stageChainState.isNotBlank()) {
+        if (observed.stageChainState.isNotBlank() || !com.example.asu.chat.ManagedPlan.admitted(context, observed)) {
             val owner = com.example.asu.policy.AttestationAuthority.binding(context, observed)
             if (owner != null && owner.profile != com.example.asu.prefs.UserPrefs(context).recoveryScope()?.profileId) {
                 return "Pembatalan ditahan. Gunakan profil pemilik tugas."

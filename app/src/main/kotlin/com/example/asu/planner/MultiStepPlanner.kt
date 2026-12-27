@@ -333,6 +333,7 @@ class MultiStepPlanner(
     ): PlanExecutionResult {
         suspend fun latest() = resultFromPersistedState(task.taskId, "Checkpoint berubah. Periksa status tugas.", null)
         if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return ownerBlocked(task)
+        val session = if (task.stageChainState.isNotBlank()) UserPrefs(context).recoveryScope() ?: return ownerBlocked(task) else null
         PlannerOwnership.enter(task.taskId)
         try {
             val stored = plannerDao.getTask(task.taskId)
@@ -356,7 +357,7 @@ class MultiStepPlanner(
             if (stored == null) {
                 if (plannerDao.insertTaskIfAbsent(owned) < 0L) return latest()
             } else if (!claimed && plannerDao.updateTaskIfActive(task, owned) != 1) return latest()
-            return executePlanInternal(owned, context, progress, async, event, stop)
+            return executePlanInternal(owned, context, progress, async, event, stop, session)
         } catch (_: LostCheckpoint) {
             return latest()
         } finally {
@@ -370,15 +371,17 @@ class MultiStepPlanner(
         onStepProgress: ((step: PlanStep, current: Int, total: Int) -> Unit)?,
         onAsyncResult: ((ActionResult) -> Unit)?,
         onExecutionEvent: ((PlannerExecutionEvent) -> Unit)?,
-        shouldStopBeforeNextStep: (() -> Boolean)?
+        shouldStopBeforeNextStep: (() -> Boolean)?,
+        session: com.example.asu.prefs.ChatHistoryScope?
     ): PlanExecutionResult = withContext(Dispatchers.Default) {
+        fun stale() = session != null && UserPrefs(context).recoveryScope() != session
         var observed = task
         suspend fun checkpoint(next: PlannerEntity) {
             persistPlannerTask(context, observed, next)
             observed = next
         }
         suspend fun verifyOwner() {
-            if (plannerDao.getTask(observed.taskId) != observed || !com.example.asu.chat.ManagedPlan.admitted(context, observed)) throw LostCheckpoint()
+            if (stale() || plannerDao.getTask(observed.taskId) != observed || !com.example.asu.chat.ManagedPlan.admitted(context, observed)) throw LostCheckpoint()
         }
         verifyOwner()
         // Kegagalan callback UI/observer tidak boleh menghentikan eksekusi.
@@ -864,7 +867,8 @@ class MultiStepPlanner(
                 verifyOwner()
             }
             var result = try {
-                val asyncResultCallback: (ActionResult) -> Unit = { asyncResult ->
+                val asyncResultCallback: (ActionResult) -> Unit = callback@{ asyncResult ->
+                    if (stale()) return@callback
                     if (asyncResult.status == ActionStatus.RESULT_UNKNOWN) recordUncertainCoordinateTapBounds()
                     // Callback hanya memperbarui checkpoint lalu memberi sinyal ke antrean tunggal.
                     handleAsyncResult(
@@ -914,6 +918,10 @@ class MultiStepPlanner(
                         PlannerAwarenessRegistry.current?.switchTarget(awarenessLease, postActionDigest.packageName)
                     }
                     actionResult to postActionDigest
+                }
+                if (stale()) {
+                    persistInterruptedAction(context, currentTask, steps, index, totalSteps)
+                    throw LostCheckpoint()
                 }
                 val actionResult = dispatchAndObservation.first
                 val postActionDigest = dispatchAndObservation.second
