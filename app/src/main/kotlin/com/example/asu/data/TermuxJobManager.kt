@@ -167,6 +167,8 @@ object TermuxJobManager {
             updatedAt = System.currentTimeMillis()
         )
 
+        if (!inFlight.add(token)) return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name,
+            summary = "Identitas sedang digunakan.")
         try {
             if (AppDatabase.getInstance(appContext).termuxJobDao().insertJob(jobEntity) == -1L)
                 return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Identitas sudah digunakan.")
@@ -178,7 +180,7 @@ object TermuxJobManager {
             remember(appContext, owner, jobEntity)
         } catch (e: Exception) {
             return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Gagal mencatat pekerjaan.")
-        }
+        } finally { inFlight.remove(token) }
         jobEntity
     }
 
@@ -230,8 +232,8 @@ object TermuxJobManager {
                 "Pengiriman dimulai, menunggu konfirmasi.", System.currentTimeMillis()) != 1)
             return@withContext requireNotNull(dao.getJobById(jobId))
 
-        synchronized(admissions) { admissions.remove(jobId) }
         inFlight.add(job.token)
+        synchronized(admissions) { admissions.remove(jobId) }
         val dispatchResult = ExecutionControl.bound(admission.ticket) {
             TermuxBridge.execute(appContext, original ?: job.command, job.token) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
@@ -510,7 +512,12 @@ object TermuxJobManager {
 
             jobs.filter { job ->
                 (job.status == TermuxStatus.QUEUED.name || job.status == TermuxStatus.DISPATCHED.name || job.status == TermuxStatus.CREATED.name || job.status == "RUNNING") &&
-                !activelyMonitoredTokens.contains(job.token) && job.token !in inFlight
+                !activelyMonitoredTokens.contains(job.token) &&
+                    synchronized(admissions) {
+                        val local = admissions[job.jobId]
+                        job.token !in inFlight && (local == null || local.row.token != job.token ||
+                            System.nanoTime() - local.at !in 0L..120_000_000_000L)
+                    }
             }.forEach { dangling ->
                 val rowsUpdated = dao.markJobUnknownIfPending(
                     jobId = dangling.jobId,

@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], application = android.app.Application::class)
 class DurableShellTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private fun job(key: String) = TermuxJobEntity(key, "tok-$key", "pwd", "QUEUED", taskId="task", stepId="one")
@@ -24,6 +24,8 @@ class DurableShellTest {
         val prefs = UserPrefs(app)
         requireNotNull(prefs.currentChatHistoryScope())
         val row = Jobs.createJob(app,"pwd")
+        Jobs.reconcileDanglingJobs(app, force=true)
+        check(Jobs.getJobById(app,row.jobId) == row)
         check(Jobs.visibleToSession(app,row))
         check(prefs.rotateChatHistorySession())
         check(!Jobs.visibleToSession(app,row))
@@ -78,8 +80,9 @@ class DurableShellTest {
                     if (key == "contradiction") 7 else if (key == "partial") null else 0,
                     stdout="PRIVATE", token=row.token)
                 check(Jobs.handleExecutionCallback(app,row.token,result,expected=row.copy(stepId="other")) == null)
+                check(Jobs.getJobById(app,key)?.token == row.token)
                 val saved = requireNotNull(Jobs.handleExecutionCallback(app,row.token,result,
-                    if (key == "old") ticket else null, row))
+                    if (key == "old") ticket else null, row)) { key }
                 check(saved.status == if (key == "cancel") "CANCELLED" else "RESULT_UNKNOWN")
                 check(saved.exitCode == null && saved.stdout.isEmpty())
                 check(Jobs.handleExecutionCallback(app,row.token,result.copy(exitCode=0)) == saved)
