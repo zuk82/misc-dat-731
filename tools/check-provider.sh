@@ -100,7 +100,14 @@ effects() {
 scenario lease instrument lease
 scenario legacy diagnose
 scenario workflow effects
-scenario yesterday instrument resume-read
+resume_read() {
+    # Reboot ended the Termux foreground service. Reopen the controlled
+    # provider explicitly, as for the other post-reboot interruption tests.
+    adb -e shell am start -W -n com.termux/.app.TermuxActivity
+    sleep 3
+    instrument resume-read
+}
+scenario yesterday resume_read
 # Observe the actual direct-exec child before interrupting either process.
 # A queued Room row alone is not evidence of external process start.
 fifo_child() {

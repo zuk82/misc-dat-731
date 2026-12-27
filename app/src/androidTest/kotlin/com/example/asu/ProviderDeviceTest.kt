@@ -244,7 +244,15 @@ class ProviderDeviceTest {
             val after = requireNotNull(dao.getTask(id))
             check(after.parseSteps().first().result == previous.result)
             val observed = requireNotNull(jobs.latestForStep(id,"remaining")) { "checkpoint " + after.status }
-            check(observed.exitCode == 0 && observed.status == "SUCCEEDED") { observed.status }
+            check(observed.exitCode == 0 && observed.status == "SUCCEEDED") {
+                val reason = when {
+                    "izin berubah" in observed.summary -> "admission"
+                    "receiver" in observed.summary -> "callback"
+                    "Layanan" in observed.summary -> "service"
+                    else -> "other"
+                }
+                "read status=${observed.status} plan=${after.status} reason=$reason"
+            }
             say("Teruskan tugas kemarin")
             check(jobs.getRecentJobs(60).filter { it.taskId == id } == listOf(observed))
             check(ModeStore(ctx).set(AsuMode.OFF))

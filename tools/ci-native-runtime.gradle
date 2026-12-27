@@ -1,4 +1,4 @@
-// Only injected into the CI unit-test invocation, after SHA-256 verification.
+// Only injected into the CI unit-test and lint invocations, after SHA-256 verification.
 settingsEvaluated { settings ->
     settings.dependencyResolutionManagement.repositories.exclusiveContent {
         forRepository {
