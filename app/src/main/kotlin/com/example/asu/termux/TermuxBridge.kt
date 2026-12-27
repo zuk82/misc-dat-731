@@ -1,6 +1,7 @@
 package com.example.asu.termux
 
 import com.example.asu.core.StructuredErrorLogger
+import com.example.asu.core.WorkFileProbe
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -62,6 +63,7 @@ data class TermuxResult(
  */
 object TermuxBridge {
     private const val TAG = "aSuTermuxBridge"
+    private const val HOME = "/data/data/com.termux/files/home"
     private const val ACTION_RESULT_BASE = "com.example.asu.TERMUX_RESULT"
     private const val EXTRA_RESULT_BUNDLE = "com.termux.RUN_COMMAND_RESULT_BUNDLE"
     const val TIMEOUT_MS = 120_000L
@@ -149,7 +151,7 @@ object TermuxBridge {
         }
 
         val rawBinary = tokens.first()
-        val termuxHome = "/data/data/com.termux/files/home"
+        val termuxHome = HOME
         val args = tokens.drop(1).map { token ->
             when {
                 token == "~" -> termuxHome
@@ -426,11 +428,16 @@ object TermuxBridge {
     // Keep ordinary output, messages and the durable journal redacted. A numeric
     // run inside an exact SHA-256 receipt is not a phone or account number.
     internal fun digestReceipt(command: String, raw: String): String? {
-        if (raw.length !in 67..260 || command.length > 150) return null
-        val name = Regex("""sha256sum ~/([a-zA-Z0-9][a-zA-Z0-9_.-]{0,99})""")
-            .matchEntire(command)?.groupValues?.get(1) ?: return null
-        val path = "/data/data/com.termux/files/home/$name"
+        if (raw.length !in 67..260 || command.length > 4096) return null
         val hex = raw.take(64)
+        val direct = Regex("""sha256sum ~/([a-zA-Z0-9][a-zA-Z0-9_.-]{0,99})""")
+            .matchEntire(command)?.groupValues?.get(1)
+        val path = if (direct != null) "$HOME/$direct" else {
+            val name = raw.removeSuffix("\n").substringAfter("  ", "")
+            val script = extractWrapperScript(command) ?: command
+            if (!WorkFileProbe.authentic(script, name)) return null
+            name
+        }
         if (!hex.matches(Regex("[a-f0-9]{64}")) || raw.removeSuffix("\n") != "$hex  $path" ||
             Redactor.redact(path) != path || Redactor.containsRegisteredSecret(raw)) return null
         return raw
@@ -439,7 +446,7 @@ object TermuxBridge {
     private fun correlatedCallback(intent: Intent?, command: String): TermuxResult {
         val parsed = parseCallback(intent)
         if (parsed.status != TermuxStatus.SUCCEEDED || parsed.exitCode != 0 ||
-            parsed.stderr.isNotEmpty() || intent == null || !command.startsWith("sha256sum ~/")) return parsed
+            parsed.stderr.isNotEmpty() || intent == null) return parsed
         val raw = runCatching {
             val key = if (intent.hasExtra("result")) "result" else EXTRA_RESULT_BUNDLE
             intent.getBundleExtra(key)?.getString("stdout")
@@ -617,7 +624,7 @@ object TermuxBridge {
                 this.action = "com.termux.RUN_COMMAND"
                 putExtra("com.termux.RUN_COMMAND_PATH", plan.executablePath)
                 putExtra("com.termux.RUN_COMMAND_ARGUMENTS", plan.arguments)
-                putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+                putExtra("com.termux.RUN_COMMAND_WORKDIR", HOME)
                 putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
                 putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pendingIntent)
             }

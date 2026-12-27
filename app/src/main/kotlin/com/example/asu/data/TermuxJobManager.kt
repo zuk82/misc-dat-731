@@ -271,7 +271,7 @@ object TermuxJobManager {
                 { job.token in inFlight && System.nanoTime() - admission.at in 0L..120_000_000_000L }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
-                        val updated = finish(appContext, job, admission.ticket, result, lease)
+                        val updated = finish(appContext, job, admission.ticket, result, lease, original ?: job.command)
                         if (updated != null) {
                             onResult?.invoke(updated)
                         } else {
@@ -371,7 +371,7 @@ object TermuxJobManager {
                 { token in inFlight }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
-                        val updated = finish(appContext, initialJob, owner, result, lease)
+                        val updated = finish(appContext, initialJob, owner, result, lease, command)
                         if (updated != null) {
                             onResult?.invoke(updated)
                         } else {
@@ -497,12 +497,12 @@ object TermuxJobManager {
     }
 
     private suspend fun finish(ctx: Context, row: TermuxJobEntity, ticket: ExecutionControl.Ticket,
-                               result: TermuxResult, lease: java.io.Closeable): TermuxJobEntity? = try {
+                               result: TermuxResult, lease: java.io.Closeable, command: String): TermuxJobEntity? = try {
         val saved = handleExecutionCallback(ctx, row.token, result, ticket, row)
         saved?.takeIf { ExecutionControl.valid(ctx, ticket) }?.let {
             val receipt = if (it.status == "SUCCEEDED" && result.status == TermuxStatus.SUCCEEDED &&
                 it.exitCode == 0 && result.exitCode == 0 && it.stdout == Redactor.redactLarge(result.stdout) &&
-                result.stderr.isEmpty() && it.stderr.isEmpty()) TermuxBridge.digestReceipt(row.command, result.stdout)
+                result.stderr.isEmpty() && it.stderr.isEmpty()) TermuxBridge.digestReceipt(command, result.stdout)
                 else null
             if (receipt == null) it else it.copy(stdout = receipt)
         }

@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import java.security.MessageDigest
+import com.example.asu.core.WorkFileProbe
 
 /** No shell fragments or unbounded paths from a model. Preserve path and payload case. */
 internal data class FileGoal(
@@ -12,7 +13,7 @@ internal data class FileGoal(
     enum class Kind { CREATE, UPDATE, COPY, DELETE, LIST, STATUS, RECHECK, REVOKE, HOLD, APPROVE }
     companion object {
         const val ABSENT = "absent"
-        private const val FILE = "(~/asu-[a-zA-Z0-9_-]{1,48}[.]txt)"
+        private const val FILE = WorkFileProbe.FILE
         private const val TEXT = "([a-zA-Z0-9][a-zA-Z0-9 _-]{0,95})"
         private const val PREFIX = "(?i)(?:tolong |coba |mohon )?(?:(di termux,? )?)"
         private const val NOUN = "(?:(?:file|berkas) )?"
@@ -70,46 +71,9 @@ internal data class FileGoal(
 
         fun digest(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
             .joinToString("") { "%02x".format(it) }
-        private val filename = Regex(FILE)
-        private fun name(path: String): String {
-            require(filename.matches(path))
-            return path.drop(2)
-        }
-        // Keep utility diagnostics (which may contain paths) out of the callback and journal.
-        // EXIT runs on both explicit precondition failures and errexit. Cleanup cannot mask either.
-        private val HEADER = """
-            set -eu
-            umask 077
-            stage=home
-            tmp=
-            finish() {
-              rc=${'$'}?
-              trap - EXIT
-              if [ -n "${'$'}tmp" ] && ! rm -f -- "${'$'}tmp"; then
-                echo ASU_CLEANUP_FAILED >&3
-                if [ "${'$'}rc" = 0 ]; then stage=cleanup; rc=47; fi
-              fi
-              if [ "${'$'}rc" != 0 ]; then echo "ASU_FILE_${'$'}stage" >&3; fi
-              exit "${'$'}rc"
-            }
-            exec 3>&2 2>/dev/null
-            trap finish EXIT
-            cd "${'$'}HOME"
-            [ -d . ] && [ -x . ] && [ -r . ] || exit 41
-            stage=probe
-        """.trimIndent() + "\n"
-        fun probe(path: String): String {
-            val file = name(path)
-            return HEADER + """
-                [ ! -L $file ] || exit 42
-                if [ -e $file ]; then
-                  [ -f $file ] && [ -r $file ] || exit 43
-                  sha256sum $file
-                else
-                  printf '%s\n' 'absent  $file'
-                fi
-            """.trimIndent()
-        }
+        private val HEADER = WorkFileProbe.HEADER
+        private fun name(path: String) = WorkFileProbe.name(path)
+        fun probe(path: String) = WorkFileProbe.script(path)
         fun receipt(path: String, stdout: String): String? {
             val line = stdout.removeSuffix("\n")
             val value = line.substringBefore("  ")

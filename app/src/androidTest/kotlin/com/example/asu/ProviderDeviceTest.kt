@@ -168,6 +168,22 @@ class ProviderDeviceTest {
                         "read=$i length=${actual.stdout.length} masked=${'[' in actual.stdout} prefixOK=${actual.stdout.startsWith(FileGoal.digest("late"))}"
                     }
                 }
+                // A separate work-file probe uses a relative name and the generated
+                // shell wrapper. The live proof must match, the journal stays masked.
+                prefs.termuxSafeMode = false
+                try {
+                    val done = CompletableDeferred<ActionResult>()
+                    val name = "~/asu-late.txt"
+                    val first = executor.executeRunTermuxScript(ctx, FileGoal.probe(name),
+                        "Periksa hasil tertunda", "h09", "file-proof-late") { done.complete(it) }
+                    check(first.isDispatched || done.isCompleted)
+                    val proof = withTimeout(25000) { done.await() }
+                    check(proof.isSuccess && proof.exitCode == 0 && proof.stderr.isBlank())
+                    check(FileGoal.receipt(name, proof.stdout) == FileGoal.digest("late"))
+                    val stored = requireNotNull(journal.latestForStep("h09", "file-proof-late"))
+                    check(stored.status == "SUCCEEDED" && stored.stdout != proof.stdout)
+                    check(FileGoal.digest("late") !in stored.stdout && stored.command == "[Termux · berkas kerja]")
+                } finally { prefs.termuxSafeMode = true }
                 check(journal.latestForStep("h09", step) == recovered)
             }
             check(journal.getRecentJobs(50).count { it.taskId == "h09" && it.stepId == step } == 1)

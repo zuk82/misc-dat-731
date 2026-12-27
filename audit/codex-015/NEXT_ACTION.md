@@ -13,3 +13,5 @@ Kandidat A `644c0b911e3a577e4c1092f23adc5b34c196c88e` · [#44](https://github.co
 #44 kedua AVD lulus termasuk E1 4 → 3 setelah reboot, pemeriksaan salinan via Chat dan dua pembacaan sesudah proses mati. Kandidat A lokal 2.827/2.827, 267 suite. Koreksi CI 61a4504. Kandidat B memfilter tanggal sebelum LIMIT dan menangani pertanyaan jam buka di Chat, termasuk rentang lintas tengah malam. 71 tes terarah lulus memakai init script CI. Periksa Actions sebelum dispatch. Setelah B tersisa satu untuk kegagalan konkret.
 
 B = `238e315659569d53e168fe400e99d18288556654`, [#45](https://github.com/zuk82/misc-dat-731/actions/runs/52127976048). 2/3 terpakai. Jangan dispatch ulang saat aktif. Bandingkan hasil Gradle lokal, build CI dan kedua AVD. Gate rilis tetap ditahan.
+
+B lokal 2.828 tests, 267 suites. #45 API 33 hijau, tunggu build dan API 29. Reproduksi Bash dengan berkas berisi late menunjukkan digest rusak juga di skrip pemeriksaan berkas Chat. Kandidat C memakai kembali templat persis untuk mengikat respons skrip ke nama berkas dan menjaga sensor jurnal. Uji terarah lulus. Jadikan ini dispatch terakhir setelah B selesai.
