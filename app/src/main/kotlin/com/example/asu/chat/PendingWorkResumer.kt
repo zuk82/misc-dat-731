@@ -33,7 +33,8 @@ object PendingWorkResumer {
     fun runOnce(appContext: Context) {
         if (!com.example.asu.ExecutionControl.allowed(appContext)) return
         if (!started.compareAndSet(false, true)) return
-        scope.launch {
+        val ticket = com.example.asu.ExecutionControl.ticket(appContext)
+        scope.launch(com.example.asu.ExecutionControl.element(ticket)) {
             var completed = false
             try {
                 val db = AppDatabase.getInstance(appContext)
@@ -54,8 +55,9 @@ object PendingWorkResumer {
                 } catch (error: Exception) {
                     Log.e(TAG, "D_EXPERIENCE_OUTBOX_RECOVERY_DEFERRED", error)
                 }
+                if (!com.example.asu.ExecutionControl.valid(appContext, ticket)) return@launch
                 orchestrator.resumePendingWork(appContext, NoopChatListener)
-                completed = true
+                completed = com.example.asu.ExecutionControl.valid(appContext, ticket)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

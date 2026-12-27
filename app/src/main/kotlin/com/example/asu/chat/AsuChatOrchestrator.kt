@@ -1175,7 +1175,7 @@ class AsuChatOrchestrator(
         }
         val chains = stageChainCheckpoints.latest(context)
         val handled = mutableSetOf<String>()
-        val ready = plannerDao.getTasksByStatus(PlannerStatus.READY).filter { it.currentStepIndex > 0 }
+        val ready = ResumePolicy.progressedQueue(plannerDao.getTasksByStatus(PlannerStatus.READY))
         for (task in ready) {
             if (!ManagedPlan.admitted(context, task)) continue
             handled.add(task.taskId)
@@ -1565,7 +1565,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        DeviceRoutes.matches(text) || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        LinkSequence.matches(text.trim()) || review.boundary(text) != null || DeviceRoutes.matches(text) || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1635,6 +1635,10 @@ class AsuChatOrchestrator(
                 listener.onAiMessageAdded(if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket))
                     reply else "Kontrol atau sesi berubah. Hasil tidak digunakan.")
             }
+            return
+        }
+        review.boundary(text)?.let { answer ->
+            withContext(Dispatchers.Main) { listener.onAiMessageAdded(answer) }
             return
         }
         if (review.quoted(text)) {

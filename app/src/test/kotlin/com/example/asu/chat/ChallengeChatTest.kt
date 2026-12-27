@@ -49,7 +49,8 @@ class ChallengeChatTest {
                     check(shell.status == "CREATED")
                     val states = listOf("WAITING_APPROVAL","FAILED","RESULT_UNKNOWN","SUCCEEDED")
                     states.forEachIndexed { i, state ->
-                        val id = "field-$i"
+                        // The process-wide D ledger also survives other Robolectric test classes.
+                        val id = "challenge11-$i"
                         val goal = "ASU_PRIVATE $i"
                         val step = PlanStep("first", goal,"openApp","ASU_PRIVATE",status=state)
                         val row = PlannerEntity(id,goal,state,PlannerEntity.serializeSteps(listOf(step)),

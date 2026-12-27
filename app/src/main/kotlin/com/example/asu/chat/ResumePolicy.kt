@@ -15,6 +15,13 @@ object ResumePolicy {
     const val UI_MAX_AGE_MS = 10 * 60_000L
     const val TERMUX_MAX_AGE_MS = 24 * 60 * 60_000L
 
+    /** Process restart must respect the same owner priority and FIFO as live work.
+     * Ordering is not authorization. Admission, evidence and age are rechecked per task. */
+    internal fun progressedQueue(rows: List<PlannerEntity>) = rows
+        .filter { it.status == PlannerStatus.READY && it.currentStepIndex > 0 }
+        .sortedWith(compareByDescending<PlannerEntity> { it.priority }
+            .thenBy { it.queuedAt }.thenBy { it.taskId })
+
     private val UI_ACTIONS = setOf(
         ToolRegistry.OPEN_APP,
         ToolRegistry.CLICK_TEXT,

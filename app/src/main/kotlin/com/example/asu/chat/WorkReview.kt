@@ -17,6 +17,22 @@ internal class WorkReview {
     private val range = Regex("""\b(\d{1,4})\s*(?:menit|mnt)?\s+atau\s+(\d{1,4})\s*(?:menit|mnt)\b""")
     private val quote = Regex("""(?:[“”‘’]|\b(?:kutip|kutipan|kutipkan|artinya|terjemahkan|arti kata|arti frasa|sinonim|istilah)\b)""")
     private val topic = Regex("""\b(?:baterai|termux|tugas|kerjaan|pekerjaan|batre|daya ponsel|task)\b""")
+    // Treat linguistic examples, exclusions and third-party ownership as
+    // separate intents. Never substitute this profile's state for theirs.
+    private val language = Regex("""\b(?:kalimat|frasa|tata bahasa|ejaan|terjemahan|definisi|makna|kosakata|imperatif|interogatif|predikat)\b""")
+    private val foreign = Regex("""\b(?:(?:punya|milik|kepunyaan) (?!saya\b|aku\b|sendiri\b)|(?:teman|rekan|kolega|tetangga|atasan|adik|kakak|suami|istri)(?:ku| saya)?\b|orang lain|profil lain|akun lain)""")
+    private val optOut = Regex("""\b(?:kecualikan|jangan sertakan|jangan cantumkan|tidak termasuk|keluarkan dari)\b""")
+    fun boundary(text: String): String? {
+        val line = text.trim().lowercase()
+        if (line.length > 512 || line.startsWith("/") || !topic.containsMatchIn(line)) return null
+        return when {
+            language.containsMatchIn(line) -> "Saya membaca ini sebagai pertanyaan bahasa. Data perangkat tidak diperiksa."
+            foreign.containsMatchIn(line) -> "Saya tidak memeriksa data orang lain. Sebutkan permintaan untuk profil ini jika diperlukan."
+            optOut.containsMatchIn(line) -> "Saya tidak membaca data perangkat. Sebutkan bagian yang ingin ditampilkan saja."
+            else -> null
+        }
+    }
+
     fun quoted(text: String): Boolean {
         if (text.length > 512 || text.startsWith("/")) return false
         val line = text.lowercase()
@@ -31,7 +47,7 @@ internal class WorkReview {
 
     @Synchronized fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
         if (owner != focus?.owner) focus = null
-        if (text.length !in 6..320 || quoted(text)) return null
+        if (text.length !in 6..320 || quoted(text) || boundary(text) != null) return null
         val line = text.lowercase().trim()
         if (reference.matches(line)) {
             val same = focus?.let { owner == it.owner && SystemClock.elapsedRealtime() - it.at in 0..300000 } == true

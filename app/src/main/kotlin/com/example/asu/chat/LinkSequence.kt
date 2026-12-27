@@ -30,8 +30,10 @@ internal class LinkSequence {
             val parts = line.split(separator)
             if (parts.size !in 2..3) return null
             val plans = parts.map { LaunchPlan.parse(it) ?: return null }
-            return plans.takeIf { it.distinct().size == it.size && it.all { p ->
-                p.action == ToolRegistry.OPEN_URI && p.pkg.length <= 80 && !Policy.isCoreHardBlocked(p.pkg)
+            return plans.takeIf { it.distinctBy { plan -> plan.target }.size == it.size && it.all { p ->
+                p.action == ToolRegistry.OPEN_URI &&
+                    p.target.split('/').none { it == "." || it == ".." } &&
+                    p.pkg.length <= 80 && !Policy.isCoreHardBlocked(p.pkg)
             } }
         }
         fun matches(line: String) = line.equals("lanjutkan tautan", true) ||

@@ -15,7 +15,8 @@ class LinkSequenceTest {
     }
 
     @Test fun malformedOrConflictingInstructionsNeverCreatePartialPlans() {
-        for (input in listOf("$a lalu $a", "$a kemudian $b lalu $c lalu $a", "$a lalu jangan $b",
+        for (input in listOf("$a lalu $a", "$a lalu buka https://example.invalid/A via dev.two",
+            "$a lalu buka https://example.invalid/private/../B via dev.two", "$a kemudian $b lalu $c lalu $a", "$a lalu jangan $b",
             "$a lalu buka aplikasi dev.two", "$a lalu $b dan kirim", "katanya $a lalu $b",
             "$a lalu buka https://example.invalid/B", "$a lalu buka file:///todo via dev.two")) {
             assertNull(input, LinkSequence.parse(input))
