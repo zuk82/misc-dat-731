@@ -1,10 +1,9 @@
-package com.example.asu.planner
+package com.example.asu.chat
 
 import android.content.Context
 import androidx.room.withTransaction
 import com.example.asu.ExecutionControl
-import com.example.asu.chat.ManagedPlan
-import com.example.asu.chat.StageChainStore
+import com.example.asu.planner.*
 import com.example.asu.memory.AppDatabase
 import com.example.asu.policy.ActionApprovalManager
 import com.example.asu.policy.ActionApprovalNotifier
@@ -16,10 +15,6 @@ import org.json.JSONObject
 /** A user can retract a single outstanding message commit without deleting the draft
  * or stopping an independent workflow. No row means no inference about delivery. */
 internal object PendingSend {
-    fun scope(row: PlannerEntity, step: PlanStep, owner: ChatHistoryScope) =
-        MandateEvidence.sha256(listOf(owner.profileId, owner.sessionId, owner.generation,
-            row.taskId, row.createdAt, step.stepId).joinToString("\u0000"))
-
     private const val UNRESOLVED =
         "Tidak ada satu pengiriman yang bisa dibatalkan dengan pasti. Periksa tugas dan izin di Aktivitas."
 
@@ -41,7 +36,7 @@ internal object PendingSend {
             val chain = JSONObject(row.stageChainState)
             val prefix = steps.dropLast(1)
             if (row.currentStepIndex != steps.lastIndex || send.status != PlannerStatus.WAITING_APPROVAL ||
-                send.pendingSendScope != scope(row, send, owner) || !MessageContinuation.required(row.userGoal, send) ||
+                send.pendingSendScope != SendBinding.scope(row, send, owner) || !MessageContinuation.required(row.userGoal, send) ||
                 StageChainStore.fromJson(chain).wantsContinue || steps.any { it.stopAfterResult } ||
                 prefix.any { it.status != PlannerStatus.SUCCEEDED || MessageContinuation.required(row.userGoal, it) } ||
                 !(GoalCoveragePolicy.hasSuccessfulMessageDraft(row.userGoal, prefix) ||

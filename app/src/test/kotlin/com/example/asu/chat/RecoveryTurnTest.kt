@@ -49,13 +49,17 @@ class RecoveryTurnTest {
             status = PlannerStatus.WAITING_APPROVAL, dependencies = listOf("draft"), dispatchStarted = true)
         val row = PlannerEntity(id, goal, PlannerStatus.WAITING_APPROVAL, "", 1,
             stageChainState = StageChainStore.toJson(ChainState(id, goal, false, 1, 0, 0, "")).toString())
-        if (bind) send.pendingSendScope = PendingSend.scope(row, send, owner)
+        if (bind) send.pendingSendScope = SendBinding.scope(row, send, owner)
         val saved = row.copy(stepsJson = PlannerEntity.serializeSteps(listOf(draft, send)))
         check(ManagedPlan.publish(db, app, saved, owner))
         return saved
     }
 
-    @Test fun cancelOnlyCommitThenReviewIndependentWorkInChat() {
+    @Test fun cancelOnlyCommitThenReviewIndependentWorkInChat() = exercise(command)
+
+    @Test fun ch15Selective() = exercise(ch15[13].second)
+
+    private fun exercise(command: String) {
         val replies = mutableListOf<String>()
         val listener = object : ChatOrchestratorListener {
             override fun onUserMessageAdded(text: String) = Unit
@@ -69,10 +73,11 @@ class RecoveryTurnTest {
             val job = worker.submit<Unit> {
                 runBlocking {
                     val chat = AsuChatOrchestrator(db, prefs)
-                    val row = waiting("send-one")
-                    val other = PlannerEntity("other", "PRIVATE", PlannerStatus.FAILED,
+                    val row = waiting(if (command == this@RecoveryTurnTest.command) "send-one" else "ch15-one")
+                    val otherId = "other-" + row.taskId
+                    val other = PlannerEntity(otherId, "PRIVATE", PlannerStatus.FAILED,
                         PlannerEntity.serializeSteps(listOf(PlanStep("a", "", "openApp", "PRIVATE", status = PlannerStatus.FAILED))),
-                        stageChainState = StageChainStore.toJson(ChainState("other", "PRIVATE", false, 1, 0, 0, "")).toString())
+                        stageChainState = StageChainStore.toJson(ChainState(otherId, "PRIVATE", false, 1, 0, 0, "")).toString())
                     check(ManagedPlan.publish(db, app, other, owner))
                     val req = approvals.createRequest(ToolRegistry.CLICK_TEXT, "Kirim", "dev.send", "",
                         taskId = row.taskId, stepId = "send")
@@ -84,7 +89,7 @@ class RecoveryTurnTest {
                     check("1 gagal" in replies.single() && "PRIVATE" !in replies.single())
                     val updated = requireNotNull(dao.getTask(row.taskId))
                     check(updated.status == PlannerStatus.CANCELLED && updated.parseSteps().last().status == PlannerStatus.CANCELLED)
-                    check(updated.parseSteps().first() == row.parseSteps().first() && dao.getTask("other") == other)
+                    check(updated.parseSteps().first() == row.parseSteps().first() && dao.getTask(otherId) == other)
                     check(!ApprovalLifecyclePolicy.claimForDispatch(stale, dao))
                     check(req.status == ApprovalRequestStatus.REJECTED && approvals.getPendingRequests().single() === independent)
                     chat.handleMessage(command, app, listener)

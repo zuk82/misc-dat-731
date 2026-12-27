@@ -423,6 +423,30 @@ object TermuxBridge {
     /**
      * Parsing bundle hasil yang dikembalikan oleh Termux RunCommandService.
      */
+    // Keep ordinary output, messages and the durable journal redacted. A numeric
+    // run inside an exact SHA-256 receipt is not a phone or account number.
+    internal fun digestReceipt(command: String, raw: String): String? {
+        if (raw.length !in 67..260 || command.length > 150) return null
+        val name = Regex("""sha256sum ~/([a-zA-Z0-9][a-zA-Z0-9_.-]{0,99})""")
+            .matchEntire(command)?.groupValues?.get(1) ?: return null
+        val path = "/data/data/com.termux/files/home/$name"
+        val hex = raw.take(64)
+        if (!hex.matches(Regex("[a-f0-9]{64}")) || raw.removeSuffix("\n") != "$hex  $path" ||
+            Redactor.redact(path) != path || Redactor.containsRegisteredSecret(raw)) return null
+        return raw
+    }
+
+    private fun correlatedCallback(intent: Intent?, command: String): TermuxResult {
+        val parsed = parseCallback(intent)
+        if (parsed.status != TermuxStatus.SUCCEEDED || parsed.exitCode != 0 ||
+            parsed.stderr.isNotEmpty() || intent == null || !command.startsWith("sha256sum ~/")) return parsed
+        val raw = runCatching {
+            val key = if (intent.hasExtra("result")) "result" else EXTRA_RESULT_BUNDLE
+            intent.getBundleExtra(key)?.getString("stdout")
+        }.getOrNull() ?: return parsed
+        return parsed.copy(stdout = digestReceipt(command, raw) ?: return parsed)
+    }
+
     internal fun parseCallback(intent: Intent?): TermuxResult = try {
         when {
             intent == null -> parseResultBundle(null)
@@ -545,7 +569,7 @@ object TermuxBridge {
                     android.os.SystemClock.elapsedRealtime() - started !in 0L until timeoutMs ->
                         TermuxResult(TermuxStatus.TIMED_OUT, token = token,
                             message = "Balasan melewati batas waktu. Periksa target sebelum mengulang.")
-                    else -> parseCallback(intent).copy(token = token)
+                    else -> correlatedCallback(intent, trimmed).copy(token = token)
                 }
                 deliver(appContext, token, execution, parsedResult)
             }

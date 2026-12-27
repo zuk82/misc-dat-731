@@ -17,6 +17,13 @@ class ProviderDeviceTest {
     @Test fun provider() = runBlocking {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         check(InstrumentationRegistry.getArguments().getString("fixture") == "h09")
+        val phase = InstrumentationRegistry.getArguments().getString("phase").orEmpty()
+        // Every independent reader starts from the same policy state. The previous
+        // diagnostic left ON set, unlike the workflow and evidence phases.
+        if (phase in setOf("workflow", "evidence", "withdrawn")) {
+            check(ModeStore(ctx).set(AsuMode.OFF))
+            check(ModeStore(ctx).get() == AsuMode.OFF)
+        }
         check(ModeStore(ctx).set(AsuMode.ON))
         val prefs = UserPrefs(ctx)
         requireNotNull(prefs.currentChatHistoryScope())
@@ -37,7 +44,6 @@ class ProviderDeviceTest {
             check(first.isDispatched || reply.isCompleted) { "$step initial ${first.status}" }
             return withTimeout(25000) { reply.await() }
         }
-        val phase = InstrumentationRegistry.getArguments().getString("phase").orEmpty()
         if (phase == "lease") {
             val ready = CompletableDeferred<android.os.IBinder>()
             val connection = object : android.content.ServiceConnection {
@@ -122,7 +128,7 @@ class ProviderDeviceTest {
                 val line = "WO013 stage=$stage exit=${result.exitCode}"
                 java.io.File(ctx.filesDir, "provider-stage.txt").writeText(line + "\n")
                 check(result.exitCode != null && (stage == "linked") == result.isSuccess) { line }
-            } finally { prefs.termuxSafeMode = true }
+            } finally { prefs.termuxSafeMode = true; check(ModeStore(ctx).set(AsuMode.OFF)) }
             return@runBlocking
         }
         if (phase.startsWith("start-")) {
@@ -131,6 +137,8 @@ class ProviderDeviceTest {
             if (phase == "start-late") {
                 // The host releases this child only AFTER the caller has died.
                 // Appending twice would change the independently checked digest.
+                val absent = runCommand("test -e ~/asu-late.txt", "late-precondition")
+                check(absent.status == ActionStatus.FAILED && absent.exitCode == 1)
                 prefs.termuxSafeMode = false
                 val wait = CompletableDeferred<ActionResult>()
                 val first = executor.executeRunTermuxScript(ctx,
@@ -156,7 +164,9 @@ class ProviderDeviceTest {
                 repeat(2) { i ->
                     val actual = runCommand("sha256sum ~/asu-late.txt", "late-read-$i")
                     check(actual.isSuccess && actual.exitCode == 0 && actual.stderr.isBlank())
-                    check(actual.stdout.trimEnd() == FileGoal.digest("late") + "  " + ReadPathPolicy.TERMUX_HOME + "/asu-late.txt")
+                    check(actual.stdout.trimEnd() == FileGoal.digest("late") + "  " + ReadPathPolicy.TERMUX_HOME + "/asu-late.txt") {
+                        "read=$i length=${actual.stdout.length} masked=${'[' in actual.stdout} prefixOK=${actual.stdout.startsWith(FileGoal.digest("late"))}"
+                    }
                 }
                 check(journal.latestForStep("h09", step) == recovered)
             }
@@ -183,6 +193,19 @@ class ProviderDeviceTest {
         val jobs = AppDatabase.getInstance(ctx).termuxJobDao()
         suspend fun writes() = jobs.getRecentJobs(100).filter { it.stepId == "file-effect" }
         suspend fun learned() = chat.memoryManager.listDVerifiedExperiences(action = ToolRegistry.RUN_TERMUX_SCRIPT)
+        val identities = java.io.File(ctx.filesDir, "h09-verified-ids")
+        suspend fun checkRetained(count: Int, initial: Boolean = false) {
+            val entries = learned()
+            val ids = entries.map { FileGoal.digest(it.toString()) }.sorted()
+            val scope = requireNotNull(prefs.currentChatHistoryScope())
+            val rows = AppDatabase.getInstance(ctx).dVerifiedMemoryWriteDao().countProfileExperiences(
+                com.example.asu.memory.DVerifiedMemoryWriteDao.profileDigestOf(scope.profileId))
+            val generation = com.example.asu.policy.AuthorizationGeneration.snapshot()
+            val diagnostic = "phase=$phase visible=${entries.size} stored=$rows generation=$generation"
+            check(entries.size == count && ids.distinct().size == count) { diagnostic }
+            if (initial) identities.writeText(ids.joinToString("\n"))
+            else check(ids == identities.readLines()) { "Experience identity mismatch. $diagnostic" }
+        }
         if (phase == "evidence" || phase == "withdrawn") {
             val before = writes()
             check(before.size == 4)
@@ -200,11 +223,17 @@ class ProviderDeviceTest {
                     check(checkNow.contains("sekarang cocok")) { checkNow }
                     val next = say("Cek lagi hasil Termux tadi, jika cocok pilih cadangan yang cocok untuk ~/asu-proof.txt antara ~/asu-missing.txt dan ~/asu-copy.txt di Termux")
                     check("pertama tidak terbaca" in next && "Salinan kedua cocok" in next) { next }
+                    checkRetained(4)
                     check(learned().size == 4)
+                    val retained = learned().filterNot { it.target.startsWith("file-DELETE-") }
+                    check(retained.size == 3)
                     val revoke = say("Cabut bukti berkas Termux terakhir")
                     check(revoke.contains("dicabut")) { revoke }
+                    check(learned().toSet() == retained.toSet())
+                    identities.writeText(retained.map { FileGoal.digest(it.toString()) }.sorted().joinToString("\n"))
                 } finally { prefs.termuxSafeMode = true }
             }
+            checkRetained(3)
             check(learned().size == 3)
             check(say("Lihat bukti berkas Termux terakhir").contains("Tidak ada bukti"))
             check(writes() == before)
@@ -296,6 +325,7 @@ class ProviderDeviceTest {
             val effects = writes()
             check(effects.size == 4 && effects.map { it.taskId }.distinct().size == 4)
             check(effects.all { it.status == "SUCCEEDED" && it.command == "[Termux · berkas kerja]" })
+            checkRetained(4, initial = true)
             check(learned().size == 4) { "E1 entries: ${learned().size}" }
         } finally { prefs.termuxSafeMode = true }
         check(TermuxBridge.getActiveCount() == 0)

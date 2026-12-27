@@ -90,6 +90,15 @@ class FileContinuationTest {
         assertFalse("~/asu-4.txt" in calls)
     }
 
+    @Test fun ch15Backup() {
+        val request = ch15[14].second
+        val result = inspect(request, row(main), row(other,main))
+        assertEquals(listOf(main, main, main, other, main, other), calls)
+        assertTrue("$main · sesuai" in result && "$other · sesuai" in result)
+        inspect(request, row(main), row(other,main)) { changed }
+        assertEquals(listOf(main, main), calls)
+    }
+
     @Test fun malformedOrMixedCommandsNeverTriggerObservation() {
         for (suffix in listOf("lalu kirim", "jika benar hapus cadangan", "jangan cek berkas",
             "bila cocok bandingkan dengan cadangan ~/../asu-private.txt",

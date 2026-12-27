@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.example.asu.ExecutionControl
 import com.example.asu.memory.AppDatabase
-import com.example.asu.planner.PendingSend
 import com.example.asu.prefs.ChatHistoryScope
 
 /** Parse complete clauses before committing a cancellation. Never pass trailing text
@@ -19,7 +18,7 @@ internal data class RecoveryTurn(
     val clarify: Boolean = false
 ) {
     companion object {
-        private val cancel = Regex("""(?:batal(?:kan)?|hentikan) (?:bagian |langkah )?pengiriman(?: pesan)?|jangan (?:kirim|kirimkan)(?: pesan)?(?: dulu)?""")
+        private val cancel = Regex("""(?:batal(?:kan)?|hentikan) (?:bagian |langkah )?pengiriman(?: pesan)?(?: saja)?|jangan (?:kirim|kirimkan)(?: pesan)?(?: dulu)?""")
         private val keep = Regex("""(?:pertahankan|biarkan|jaga) (?:saja )?draf(?:nya)?(?: tetap (?:ada|utuh))?|(?:jangan|tanpa) (?:meng)?hapus draf(?:nya)?""")
         private val others = Regex("""(?:teruskan|lanjutkan|tinjau|periksa|cek|ringkas) (?:sisa )?(?:pekerjaan|tugas|kerjaan)(?: yang)? (?:lain(?:nya)?|tersisa)""")
         private val links = Regex("""(?:lanjutkan|teruskan|tinjau) (?:rangkaian )?tautan(?: berikutnya)?""")

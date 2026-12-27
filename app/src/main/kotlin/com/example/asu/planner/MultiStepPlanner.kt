@@ -1426,7 +1426,7 @@ class MultiStepPlanner(
                     step.status = PlannerStatus.WAITING_APPROVAL
                     step.pendingSendScope = if (session != null && !stale() &&
                         MessageContinuation.required(currentTask.userGoal, step))
-                        PendingSend.scope(currentTask, step, session) else ""
+                        SendBinding.scope(currentTask, step, session) else ""
                     step.result = result.message.take(MAX_STEP_RESULT_CHARS)
                     currentTask = currentTask.copy(
                         status = PlannerStatus.WAITING_APPROVAL,

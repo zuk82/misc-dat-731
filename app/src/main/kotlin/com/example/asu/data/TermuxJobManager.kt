@@ -499,7 +499,13 @@ object TermuxJobManager {
     private suspend fun finish(ctx: Context, row: TermuxJobEntity, ticket: ExecutionControl.Ticket,
                                result: TermuxResult, lease: java.io.Closeable): TermuxJobEntity? = try {
         val saved = handleExecutionCallback(ctx, row.token, result, ticket, row)
-        saved?.takeIf { ExecutionControl.valid(ctx, ticket) }
+        saved?.takeIf { ExecutionControl.valid(ctx, ticket) }?.let {
+            val receipt = if (it.status == "SUCCEEDED" && result.status == TermuxStatus.SUCCEEDED &&
+                it.exitCode == 0 && result.exitCode == 0 && it.stdout == Redactor.redactLarge(result.stdout) &&
+                result.stderr.isEmpty() && it.stderr.isEmpty()) TermuxBridge.digestReceipt(row.command, result.stdout)
+                else null
+            if (receipt == null) it else it.copy(stdout = receipt)
+        }
     } finally { inFlight.remove(row.token); lease.close() }
 
     suspend fun getRecentJobs(context: Context, limit: Int = 20): List<TermuxJobEntity> =

@@ -102,6 +102,8 @@ object Redactor {
      * Seperti [redact] tetapi untuk teks panjang (hasil Termux, halaman file, catatan): disensor per potongan
      * pada batas baris/spasi agar tidak terpotong di 4096 karakter. Batas mutlak [maxChars].
      */
+    internal fun containsRegisteredSecret(value: String) = knownSecrets.any { it in value }
+
     fun redactLarge(text: String, maxChars: Int = 400_000): String {
         if (text.length <= MAX_INPUT_CHARS) return redact(text)
         val bounded = if (text.length > maxChars) text.substring(0, maxChars) else text

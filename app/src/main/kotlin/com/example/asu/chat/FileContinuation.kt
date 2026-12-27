@@ -22,8 +22,9 @@ internal class FileContinuation private constructor(
         private const val COMPARE = "(?:bandingkan|cocokkan)"
         private val action = Regex("${PREFIX}(cek|periksa|pastikan|verifikasi|lanjutkan|teruskan|$COMPARE)(?: lagi| ulang)? $WORK $WHEN(.*)")
         private val pending = Regex("${PREFIX}(?:cek|periksa|lanjutkan|teruskan) $WORK(?: $WHEN)? (?:yang )?(?:belum (?:pasti|terverifikasi|selesai)|tertunda)")
-        private val noReplay = Regex("(?i) (?:(?:tapi|tetapi|namun) )?(?:tanpa (?:menulis ulang|mengulang)|jangan (?:tulis ulang|ulangi|ulang))(?: (?:langkah|bagian))?(?: yang (?:sudah|telah) (?:berhasil|selesai))?$")
+        private val noReplay = Regex("(?i) (?:(?:tapi|tetapi|namun) )?(?:tanpa (?:menulis ulang|membuat ulang|mengulang)|jangan (?:tulis ulang|ulangi|ulang))(?: (?:langkah|bagian))?(?: yang (?:sudah|telah) (?:berhasil|selesai))?$")
         private val condition = Regex("(?i)(?:kalau|jika|bila) (?:hasilnya |berkasnya |isinya )?(?:sudah )?(?:benar|sesuai|cocok) (.+)")
+        private val backupCheck = Regex("(?i)(?:lanjutkan |teruskan )?(?:periksa|cek|pemeriksaan|pengecekan) (?:berkas |file )?cadangan(?:nya)?")
         private val next = Regex("(?i)(?:lanjutkan|teruskan|lanjut) (?:ke )?(?:pemeriksaan|pengecekan|pekerjaan) (?:berikutnya|selanjutnya|yang tertunda)")
         private val compare = Regex("(?i)$COMPARE(?: hasilnya| berkasnya)? (?:dengan|dan) (?:cadangan|salinan|backup)(?: $PATH)?(?: (?:ralat|maksudku|koreksi) $PATH)?(?: di termux)?(?: (?:dan )?jelaskan (?:mana|yang mana) yang (?:cocok|sesuai|benar))?")
         private val fileContext = Regex("""(?i)\b(?:berkas(?:nya)?|file|cadangan|backup|salinan|menulis ulang|jangan ulangi)\b""")
@@ -48,6 +49,7 @@ internal class FileContinuation private constructor(
                 else -> {
                     if (tail.isEmpty()) return FileContinuation(Route.CHECK, yesterday)
                     val then = condition.matchEntire(tail)?.groupValues?.get(1) ?: return FileContinuation(Route.CLARIFY)
+                    if (backupCheck.matches(then)) return FileContinuation(Route.THEN_COMPARE, yesterday)
                     if (next.matches(then)) FileContinuation(Route.NEXT, yesterday) else comparison(then, true)
                 }
             }
