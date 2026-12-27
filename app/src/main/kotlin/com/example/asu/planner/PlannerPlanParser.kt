@@ -39,7 +39,7 @@ internal object PlannerPlanParser {
                 steps.add(PlanStep.fromJson(stepsArray.getJSONObject(i)).copy(
                     status = PlannerStatus.PLANNED, result = "", retryCount = 0,
                     evidenceBinding = "", outcomeEvidence = "", preOutcomeObservation = "",
-                    dispatchStarted = null, stopAfterResult = false
+                    dispatchStarted = null, stopAfterResult = false, pendingSendScope = ""
                 ))
             }
 

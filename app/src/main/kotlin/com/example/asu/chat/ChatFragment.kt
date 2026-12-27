@@ -257,6 +257,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                         prefs.currentChatHistoryScope()?.let { scope ->
                             chatDao.clearMessagesForScope(scope.profileId, scope.sessionId)
                             prefs.rotateChatHistorySession()
+                            FileHistory(database).clear(ctx, scope)
                         }
                         withContext(Dispatchers.Main) {
                             if (isAdded) {

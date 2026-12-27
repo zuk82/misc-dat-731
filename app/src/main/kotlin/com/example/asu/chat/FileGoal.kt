@@ -6,9 +6,10 @@ import java.security.MessageDigest
 internal data class FileGoal(
     val kind: Kind, val path: String = "", val source: String = "",
     val old: String = "", val content: String = "", val code: String = "",
-    val next: ShellInspection.Request? = null
+    val reference: String = "",
+    val continuation: FileContinuation? = null, val next: ShellInspection.Request? = null
 ) {
-    enum class Kind { CREATE, UPDATE, COPY, DELETE, STATUS, RECHECK, REVOKE, HOLD, APPROVE }
+    enum class Kind { CREATE, UPDATE, COPY, DELETE, LIST, STATUS, RECHECK, REVOKE, HOLD, APPROVE }
     companion object {
         const val ABSENT = "absent"
         private const val FILE = "(~/asu-[a-zA-Z0-9_-]{1,48}[.]txt)"
@@ -31,12 +32,14 @@ internal data class FileGoal(
             if (s.startsWith("setujui berkas", true)) return approve.matchEntire(s)?.let {
                 FileGoal(Kind.APPROVE, code = it.groupValues[1].lowercase())
             } ?: FileGoal(Kind.HOLD)
-            if (!s.contains("termux", true)) return null
+            val continuation = FileContinuation.parse(s)?.let { FileGoal(Kind.RECHECK, continuation = it) }
+            if (!s.contains("termux", true)) return continuation
+            FileHistory.parse(s)?.let { return it }
             val clauses = if (s.length <= 600) conditional.split(s, 2) else listOf(s)
             follow.matchEntire(clauses.first())?.let {
                 if (clauses.size == 2) {
                     if (it.groupValues[1].lowercase() !in setOf("cek", "periksa", "pastikan")) return FileGoal(Kind.HOLD)
-                    val check = ShellInspection.parse(clauses.last()) ?: return FileGoal(Kind.HOLD)
+                    val check = ShellInspection.parse(clauses.last()) ?: return continuation ?: FileGoal(Kind.HOLD)
                     return FileGoal(Kind.RECHECK, next = check)
                 }
                 return FileGoal(when (it.groupValues[1].lowercase()) {
@@ -45,6 +48,7 @@ internal data class FileGoal(
                     else -> Kind.RECHECK
                 })
             }
+            if (continuation != null) return continuation
             // Recognize complete inspection syntax before looking for verbs. A path may itself contain "copy".
             if (ShellInspection.parse(s) != null) return null
             if (!unsafe.containsMatchIn(s) || !s.contains("~/")) return null

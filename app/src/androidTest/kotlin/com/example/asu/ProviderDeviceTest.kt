@@ -38,6 +38,35 @@ class ProviderDeviceTest {
             return withTimeout(25000) { reply.await() }
         }
         val phase = InstrumentationRegistry.getArguments().getString("phase").orEmpty()
+        if (phase == "lease") {
+            val ready = CompletableDeferred<android.os.IBinder>()
+            val connection = object : android.content.ServiceConnection {
+                override fun onServiceConnected(name: android.content.ComponentName, binder: android.os.IBinder) {
+                    ready.complete(binder)
+                }
+                override fun onServiceDisconnected(name: android.content.ComponentName) = Unit
+            }
+            val job = TermuxJobEntity("lease14", LeaseFixture.TOKEN, "[fixture]", "QUEUED")
+            val dao = AppDatabase.getInstance(ctx).termuxJobDao()
+            val manager = com.example.asu.data.TermuxJobManager
+            check(ctx.bindService(android.content.Intent(ctx, LeaseFixture::class.java), connection,
+                android.content.Context.BIND_AUTO_CREATE))
+            try {
+                val remote = withTimeout(15000) { ready.await() }
+                val pid = requireNotNull(remote.interfaceDescriptor).removePrefix("lease.").toInt()
+                check(pid > 0 && pid != android.os.Process.myPid())
+                check(dao.insertJob(job) != -1L)
+                coroutineScope { repeat(4) { launch { manager.reconcileDanglingJobs(ctx, true) } } }
+                check(dao.getJobById(job.jobId) == job)
+            } finally { ctx.unbindService(connection) }
+            withTimeout(10000) {
+                do {
+                    delay(120)
+                    manager.reconcileDanglingJobs(ctx, true)
+                } while (dao.getJobById(job.jobId)?.status != "RESULT_UNKNOWN")
+            }
+            return@runBlocking
+        }
         if (phase == "legacy") {
             // Same utilities, working directory, payload and flags as WO-013. Use a separate
             // disposable name. Return only a stage and a fixed class of error, never raw stderr.
@@ -157,11 +186,16 @@ class ProviderDeviceTest {
         if (phase == "evidence" || phase == "withdrawn") {
             val before = writes()
             check(before.size == 4)
+            val list = say("Daftar bukti berkas Termux").lines().filter { it.startsWith("#") }
+            check(list.size == if (phase == "evidence") 4 else 3) { "history size " + list.size }
+            val update = list.single { " · UPDATE · " in it }.substringBefore(" ")
+            check("D terverifikasi" in say("Lihat bukti berkas Termux $update"))
             check("tepat satu efek" in say("Cek pemulihan jaringan lokal"))
             if (phase == "evidence") {
                 check(say("Lihat bukti berkas Termux terakhir").contains("D terverifikasi"))
                 prefs.termuxSafeMode = false
                 try {
+                    check("sekarang cocok" in say("Periksa ulang hasil Termux $update"))
                     val checkNow = say("Periksa ulang hasil Termux tadi")
                     check(checkNow.contains("sekarang cocok")) { checkNow }
                     val next = say("Cek lagi hasil Termux tadi, jika cocok pilih cadangan yang cocok untuk ~/asu-proof.txt antara ~/asu-missing.txt dan ~/asu-copy.txt di Termux")

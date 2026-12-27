@@ -93,6 +93,7 @@ effects() {
     instrument withdrawn
     echo "PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot" | tee device-proof/effects.txt
 }
+scenario lease instrument lease
 scenario legacy diagnose
 scenario workflow effects
 # Observe the actual direct-exec child before interrupting either process.

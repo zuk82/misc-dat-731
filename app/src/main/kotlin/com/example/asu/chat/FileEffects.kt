@@ -2,13 +2,14 @@ package com.example.asu.chat
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.AtomicFile
 import com.example.asu.ExecutionControl
 import com.example.asu.chat.FileGoal.Kind
 import com.example.asu.core.AsuMode
 import com.example.asu.core.DVerifiedExperienceRequest
+import com.example.asu.data.TermuxJobManager
 import com.example.asu.executor.*
 import com.example.asu.memory.ActiveMemoryManager
+import com.example.asu.memory.AppDatabase
 import com.example.asu.monitor.ModeStore
 import com.example.asu.policy.*
 import com.example.asu.prefs.UserPrefs
@@ -19,9 +20,10 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.util.UUID
 
-/** One consumable preview per conversation. No executable payload in the recovery cursor. */
+/** One consumable preview per conversation. No executable payload in the recovery index. */
 internal class FileEffects(private val prefs: UserPrefs, private val executor: ActionExecutor,
-                           private val memory: ActiveMemoryManager) {
+                           private val memory: ActiveMemoryManager, private val database: AppDatabase) {
+    private val history = FileHistory(database)
     private data class Preview(val goal: FileGoal, val code: String, val binding: String, val at: Long)
     private val pending = java.util.concurrent.atomic.AtomicReference<Preview?>()
     fun clearPreview() { pending.set(null) }
@@ -55,35 +57,38 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
         val provider = AttestationAuthority.providerIdentityFor(ctx, PKG)
         val scope = FileGoal.digest(ticket.owner ?: return NONE)
         val binding = FileGoal.digest("$scope/${ticket.revision}/$generation/$provider")
-        val cursor = AtomicFile(File(ctx.noBackupFilesDir, "file-effect.json"))
-        val record = runCatching { JSONObject(cursor.readFully().decodeToString()) }.getOrNull()?.takeIf {
-            it.optString("scope") == scope && System.currentTimeMillis() - it.optLong("time") in 0L..86400000L
-        }
         fun current() = prefs.currentChatHistoryScope() == owner && ExecutionControl.valid(ctx, ticket)
-        fun save(data: JSONObject) {
-            check(current())
-            val stream = cursor.startWrite()
-            try {
-                stream.write(data.toString().toByteArray())
-                cursor.finishWrite(stream)
-            } catch (error: Exception) {
-                cursor.failWrite(stream)
-                throw error
-            }
-            check(cursor.readFully().decodeToString() == data.toString())
-        }
         if (!current()) return NONE
+        val snapshot = history.open(ctx, scope)
+        if (!current()) return NONE
+        if (request.kind == Kind.LIST) {
+            if (snapshot.records.isEmpty()) return NONE
+            return snapshot.records.joinToString("\n", transform = FileHistory.Companion::summary) +
+                "\nPilih ID untuk melihat, memeriksa ulang, atau mencabut satu bukti."
+        }
+        val selected = snapshot.matches(request.reference)
+        if (selected.size > 1) return "Ada beberapa catatan. Pilih satu ID.\n" +
+            selected.joinToString("\n", transform = FileHistory.Companion::summary)
+        val record = selected.singleOrNull()
         if (request.kind == Kind.STATUS) {
             record ?: return NONE
-            return "Termux · ${record.getString("kind")} · ${java.util.Date(record.getLong("time"))} · " +
-                "${record.getString("status")}. Catatan saat itu, periksa ulang untuk kondisi sekarang."
+            val job = database.termuxJobDao().latestForStep(record.getString("id"), STEP)
+            if (!current()) return NONE
+            val process = job?.let { row ->
+                com.example.asu.termux.TermuxStatus.values().firstOrNull { it.name == row.status }?.let {
+                    "Proses $it" + (row.exitCode?.let { code -> " · kode keluar $code" } ?: "") + "." +
+                        TermuxJobManager.fileFailureStage(row.stderr) + " "
+                }
+            }.orEmpty()
+            return "Termux · ${FileHistory.summary(record)} · ${java.util.Date(record.getLong("time"))}. " +
+                process + "Catatan saat itu, periksa ulang untuk kondisi sekarang."
         }
         if (request.kind == Kind.REVOKE) {
             record ?: return NONE
             val id = record.getString("id")
             if (!AttestationAuthority.cancelWithProjectionBarrier(ctx, id, "file evidence", id, ::current))
                 return "Pencabutan bukti belum dapat dipastikan."
-            cursor.delete()
+            history.forget(record)
             return "Bukti berkas dicabut. Riwayat proses tetap ada."
         }
 
@@ -96,7 +101,7 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
         val id = UUID.randomUUID().toString()
         val recheck = request.kind == Kind.RECHECK
         val plan = when (request.kind) {
-            Kind.RECHECK -> {
+            Kind.RECHECK -> if (request.continuation != null) request else {
                 if (record == null || record.optString("provider") != FileGoal.digest(provider.toString())) return NONE
                 FileGoal(Kind.valueOf(record.getString("kind")), record.getString("path"), record.getString("source"))
             }
@@ -119,17 +124,23 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
             }
         }
         fun fresh() = live() && SystemClock.elapsedRealtime() - (if (recheck) now else previous!!.at) in 0L..60000L
+        var stage = ""
         suspend fun run(script: String, step: String): String? {
             currentCoroutineContext().ensureActive()
             if (!fresh()) return null
             val reply = CompletableDeferred<ActionResult>()
             val first = executor.executeRunTermuxScript(ctx, script, "Berkas kerja Termux", id, step) { reply.complete(it) }
             val result = if (first.isDispatched) withTimeoutOrNull(15000) { reply.await() } else first
+            if (result != null && !result.isSuccess) stage = TermuxJobManager.fileFailureStage(result.stderr)
             return result?.takeIf { fresh() && it.isSuccess && it.exitCode == 0 && it.stderr.isEmpty() &&
                 it.packageName == PKG && it.action == ACTION && it.target == "Script" }?.stdout
         }
         suspend fun observe(path: String, step: String): String? =
             run(FileGoal.probe(path), step)?.let { FileGoal.receipt(path, it) }
+        request.continuation?.let {
+            val records = if (snapshot.latest != null || it.explicitSelection) snapshot.records else emptyList()
+            return it.inspect(records, FileGoal.digest(provider.toString()), ::observe, ::fresh)
+        }
         val path = plan.path
         val copy = plan.kind == Kind.COPY
         val expected = when {
@@ -166,8 +177,9 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
             val data = JSONObject().put("scope", scope).put("id", id).put("time", System.currentTimeMillis())
                 .put("kind", plan.kind.name).put("path", path).put("source", plan.source).put("expected", expected)
                 .put("provider", FileGoal.digest(provider.toString())).put("status", "belum terverifikasi")
-            save(data)
-            if (run(plan.script(expected), STEP) != "" || !matches()) return UNKNOWN
+            if (!fresh()) return UNKNOWN
+            history.begin(data, ::current)
+            if (run(plan.script(expected), STEP) != "" || !matches()) return UNKNOWN + stage + " " + FileHistory.tag(data)
             val proof = SingleActionProof(ProofKind.TERMUX, attempt.attemptId, id, ACTION, target,
                 PKG, "$STEP/$before/$expected/file-after/file-confirm", System.currentTimeMillis())
             val seal = AttestationAuthority.issue(ctx, attempt, proof, target) ?: return UNKNOWN
@@ -178,8 +190,8 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
                 owner.profileId, owner.sessionId, owner.generation))
             if (!fresh()) return UNKNOWN
             val effect = if (expected == FileGoal.ABSENT) "ketiadaan" else "SHA-256"
-            save(data.put("status", "D terverifikasi · $effect dua kali"))
-            return "Termux · $path · $effect terverifikasi dua kali. " +
+            history.verify(data.put("status", "D terverifikasi · $effect dua kali"))
+            return "Termux · $path · $effect terverifikasi dua kali. ${FileHistory.tag(data)} · " +
                 if (learned) "Pengalaman tersimpan." else "Penyimpanan pengalaman belum dikonfirmasi."
         } finally {
             if (!issued) AttestationAuthority.abandonAttempt(ctx, attempt.attemptId)

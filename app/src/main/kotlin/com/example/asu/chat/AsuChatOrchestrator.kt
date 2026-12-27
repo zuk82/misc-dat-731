@@ -125,7 +125,7 @@ class AsuChatOrchestrator(
     private val chatStatusCommandHandler by lazy { ChatStatusCommandHandler(plannerDao) }
     val memoryManager: ActiveMemoryManager = ActiveMemoryManager.fromDatabase(database, { prefs.activeMemoryEnabled }, { prefs.currentChatHistoryScope() })
 
-    private val fileEffects = FileEffects(prefs, actionExecutor, memoryManager)
+    private val fileEffects = FileEffects(prefs, actionExecutor, memoryManager, database)
     private val localAdapter = LocalCapabilityAdapter(memoryManager)
     private val historyScopeLocal = ThreadLocal<com.example.asu.prefs.ChatHistoryScope?>()
 
@@ -1579,6 +1579,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
+        RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
@@ -1629,6 +1630,21 @@ class AsuChatOrchestrator(
         val identity = scope ?: prefs.recoveryScope()
         val fileRequest = FileGoal.parse(text)
         if (fileRequest == null) fileEffects.clearPreview()
+        RecoveryTurn.parse(text)?.let { turn ->
+            val ticket = ExecutionControl.ticket(context)
+            val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                withCancellationSafeFallback(fallback = "Periksa status di Aktivitas. Hasil belum pasti.") {
+                    if (identity == null || prefs.recoveryScope() != identity || !ExecutionControl.valid(context, ticket))
+                        "Periksa sesi dan kontrol di Aktivitas."
+                    else turn.run(context, database, identity, links) { brief(it, context, identity) }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded(if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket))
+                    reply else "Kontrol atau sesi berubah. Periksa hasil di Aktivitas.")
+            }
+            return
+        }
         if (LocalReceipt.matches(text)) {
             val ticket = ExecutionControl.ticket(context)
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) { LocalReceipt.run(context, text) }
@@ -1786,12 +1802,14 @@ class AsuChatOrchestrator(
                     val active = prefs.currentChatHistoryScope()
                     val deleted = if (active != null) chatDao.clearMessagesForScope(active.profileId, active.sessionId) else 0
                     val rotated = prefs.rotateChatHistorySession()
+                    if (active != null) FileHistory(database).clear(context, active)
                     scopeChanged = deleted > 0 || rotated
                     if (rotated) "Riwayat sesi aktif dihapus ($deleted pesan)." else "Riwayat dihapus, tetapi sesi tidak dapat dirotasi."
                 }
                 "/konteks hapus semua" -> {
                     chatDao.clearAllMessages()
                     val rotated = prefs.rotateChatHistorySession()
+                    FileHistory(database).clear(context, null)
                     scopeChanged = true
                     if (rotated) "Seluruh riwayat percakapan dihapus." else "Riwayat dihapus, tetapi sesi tidak dapat dirotasi."
                 }

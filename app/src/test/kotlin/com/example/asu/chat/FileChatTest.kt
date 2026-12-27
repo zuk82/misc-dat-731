@@ -111,8 +111,27 @@ class FileChatTest {
                     check("belum pasti" in execute(test) && file("extra").readText() == "Uji")
                     check("sekarang cocok" in send("Periksa ulang hasil Termux tadi"))
                     check("sudah sesuai" in execute(test) && writes == 13)
+                    // CH14. The lost reply and earlier noop share one target. Reconcile only
+                    // its newest intention, without changing its journal or granting another write.
+                    suspend fun continuation(text: String, expectedReads: Int, expectedText: String) {
+                        val count = calls.size
+                        val response = send(text)
+                        check(expectedText in response && calls.size == count + expectedReads && writes == 13) { response }
+                        check(calls.drop(count).all { it.second.startsWith("resume-") })
+                    }
+                    continuation("Lanjutkan pekerjaan berkas yang belum pasti", 2, "kondisi sesuai")
+                    continuation("Cek tugas berkas barusan. Jika cocok, cocokkan dengan cadangan ~/asu-catatan.txt",
+                        6, "~/asu-catatan.txt · berbeda")
+                    continuation("Bandingkan hasil pekerjaan terakhir dengan cadangan ~/asu-pagi.txt, ralat ~/asu-akhir.txt",
+                        4, "~/asu-akhir.txt · berbeda")
+                    continuation("Periksa pekerjaan tadi. Kalau berkasnya sudah benar, lanjutkan pemeriksaan berikutnya tanpa menulis ulang.",
+                        2, "Tidak ada pemeriksaan tertunda lainnya")
+                    continuation("Periksa pekerjaan berkas terakhir lalu hapus cadangan", 0, "Ditahan")
+                    check("belum terverifikasi" in send("Lihat bukti berkas Termux terakhir"))
                     val chained = "Pastikan hasil Termux tadi. Kalau sesuai periksa berkas ~/asu-catatan.txt di Termux"
                     file("extra").writeText("Berubah")
+                    continuation("Periksa tugas berkas tadi, bila sesuai bandingkan dengan cadangan ~/asu-catatan.txt",
+                        2, "kondisi berbeda")
                     val before = calls.size
                     check("belum cocok" in send(chained) && calls.size == before + 1)
                     check("Ditahan" in send(chained.substringBefore("periksa") + test))

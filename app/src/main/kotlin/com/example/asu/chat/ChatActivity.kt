@@ -126,6 +126,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
                 prefs.currentChatHistoryScope()?.let { scope ->
                     chatDao.clearMessagesForScope(scope.profileId, scope.sessionId)
                     prefs.rotateChatHistorySession()
+                    FileHistory(database).clear(this@ChatActivity, scope)
                 }
                 withContext(Dispatchers.Main) {
                     clearChatUi()
@@ -301,7 +302,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         }
         dismissModeActivation()
         findViewById<EditText>(R.id.etMessage).setText("")
-        if (draftController.handle(text, this, this)) return
+        if (RecoveryTurn.parse(text) == null && draftController.handle(text, this, this)) return
         activeAiJob = lifecycleScope.launch {
             orchestrator.handleMessage(text, applicationContext, this@ChatActivity)
         }

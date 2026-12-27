@@ -80,7 +80,9 @@ data class PlanStep(
     var dAttestationAuthorizationGeneration: Long = 0L,
     var dAttestationProfileId: String = "",
     var dAttestationProfileSessionId: String = "",
-    var dAttestationProfileGeneration: Long = 0L
+    var dAttestationProfileGeneration: Long = 0L,
+    /** Scoped cancellation of a pending send. This digest never grants dispatch. */
+    var pendingSendScope: String = ""
 ) {
     fun toJson(): JSONObject {
         return JSONObject().apply {
@@ -103,6 +105,7 @@ data class PlanStep(
             put("preOutcomeObservation", preOutcomeObservation)
             put("preScreenText", preScreenText)
             dispatchStarted?.let { put("dispatchStarted", it) }
+            if (pendingSendScope.isNotEmpty()) put("pendingSendScope", pendingSendScope)
             if (stopAfterResult) put("stopAfterResult", true)
             if (dAttestationAttemptId.isNotBlank()) put("dAttestationAttemptId", dAttestationAttemptId)
             if (dAttestationOperationId.isNotBlank()) put("dAttestationOperationId", dAttestationOperationId)
@@ -145,6 +148,7 @@ data class PlanStep(
                 preScreenText = json.optString("preScreenText", ""),
                 dispatchStarted = json.opt("dispatchStarted") as? Boolean,
                 stopAfterResult = json.optBoolean("stopAfterResult"),
+                pendingSendScope = json.opt("pendingSendScope") as? String ?: "",
                 dAttestationAttemptId = json.optString("dAttestationAttemptId", ""),
                 dAttestationOperationId = json.optString("dAttestationOperationId", ""),
                 dAttestationTargetPackage = json.optString("dAttestationTargetPackage", ""),
