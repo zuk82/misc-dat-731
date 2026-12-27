@@ -551,6 +551,7 @@ class ActionExecutor(
                 modeGateDecision = ModeGateDecision.SCREEN_REQUIRED
             )
         }
+        val ticket = com.example.asu.ExecutionControl.ticket(context)
         val consumed = try { OneShotGrantStore(context).consume(grantId, action, target, details) }
             catch (_: Exception) { false }
         if (!consumed) {
@@ -564,7 +565,9 @@ class ActionExecutor(
         }
         oneShotExecution.set(true)
         return try {
-            executeAction(action, target, context, details, onAsyncResult = onAsyncResult)
+            com.example.asu.ExecutionControl.bound(ticket) {
+                executeAction(action, target, context, details, onAsyncResult = onAsyncResult)
+            }
         } finally {
             oneShotExecution.remove()
         }

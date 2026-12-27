@@ -19,7 +19,9 @@ internal object ExecutionControl {
         listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
     }
 
-    fun state(c: Context): State = try {
+    // A failed commit may have changed the preferences in RAM, including on resume.
+    @Volatile private var storageFence = false
+    fun state(c: Context): State = if (storageFence) State.STOPPED else try {
         State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
     } catch (_: Exception) { State.STOPPED }
 
@@ -36,7 +38,13 @@ internal object ExecutionControl {
     }
 
     fun ticket(c: Context): Ticket = inherited.get() ?: snapshot(c)
-    fun element(c: Context) = inherited.asContextElement(ticket(c))
+    fun element(c: Context) = element(ticket(c))
+    fun element(ticket: Ticket) = inherited.asContextElement(ticket)
+    fun <T> bound(ticket: Ticket, action: () -> T): T {
+        val old = inherited.get()
+        inherited.set(old ?: ticket)
+        return try { action() } finally { inherited.set(old) }
+    }
     private fun snapshot(c: Context): Ticket = try {
         if (!real(c)) Ticket("", null)
         else if (state(c) != State.ACTIVE) unavailable
@@ -78,27 +86,40 @@ internal object ExecutionControl {
         if (next == State.ACTIVE && expected == State.PAUSED &&
             (session == null || session != prefs.getString("owner", null)))
             return "Sesi berubah. Gunakan stop darurat lalu mulai permintaan baru."
-        val edit = prefs.edit().putString("state", next.name).putString("owner", session)
-        edit.putString("revision", UUID.randomUUID().toString())
-        if (next == State.STOPPED) edit.remove("cutoff").putString("epoch", UUID.randomUUID().toString().replace("-", ""))
-        val saved = OpenClaim.change { edit.commit() }
-        if (!saved) {
-            val fenced = prefs.edit().putString("state", State.STOPPED.name).remove("cutoff")
-                .putString("epoch", UUID.randomUUID().toString().replace("-", "")).commit()
-            consultations.toList().forEach { it.cancel() }
-            ActionApprovalManager.clearAll()
-            ModeStore(c).set(AsuMode.OFF)
-            if (!fenced) return "Penyimpanan gagal. Jangan buka kembali akses sebelum memeriksa mode dan tugas."
-            return "Status gagal disimpan. Periksa mode sebelum melanjutkan."
+        val saved = OpenClaim.change {
+            try {
+                val edit = prefs.edit().putString("state", next.name).putString("owner", session)
+                edit.putString("revision", UUID.randomUUID().toString())
+                if (next == State.STOPPED || storageFence) {
+                    edit.remove("cutoff").putString("epoch", UUID.randomUUID().toString().replace("-", ""))
+                }
+                edit.commit()
+            } catch (_: Exception) { false }.also { storageFence = !it }
         }
-        if (next == State.ACTIVE) return "Jeda berakhir. Periksa mode dan izin. Tidak ada tugas yang dijalankan oleh tombol ini."
+        if (saved && next == State.ACTIVE)
+            return "Jeda berakhir. Periksa mode dan izin. Tidak ada tugas yang dijalankan oleh tombol ini."
+
         consultations.toList().forEach { it.cancel() }
         ActionApprovalManager.clearAll()
-        com.example.asu.monitor.OneShotGrantStore(c).clear()
+        val cleared = runCatching { com.example.asu.monitor.OneShotGrantStore(c).clear() }.getOrDefault(false)
+        if (!saved) {
+            val fenced = OpenClaim.change {
+                runCatching {
+                    prefs.edit().putString("state", State.STOPPED.name).remove("cutoff")
+                        .putString("revision", UUID.randomUUID().toString())
+                        .putString("epoch", UUID.randomUUID().toString().replace("-", "")).commit()
+                }.getOrDefault(false)
+            }
+            storageFence = !fenced
+            val off = runCatching { ModeStore(c).set(AsuMode.OFF) }.getOrDefault(false)
+            if (!fenced || !off) return "Penyimpanan gagal. Jangan buka kembali akses sebelum memeriksa mode dan tugas."
+            return "Status gagal disimpan. Periksa mode sebelum melanjutkan."
+        }
         if (next == State.STOPPED) {
             if (!ModeStore(c).set(AsuMode.OFF)) return "Pengiriman ditahan. Mode OFF gagal disimpan. Periksa pengaturan."
             return "Stop darurat. Tugas lama ditahan. Tindakan yang sudah terkirim mungkin tetap selesai."
         }
+        if (!cleared) return "Dijeda. Izin lama diblokir tetapi gagal dihapus dari penyimpanan."
         return "Dijeda. Izin tertunda dihapus. Tindakan yang sudah terkirim mungkin tetap selesai."
     }
 }

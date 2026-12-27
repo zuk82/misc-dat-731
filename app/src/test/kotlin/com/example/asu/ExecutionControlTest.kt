@@ -1,6 +1,9 @@
 package com.example.asu
 
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import com.example.asu.ExecutionControl.State
+import com.example.asu.policy.TaskGrantStore
 import com.example.asu.executor.*
 import com.example.asu.monitor.*
 import com.example.asu.prefs.UserPrefs
@@ -107,5 +110,91 @@ class ExecutionControlTest {
         control.change(app, State.ACTIVE, State.STOPPED)
         control.change(app, State.STOPPED, State.ACTIVE)
         assertFalse(control.allowedTask(app, fresh))
+    }
+
+    private fun brokenControl(writes: Int) = object : ContextWrapper(app) {
+        var remaining = writes
+        override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences {
+            val prefs = super.getSharedPreferences(name, mode)
+            if (name != "dispatch_control") return prefs
+            return object : SharedPreferences by prefs {
+                override fun edit(): SharedPreferences.Editor {
+                    if (remaining-- > 0) throw IllegalStateException("unavailable storage")
+                    return prefs.edit()
+                }
+            }
+        }
+    }
+
+    @Test fun failedPausePersistsEmergencyFenceAndRejectsRestoredGrant() {
+        val grant = OneShotGrantStore(app) { 5L }
+        val id = requireNotNull(grant.issue(ToolRegistry.OPEN_APP, "Spotify"))
+        val mode = app.getSharedPreferences("asu_mode", 0)
+        val saved = mode.all
+        val job = Job()
+        assertTrue(control.attach(app, job))
+        val old = control.ticket(app)
+        control.change(brokenControl(1), State.ACTIVE, State.PAUSED)
+        assertTrue(job.isCancelled)
+        control.detach(job)
+        assertFalse(mode.contains(OneShotGrantStore.KEY_ID))
+        val recreated = app.createConfigurationContext(app.resources.configuration)
+        assertEquals(State.STOPPED, control.state(recreated))
+        assertNull(grant.issue(ToolRegistry.OPEN_APP, "Spotify"))
+        control.change(recreated, State.STOPPED, State.ACTIVE)
+        assertFalse(control.valid(app, old))
+        val edit = mode.edit()
+        saved.forEach { (key, value) ->
+            if (value is Long) edit.putLong(key, value)
+            if (value is String) edit.putString(key, value)
+        }
+        assertTrue(edit.commit())
+        assertFalse(OneShotGrantStore(recreated) { 6L }.consume(id, ToolRegistry.OPEN_APP, "Spotify"))
+        val fresh = requireNotNull(grant.issue(ToolRegistry.OPEN_APP, "Spotify"))
+        assertTrue(grant.consume(fresh, ToolRegistry.OPEN_APP, "Spotify"))
+        assertFalse(grant.consume(fresh, ToolRegistry.OPEN_APP, "Spotify"))
+    }
+
+    @Test fun doubleWriteFailureHoldsUntilFreshNamespaceCanBePersisted() {
+        val old = requireNotNull(control.newTaskId(app, "plan_old"))
+        val pkg = "com.spotify.music"
+        assertEquals(1, TaskGrantStore.grant(app, old, listOf(pkg)))
+        try {
+            control.change(brokenControl(2), State.ACTIVE, State.STOPPED)
+            assertFalse(control.allowed(app))
+            assertFalse(TaskGrantStore.isGranted(app, old, pkg))
+            control.change(app, State.ACTIVE, State.STOPPED)
+            assertEquals(State.STOPPED, control.state(app))
+        } finally {
+            control.change(app, State.STOPPED, State.ACTIVE)
+        }
+        val fresh = requireNotNull(control.newTaskId(app, "plan_new"))
+        assertFalse(control.allowedTask(app, old))
+        assertFalse(TaskGrantStore.isGranted(app, old, pkg))
+        assertEquals(0, TaskGrantStore.copyGrants(app, old, fresh))
+        assertEquals(1, TaskGrantStore.grant(app, fresh, listOf(pkg)))
+        assertTrue(TaskGrantStore.isGranted(app, fresh, pkg))
+        TaskGrantStore.revokeTask(app, old)
+        TaskGrantStore.revokeTask(app, fresh)
+    }
+
+    @Test fun oneShotCannotCrossSessionOrInheritedRapidResume() {
+        val prefs = UserPrefs(app)
+        requireNotNull(prefs.currentChatHistoryScope())
+        val grants = OneShotGrantStore(app) { 100L }
+        val id = requireNotNull(grants.issue(ToolRegistry.OPEN_APP, "Spotify"))
+        assertTrue(prefs.rotateChatHistorySession())
+        assertFalse(grants.consume(id, ToolRegistry.OPEN_APP, "Spotify"))
+        val admission = control.ticket(app)
+        repeat(3) {
+            control.change(app, State.ACTIVE, State.PAUSED)
+            control.change(app, State.PAUSED, State.ACTIVE)
+        }
+        control.bound(admission) {
+            assertFalse(control.allowed(app))
+            assertNull(grants.issue(ToolRegistry.OPEN_APP, "Spotify"))
+            assertNull(control.newTaskId(app, "plan_late"))
+        }
+        assertTrue(control.allowed(app))
     }
 }

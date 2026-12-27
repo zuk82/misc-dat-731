@@ -1,5 +1,7 @@
 package com.example.asu.planner
 
+import com.example.asu.ExecutionControl
+
 import com.example.asu.AsuApplication
 import com.example.asu.core.AsuMode
 import com.example.asu.monitor.InteractionSession
@@ -317,8 +319,10 @@ class MultiStepPlanner(
         onAsyncResult: ((ActionResult) -> Unit)? = null,
         onExecutionEvent: ((PlannerExecutionEvent) -> Unit)? = null,
         shouldStopBeforeNextStep: (() -> Boolean)? = null
-    ): PlanExecutionResult = queueExecutionMutex.withLock {
-        executeOwned(task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep, allowInsert = true)
+    ): PlanExecutionResult = withContext(ExecutionControl.element(context)) {
+        queueExecutionMutex.withLock {
+            executeOwned(task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep, allowInsert = true)
+        }
     }
 
     private class LostCheckpoint : RuntimeException()
@@ -378,7 +382,9 @@ class MultiStepPlanner(
         shouldStopBeforeNextStep: (() -> Boolean)?,
         session: com.example.asu.prefs.ChatHistoryScope?
     ): PlanExecutionResult = withContext(Dispatchers.Default) {
-        fun stale() = session != null && UserPrefs(context).recoveryScope() != session
+        val admission = ExecutionControl.ticket(context)
+        fun stale() = !ExecutionControl.valid(context, admission) ||
+            session != null && UserPrefs(context).recoveryScope() != session
         var observed = task
         suspend fun checkpoint(next: PlannerEntity) {
             persistPlannerTask(context, observed, next)
@@ -898,7 +904,7 @@ class MultiStepPlanner(
                     if (stale()) return@callback
                     if (asyncResult.status == ActionStatus.RESULT_UNKNOWN) recordUncertainCoordinateTapBounds()
                     // Callback hanya memperbarui checkpoint lalu memberi sinyal ke antrean tunggal.
-                    handleAsyncResult(session,
+                    handleAsyncResult(admission, session,
                         taskId = currentTask.taskId,
                         stepIndex = index,
                         stepId = step.stepId,
@@ -1067,7 +1073,7 @@ class MultiStepPlanner(
                     } else null
                     try {
                         val retryAsyncResultCallback: (ActionResult) -> Unit = { asyncResult ->
-                            handleAsyncResult(session,
+                            handleAsyncResult(admission, session,
                                 taskId = currentTask.taskId,
                                 stepIndex = index,
                                 stepId = step.stepId,
@@ -1185,7 +1191,7 @@ class MultiStepPlanner(
                                         stepId = step.stepId,
                                         riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step)
                                     ) { asyncResult ->
-                                        handleAsyncResult(session,
+                                        handleAsyncResult(admission, session,
                                             taskId = currentTask.taskId,
                                             stepIndex = index,
                                             stepId = step.stepId,
@@ -2564,6 +2570,7 @@ class MultiStepPlanner(
 
     /** Callback Termux hanya memperbarui checkpoint; antrean utama yang melanjutkan rencana. */
     private fun handleAsyncResult(
+        admission: ExecutionControl.Ticket,
         session: com.example.asu.prefs.ChatHistoryScope?,
         taskId: String,
         stepIndex: Int,
@@ -2582,7 +2589,8 @@ class MultiStepPlanner(
             return
         }
 
-        scope.launch {
+        if (!ExecutionControl.valid(context, admission)) return
+        scope.launch(ExecutionControl.element(admission)) {
             try {
                 // Room invalidation emits the persisted transition; no fixed delay/polling loop.
                 // Terminal or superseded tasks also release the waiter without applying stale data.
@@ -2601,7 +2609,7 @@ class MultiStepPlanner(
                     }
                 } ?: return@launch
 
-                if (session != null && UserPrefs(context).recoveryScope() != session) return@launch
+                if (!ExecutionControl.allowed(context) || session != null && UserPrefs(context).recoveryScope() != session) return@launch
                 val callbackStep = observedTask.parseSteps().getOrNull(stepIndex) ?: return@launch
                 if (callbackStep.stepId != stepId) return@launch
                 if (observedTask.status !in listOf(PlannerStatus.WAITING_RESULT, PlannerStatus.RESULT_UNKNOWN) ||
@@ -2626,6 +2634,7 @@ class MultiStepPlanner(
                     updated = plannerDao.getTask(taskId) ?: return@launch
                 }
 
+                if (!ExecutionControl.allowed(context)) return@launch
                 try {
                     com.example.asu.monitor.AsuStatusNotifier.publish(context, updated.toTaskStatusSnapshot())
                 } catch (error: Exception) {
@@ -2640,9 +2649,9 @@ class MultiStepPlanner(
                         message = persistedStep.result
                     )
                 } else effectiveResult
-                if (session != null && UserPrefs(context).recoveryScope() != session) return@launch
+                if (!ExecutionControl.allowed(context) || session != null && UserPrefs(context).recoveryScope() != session) return@launch
                 onAsyncResult?.invoke(callbackResult)
-                if (callbackResult.status == ActionStatus.SUCCEEDED &&
+                if (ExecutionControl.allowed(context) && callbackResult.status == ActionStatus.SUCCEEDED &&
                     updated.status == PlannerStatus.READY &&
                     !stopRequested(shouldStopBeforeNextStep)
                 ) {
@@ -2689,9 +2698,11 @@ class MultiStepPlanner(
         onAsyncResult: ((ActionResult) -> Unit)? = null,
         onExecutionEvent: ((PlannerExecutionEvent) -> Unit)? = null,
         shouldStopBeforeNextStep: (() -> Boolean)? = null
-    ): PlanExecutionResult = queueCoordinator.executeQueuedPlan(
-        task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep
-    )
+    ): PlanExecutionResult = withContext(ExecutionControl.element(context)) {
+        queueCoordinator.executeQueuedPlan(
+            task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep
+        )
+    }
 
     suspend fun getRecentTasks(limit: Int = 5): List<PlannerEntity> =
         queueCoordinator.getRecentTasks(limit)

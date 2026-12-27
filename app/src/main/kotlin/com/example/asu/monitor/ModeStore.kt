@@ -11,6 +11,7 @@ class ModeStore(context: Context) {
     fun get(): AsuMode = synchronized(LOCK) { readUnlocked() }
 
     private fun writeWithAuthorizationBoundary(mode: AsuMode): Boolean {
+        OneShotGrantStore.revokeLiveLocked()
         val modeChanged = readUnlocked() != mode
         val oneShotPresent = try { prefs.contains(OneShotGrantStore.KEY_ID) } catch (_: Exception) { true }
         // Mode transitions and one-shot invalidation revoke evidence issued under the
