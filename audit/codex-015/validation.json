@@ -1,0 +1,823 @@
+{
+  "baseline": "73cf75e6cb12e2e0bf7401d8cbeb6829c22790f0",
+  "baseline_tested": "5bf085a6874d022475d55049ba3dcf3337ff7350",
+  "tested_source": "69d86ae41ebec390472cba5af2615ecf504c1db2",
+  "attempts": [
+    {
+      "run": 52118713485,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52118713485",
+      "jobs": [
+        {
+          "name": "restart (29)",
+          "head_sha": "5bf085a6874d022475d55049ba3dcf3337ff7350",
+          "id": 161158341943,
+          "conclusion": "failure",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52118713485/job/161158341943"
+        },
+        {
+          "name": "build",
+          "head_sha": "5bf085a6874d022475d55049ba3dcf3337ff7350",
+          "id": 161158342206,
+          "conclusion": "failure",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52118713485/job/161158342206"
+        },
+        {
+          "name": "restart (33)",
+          "head_sha": "5bf085a6874d022475d55049ba3dcf3337ff7350",
+          "id": 161158342336,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52118713485/job/161158342336"
+        }
+      ],
+      "artifacts_sha256_crc_verified": [
+        {
+          "digest": "sha256:501d2b95d1c38c1190e1ca33593d0e821e7acba8987c539f5014e63bb266c96a",
+          "expired": false,
+          "expires_at": "2027-01-03T14:04:34Z",
+          "id": 17980416357,
+          "name": "device-proof-29",
+          "size_in_bytes": 1088545
+        },
+        {
+          "digest": "sha256:bfc6ad6ee7ed7801922d3a624aabab1e8f390abaddc41ed6ab16913e9402b3bf",
+          "expired": false,
+          "expires_at": "2027-01-03T14:05:15Z",
+          "id": 17979708836,
+          "name": "test-summary",
+          "size_in_bytes": 3477
+        },
+        {
+          "digest": "sha256:f7cdbef4ef0812c2e33fa77ad27ff747a6efb2dc19bf5fbedbda8cebe8c31115",
+          "expired": false,
+          "expires_at": "2027-01-03T14:00:32Z",
+          "id": 17979578002,
+          "name": "device-proof-33",
+          "size_in_bytes": 588177
+        }
+      ]
+    },
+    {
+      "run": 52126456595,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52126456595",
+      "jobs": [
+        {
+          "name": "restart (33)",
+          "head_sha": "644c0b911e3a577e4c1092f23adc5b34c196c88e",
+          "id": 161183063607,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52126456595/job/161183063607"
+        },
+        {
+          "name": "build",
+          "head_sha": "644c0b911e3a577e4c1092f23adc5b34c196c88e",
+          "id": 161183063926,
+          "conclusion": "failure",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52126456595/job/161183063926"
+        },
+        {
+          "name": "restart (29)",
+          "head_sha": "644c0b911e3a577e4c1092f23adc5b34c196c88e",
+          "id": 161183064024,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52126456595/job/161183064024"
+        }
+      ],
+      "artifacts_sha256_crc_verified": [
+        {
+          "digest": "sha256:3a3307c8ef7cbaaa9f74258253f56f3337dad0410455860a2aba56a71ff8eb74",
+          "expired": false,
+          "expires_at": "2027-01-03T15:09:54Z",
+          "id": 17983506114,
+          "name": "device-proof-29",
+          "size_in_bytes": 1091208
+        },
+        {
+          "digest": "sha256:0fb99ef450fc9872dfc663d9acdbfbdd9e64f98170c33f0da741848cbf1052ea",
+          "expired": false,
+          "expires_at": "2027-01-03T15:04:16Z",
+          "id": 17982839139,
+          "name": "device-proof-33",
+          "size_in_bytes": 591000
+        },
+        {
+          "digest": "sha256:c76dc3ca44b620dc01ecb4d8ef1458ed5ec8037a8bc52bc13b26158452755ca7",
+          "expired": false,
+          "expires_at": "2027-01-03T15:00:21Z",
+          "id": 17982758710,
+          "name": "test-summary",
+          "size_in_bytes": 178
+        }
+      ]
+    },
+    {
+      "run": 52127976048,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52127976048",
+      "jobs": [
+        {
+          "name": "restart (29)",
+          "head_sha": "238e315659569d53e168fe400e99d18288556654",
+          "id": 161187881458,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52127976048/job/161187881458"
+        },
+        {
+          "name": "restart (33)",
+          "head_sha": "238e315659569d53e168fe400e99d18288556654",
+          "id": 161187881788,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52127976048/job/161187881788"
+        },
+        {
+          "name": "build",
+          "head_sha": "238e315659569d53e168fe400e99d18288556654",
+          "id": 161187881826,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52127976048/job/161187881826"
+        }
+      ],
+      "artifacts_sha256_crc_verified": [
+        {
+          "digest": "sha256:a064917f1f5b89e2c5d59605b666c012c81d1108cd4dac8f851349985f3e0089",
+          "expired": false,
+          "expires_at": "2027-01-03T15:27:11Z",
+          "id": 17984586396,
+          "name": "lint-index",
+          "size_in_bytes": 2130
+        },
+        {
+          "digest": "sha256:963a90919fcfbdb11dd8f22824538d045641a501c9cf328a4d7d9483f00d4066",
+          "expired": false,
+          "expires_at": "2027-01-03T15:22:04Z",
+          "id": 17984380977,
+          "name": "device-proof-29",
+          "size_in_bytes": 1091347
+        },
+        {
+          "digest": "sha256:25f996eee17a140d2fda302c729996989f38fac579e0bbbb64c8f2504984aa6c",
+          "expired": false,
+          "expires_at": "2026-12-30T15:27:11Z",
+          "id": 17984183199,
+          "name": "misc-dat-731-debug-apk",
+          "size_in_bytes": 16404910,
+          "apk_sha256": "9f1c362d806bd41c3bf90ce699a3b36554e5abfe966d8055565e61de1c7661a0",
+          "apk_bytes": 32277644,
+          "certificate": "e11d6c2f9f2f151ece73ba69217e24dfe090b9dae553ddf00a0141523a8d36d4"
+        },
+        {
+          "digest": "sha256:fd4e713e82fc56f9ede21802bfcdee586fd4562fb112d13cab8bb5f3f97f0609",
+          "expired": false,
+          "expires_at": "2027-01-03T15:18:35Z",
+          "id": 17983952239,
+          "name": "device-proof-33",
+          "size_in_bytes": 588751
+        },
+        {
+          "digest": "sha256:0893313d30b7ce844f6d16a6b599c772872cb63ea08d91cdf025d39b77966880",
+          "expired": false,
+          "expires_at": "2027-01-03T15:22:21Z",
+          "id": 17983584931,
+          "name": "test-summary",
+          "size_in_bytes": 3525
+        }
+      ]
+    },
+    {
+      "run": 52130161644,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52130161644",
+      "jobs": [
+        {
+          "name": "build",
+          "head_sha": "69d86ae41ebec390472cba5af2615ecf504c1db2",
+          "id": 161194880031,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52130161644/job/161194880031"
+        },
+        {
+          "name": "restart (33)",
+          "head_sha": "69d86ae41ebec390472cba5af2615ecf504c1db2",
+          "id": 161194880294,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52130161644/job/161194880294"
+        },
+        {
+          "name": "restart (29)",
+          "head_sha": "69d86ae41ebec390472cba5af2615ecf504c1db2",
+          "id": 161194880425,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52130161644/job/161194880425"
+        }
+      ],
+      "artifacts_sha256_crc_verified": [
+        {
+          "digest": "sha256:ae004a51d93ccc9a076335e307ef16bf7e15ab0b74e76c8f040894c15da3037e",
+          "expired": false,
+          "expires_at": "2027-01-03T15:44:52Z",
+          "id": 17985555287,
+          "name": "device-proof-29",
+          "size_in_bytes": 1088818
+        },
+        {
+          "digest": "sha256:e35267c51b021f0c425254649de9328080f5a8e382d7f3629ef9b34829a900b2",
+          "expired": false,
+          "expires_at": "2027-01-03T15:33:40Z",
+          "id": 17985045095,
+          "name": "device-proof-33",
+          "size_in_bytes": 582988
+        },
+        {
+          "digest": "sha256:ea5b4986f437be5b492ad514f628cd76d16295ee89d85493cb74a2dd6ead17e2",
+          "expired": false,
+          "expires_at": "2026-12-30T15:41:28Z",
+          "id": 17985016097,
+          "name": "misc-dat-731-debug-apk",
+          "size_in_bytes": 16405260,
+          "apk_sha256": "6962a6d1d55ec22f9c34db6f99e9e4f05566155c36661c2cb4eb5e8643c21517",
+          "apk_bytes": 32279072,
+          "certificate": "11053de54df2ddbc375e2991186d0c3c47cf81df89eae56c40304d07ebe650dc"
+        },
+        {
+          "digest": "sha256:c6ac7a1ec7d9a75090c895716065cc636c30fa2087cf5277caebd7784dba8adc",
+          "expired": false,
+          "expires_at": "2027-01-03T15:37:58Z",
+          "id": 17984787786,
+          "name": "test-summary",
+          "size_in_bytes": 3523
+        },
+        {
+          "digest": "sha256:7066433c54e5b5ec51caa9515f705a83cfd8cc698c5bde33e73a221fe371c3a2",
+          "expired": false,
+          "expires_at": "2027-01-03T15:41:27Z",
+          "id": 17984437707,
+          "name": "lint-index",
+          "size_in_bytes": 2122
+        }
+      ]
+    }
+  ],
+  "apk": {
+    "applicationId": "com.example.asu.qxpdjj",
+    "versionName": "0.2",
+    "versionCode": 2,
+    "minSdk": 29,
+    "targetSdk": 33,
+    "ci": {
+      "sha256": "6962a6d1d55ec22f9c34db6f99e9e4f05566155c36661c2cb4eb5e8643c21517",
+      "bytes": 32279072,
+      "signature_v2": true,
+      "certificate_dn": "CN=Android Debug, O=Android, C=US",
+      "certificate_sha256": "11053de54df2ddbc375e2991186d0c3c47cf81df89eae56c40304d07ebe650dc"
+    },
+    "local": {
+      "sha256": "5935552e3fb6c5c6e11010da3ea30eb90e0c6696c48f8efc00a4422ad0727b3e",
+      "bytes": 34167596,
+      "signature_v2": true,
+      "certificate_dn": "CN=Android Debug, O=Android, C=US",
+      "certificate_sha256": "100f6482d4f6b7df415247b2233286faa798b9933a846b4457f516fa65717960"
+    }
+  },
+  "local_and_ci_identical_suite_counts": {
+    "app": {
+      "suites": 253,
+      "tests": 2536,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "discovery": {
+      "suites": 14,
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "ci": 277,
+    "local_offline": 266,
+    "reference40": 286,
+    "added_by_rule_severity_path": [],
+    "removed_by_rule_severity_path": [
+      [
+        "SdCardPath",
+        "Warning",
+        "app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt",
+        1
+      ],
+      [
+        "SetTextI18n",
+        "Warning",
+        "app/src/main/kotlin/com/example/asu/ActivityFragment.kt",
+        8
+      ]
+    ]
+  },
+  "behavior": {
+    "CH11": 100,
+    "CH12": 28,
+    "CH13": 28,
+    "CH15_before": 3,
+    "CH15_after": 15
+  },
+  "register": {
+    "acceptance.tsv": {
+      "inherited": 142,
+      "after_rows": 142,
+      "before": {
+        "PARTIAL": 127,
+        "VERIFIED_LOCALLY": 4,
+        "BLOCKED": 1,
+        "VERIFIED_EMULATOR": 4,
+        "NOT_EXECUTED": 6
+      },
+      "after": {
+        "PARTIAL": 129,
+        "VERIFIED_LOCALLY": 4,
+        "BLOCKED": 1,
+        "VERIFIED_EMULATOR": 4,
+        "NOT_EXECUTED": 4
+      }
+    },
+    "blueprint-crosswalk.tsv": {
+      "inherited": 147,
+      "after_rows": 147,
+      "before": {
+        "PARTIAL": 133,
+        "NOT_EXECUTED": 2,
+        "BLOCKED": 10,
+        "VERIFIED_EMULATOR": 2
+      },
+      "after": {
+        "PARTIAL": 133,
+        "NOT_EXECUTED": 2,
+        "BLOCKED": 10,
+        "VERIFIED_EMULATOR": 2
+      }
+    },
+    "route-matrix.tsv": {
+      "inherited": 9,
+      "after_rows": 9,
+      "before": {},
+      "after": {}
+    },
+    "H09.tsv": {
+      "inherited": 22,
+      "after_rows": 28,
+      "before": {},
+      "after": {}
+    }
+  },
+  "balanced_api29": {
+    "prior": {
+      "total_ms": [
+        3223,
+        3428,
+        2450,
+        2767
+      ],
+      "pss_kb": [
+        57807,
+        62047,
+        60763,
+        62373
+      ],
+      "median_total_ms": 2995.0,
+      "median_pss_kb": 61405.0
+    },
+    "updated": {
+      "total_ms": [
+        3432,
+        3173,
+        2797,
+        2477
+      ],
+      "pss_kb": [
+        64297,
+        59364,
+        60204,
+        62350
+      ],
+      "median_total_ms": 2985.0,
+      "median_pss_kb": 61277.0
+    }
+  },
+  "job_evidence": {
+    "161158341943": [
+      "2026-12-27T13:56:42.8248023Z BUILD SUCCESSFUL in 1m 42s",
+      "2026-12-27T13:58:29.7556117Z BUILD SUCCESSFUL in 1m 46s",
+      "2026-12-27T14:00:04.2456076Z PASS persisted light setting",
+      "2026-12-27T14:00:06.9582795Z PASS T40 upgrade 19 tasks and 19 shell journals",
+      "2026-12-27T14:00:12.3949183Z PASS persisted light setting",
+      "2026-12-27T14:00:18.6203130Z PASS persisted light setting",
+      "2026-12-27T14:00:19.8199479Z PASS T40 reupgrade 19 tasks and 19 shell journals",
+      "2026-12-27T14:00:20.1025624Z PASS persisted light setting",
+      "2026-12-27T14:00:29.6936755Z PASS persisted light setting",
+      "2026-12-27T14:00:38.9001938Z PASS persisted light setting",
+      "2026-12-27T14:00:48.1171577Z PASS persisted light setting",
+      "2026-12-27T14:00:57.3174327Z PASS persisted light setting",
+      "2026-12-27T14:01:06.5661439Z PASS persisted light setting",
+      "2026-12-27T14:01:15.7040641Z PASS persisted light setting",
+      "2026-12-27T14:01:24.8133361Z PASS persisted light setting",
+      "2026-12-27T14:01:34.1035613Z PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch",
+      "2026-12-27T14:02:06.5140186Z PASS upgrade",
+      "2026-12-27T14:03:03.5538943Z PASS navigation",
+      "2026-12-27T14:04:00.8507554Z PASS lease",
+      "2026-12-27T14:04:01.5747988Z PASS legacy",
+      "2026-12-27T14:04:06.6294492Z \tat com.example.asu.ProviderDeviceTest$provider$1.invokeSuspend(ProviderDeviceTest.kt:203)",
+      "2026-12-27T14:04:06.6301401Z \tat com.example.asu.ProviderDeviceTest.provider(ProviderDeviceTest.kt:17)",
+      "2026-12-27T14:04:06.6330051Z \tat com.example.asu.ProviderDeviceTest$provider$1.invokeSuspend(ProviderDeviceTest.kt:203)",
+      "2026-12-27T14:04:06.6337443Z \tat com.example.asu.ProviderDeviceTest.provider(ProviderDeviceTest.kt:17)",
+      "2026-12-27T14:04:06.6452440Z FAIL workflow rc=1",
+      "2026-12-27T14:04:14.0419348Z PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T14:04:14.0444443Z PASS appdeath",
+      "2026-12-27T14:04:21.4033374Z \tat com.example.asu.ProviderDeviceTest$provider$1.invokeSuspend(ProviderDeviceTest.kt:159)",
+      "2026-12-27T14:04:21.4041720Z \tat com.example.asu.ProviderDeviceTest.provider(ProviderDeviceTest.kt:17)",
+      "2026-12-27T14:04:21.4093587Z \tat com.example.asu.ProviderDeviceTest$provider$1.invokeSuspend(ProviderDeviceTest.kt:159)",
+      "2026-12-27T14:04:21.4100265Z \tat com.example.asu.ProviderDeviceTest.provider(ProviderDeviceTest.kt:17)",
+      "2026-12-27T14:04:21.4202022Z FAIL late rc=1",
+      "2026-12-27T14:04:28.9206574Z PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T14:04:28.9231975Z PASS revoke",
+      "2026-12-27T14:04:33.3395395Z PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T14:04:33.3454009Z PASS provider",
+      "2026-12-27T14:04:34.4198535Z PASS revoked",
+      "2026-12-27T14:04:34.4203369Z FAIL provider"
+    ],
+    "161158342206": [
+      "2026-12-27T14:02:35.4582453Z com.example.asu.core.PackageDependencyArchitectureTest > productionFeaturePackagesHaveNoDependencyCycles FAILED",
+      "2026-12-27T14:05:14.8792696Z JUNIT app {\"errors\": 0, \"failures\": 1, \"skipped\": 0, \"tests\": 2523}"
+    ],
+    "161158342336": [
+      "2026-12-27T13:56:40.0760472Z BUILD SUCCESSFUL in 1m 51s",
+      "2026-12-27T13:58:38.6657606Z PASS navigation",
+      "2026-12-27T13:58:40.1678866Z PASS vision",
+      "2026-12-27T13:58:42.8945002Z PASS restart bound pid=2955",
+      "2026-12-27T13:58:46.7772993Z PASS restart before pid=3095",
+      "2026-12-27T13:58:50.7944995Z PASS restart intent pid=3236",
+      "2026-12-27T13:58:54.9574702Z PASS restart between pid=3373",
+      "2026-12-27T13:58:58.7396748Z PASS restart sealed pid=3509",
+      "2026-12-27T13:59:02.8579626Z PASS restart committed pid=3646",
+      "2026-12-27T13:59:02.8582931Z PASS restart",
+      "2026-12-27T13:59:10.4715373Z PASS board",
+      "2026-12-27T13:59:19.7915785Z PASS URI still loading at caller death, receiver completed",
+      "2026-12-27T13:59:32.8418475Z PASS receiver force-stop pid=4016 after URI receipt",
+      "2026-12-27T13:59:35.0619360Z PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation",
+      "2026-12-27T13:59:35.0620567Z PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+      "2026-12-27T13:59:35.0621008Z PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+      "2026-12-27T13:59:35.8985186Z PASS foreground handshake success",
+      "2026-12-27T13:59:36.2252509Z PASS external success receipt=1 done",
+      "2026-12-27T13:59:37.1265641Z PASS foreground handshake none",
+      "2026-12-27T13:59:40.3748452Z PASS external none receipt=1 unchanged",
+      "2026-12-27T13:59:41.2205241Z PASS foreground handshake wrong",
+      "2026-12-27T13:59:44.5144483Z PASS external wrong receipt=1 wrong",
+      "2026-12-27T13:59:45.3871225Z PASS foreground handshake delay",
+      "2026-12-27T13:59:46.8051034Z PASS external delay receipt=1 done",
+      "2026-12-27T13:59:47.6111998Z PASS foreground handshake cancel",
+      "2026-12-27T13:59:47.9414460Z PASS external cancel receipt=0 ready",
+      "2026-12-27T13:59:48.7123306Z PASS foreground handshake approval",
+      "2026-12-27T13:59:49.0212948Z PASS external approval receipt=0 ready",
+      "2026-12-27T13:59:49.8175660Z PASS foreground handshake rotate",
+      "2026-12-27T13:59:51.2125809Z PASS external rotate receipt=1 done",
+      "2026-12-27T13:59:52.0515286Z PASS foreground handshake disabled",
+      "2026-12-27T13:59:52.3724305Z PASS external disabled receipt=1 done",
+      "2026-12-27T13:59:53.1773768Z PASS foreground handshake stop",
+      "2026-12-27T13:59:53.6065237Z PASS external stop receipt=0 ready",
+      "2026-12-27T13:59:54.3115192Z PASS foreground handshake crash",
+      "2026-12-27T13:59:54.6844694Z F04 airplane mode on after receipt",
+      "2026-12-27T14:00:05.3999827Z PASS external crash pid=4102 pending before kill, independently completed once, recovered unknown",
+      "2026-12-27T14:00:05.4002190Z PASS external",
+      "2026-12-27T14:00:07.0166054Z PASS restart storage pid=5122",
+      "2026-12-27T14:00:07.0168128Z PASS storage",
+      "2026-12-27T14:00:28.7268690Z F05 Android boot identity changed while revoking",
+      "2026-12-27T14:00:32.0294680Z PASS restart between pid=5238",
+      "2026-12-27T14:00:32.0325218Z PASS reboot"
+    ],
+    "161183063607": [
+      "2026-12-27T15:00:21.6849331Z BUILD SUCCESSFUL in 1m 50s",
+      "2026-12-27T15:02:18.6995936Z PASS navigation",
+      "2026-12-27T15:02:20.2885979Z PASS vision",
+      "2026-12-27T15:02:23.9784258Z PASS restart bound pid=2907",
+      "2026-12-27T15:02:27.7438356Z PASS restart before pid=3049",
+      "2026-12-27T15:02:32.0627691Z PASS restart intent pid=3191",
+      "2026-12-27T15:02:36.1099415Z PASS restart between pid=3330",
+      "2026-12-27T15:02:40.0886825Z PASS restart sealed pid=3468",
+      "2026-12-27T15:02:44.1822446Z PASS restart committed pid=3604",
+      "2026-12-27T15:02:44.1847831Z PASS restart",
+      "2026-12-27T15:02:53.3908108Z PASS board",
+      "2026-12-27T15:03:02.7841069Z PASS URI still loading at caller death, receiver completed",
+      "2026-12-27T15:03:16.3498644Z PASS receiver force-stop pid=3984 after URI receipt",
+      "2026-12-27T15:03:18.3483126Z PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation",
+      "2026-12-27T15:03:18.3484136Z PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+      "2026-12-27T15:03:18.3484665Z PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+      "2026-12-27T15:03:19.2530495Z PASS foreground handshake success",
+      "2026-12-27T15:03:19.8423430Z PASS external success receipt=1 done",
+      "2026-12-27T15:03:20.7154525Z PASS foreground handshake none",
+      "2026-12-27T15:03:24.0245780Z PASS external none receipt=1 unchanged",
+      "2026-12-27T15:03:24.8501622Z PASS foreground handshake wrong",
+      "2026-12-27T15:03:28.1546240Z PASS external wrong receipt=1 wrong",
+      "2026-12-27T15:03:28.9678599Z PASS foreground handshake delay",
+      "2026-12-27T15:03:30.4244992Z PASS external delay receipt=1 done",
+      "2026-12-27T15:03:31.2680138Z PASS foreground handshake cancel",
+      "2026-12-27T15:03:31.5922363Z PASS external cancel receipt=0 ready",
+      "2026-12-27T15:03:32.4818512Z PASS foreground handshake approval",
+      "2026-12-27T15:03:32.8517822Z PASS external approval receipt=0 ready",
+      "2026-12-27T15:03:33.8812142Z PASS foreground handshake rotate",
+      "2026-12-27T15:03:35.2998623Z PASS external rotate receipt=1 done",
+      "2026-12-27T15:03:36.2097949Z PASS foreground handshake disabled",
+      "2026-12-27T15:03:36.8728992Z PASS external disabled receipt=1 done",
+      "2026-12-27T15:03:37.8702100Z PASS foreground handshake stop",
+      "2026-12-27T15:03:38.2067403Z PASS external stop receipt=0 ready",
+      "2026-12-27T15:03:39.1158380Z PASS foreground handshake crash",
+      "2026-12-27T15:03:39.4971495Z F04 airplane mode on after receipt",
+      "2026-12-27T15:03:50.3944661Z PASS external crash pid=4069 pending before kill, independently completed once, recovered unknown",
+      "2026-12-27T15:03:50.3945489Z PASS external",
+      "2026-12-27T15:03:52.0366822Z PASS restart storage pid=5103",
+      "2026-12-27T15:03:52.0371185Z PASS storage",
+      "2026-12-27T15:04:13.1887357Z F05 Android boot identity changed while revoking",
+      "2026-12-27T15:04:15.9454221Z PASS restart between pid=5219",
+      "2026-12-27T15:04:15.9455581Z PASS reboot"
+    ],
+    "161183063926": [
+      "",
+      "HTTP 429 Maven Central nativeruntime-dist-compat 1.0.16"
+    ],
+    "161183064024": [
+      "2026-12-27T15:00:20.2620457Z BUILD SUCCESSFUL in 1m 45s",
+      "2026-12-27T15:02:10.5893232Z BUILD SUCCESSFUL in 1m 49s",
+      "2026-12-27T15:04:08.7058902Z PASS persisted light setting",
+      "2026-12-27T15:04:13.5321966Z PASS T40 upgrade 19 tasks and 19 shell journals",
+      "2026-12-27T15:04:20.8426641Z PASS persisted light setting",
+      "2026-12-27T15:04:33.0150576Z PASS persisted light setting",
+      "2026-12-27T15:04:35.3170273Z PASS T40 reupgrade 19 tasks and 19 shell journals",
+      "2026-12-27T15:04:35.8567708Z PASS persisted light setting",
+      "2026-12-27T15:04:46.3948604Z PASS persisted light setting",
+      "2026-12-27T15:04:56.4956958Z PASS persisted light setting",
+      "2026-12-27T15:05:07.1378263Z PASS persisted light setting",
+      "2026-12-27T15:05:17.1806425Z PASS persisted light setting",
+      "2026-12-27T15:05:27.1956344Z PASS persisted light setting",
+      "2026-12-27T15:05:37.1161726Z PASS persisted light setting",
+      "2026-12-27T15:05:46.9846495Z PASS persisted light setting",
+      "2026-12-27T15:05:57.5301039Z PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch",
+      "2026-12-27T15:06:30.9356689Z PASS upgrade",
+      "2026-12-27T15:07:29.4204587Z PASS navigation",
+      "2026-12-27T15:08:32.7350090Z PASS lease",
+      "2026-12-27T15:08:33.6857763Z PASS legacy",
+      "2026-12-27T15:09:12.9089835Z PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot",
+      "2026-12-27T15:09:12.9134468Z PASS workflow",
+      "2026-12-27T15:09:27.8373113Z PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:09:27.8448081Z PASS appdeath",
+      "2026-12-27T15:09:37.4368230Z PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:09:37.4428139Z PASS late",
+      "2026-12-27T15:09:46.5736220Z PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:09:46.5767693Z PASS revoke",
+      "2026-12-27T15:09:52.9151049Z PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:09:52.9183478Z PASS provider",
+      "2026-12-27T15:09:53.9106752Z PASS revoked",
+      "2026-12-27T15:09:53.9140286Z PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job",
+      "2026-12-27T15:09:53.9145645Z PASS provider"
+    ],
+    "161187881458": [
+      "2026-12-27T15:13:37.5213821Z BUILD SUCCESSFUL in 2m 54s",
+      "2026-12-27T15:15:35.9816776Z BUILD SUCCESSFUL in 1m 58s",
+      "2026-12-27T15:17:06.5279812Z PASS persisted light setting",
+      "2026-12-27T15:17:08.3427445Z PASS T40 upgrade 19 tasks and 19 shell journals",
+      "2026-12-27T15:17:13.5775242Z PASS persisted light setting",
+      "2026-12-27T15:17:19.3069166Z PASS persisted light setting",
+      "2026-12-27T15:17:20.5155848Z PASS T40 reupgrade 19 tasks and 19 shell journals",
+      "2026-12-27T15:17:20.8720511Z PASS persisted light setting",
+      "2026-12-27T15:17:30.0839845Z PASS persisted light setting",
+      "2026-12-27T15:17:39.1923885Z PASS persisted light setting",
+      "2026-12-27T15:17:48.5331247Z PASS persisted light setting",
+      "2026-12-27T15:17:57.6134538Z PASS persisted light setting",
+      "2026-12-27T15:18:06.9224822Z PASS persisted light setting",
+      "2026-12-27T15:18:15.9730074Z PASS persisted light setting",
+      "2026-12-27T15:18:25.0647733Z PASS persisted light setting",
+      "2026-12-27T15:18:34.5483672Z PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch",
+      "2026-12-27T15:19:06.6207142Z PASS upgrade",
+      "2026-12-27T15:20:02.7508251Z PASS navigation",
+      "2026-12-27T15:21:01.2708646Z PASS lease",
+      "2026-12-27T15:21:01.9457147Z PASS legacy",
+      "2026-12-27T15:21:33.1592176Z PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot",
+      "2026-12-27T15:21:33.1620643Z PASS workflow",
+      "2026-12-27T15:21:44.4619690Z PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:21:44.4643962Z PASS appdeath",
+      "2026-12-27T15:21:52.1266821Z PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:21:52.1291357Z PASS late",
+      "2026-12-27T15:21:59.7256638Z PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:21:59.7280653Z PASS revoke",
+      "2026-12-27T15:22:04.1851022Z PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:22:04.1875832Z PASS provider",
+      "2026-12-27T15:22:04.7987548Z PASS revoked",
+      "2026-12-27T15:22:04.8011800Z PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job",
+      "2026-12-27T15:22:04.8016205Z PASS provider"
+    ],
+    "161187881788": [
+      "2026-12-27T15:14:35.5465265Z BUILD SUCCESSFUL in 4m 1s",
+      "2026-12-27T15:16:27.6008006Z PASS navigation",
+      "2026-12-27T15:16:29.5971493Z PASS vision",
+      "2026-12-27T15:16:33.8027994Z PASS restart bound pid=2936",
+      "2026-12-27T15:16:38.1362298Z PASS restart before pid=3076",
+      "2026-12-27T15:16:42.7629226Z PASS restart intent pid=3218",
+      "2026-12-27T15:16:47.0156567Z PASS restart between pid=3355",
+      "2026-12-27T15:16:51.5619040Z PASS restart sealed pid=3493",
+      "2026-12-27T15:16:56.0358937Z PASS restart committed pid=3630",
+      "2026-12-27T15:16:56.0378003Z PASS restart",
+      "2026-12-27T15:17:06.6098018Z PASS board",
+      "2026-12-27T15:17:16.4990870Z PASS URI still loading at caller death, receiver completed",
+      "2026-12-27T15:17:30.1426969Z PASS receiver force-stop pid=4009 after URI receipt",
+      "2026-12-27T15:17:32.1780745Z PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation",
+      "2026-12-27T15:17:32.1783760Z PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+      "2026-12-27T15:17:32.1785071Z PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+      "2026-12-27T15:17:33.0729700Z PASS foreground handshake success",
+      "2026-12-27T15:17:33.7015907Z PASS external success receipt=1 done",
+      "2026-12-27T15:17:34.7484948Z PASS foreground handshake none",
+      "2026-12-27T15:17:38.0816078Z PASS external none receipt=1 unchanged",
+      "2026-12-27T15:17:39.2048245Z PASS foreground handshake wrong",
+      "2026-12-27T15:17:42.5082724Z PASS external wrong receipt=1 wrong",
+      "2026-12-27T15:17:43.5239961Z PASS foreground handshake delay",
+      "2026-12-27T15:17:44.9343928Z PASS external delay receipt=1 done",
+      "2026-12-27T15:17:45.9642087Z PASS foreground handshake cancel",
+      "2026-12-27T15:17:46.3048476Z PASS external cancel receipt=0 ready",
+      "2026-12-27T15:17:47.3878699Z PASS foreground handshake approval",
+      "2026-12-27T15:17:47.7319997Z PASS external approval receipt=0 ready",
+      "2026-12-27T15:17:48.7518671Z PASS foreground handshake rotate",
+      "2026-12-27T15:17:50.2060014Z PASS external rotate receipt=1 done",
+      "2026-12-27T15:17:51.2609851Z PASS foreground handshake disabled",
+      "2026-12-27T15:17:51.8462496Z PASS external disabled receipt=1 done",
+      "2026-12-27T15:17:52.8801114Z PASS foreground handshake stop",
+      "2026-12-27T15:17:53.2641440Z PASS external stop receipt=0 ready",
+      "2026-12-27T15:17:54.2746609Z PASS foreground handshake crash",
+      "2026-12-27T15:17:54.6966798Z F04 airplane mode on after receipt",
+      "2026-12-27T15:18:06.0109061Z PASS external crash pid=4094 pending before kill, independently completed once, recovered unknown",
+      "2026-12-27T15:18:06.0147912Z PASS external",
+      "2026-12-27T15:18:07.6571148Z PASS restart storage pid=5118",
+      "2026-12-27T15:18:07.6575827Z PASS storage",
+      "2026-12-27T15:18:30.4394193Z F05 Android boot identity changed while revoking",
+      "2026-12-27T15:18:35.4509212Z PASS restart between pid=5234",
+      "2026-12-27T15:18:35.4528221Z PASS reboot"
+    ],
+    "161187881826": [
+      "2026-12-27T15:22:20.4061729Z BUILD SUCCESSFUL in 11m 47s",
+      "2026-12-27T15:22:20.8783504Z JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2535}",
+      "2026-12-27T15:22:20.8784261Z JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "2026-12-27T15:22:20.8785014Z CH11 100 decisions passed with intact state and no shell changes",
+      "2026-12-27T15:22:20.8785948Z CH12 28 decisions passed with intact state and no shell changes",
+      "2026-12-27T15:22:20.8786684Z CH13 28 decisions, 11 single effects, zero unrequested writes",
+      "2026-12-27T15:22:20.8787415Z CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison",
+      "2026-12-27T15:27:09.6989496Z BUILD SUCCESSFUL in 4m 47s",
+      "2026-12-27T15:27:10.6580267Z 0 errors, 279 warnings"
+    ],
+    "161194880031": [
+      "2026-12-27T15:37:57.7136233Z BUILD SUCCESSFUL in 9m 57s",
+      "2026-12-27T15:37:58.1192075Z JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2536}",
+      "2026-12-27T15:37:58.1192628Z JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "2026-12-27T15:37:58.1193315Z CH11 100 decisions passed with intact state and no shell changes",
+      "2026-12-27T15:37:58.1193831Z CH12 28 decisions passed with intact state and no shell changes",
+      "2026-12-27T15:37:58.1194380Z CH13 28 decisions, 11 single effects, zero unrequested writes",
+      "2026-12-27T15:37:58.1194914Z CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison",
+      "2026-12-27T15:41:26.6954280Z BUILD SUCCESSFUL in 3m 27s",
+      "2026-12-27T15:41:27.5421147Z 0 errors, 277 warnings"
+    ],
+    "161194880294": [
+      "2026-12-27T15:29:55.3448567Z BUILD SUCCESSFUL in 1m 46s",
+      "2026-12-27T15:31:47.2197454Z PASS navigation",
+      "2026-12-27T15:31:48.8834285Z PASS vision",
+      "2026-12-27T15:31:52.5430148Z PASS restart bound pid=2880",
+      "2026-12-27T15:31:56.3547667Z PASS restart before pid=3023",
+      "2026-12-27T15:31:59.0768402Z PASS restart intent pid=3164",
+      "2026-12-27T15:32:02.9737833Z PASS restart between pid=3303",
+      "2026-12-27T15:32:06.8857852Z PASS restart sealed pid=3443",
+      "2026-12-27T15:32:10.5527712Z PASS restart committed pid=3579",
+      "2026-12-27T15:32:10.5597827Z PASS restart",
+      "2026-12-27T15:32:18.0948843Z PASS board",
+      "2026-12-27T15:32:26.8357847Z PASS URI still loading at caller death, receiver completed",
+      "2026-12-27T15:32:40.0108665Z PASS receiver force-stop pid=3951 after URI receipt",
+      "2026-12-27T15:32:42.2367535Z PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation",
+      "2026-12-27T15:32:42.2368653Z PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+      "2026-12-27T15:32:42.2369033Z PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+      "2026-12-27T15:32:43.0117957Z PASS foreground handshake success",
+      "2026-12-27T15:32:43.3429169Z PASS external success receipt=1 done",
+      "2026-12-27T15:32:44.1687467Z PASS foreground handshake none",
+      "2026-12-27T15:32:47.4412730Z PASS external none receipt=1 unchanged",
+      "2026-12-27T15:32:48.3349558Z PASS foreground handshake wrong",
+      "2026-12-27T15:32:51.6021230Z PASS external wrong receipt=1 wrong",
+      "2026-12-27T15:32:52.4333443Z PASS foreground handshake delay",
+      "2026-12-27T15:32:53.8682685Z PASS external delay receipt=1 done",
+      "2026-12-27T15:32:54.7399344Z PASS foreground handshake cancel",
+      "2026-12-27T15:32:55.0985781Z PASS external cancel receipt=0 ready",
+      "2026-12-27T15:32:55.9095063Z PASS foreground handshake approval",
+      "2026-12-27T15:32:56.2423731Z PASS external approval receipt=0 ready",
+      "2026-12-27T15:32:57.0815463Z PASS foreground handshake rotate",
+      "2026-12-27T15:32:58.4707552Z PASS external rotate receipt=1 done",
+      "2026-12-27T15:32:59.2577789Z PASS foreground handshake disabled",
+      "2026-12-27T15:32:59.8413259Z PASS external disabled receipt=1 done",
+      "2026-12-27T15:33:00.7728246Z PASS foreground handshake stop",
+      "2026-12-27T15:33:01.0894017Z PASS external stop receipt=0 ready",
+      "2026-12-27T15:33:01.9923497Z PASS foreground handshake crash",
+      "2026-12-27T15:33:02.3281924Z F04 airplane mode on after receipt",
+      "2026-12-27T15:33:13.1313166Z PASS external crash pid=4038 pending before kill, independently completed once, recovered unknown",
+      "2026-12-27T15:33:13.1315413Z PASS external",
+      "2026-12-27T15:33:14.6453891Z PASS restart storage pid=5063",
+      "2026-12-27T15:33:14.6456311Z PASS storage",
+      "2026-12-27T15:33:37.9151864Z F05 Android boot identity changed while revoking",
+      "2026-12-27T15:33:40.3531269Z PASS restart between pid=5181",
+      "2026-12-27T15:33:40.3531855Z PASS reboot"
+    ],
+    "161194880425": [
+      "2026-12-27T15:30:47.3893891Z BUILD SUCCESSFUL in 2m 44s",
+      "2026-12-27T15:33:32.2189165Z BUILD SUCCESSFUL in 2m 44s",
+      "2026-12-27T15:36:31.4806634Z PASS persisted light setting",
+      "2026-12-27T15:36:42.2538323Z PASS T40 upgrade 19 tasks and 19 shell journals",
+      "2026-12-27T15:36:53.3053684Z PASS persisted light setting",
+      "2026-12-27T15:37:05.1584629Z PASS persisted light setting",
+      "2026-12-27T15:37:10.8724096Z PASS T40 reupgrade 19 tasks and 19 shell journals",
+      "2026-12-27T15:37:11.7282725Z PASS persisted light setting",
+      "2026-12-27T15:37:25.5782999Z PASS persisted light setting",
+      "2026-12-27T15:37:40.2160987Z PASS persisted light setting",
+      "2026-12-27T15:37:54.1197556Z PASS persisted light setting",
+      "2026-12-27T15:38:08.1855035Z PASS persisted light setting",
+      "2026-12-27T15:38:20.8458450Z PASS persisted light setting",
+      "2026-12-27T15:38:33.2187324Z PASS persisted light setting",
+      "2026-12-27T15:38:45.7748034Z PASS persisted light setting",
+      "2026-12-27T15:38:59.9994545Z PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch",
+      "2026-12-27T15:39:40.7735116Z PASS upgrade",
+      "2026-12-27T15:40:53.8934971Z PASS navigation",
+      "2026-12-27T15:42:21.7543085Z PASS lease",
+      "2026-12-27T15:42:24.3313642Z PASS legacy",
+      "2026-12-27T15:43:44.9983850Z PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot",
+      "2026-12-27T15:43:45.0041294Z PASS workflow",
+      "2026-12-27T15:44:12.2332751Z PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:44:12.2405095Z PASS appdeath",
+      "2026-12-27T15:44:30.8276324Z PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:44:30.8373533Z PASS late",
+      "2026-12-27T15:44:45.0878523Z PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:44:45.0918825Z PASS revoke",
+      "2026-12-27T15:44:51.4018239Z PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay",
+      "2026-12-27T15:44:51.4055020Z PASS provider",
+      "2026-12-27T15:44:52.3318152Z PASS revoked",
+      "2026-12-27T15:44:52.3355584Z PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job",
+      "2026-12-27T15:44:52.3360989Z PASS provider"
+    ]
+  },
+  "local_junit_xml_archive_sha256": "21ee6b9c00ed669c8dd68f61d26b43209111f8d920221fbc4d9f0bf12c1dd78e",
+  "ci_summary_sha256": "347fac2d15f518add5c20458511fd7a0476fd4805b59a4618f011eceb015309f",
+  "lint_index_sha256": "8bbba39998f188bee4e4c3f0e140998b54fcf496abf3a91c0af2b5e91a4281e8",
+  "physical_device": false,
+  "integration": "HOLD",
+  "heap_probe": "8 MiB single line, consumed=57344, retained=50000",
+  "suite_delta_vs_43": [
+    {
+      "module": "app",
+      "suite": "com.example.asu.HistoryPeriodTest",
+      "ci43": "0",
+      "local": "1"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.chat.FileContinuationTest",
+      "ci43": "7",
+      "local": "8"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.chat.FocusIsolationTest",
+      "ci43": "0",
+      "local": "1"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.chat.LaunchContextTest",
+      "ci43": "0",
+      "local": "2"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.chat.PersonalChatTest",
+      "ci43": "0",
+      "local": "1"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.chat.RecoveryTurnTest",
+      "ci43": "5",
+      "local": "6"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.files.BoundedTextTest",
+      "ci43": "0",
+      "local": "3"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.termux.DigestReceiptTest",
+      "ci43": "0",
+      "local": "2"
+    },
+    {
+      "module": "app",
+      "suite": "com.example.asu.termux.TermuxJobReconciliationTest",
+      "ci43": "6",
+      "local": "7"
+    }
+  ],
+  "suite_comparison_sha256": "ef213d9403a742bef4c548115cbe73c1385df13f828ca99639c3936fb456efdc"
+}
