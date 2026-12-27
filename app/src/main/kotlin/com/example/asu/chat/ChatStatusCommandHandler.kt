@@ -40,13 +40,21 @@ internal class ChatStatusCommandHandler(
         }
     }
 
-    suspend fun handlePlannerStatusCommand(listener: ChatOrchestratorListener) {
+    suspend fun handlePlannerStatusCommand(listener: ChatOrchestratorListener, context: Context? = null) {
+        val ticket = context?.let { com.example.asu.ExecutionControl.ticket(it) }
         postToMain {
             listener.onUserMessageAdded("status planner")
         }
         val tasks = plannerDao.getRecentTasks(5)
-        val message = PlannerTaskStatusFormatter.format(tasks)
+        // Legacy task bindings prove profile ownership but do not carry a chat
+        // session. Never copy a prior session's free-text goal/checkpoint here.
+        val visible = if (context == null) tasks else tasks.filter {
+            it.stageChainState.isNotEmpty() && ManagedPlan.admitted(context, it, terminalRead = true)
+        }.map { it.copy(userGoal = "Detail di Aktivitas", checkpoint = "Tersimpan di perangkat") }
+        val message = PlannerTaskStatusFormatter.format(visible)
         postToMain {
+            if (context != null && (ticket?.owner == null || !com.example.asu.ExecutionControl.valid(context, ticket)))
+                return@postToMain
             listener.onAiMessageAdded(message)
             listener.onSpeechRequested("Menampilkan status rencana planner")
         }

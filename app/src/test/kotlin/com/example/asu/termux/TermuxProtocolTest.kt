@@ -29,4 +29,33 @@ class TermuxProtocolTest {
         assertEquals(TermuxStatus.RESULT_UNKNOWN, parse(0, 0).status)
         assertEquals(TermuxStatus.RESULT_UNKNOWN, parse(0, 1).status)
     }
+
+    @Test fun rotationAfterCreationInvalidatesSplitDispatchAndStatus() = kotlinx.coroutines.runBlocking {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = com.example.asu.prefs.UserPrefs(app)
+        requireNotNull(prefs.currentChatHistoryScope())
+        val jobs = com.example.asu.data.TermuxJobManager
+        val row = jobs.createJob(app, "echo hello")
+        assertEquals("CREATED", row.status)
+        assertFalse(jobs.latestStatus(app).contains("hello"))
+        check(prefs.rotateChatHistorySession())
+        assertTrue(jobs.latestStatus(app).startsWith("Belum ada"))
+        assertEquals("REJECTED", jobs.dispatchJob(app, row.jobId).status)
+        assertFalse(TermuxBridge.isCommandMonitored(row.token))
+    }
+
+    @Test fun maskedJournalCannotBecomeAnExecutableCommand() = kotlinx.coroutines.runBlocking {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        requireNotNull(com.example.asu.prefs.UserPrefs(app).currentChatHistoryScope())
+        val secret = "fixtureCanary8391"
+        val redactor = com.example.asu.policy.Redactor
+        check(redactor.registerSecret(secret))
+        try {
+            val jobs = com.example.asu.data.TermuxJobManager
+            val row = jobs.createJob(app, "echo $secret")
+            assertFalse(row.command.contains(secret))
+            assertEquals("REJECTED", jobs.dispatchJob(app, row.jobId).status)
+            assertFalse(TermuxBridge.isCommandMonitored(row.token))
+        } finally { redactor.unregisterSecret(secret) }
+    }
 }

@@ -34,6 +34,12 @@ object TermuxJobManager {
     private val processStartupReconciled = java.util.concurrent.atomic.AtomicBoolean(false)
 
     // Never substitute the newest device-wide job. Only persist opaque identifiers.
+    // Split create/dispatch retains a short-lived admission in this process only.
+    // A Room row alone is never a mandate to run a shell command after restart.
+    private data class Admission(val ticket: ExecutionControl.Ticket, val row: TermuxJobEntity, val at: Long)
+    private val admissions = object : LinkedHashMap<String, Admission>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Admission>?) = size > 64
+    }
     private data class Recent(val ticket: ExecutionControl.Ticket, val id: String, val token: String)
     @Volatile private var recent: Recent? = null
 
@@ -124,6 +130,11 @@ object TermuxJobManager {
         try {
             if (AppDatabase.getInstance(appContext).termuxJobDao().insertJob(jobEntity) == -1L)
                 return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Identitas sudah digunakan.")
+            if (redactedCommand == command.trim() && ExecutionControl.valid(appContext, owner)) {
+                synchronized(admissions) {
+                    admissions[jobId] = Admission(owner, jobEntity, System.nanoTime())
+                }
+            }
             remember(appContext, owner, jobEntity)
         } catch (e: Exception) {
             return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Gagal mencatat pekerjaan.")
@@ -159,25 +170,36 @@ object TermuxJobManager {
             return@withContext job
         }
 
+        val admission = synchronized(admissions) { admissions[jobId] }
+        if (admission == null || admission.row != job ||
+            System.nanoTime() - admission.at !in 0L..120_000_000_000L ||
+            !ExecutionControl.valid(appContext, admission.ticket)) {
+            dao.updateCreatedToDispatched(jobId, TermuxStatus.REJECTED.name,
+                "Perintah atau izin tidak dapat dikonfirmasi. Buat permintaan baru.", System.currentTimeMillis())
+            return@withContext requireNotNull(dao.getJobById(jobId))
+        }
         // Claim before IPC. A crash here leaves an uncertain job, never a retryable CREATED row.
         if (dao.updateCreatedToDispatched(jobId, TermuxStatus.QUEUED.name,
                 "Pengiriman dimulai, menunggu konfirmasi.", System.currentTimeMillis()) != 1)
             return@withContext requireNotNull(dao.getJobById(jobId))
 
-        val dispatchResult = TermuxBridge.execute(appContext, job.command, job.token) { result: TermuxResult ->
-            if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
-                launchCallback {
-                    val updated = handleExecutionCallback(appContext, job.token, result)
-                    if (updated != null) {
-                        onResult?.invoke(updated)
-                    } else {
-                        Log.w(TAG, "Database gagal menyimpan/mengambil hasil Termux untuk token ${job.token}")
-                        val fallbackJob = job.copy(
-                            status = TermuxStatus.RESULT_UNKNOWN.name,
-                            summary = "Hasil diterima dari Termux tetapi gagal disimpan ke database lokal.",
-                            updatedAt = System.currentTimeMillis()
-                        )
-                        onResult?.invoke(fallbackJob)
+        synchronized(admissions) { admissions.remove(jobId) }
+        val dispatchResult = ExecutionControl.bound(admission.ticket) {
+            TermuxBridge.execute(appContext, job.command, job.token) { result: TermuxResult ->
+                if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
+                    launchCallback {
+                        val updated = handleExecutionCallback(appContext, job.token, result)
+                        if (updated != null) {
+                            onResult?.invoke(updated)
+                        } else {
+                            Log.w(TAG, "Database gagal menyimpan/mengambil hasil Termux untuk token ${job.token}")
+                            val fallbackJob = job.copy(
+                                status = TermuxStatus.RESULT_UNKNOWN.name,
+                                summary = "Hasil diterima dari Termux tetapi gagal disimpan ke database lokal.",
+                                updatedAt = System.currentTimeMillis()
+                            )
+                            onResult?.invoke(fallbackJob)
+                        }
                     }
                 }
             }
@@ -248,19 +270,21 @@ object TermuxJobManager {
             summary = "Pekerjaan tidak tercatat. Perintah tidak dikirim.").also { onResult?.invoke(it) }
 
         remember(appContext, owner, initialJob)
-        val dispatchResult = TermuxBridge.executeWithTimeout(appContext, command, token, timeoutOverrideMs) { result: TermuxResult ->
-            if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
-                launchCallback {
-                    val updated = handleExecutionCallback(appContext, token, result)
-                    if (updated != null) {
-                        onResult?.invoke(updated)
-                    } else {
-                        val fallbackJob = initialJob.copy(
-                            status = TermuxStatus.RESULT_UNKNOWN.name,
-                            summary = "Hasil diterima dari Termux tetapi gagal disimpan ke database lokal.",
-                            updatedAt = System.currentTimeMillis()
-                        )
-                        onResult?.invoke(fallbackJob)
+        val dispatchResult = ExecutionControl.bound(owner) {
+            TermuxBridge.executeWithTimeout(appContext, command, token, timeoutOverrideMs) { result: TermuxResult ->
+                if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
+                    launchCallback {
+                        val updated = handleExecutionCallback(appContext, token, result)
+                        if (updated != null) {
+                            onResult?.invoke(updated)
+                        } else {
+                            val fallbackJob = initialJob.copy(
+                                status = TermuxStatus.RESULT_UNKNOWN.name,
+                                summary = "Hasil diterima dari Termux tetapi gagal disimpan ke database lokal.",
+                                updatedAt = System.currentTimeMillis()
+                            )
+                            onResult?.invoke(fallbackJob)
+                        }
                     }
                 }
             }

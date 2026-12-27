@@ -368,12 +368,16 @@ class AsuChatOrchestrator(
         if (consent != null) memoryManager.registerDExperienceConsentSnapshot(attempt.attemptId, consent)
         fun current() = ExecutionControl.valid(ctx, ticket) && prefs.currentChatHistoryScope() == owner &&
             generation == AuthorizationGeneration.snapshot()
-        if (!current() || !LaunchHistory.reserve(ctx, ticket, id)) return held()
+        if (!current() || !LaunchHistory.reserve(ctx, ticket, id)) {
+            AttestationAuthority.abandonAttempt(ctx, attempt.attemptId)
+            return held()
+        }
         val result = if (approval != null && plan.action == ToolRegistry.OPEN_APP)
             actionExecutor.resumeOpen(ctx, approval)
         else actionExecutor.executeActionWithRiskContext(plan.action, plan.target, ctx, plan.details,
             riskContext = goal, preResolvedPackage = plan.pkg)
         if (result.status != ActionStatus.SUCCEEDED) {
+            AttestationAuthority.abandonAttempt(ctx, attempt.attemptId)
             if (result.status in setOf(ActionStatus.REJECTED, ActionStatus.NEED_APPROVAL, ActionStatus.FAILED))
                 LaunchHistory.finish(ctx, id, "blocked")
             return result
@@ -1767,7 +1771,7 @@ class AsuChatOrchestrator(
         }
 
         val launch = LaunchPlan.parse(trimmed)
-        if (requestHistoryScope != null && (launch != null ||
+        if (requestHistoryScope != null && ((launch != null && currentMode != AsuMode.OFF) ||
                 lower in setOf("status peluncuran", "cabut bukti peluncuran terakhir"))) {
             if (prefs.currentChatHistoryScope() != requestHistoryScope) return@withContext
             val reply = if (launch == null) LaunchHistory.read(context, lower.startsWith("cabut"))
@@ -1789,7 +1793,7 @@ class AsuChatOrchestrator(
 
         // 4. Perintah Status Planner
         if (lower == "status planner" || lower == "status tugas" || lower == "rencana" || lower == "status rencana") {
-            handlePlannerStatusCommand(listener)
+            handlePlannerStatusCommand(listener, context)
             return@withContext
         }
 
@@ -2708,8 +2712,8 @@ class AsuChatOrchestrator(
         chatStatusCommandHandler.handleTermuxStatusCommand(context, listener)
     }
 
-    private suspend fun handlePlannerStatusCommand(listener: ChatOrchestratorListener) {
-        chatStatusCommandHandler.handlePlannerStatusCommand(listener)
+    private suspend fun handlePlannerStatusCommand(listener: ChatOrchestratorListener, context: Context) {
+        chatStatusCommandHandler.handlePlannerStatusCommand(listener, context)
     }
 
     companion object {

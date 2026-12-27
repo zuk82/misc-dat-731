@@ -41,12 +41,22 @@ internal data class LaunchPlan(val action: String, val target: String, val pkg: 
 internal object LaunchHistory {
     private fun store(ctx: Context) = ctx.getSharedPreferences("launch_pointer", 0)
     @Synchronized fun reserve(ctx: Context, ticket: ExecutionControl.Ticket, id: String): Boolean =
-        ticket.owner != null && ExecutionControl.valid(ctx, ticket) &&
-            store(ctx).edit().putString("id", id).putString("owner", ticket.owner)
-                .putString("revision", ticket.revision).putString("state", "unknown").commit()
+        runCatching {
+            val prior = store(ctx).all
+            val edit = store(ctx).edit()
+            if (prior["owner"] != ticket.owner || prior["revision"] != ticket.revision)
+                edit.remove("verifiedId")
+            ticket.owner != null && ExecutionControl.valid(ctx, ticket) &&
+                edit.putString("id", id).putString("owner", ticket.owner)
+                    .putString("revision", ticket.revision).putString("state", "unknown").commit()
+        }.getOrDefault(false)
 
     @Synchronized fun finish(ctx: Context, id: String, state: String) {
-        if (store(ctx).getString("id", null) == id) store(ctx).edit().putString("state", state).commit()
+        val prefs = store(ctx)
+        if (prefs.getString("id", null) != id) return
+        val edit = prefs.edit().putString("state", state)
+        if (state == "verified") edit.putString("verifiedId", id)
+        edit.commit()
     }
 
     @Synchronized fun read(ctx: Context, revoke: Boolean): String {
@@ -56,10 +66,11 @@ internal object LaunchHistory {
             !ExecutionControl.valid(ctx, ticket) || saved["id"] !is String)
             return "Belum ada peluncuran yang terkait dengan sesi ini."
         if (revoke) {
-            val id = saved.getValue("id") as String
+            val id = saved["verifiedId"] as? String ?: return "Belum ada bukti terverifikasi untuk dicabut."
             AttestationAuthority.revoke(ctx, id, "user revocation")
             if (AttestationAuthority.isOperationClosed(ctx, id) != true)
                 return "Pencabutan belum dapat dikonfirmasi."
+            store(ctx).edit().remove("verifiedId").commit()
             finish(ctx, id, "revoked")
             return "Bukti peluncuran dicabut. Aplikasi tujuan tidak diubah."
         }
