@@ -67,7 +67,7 @@ internal object TaskUiActions {
         val store = ModeStore(app)
         val mode = store.get()
         fun stopped() = mode == AsuMode.OFF || store.get() != mode || owner.isTaskStopRequested(app, id)
-        if (stopped() || dao.getTask(id) != row) return STALE
+        if (stopped() || dao.getTask(id) != row || !com.example.asu.chat.ManagedPlan.admitted(app, row)) return STALE
         if (request == null) {
             if (!resumable(row)) return STALE
         } else {

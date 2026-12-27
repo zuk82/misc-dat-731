@@ -51,6 +51,39 @@ class StageChainRemediationTest {
     private lateinit var remediationDao: StageChainRemediationDao
     private lateinit var checkpoints: StageChainCheckpointRepository
     private lateinit var repository: StageChainRemediationRepository
+    @Test fun bindingConflictRollsBackNewStageAndPreservesPredecessor() = runBlocking {
+        val prefs = com.example.asu.prefs.UserPrefs(context)
+        val scope = requireNotNull(prefs.currentChatHistoryScope())
+        val first = validRow("start", "c")
+        val second = validRow("next", "c", 2)
+        assertTrue(ManagedPlan.publish(db, context, first, scope))
+        assertTrue(AttestationAuthority.bindNewTask(context, second, "foreign", "c"))
+        assertFalse(ManagedPlan.publish(db, context, second, scope, first))
+        reopen()
+        assertEquals(first, dao.getTask(first.taskId))
+        assertNull(dao.getTask(second.taskId))
+        assertFalse(ManagedPlan.publish(db, context, second, scope))
+        assertNull(dao.getTask(second.taskId))
+        assertTrue(ManagedPlan.publish(db, context, validRow("third", "c", 2), scope, first))
+        assertTrue(dao.getTask(first.taskId)!!.stageChainState.isBlank())
+    }
+
+    @Test fun profileSwitchAndMissingBindingBlockPlannerBeforeClaim() = runBlocking {
+        val prefs = com.example.asu.prefs.UserPrefs(context)
+        val scope = requireNotNull(prefs.currentChatHistoryScope())
+        val row = validRow("managed")
+        assertTrue(ManagedPlan.publish(db, context, row, scope))
+        val memory = com.example.asu.memory.ActiveMemoryManager.fromDatabase(db)
+        val planner = com.example.asu.planner.MultiStepPlanner(dao, memory)
+        assertTrue(prefs.selectChatHistoryProfile(java.util.UUID.randomUUID().toString()))
+        assertEquals(PlannerStatus.BLOCKED, planner.resumeTask(row.taskId, context).status)
+        assertEquals(PlannerStatus.BLOCKED, planner.executeQueuedPlan(row, context).status)
+        assertEquals(row, dao.getTask(row.taskId))
+        assertTrue(prefs.selectChatHistoryProfile(scope.profileId))
+        AttestationAuthority.resetForTest(context)
+        assertEquals(PlannerStatus.BLOCKED, planner.resumeTask(row.taskId, context).status)
+        assertEquals(row, dao.getTask(row.taskId))
+    }
     @Test
     fun roomRollbackAfterDurableSealIsRetryable() = runBlocking {
         val row = attributableCorruptRow("rollback")

@@ -122,6 +122,8 @@ internal class PlannerQueueCoordinator(
         onExecutionEvent: ((PlannerExecutionEvent) -> Unit)? = null,
         shouldStopBeforeNextStep: (() -> Boolean)? = null
     ): PlanExecutionResult {
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return PlanExecutionResult(task.taskId, PlannerStatus.BLOCKED,
+            "Tugas ditahan. Periksa profil pemilik.", 0, task.parseSteps().size)
         val requestedCallbacks = QueuedExecutionCallbacks(
             onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep
         )
@@ -173,7 +175,7 @@ internal class PlannerQueueCoordinator(
 
                 var requestedResult: PlanExecutionResult? = null
                 while (true) {
-                    val next = getQueuedTasks().firstOrNull() ?: break
+                    val next = getQueuedTasks().firstOrNull { com.example.asu.chat.ManagedPlan.admitted(context, it) } ?: break
                     // Atomic claim prevents two drainers from executing the same READY task.
                     val claimed = next.copy(
                         status = PlannerStatus.RUNNING,

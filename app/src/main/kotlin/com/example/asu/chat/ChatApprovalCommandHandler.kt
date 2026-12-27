@@ -54,7 +54,7 @@ internal class ChatApprovalCommandHandler(
 
         if (pendingList.isEmpty()) {
             // Permintaan tindakan berada di RAM; setelah proses mati, pulihkan konteks dari task Room.
-            val waitingTasks = plannerDao.getTasksByStatus(PlannerStatus.WAITING_APPROVAL)
+            val waitingTasks = plannerDao.getTasksByStatus(PlannerStatus.WAITING_APPROVAL).filter { ManagedPlan.admitted(context, it) }
             when (val match = ApprovalCommandResolver.resolveTask(waitingTasks, explicitId)) {
                 is ApprovalTaskMatch.Single -> {
                     resumeWaitingTaskAfterRecoveredApproval(match.task, context, listener)
@@ -137,6 +137,10 @@ internal class ChatApprovalCommandHandler(
             return
         }
 
+        if (targetReq.taskId.isNotBlank() && plannerDao.getTask(targetReq.taskId)?.let { !ManagedPlan.admitted(context, it) } == true) {
+            withContext(Dispatchers.Main) { listener.onAiMessageAdded("Persetujuan ditahan. Periksa profil pemilik.") }
+            return
+        }
         val approvalChain = latestChainStates(context).firstOrNull { it.taskId == targetReq.taskId }
         val chainStopped = approvalChain?.let { stageChainJobs.isStopRequested(it.chainId) } == true
         val preApproval = ApprovalLifecyclePolicy.validate(

@@ -53,7 +53,7 @@ internal class ContextGate(private val memory: (Profile) -> AdaptiveMemory, priv
             clear()
             return EntryPoint.Local(LocalMemory(memory(who.profile)).command(raw, typed))
         }
-        if (command.startsWith("/cek-teks")) return EntryPoint.ReservedForF
+        if (command.startsWith("/cek-teks") || command.startsWith("/agenda")) return EntryPoint.ReservedForF
         if (standalone) turns.clear()
         generation = turns.ticket()
         val pairs = if (consent && !standalone) turns.pairs(generation) else emptyList()

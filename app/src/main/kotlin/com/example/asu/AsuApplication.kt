@@ -37,6 +37,7 @@ class AsuApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLogger.install(this)
+        com.example.asu.policy.AttestationAuthority.initialize(this)
         AccessibilityAwarenessRegistry.register(AndroidAwarenessBridge)
         PlannerAwarenessRegistry.register(AndroidAwarenessBridge)
         DeviceAwarenessRegistry.register { context -> DeviceAwareness(context) }

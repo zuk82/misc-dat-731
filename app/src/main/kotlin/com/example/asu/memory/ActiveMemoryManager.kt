@@ -266,7 +266,7 @@ class ActiveMemoryManager internal constructor(
             .filter(::isContextEligible)
             .take(5)
 
-        val taskMemories = factDao.getFactsByCategory(profileId, Categories.TASK_MEMORY)
+        val pendingMemories = factDao.getFactsByCategory(profileId, Categories.TASK_MEMORY)
             .filter(::isContextEligible)
             .take(3)
 
@@ -299,6 +299,11 @@ class ActiveMemoryManager internal constructor(
         // A profile/session switch or history reset invalidates everything read above.
         if (currentHistoryScope() != activeScope) return@withContext ""
 
+        val taskMemories = pendingMemories.filter { fact ->
+            val row = dVerifiedMemoryWriteDao?.getExperienceEntity(fact.factKey) ?: return@filter false
+            trusted(row, profileId) && fact.factValue ==
+                Redactor.redact("Tujuan tindakan ${row.action} pada ${row.targetSummary} diverifikasi.")
+        }
         if (preferences.isEmpty() && taskMemories.isEmpty() && matchingFacts.isEmpty()) {
             return@withContext ""
         }
@@ -617,6 +622,16 @@ class ActiveMemoryManager internal constructor(
             MemoryFactSummary(fact.factKey, fact.factValue, fact.category, fact.verificationStatus)
         }
 
+    private fun trusted(row: DVerifiedActionExperienceEntity, profile: String): Boolean {
+        val claim = AttestationAuthority.liveProjection(profile, row.evidenceDigest, row.verifiedAt, row.factKey)
+            ?: return false
+        return claim.authorizationGeneration == AuthorizationGeneration.snapshot() &&
+            claim.authorizationGeneration == row.authorizationGeneration &&
+            claim.action == row.action && Redactor.redact(claim.target).take(160) == row.targetSummary &&
+            claim.providerPackage == row.providerPackage && claim.providerVersion == row.providerVersion &&
+            claim.providerInstallTime == row.providerInstallTime && claim.targetPackage == row.targetPackage
+    }
+
     override suspend fun listDVerifiedExperiences(
         providerPackage: String?,
         providerInstallTime: Long?,
@@ -654,7 +669,7 @@ class ActiveMemoryManager internal constructor(
             } != false ||
             !memoryPermitted()
         ) return@withContext emptyList()
-        rows.map { row ->
+        rows.filter { trusted(it, scope.profileId) }.map { row ->
             com.example.asu.core.DVerifiedExperienceSummary(
                 action = row.action,
                 target = row.targetSummary,

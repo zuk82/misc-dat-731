@@ -25,6 +25,7 @@ internal class PlannerAsyncResultCoordinator(
         context: Context? = null
     ): PlannerEntity? = withContext(Dispatchers.IO) {
         val task = plannerDao.getTask(taskId) ?: return@withContext null
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return@withContext null
         // (F-1B) BATAS INTEGRITAS STRUKTURAL atas snapshot tersimpan yang SEDANG diubah.
         // Callback ini men-serialisasi ulang langkah dan melakukan CAS, sehingga payload yang
         // tidak ter-decode PENUH (ekor/anggota tengah rusak, dokumen terpotong, `dependencies`

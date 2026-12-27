@@ -189,6 +189,9 @@ class ActionApprovalReceiver : BroadcastReceiver() {
 
         val database = AppDatabase.getInstance(appContext)
         val plannerDao = database.plannerDao()
+        if (req.taskId.isNotBlank() && plannerDao.getTask(req.taskId)?.let {
+                !com.example.asu.chat.ManagedPlan.admitted(appContext, it)
+            } == true) return
         val chainStopped = application.chatOrchestrator.isTaskStopRequested(appContext, req.taskId)
         val preApproval = ApprovalLifecyclePolicy.validate(
             request = req,

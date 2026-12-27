@@ -14,7 +14,7 @@ internal class LocalTextReview(
     profileId: () -> String?
 ) : SpecialistCommandPort {
     private val registry = AgentRegistry()
-    private val engine = ConsultationEngine(registry)
+    private val engine = ConsultationEngine(registry, Limits(steps = 2, timeoutMs = 1500, deadlineMs = 3000, networkCalls = 0))
     private val runtime = DBackedSpecialistRuntime(
         context = context,
         registry = registry,
@@ -25,6 +25,7 @@ internal class LocalTextReview(
     )
 
     init {
+        Agenda.install(registry)
         register("kata") { text -> text.split(Regex("\\s+")).count { it.isNotBlank() } }
         register("baris") { text -> text.lineSequence().count { it.isNotBlank() } }
     }
@@ -41,6 +42,12 @@ internal class LocalTextReview(
     }
 
     override suspend fun respond(message: String): String? {
+        if (message.startsWith("/agenda", true)) {
+            return Agenda.plan(message) { tasks ->
+                val operation = OperationScope("agenda-${UUID.randomUUID()}")
+                runtime.consultBatch(operation, tasks).map { it.advice }
+            }
+        }
         if (!message.startsWith("/cek-teks", ignoreCase = true)) return null
         val payload = message.drop(9)
         if (payload.firstOrNull()?.isWhitespace() != true || payload.isBlank())

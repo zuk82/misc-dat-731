@@ -430,7 +430,9 @@ class AsuChatOrchestrator(
                 status = awaitedStatus
             }
 
+            val stageOwner = prefs.recoveryScope()
             var taskSnapshot = plannerDao.getTask(taskId)
+            if (taskSnapshot != null && !ManagedPlan.admitted(context, taskSnapshot)) return
             var effectiveGoalState = if (status == initialStatus) initialGoalState else null
 
             // A persisted SUCCEEDED row is not terminal proof. Revalidate it before
@@ -775,14 +777,9 @@ class AsuChatOrchestrator(
             )
             // Room durably links the parsed plan to its chain before queue execution can advance.
             val persistedNext = next.copy(stageChainState = stageChainCheckpoints.encode(nextChain))
-            if (currentBinding == null || !plannerDao.advanceStage(taskSnapshot, persistedNext)) {
-                postAi(listener, "⚠️ Tahap berikutnya tidak dijalankan karena checkpoint lain sudah memiliki ID tugas ini.")
+            if (currentBinding == null || !ManagedPlan.publish(database, context, persistedNext, stageOwner, taskSnapshot)) {
+                postAi(listener, "Tahap ditahan. Periksa profil pemilik dan status tugas sebelum melanjutkan.")
                 return
-            }
-            AttestationAuthority.binding(context, taskSnapshot)?.let { owner ->
-                if (owner.chain == chainId && owner.seal.isEmpty()) {
-                    AttestationAuthority.bindNewTask(context, persistedNext, owner.profile, chainId)
-                }
             }
             // The user's package authorization follows the logical task across inspect,
             // verification, recovery, retry and resume stage task IDs.
@@ -1096,6 +1093,7 @@ class AsuChatOrchestrator(
         val handled = mutableSetOf<String>()
         val ready = plannerDao.getTasksByStatus(PlannerStatus.READY).filter { it.currentStepIndex > 0 }
         for (task in ready) {
+            if (!ManagedPlan.admitted(context, task)) continue
             handled.add(task.taskId)
             val ageMs = System.currentTimeMillis() - task.updatedAt
             val chain = chains.firstOrNull { it.taskId == task.taskId }
@@ -1145,6 +1143,7 @@ class AsuChatOrchestrator(
         // meskipun rencana awal tidak pernah membuat rantai tahap lanjutan.
         val unknownTasks = plannerDao.getTasksByStatus(PlannerStatus.RESULT_UNKNOWN)
         for (task in unknownTasks) {
+            if (!ManagedPlan.admitted(context, task)) continue
             if (task.taskId in handled || !StageFollowUp.hasUnknownStep(task.parseSteps())) continue
             val saved = chains.firstOrNull { it.taskId == task.taskId }
             val inspectionChain = saved ?: ChainState(
@@ -1192,6 +1191,7 @@ class AsuChatOrchestrator(
         // continue after process death: no external action is replayed, and the
         // chain resumes with a continuation or read-only verification stage.
         for (task in unknownTasks) {
+            if (!ManagedPlan.admitted(context, task)) continue
             if (task.taskId in handled) continue
             if (!PlannerResultSemantics.isSafeStageContinuation(task)) continue
             val saved = chains.firstOrNull { it.taskId == task.taskId } ?: continue
@@ -1213,6 +1213,7 @@ class AsuChatOrchestrator(
         for (chain in chains) {
             if (chain.taskId in handled) continue
             val task = plannerDao.getTask(chain.taskId)
+            if (task != null && !ManagedPlan.admitted(context, task)) continue
             if (task == null) {
                 retireStoppedStageChain(
                     context, chain.chainId,
@@ -1448,12 +1449,46 @@ class AsuChatOrchestrator(
         }
     }
 
+    private val consulting = java.util.concurrent.atomic.AtomicBoolean()
+
+    /** Isolated route before history, follow-up expansion, memory and remote routing. */
+    private suspend fun consultLocal(text: String, context: Context, listener: ChatOrchestratorListener) {
+        if (!consulting.compareAndSet(false, true)) {
+            withContext(Dispatchers.Main) { listener.onAiMessageAdded("Konsultasi masih berjalan. Tunggu atau batalkan dahulu.") }
+            return
+        }
+        try {
+            val identity = prefs.recoveryScope()
+            withContext(Dispatchers.Main) {
+                listener.onProcessingStateChanged(true)
+                listener.onAiMessageAdded("Memeriksa permintaan dengan spesialis lokal…")
+            }
+            val result = try {
+                kotlinx.coroutines.withTimeoutOrNull(4000L) {
+                    twoBrainRouter.routeAndExecute(text.trim(), context).content
+                } ?: "Batas waktu konsultasi tercapai. Coba lagi."
+            } catch (cancel: CancellationException) { throw cancel }
+            catch (_: Exception) { "Konsultasi gagal. Periksa format lalu coba lagi." }
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageUpdated(if (identity == prefs.recoveryScope()) result
+                    else "Profil atau sesi berubah. Hasil dibuang. Kirim ulang jika masih diperlukan.")
+            }
+        } finally {
+            consulting.set(false)
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { listener.onProcessingStateChanged(false) }
+        }
+    }
+
     suspend fun handleMessage(
         text: String,
         context: Context,
         listener: ChatOrchestratorListener
     ) {
         val scope = prefs.currentChatHistoryScope()
+        if (text.trimStart().startsWith("/agenda", true) || text.trimStart().startsWith("/cek-teks", true)) {
+            consultLocal(text, context, listener)
+            return
+        }
         withContext(historyScopeLocal.asContextElement(scope)) {
             handleMessageInHistoryScope(text, context, listener)
         }
@@ -1697,20 +1732,16 @@ class AsuChatOrchestrator(
                     }
                     if (!mayStartPlan) return@withContext
 
-                    grantFromGoal(task, effectiveRequestText, context)
-                    val initMsg = "📋 Memulai rencana bertahap: ${task.userGoal}\nJumlah langkah: ${task.parseSteps().size}"
-                    withContext(Dispatchers.Main) {
-                        listener.onAiMessageUpdated(initMsg)
-                        listener.onSpeechRequested(initMsg)
-                    }
-
                     val persistedInitial = task.copy(stageChainState = stageChainCheckpoints.encode(firstChain))
-                    if (plannerDao.insertTaskIfAbsent(persistedInitial) < 0L) {
-                        postAi(listener, "⚠️ Rencana tidak dijalankan karena ID tugas sudah dimiliki checkpoint lain.")
+                    if (!ManagedPlan.publish(database, context, persistedInitial, initialOwner)) {
+                        postAi(listener, "Rencana ditahan. Periksa profil pemilik dan penyimpanan sebelum mencoba lagi.")
                         return@withContext
                     }
-                    if (initialOwner != null && initialOwner == prefs.recoveryScope()) {
-                        AttestationAuthority.bindNewTask(context, persistedInitial, initialOwner.profileId, firstChain.chainId)
+                    grantFromGoal(task, effectiveRequestText, context)
+                    withContext(Dispatchers.Main) {
+                        val message = "📋 Memulai rencana bertahap: ${task.userGoal}\nJumlah langkah: ${task.parseSteps().size}"
+                        listener.onAiMessageUpdated(message)
+                        listener.onSpeechRequested(message)
                     }
                     StageChainStore.save(context, firstChain)
                     if (stageChainJobs.isStopRequested(firstChain.chainId)) {

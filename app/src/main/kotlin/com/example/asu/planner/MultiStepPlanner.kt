@@ -322,6 +322,9 @@ class MultiStepPlanner(
     private class LostCheckpoint : RuntimeException()
 
     /** Queue and direct calls meet here. Only the queue can supply a preclaimed row. */
+    private fun ownerBlocked(task: PlannerEntity) = PlanExecutionResult(task.taskId, PlannerStatus.BLOCKED,
+        "Tugas ditahan. Periksa profil pemilik dan checkpoint.", 0, task.parseSteps().size)
+
     private suspend fun executeOwned(
         task: PlannerEntity, context: Context,
         progress: ((PlanStep, Int, Int) -> Unit)?, async: ((ActionResult) -> Unit)?,
@@ -329,6 +332,7 @@ class MultiStepPlanner(
         claimed: Boolean = false, allowInsert: Boolean = false
     ): PlanExecutionResult {
         suspend fun latest() = resultFromPersistedState(task.taskId, "Checkpoint berubah. Periksa status tugas.", null)
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return ownerBlocked(task)
         PlannerOwnership.enter(task.taskId)
         try {
             val stored = plannerDao.getTask(task.taskId)
@@ -374,7 +378,7 @@ class MultiStepPlanner(
             observed = next
         }
         suspend fun verifyOwner() {
-            if (plannerDao.getTask(observed.taskId) != observed) throw LostCheckpoint()
+            if (plannerDao.getTask(observed.taskId) != observed || !com.example.asu.chat.ManagedPlan.admitted(context, observed)) throw LostCheckpoint()
         }
         verifyOwner()
         // Kegagalan callback UI/observer tidak boleh menghentikan eksekusi.
@@ -2197,6 +2201,7 @@ class MultiStepPlanner(
             totalSteps = 0
         )
 
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return@withContext ownerBlocked(task)
         if (task.status == PlannerStatus.CANCELLED) {
             return@withContext PlanExecutionResult(
                 taskId = taskId,

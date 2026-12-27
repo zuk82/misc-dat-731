@@ -268,6 +268,9 @@ object AttestationAuthority {
         }
     }
 
+    internal fun liveProjection(profile: String, digest: String, at: Long, key: String): ConsumedAttestation? =
+        runCatching { ledger?.liveProjection(profile, digest, at, key) }.getOrNull()
+
     internal fun initialize(context: Context) {
         if (ledger == null) {
             synchronized(this) {
@@ -746,6 +749,33 @@ internal class AttestationLedger(context: Context) :
         for (table in listOf("attempts", "attestations", "operation_claims")) {
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_${table}_task_op ON $table(taskId, operationId)")
         }
+    }
+
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        if (!db.isReadOnly) db.execSQL("CREATE INDEX IF NOT EXISTS idx_projection_lookup ON attestations(evidenceDigest, verifiedAt)")
+    }
+
+    // Consumed is historical. Only an acknowledged projection backed by a still
+    // attested attempt may participate in a new decision.
+    fun liveProjection(profile: String, digest: String, at: Long, key: String): ConsumedAttestation? {
+        val db = readableDatabase
+        db.rawQuery("""SELECT a.handle FROM attestations a JOIN attempts t
+            ON a.attemptId=t.attemptId AND a.operationId=t.operationId
+            WHERE a.evidenceDigest=? AND a.verifiedAt=? AND a.profileId=? AND a.status=?
+            AND a.projectionStatus='PERSISTED' AND t.status=? AND a.consumerId=?""",
+            arrayOf(digest, at.toString(), profile, STATUS_CONSUMED, ATTEMPT_ATTESTED,
+                AttestationAuthority.EXPERIENCE_MEMORY_CONSUMER_ID)).use { cursor ->
+            while (cursor.moveToNext()) {
+                val claim = readClaims(db, cursor.getString(0)) ?: continue
+                fun hash(value: String) = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+                val scope = hash("$profile:${claim.profileSessionId}:${claim.profileGeneration}").take(24)
+                if (key == "verified_action_${scope}_" + hash("${claim.operationId}:${claim.attemptId}") &&
+                    operationStatus(db, claim.operationId) !in setOf(ATTEMPT_CANCELLED, ATTEMPT_REVOKED)) return claim
+            }
+        }
+        return null
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -1358,13 +1388,17 @@ internal class AttestationLedger(context: Context) :
         // Read a single SQLite snapshot. A cancellation tombstone is keyed by operation,
         // not by its original task, and must not confer ownership on a different task.
         val sql = """
-            WITH owners AS (
-                SELECT taskId, operationId FROM attempts WHERE NOT (stepId = '__operation_revoked__' AND action = '__operation_revoked__' AND sessionId = '')
-                UNION SELECT taskId, operationId FROM attestations
-                UNION SELECT taskId, operationId FROM operation_claims
+            WITH target AS (
+                SELECT operationId FROM attempts WHERE taskId=?1 AND NOT (stepId='__operation_revoked__' AND action='__operation_revoked__' AND sessionId='')
+                UNION SELECT operationId FROM attestations WHERE taskId=?1
+                UNION SELECT operationId FROM operation_claims WHERE taskId=?1
             )
-            SELECT operationId, COUNT(DISTINCT taskId) FROM owners
-            GROUP BY operationId HAVING MAX(CASE WHEN taskId = ? THEN 1 ELSE 0 END) = 1
+            SELECT t.operationId, CASE WHEN
+                EXISTS(SELECT 1 FROM attempts a WHERE a.operationId=t.operationId AND a.taskId<>?1
+                  AND NOT (a.stepId='__operation_revoked__' AND a.action='__operation_revoked__' AND a.sessionId=''))
+                OR EXISTS(SELECT 1 FROM attestations a WHERE a.operationId=t.operationId AND a.taskId<>?1)
+                OR EXISTS(SELECT 1 FROM operation_claims a WHERE a.operationId=t.operationId AND a.taskId<>?1)
+                THEN 2 ELSE 1 END FROM target t
         """.trimIndent()
         readableDatabase.rawQuery(sql, arrayOf(taskId)).use { cursor ->
             while (cursor.moveToNext()) {

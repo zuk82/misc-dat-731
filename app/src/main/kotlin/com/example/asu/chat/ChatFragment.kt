@@ -78,6 +78,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     @Volatile private var isAiProcessing = false
     private var activeAiJob: Job? = null
+    private var consultingLocally = false
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var etMessage: EditText
@@ -185,7 +186,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         }
 
         btnSend.setOnClickListener {
-            if (isAiProcessing) {
+            if (consultingLocally && activeAiJob?.isActive == true) {
+                activeAiJob?.cancel()
+                updateLastMessage("Konsultasi dibatalkan. Tidak ada tindakan eksternal.")
+            } else if (isAiProcessing) {
                 showStopLimitNotice()
             } else {
                 val text = etMessage.text.toString().trim()
@@ -327,7 +331,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun updateSendButtonState(processing: Boolean) {
         if (!isAdded || view == null || !::btnSend.isInitialized) return
-        if (processing) {
+        if (processing && consultingLocally) {
+            btnSend.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+            btnSend.contentDescription = "Batalkan konsultasi lokal"
+        } else if (processing) {
             btnSend.setImageResource(android.R.drawable.ic_menu_info_details)
             btnSend.contentDescription = "Info penghentian; kontrol STOP engine tidak tersedia di Chat"
         } else {
@@ -571,12 +578,20 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             }
             return
         }
-        if (draftController.handle(text, requireActivity(), viewLifecycleOwner)) return
+        consultingLocally = text.trimStart().let { it.startsWith("/agenda", true) || it.startsWith("/cek-teks", true) }
+        if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return
         setVoiceState("Berpikir...")
         updateSendButtonState(true)
 
         activeAiJob = viewLifecycleOwner.lifecycleScope.launch {
-            orchestrator.handleMessage(text, appCtx, this@ChatFragment)
+            try {
+                orchestrator.handleMessage(text, appCtx, this@ChatFragment)
+            } finally {
+                if (consultingLocally) {
+                    consultingLocally = false
+                    if (view != null) onProcessingStateChanged(false)
+                }
+            }
             withContext(Dispatchers.Main) {
                 if (!isAdded || view == null) return@withContext
                 updateSendButtonState(false)
@@ -810,6 +825,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (::recyclerView.isInitialized) recyclerView.adapter = null
         draftController.clear()
         activeAiJob?.cancel()
+        consultingLocally = false
         stopSpeechRecognition()
         try { speechRecognizer?.destroy() } catch (e: Exception) { Log.w(TAG, "SPEECH_RECOGNIZER_DESTROY_FAILED (${e.javaClass.simpleName})") }
         speechRecognizer = null

@@ -26,6 +26,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class DAttestationMemoryIntegrationTest {
+ @Test fun revokedAfterProjectionIsExcludedFromRecallAndPrompt() = runBlocking {
+  val claim = AttestationAuthority.consume(context, issue().handle, ActiveMemoryManager.D_ATTESTATION_CONSUMER_ID)!!
+  assertTrue(memory.saveDVerifiedExperience(context, claim, expected()))
+  assertTrue(memory.retrieveRelevantContext("Spotify", 4).contains("Spotify"))
+  assertEquals(1, memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).size)
+  AttestationAuthority.revoke(context, claim.operationId, "owner stop")
+  val fresh = ActiveMemoryManager.fromDatabase(database, { true }, { historyScope })
+  assertTrue(fresh.listDVerifiedExperiences(action = ToolRegistry.OPEN_APP).isEmpty())
+  assertFalse(fresh.retrieveRelevantContext("Spotify", 4).contains("Spotify"))
+ }
  private lateinit var context: Context
  private lateinit var memory: ActiveMemoryManager
  private lateinit var database: AppDatabase

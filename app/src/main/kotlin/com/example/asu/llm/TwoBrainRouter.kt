@@ -58,7 +58,7 @@ class TwoBrainRouter(
 
         // Explicit specialist command uses the primary router, local-only providers and
         // the D-backed runtime. It is never sent to Gemini/Groq or added to chat history.
-        if (safePrompt.startsWith("/cek-teks", ignoreCase = true)) {
+        if (safePrompt.startsWith("/cek-teks", true) || safePrompt.startsWith("/agenda", true)) {
             val factory = specialistCommandFactory
                 ?: return@withContext BrainResponse(
                     source = BrainSource.LOCAL,
