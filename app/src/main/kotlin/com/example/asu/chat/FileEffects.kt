@@ -91,7 +91,7 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
         fun live() = current() && ModeStore(ctx).get() == AsuMode.ON && !prefs.termuxSafeMode &&
             generation == AuthorizationGeneration.snapshot() && provider.installTime != null &&
             provider == AttestationAuthority.providerIdentityFor(ctx, PKG) &&
-            ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") == 0
+            ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!live()) return "Ditahan. Periksa mode ON, Safe Mode, penyedia Termux dan izin RUN_COMMAND."
         val id = UUID.randomUUID().toString()
         val recheck = request.kind == Kind.RECHECK

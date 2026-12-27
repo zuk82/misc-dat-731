@@ -100,6 +100,7 @@ interrupt() {
     echo "PASS H09 $step child observed, restart RESULT_UNKNOWN, no replay" | tee -a device-proof/h09-interrupt.txt
 }
 interrupt appdeath
+interrupt late
 interrupt revoke
 adb -e shell pm grant "$app" "$perm"
 interrupt provider

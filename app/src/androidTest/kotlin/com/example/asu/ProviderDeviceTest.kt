@@ -41,7 +41,17 @@ class ProviderDeviceTest {
         if (phase.startsWith("start-")) {
             // A test-owned named pipe blocks the real child until the host intervenes.
             // The runner is intentionally terminated externally while awaiting the result.
-            runCommand("sha256sum ~/asu-fifo", phase)
+            if (phase == "start-late") {
+                // The host releases this child only AFTER the caller has died.
+                // Appending twice would change the independently checked digest.
+                prefs.termuxSafeMode = false
+                val wait = CompletableDeferred<ActionResult>()
+                val first = executor.executeRunTermuxScript(ctx,
+                    "set -eu\nsha256sum ~/asu-fifo > /dev/null\n[ ! -L ~/asu-late.txt ]\nprintf late >> ~/asu-late.txt",
+                    "Uji berkas tertunda", "h09", phase) { wait.complete(it) }
+                check(first.isDispatched)
+                withTimeout(25000) { wait.await() }
+            } else runCommand("sha256sum ~/asu-fifo", phase)
             error("FIFO unexpectedly completed")
         }
         if (phase.startsWith("recover-")) {
@@ -55,6 +65,14 @@ class ProviderDeviceTest {
             val recovered = requireNotNull(journal.latestForStep("h09", step))
             check(recovered.jobId == job.jobId && recovered.status == "RESULT_UNKNOWN")
             check(recovered.exitCode == null && recovered.stdout.isEmpty())
+            if (step == "start-late") {
+                repeat(2) { i ->
+                    val actual = runCommand("sha256sum ~/asu-late.txt", "late-read-$i")
+                    check(actual.isSuccess && actual.exitCode == 0 && actual.stderr.isBlank())
+                    check(actual.stdout.trimEnd() == FileGoal.digest("late") + "  " + ReadPathPolicy.TERMUX_HOME + "/asu-late.txt")
+                }
+                check(journal.latestForStep("h09", step) == recovered)
+            }
             check(journal.getRecentJobs(50).count { it.taskId == "h09" && it.stepId == step } == 1)
             check(TermuxBridge.getActiveCount() == 0)
             check(ModeStore(ctx).set(AsuMode.OFF))

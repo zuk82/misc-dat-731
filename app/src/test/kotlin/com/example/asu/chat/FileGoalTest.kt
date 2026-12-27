@@ -6,6 +6,19 @@ import java.io.File
 import java.nio.file.Files
 
 class FileGoalTest {
+    @Test fun operationWordsInPathsCannotOverrideAnInspection() {
+        val lines = listOf(
+            "Bandingkan berkas ~/asu-proof.txt dan ~/asu-copy.txt di Termux",
+            "Periksa file ~/asu-hapus.txt di Termux",
+            "Pilih cadangan yang cocok untuk ~/asu-ubah.txt antara ~/asu-copy.txt dan ~/asu-buat.txt di Termux")
+        for (line in lines) {
+            assertNotNull(ShellInspection.parse(line))
+            assertNull(FileGoal.parse(line))
+        }
+        val condition = FileGoal.parse("Cek lagi hasil Termux tadi, jika cocok " + lines.last())
+        assertEquals(FileGoal.Kind.RECHECK, condition?.kind)
+        assertEquals("~/asu-buat.txt", condition?.next?.fallback)
+    }
     @Test fun frozenGrammar() {
         val rows = javaClass.getResourceAsStream("/challenge13.tsv")!!.bufferedReader().readLines()
         assertEquals(28, rows.map { it.substringAfter('\t') }.distinct().size)

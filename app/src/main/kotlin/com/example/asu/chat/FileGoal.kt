@@ -45,6 +45,8 @@ internal data class FileGoal(
                     else -> Kind.RECHECK
                 })
             }
+            // Recognize complete inspection syntax before looking for verbs. A path may itself contain "copy".
+            if (ShellInspection.parse(s) != null) return null
             if (!unsafe.containsMatchIn(s) || !s.contains("~/")) return null
             if (s.length <= 360) for ((kind, pattern) in patterns) {
                 val g = pattern.matchEntire(s)?.groupValues ?: continue
