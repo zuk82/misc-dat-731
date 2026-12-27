@@ -44,7 +44,7 @@ internal sealed interface LocalAdvice {
 
     companion object {
         private val battery = Regex("""(?:(?:tolong|coba|berapa|cek|periksa|lihat|bagaimana|gimana|kondisi|status|sisa|daya|persen|tinggal) )*baterai(?:ku|nya)?(?: (?:ponsel|hp|saya|ini|sekarang|tersisa|tinggal|berapa|persen|ya|dong|dan|lalu|sesuai|kondisiku|beri|kasih|saran|rekomendasi|jawab|secara|singkat|ringkas|rinci|lengkap))*""")
-        private val past = Regex("""(?:apa |bagaimana |gimana |sarankan |rekomendasikan )?(?:langkah|tindakan|aksi|aplikasi) (?:apa )?(?:yang )?(?:terakhir |sebelumnya )?(?:berhasil|sukses|terverifikasi)(?: dibuka)?(?: tadi| terakhir| sebelumnya)?""")
+        private val past = Regex("""(?:apa |bagaimana |gimana |sarankan |rekomendasikan )?(?:langkah|tindakan|aksi|aplikasi) (?:apa )?(?:yang )?(?:(?:terakhir|sebelumnya) (?:yang )?)?(?:berhasil|sukses|terverifikasi)(?: dibuka)?(?: tadi| terakhir| sebelumnya)?""")
         fun parse(input: String): LocalAdvice? {
             if (input.length > 240) return null
             val text = input.lowercase().trim().trimEnd('?', '.', '!').replace(Regex("""[,\s]+"""), " ")

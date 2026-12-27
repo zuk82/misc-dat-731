@@ -1545,10 +1545,12 @@ class AsuChatOrchestrator(
             when (topic) {
                 BriefPlan.Topic.BATTERY -> com.example.asu.awareness.DeviceAwareness(context, memoryManager)
                     .batteryReply(false, true)
-                BriefPlan.Topic.SHELL -> com.example.asu.data.TermuxJobManager.latestStatus(context)
+                BriefPlan.Topic.SHELL -> if (plan.yesterday)
+                    "Status Termux kemarin belum dapat diverifikasi dari riwayat sesi."
+                    else com.example.asu.data.TermuxJobManager.latestStatus(context)
                 BriefPlan.Topic.EXPERIENCE -> LocalAdvice.Experience(false).recommend(memoryManager)
                 BriefPlan.Topic.WORK -> if (plan.needsSubject) "Pekerjaan mana yang ingin diperiksa?"
-                    else review.inspect(context, plannerDao)
+                    else review.inspect(context, plannerDao, plan.filter)
                 BriefPlan.Topic.PLAN -> {
                     if (plan.unclearBudget) return@compose "Pilih satu durasi untuk menyusun agenda. Draf tetap."
                     val turn = drafts.preview(identity, plan.minutes)

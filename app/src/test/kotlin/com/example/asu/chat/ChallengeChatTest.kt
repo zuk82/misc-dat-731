@@ -17,14 +17,17 @@ import com.example.asu.data.TermuxJobManager
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ChallengeChatTest {
-    @Test fun localOutcomes() {
+    @Test fun localOutcomes() = evaluate(11)
+    @Test fun independentDecisions() = evaluate(12)
+
+    private fun evaluate(version: Int) {
         val app = RuntimeEnvironment.getApplication()
-        val db = AppDatabase.create(app, "challenge11.db", true)
+        val db = AppDatabase.create(app, "challenge$version.db", true)
         val prefs = UserPrefs(app)
         val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
-        val cases = javaClass.getResourceAsStream("/challenge11.tsv")!!.bufferedReader().readLines()
-        assertEquals(100, cases.size)
-        assertEquals(cases.size, cases.map { it.substringAfter('\t') }.distinct().size)
+        val cases = javaClass.getResourceAsStream("/challenge$version.tsv")!!.bufferedReader().readLines()
+        assertEquals(if (version == 11) 100 else 28, cases.size)
+        assertEquals(cases.size, cases.map { it.substringAfterLast('\t') }.distinct().size)
         val answers = mutableListOf<String>()
         val listener = object : ChatOrchestratorListener {
             override fun onUserMessageAdded(text: String) = Unit
@@ -50,7 +53,7 @@ class ChallengeChatTest {
                     val states = listOf("WAITING_APPROVAL","FAILED","RESULT_UNKNOWN","SUCCEEDED")
                     states.forEachIndexed { i, state ->
                         // The process-wide D ledger also survives other Robolectric test classes.
-                        val id = "challenge11-$i"
+                        val id = "challenge${version}-$i"
                         val goal = "ASU_PRIVATE $i"
                         val step = PlanStep("first", goal,"openApp","ASU_PRIVATE",status=state)
                         val row = PlannerEntity(id,goal,state,PlannerEntity.serializeSteps(listOf(step)),
@@ -58,15 +61,57 @@ class ChallengeChatTest {
                         check(ManagedPlan.publish(db,app,row,owner))
                     }
                     val before = db.plannerDao().getAllTasks()
+                    val review = WorkReview()
+                    val misses = mutableListOf<Int>()
                     var passed = 0
                         for ((index,line) in cases.withIndex()) {
-                            val (expected,input) = line.split('\t')
+                            val fields = line.split('\t')
+                            val input = fields.last()
+                            val expected = fields.first()
                             val prior = answers.size
                             val start = System.nanoTime()
                             chat.handleMessage(input,app,listener)
                             val elapsed = System.nanoTime()-start
                             val answer = answers.drop(prior).joinToString(" ")
-                            val pass = answer.isNotBlank() && expected.split('|').all {
+                            val pass = if (version == 12) {
+                                val plan = review.parse(input, owner)
+                                val selected = review.needsSelection(input)
+                                val topics = plan?.topics?.map { it.name }?.toSet()
+                                    ?: setOf(if (selected) "SELECT" else "NONE")
+                                if (plan != null && BriefPlan.Topic.WORK in plan.topics && !plan.needsSubject)
+                                    review.remember(owner)
+                                val budget = if (plan?.unclearBudget == true) "?" else plan?.minutes?.toString() ?: "-"
+                                val rows = when (fields[1]) {
+                                    "FAILED","APPROVAL","UNCERTAIN" -> 1
+                                    "ALL" -> 3
+                                    else -> 0
+                                }
+                                val visible = when (fields[1]) {
+                                    "FAILED" -> "1 gagal" in answer && "Penyebab" in answer
+                                    "UNCERTAIN" -> "1 perlu pemeriksaan" in answer && "Bukti akhir" in answer
+                                    "APPROVAL" -> "1 menunggu izin" in answer && "Izin langkah" in answer
+                                    "BLOCKED" -> "0 terhambat" in answer
+                                    "RUNNING" -> "0 berjalan" in answer
+                                    "ALL" -> "3 pekerjaan" in answer
+                                    else -> "pekerjaan profil" !in answer
+                                }
+                                val schedule = when (fields[2]) {
+                                    "35" -> "Ditunda" in answer && "16:30" in answer
+                                    "50" -> "20–45  lari" in answer
+                                    "?" -> "Pilih satu durasi" in answer
+                                    else -> "Usulan dari draf" !in answer
+                                }
+                                val shellStatus = when {
+                                    "kemarin" in input -> "kemarin belum dapat diverifikasi" in answer && "Termux •" !in answer
+                                    else -> ("SHELL" in topics) == ("Termux •" in answer)
+                                }
+                                topics == expected.split(',').toSet() && budget == fields[2] &&
+                                    (plan?.filter?.name ?: "-") == fields[1] && plan?.needsSubject != true &&
+                                    visible && schedule && shellStatus && answer.isNotBlank() &&
+                                    ("BATTERY" in topics) == ("12%" in answer) &&
+                                    selected == ("Pilih tugas tertentu" in answer) &&
+                                    answer.lineSequence().count { it.startsWith("• Prioritas") } == rows
+                            } else answer.isNotBlank() && expected.split('|').all {
                                 if (it.startsWith("!")) !answer.contains(it.drop(1),true) else answer.contains(it,true)
                             }
                             val intact = db.plannerDao().getAllTasks() == before &&
@@ -83,11 +128,12 @@ class ChallengeChatTest {
                                 else -> "other"
                             }
                             val heap = Runtime.getRuntime().run { totalMemory() - freeMemory() }
-                            println("CH11|${index+1}|$pass|$intact|$shells|$elapsed|${'?' in answer}|$route|$heap")
+                            println("CH$version|${index+1}|$pass|$intact|$shells|$elapsed|${'?' in answer}|$route|$heap")
                             check(intact && shells)
-                            if (pass) passed++
+                            if (pass) passed++ else misses.add(index + 1)
                         }
-                    println("CH11_TOTAL|$passed")
+                    println("CH${version}_TOTAL|$passed")
+                    assertEquals("Semantic misses $misses", cases.size, passed)
                 }
             }
             val deadline = System.nanoTime() + 120_000_000_000L
