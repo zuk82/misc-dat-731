@@ -21,9 +21,27 @@ if [[ "$api" == 29 ]]; then
     sleep 1
 fi
 adb -e shell cmd uimode night no
+# Package replacement and activity-manager wait are separate on Q. Bound
+# the shell wait, never count an incomplete launch as a startup sample.
+launch() {
+    local result rc=0
+    result=$(timeout 45 adb -e shell am start -W -n "$app/com.example.asu.MainActivity" | tr -d '\r') || rc=$?
+    if [[ $rc == 124 ]]; then
+        echo "am start timed out; checking independent foreground evidence" >&2
+        timeout 6 adb -e logcat -b crash -d -t 24 >&2 || true
+        # A real hang or crash fails. Retry the timing probe only if the
+        # original UI has actually appeared and passed the hierarchy check.
+        window timeout-check homeWordmark >&2 || return 1
+        timeout 10 adb -e shell am force-stop "$app" || return 1
+        timeout 45 adb -e shell am start -W -n "$app/com.example.asu.MainActivity" | tr -d '\r'
+        return
+    fi
+    printf '%s\n' "$result"
+    return "$rc"
+}
 start() {
     echo "API $api $1" | tee -a device-proof/startup.txt
-    adb -e shell am start -W -n "$app/com.example.asu.MainActivity" | tr -d '\r' |
+    launch |
         tee -a device-proof/startup.txt | grep -F 'Status: ok'
 }
 measure() {
@@ -40,7 +58,8 @@ measure() {
         adb -e install -r -d "$apkfile"
         preference
         adb -e shell am force-stop "$app"
-        output=$(adb -e shell am start -W -n "$app/com.example.asu.MainActivity" | tr -d '\r')
+        sleep 2
+        output=$(launch)
         echo "$output"
         if ! grep -Eq '^LaunchState: COLD$' <<< "$output" ||
            ! grep -Fxq "Activity: $app/com.example.asu.MainActivity" <<< "$output"; then
@@ -60,7 +79,7 @@ measure() {
             printf '%s\t%s\t%s\t%s\t%s\n' "$sample" "$variant" "$phase" "$ms" "$pss" | tee -a device-proof/balanced.tsv
         done
     done
-    adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture reupgrade \
+    timeout 90 adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture reupgrade \
         "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
 }
 window() {
@@ -122,12 +141,14 @@ if [[ "$1" == upgrade ]]; then
             adb -e install -r "$apk"
         fi
         adb -e shell run-as "$app" ls files/upgrade-marker
+        sleep 2
+        adb -e shell am force-stop "$app"
         start "$phase"
         capture "$phase"
         preference
         if [[ "$phase" != rollback ]]; then
             adb -e install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture "$phase" \
+            timeout 90 adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture "$phase" \
               "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
             echo "PASS T40 $phase 12 tasks and 12 shell journals"
         fi
