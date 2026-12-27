@@ -15,3 +15,5 @@ Kandidat A `644c0b911e3a577e4c1092f23adc5b34c196c88e` · [#44](https://github.co
 B = `238e315659569d53e168fe400e99d18288556654`, [#45](https://github.com/zuk82/misc-dat-731/actions/runs/52127976048). 2/3 terpakai. Jangan dispatch ulang saat aktif. Bandingkan hasil Gradle lokal, build CI dan kedua AVD. Gate rilis tetap ditahan.
 
 B lokal 2.828 tests, 267 suites. #45 API 33 hijau, tunggu build dan API 29. Reproduksi Bash dengan berkas berisi late menunjukkan digest rusak juga di skrip pemeriksaan berkas Chat. Kandidat C memakai kembali templat persis untuk mengikat respons skrip ke nama berkas dan menjaga sensor jurnal. Uji terarah lulus. Jadikan ini dispatch terakhir setelah B selesai.
+
+B [#45](https://github.com/zuk82/misc-dat-731/actions/runs/52127976048) lulus pada semua job. Lima ZIP terverifikasi termasuk 2.828 kasus lokal dan CI. C 69d86ae41ebec390472cba5af2615ecf504c1db2 [#46](https://github.com/zuk82/misc-dat-731/actions/runs/52130161644) aktif. Sisa 0/3. Tunggu ketiga job, periksa recover-late dan jurnal tersensor, bandingkan jumlah setiap suite, verifikasi sertifikat, lengkapi register dan manifest, pertahankan Draft.
