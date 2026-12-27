@@ -1,0 +1,2 @@
+# WO-017
+Basis b08835b. CI #49 pada 60af51e mendahului perubahan agenda dan rentang 01f5395. Grand Audit asli belum ditemukan. CH17 internal 60 giliran, 1–20 pengembangan dan 21–60 tahan sampai pengukuran, 12 koreksi terkait. Uji Robolectric memakai fixture CH16. Angka = menit dan alokasi wajib, Y = dua pekerjaan kemarin termasuk satu hasil tak pasti, NONE = jangan keluarkan ringkasan, ASK = minta durasi. Catat efek dan respons. Uji pemulihan terpisah. Ukur baseline sebelum perbaikan. Sisa tiga CI.

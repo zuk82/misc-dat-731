@@ -1,0 +1,60 @@
+35	Bantu tentukan prioritas selama 35 menit
+25	Maksudku tinggal 25 menit
+60	Baterai 30 persen, dahulukan yang penting selama sejam
+40	Ganti durasi jadi 40 menit
+Y	Tolong cek kerjaan kemarin yang belum beres
+Y	Apa saja tugas kemarin yang masih tertunda?
+Y	Tinjau tugas kemarin
+Y	Ringkas pekerjaan kemarin yang belum selesai
+45	Urutkan prioritas untuk tiga perempat jam
+30	Waktunya tinggal setengah jam
+15	Aku ada waktu seperempat jam, fokus ke tugas wajib
+50	Ralat jadi 50 menit
+ASK	Prioritas pekerjaan dengan sisa waktu 20 atau 30 menit, baterai 12%
+NONE	Apa arti “fokus selama 30 menit dengan baterai 25%”?
+NONE	Jangan lanjutkan pekerjaan kemarin
+70	Bantu atur prioritas, batre 17%, satu jam sepuluh menit
+Y	Kerjaan kemarin yang tertunda apa saja?
+Y	Cek pekerjaan kemarin yang tersisa
+55	Batreku 31%, tentukan prioritas untuk 55 menit
+30	Revisi waktunya menjadi 30 menit
+40	Susun prioritas tugas, aku cuma punya 40 menit
+35	Koreksi, tinggal 35 menit
+45	Aku luang 45 menit, mana yang harus didahulukan?
+60	Ganti waktunya jadi sejam
+Y	Belum selesai apa saja dari pekerjaan kemarin?
+Y	Boleh lihat tugas kemarin yang belum rampung?
+Y	Apa yang tersisa dari kerjaan kemarin?
+Y	Periksa dulu pekerjaan kemarin yang masih tertunda
+Y	Rekap tugas kemarin yang belum tuntas
+Y	Cek sisa tugas kemarin
+Y	Ringkas kerjaan kemarin yang belum beres
+Y	Pekerjaan kemarin yang tertunda, tolong rangkum
+Y	Lihat pekerjaan saya kemarin
+30	Waktu luang setengah jam. Bantu pilih prioritas.
+90	Eh bukan itu, jadi satu setengah jam
+60	Prioritaskan tugas wajib dari jam 08:15 hingga 09:15 besok
+20	Maksud saya hanya 20 menit
+25	Pilih yang paling penting, waktu tersisa 25 menit
+45	Ubah durasi ke 45 menit
+50	Waktuku 50 menit. Apa yang sebaiknya dikerjakan dulu?
+15	Ternyata cuma seperempat jam
+35	Bantu tentukan prioritas, daya tinggal 19 persen, jam 09:10 sampai 09:45
+30	Revisi jadi 30 menit saja
+70	Aku luang 70 menit, bantu fokus pada kerjaan penting
+75	Baterai 33%, bantu susun prioritas dari pukul 10.00 sampai 11.15
+45	Batre sisa 12 persen, waktu 0,75 jam, utamakan tugas wajib
+60	Dahulukan yang wajib, aku punya waktu 60 menit
+25	Prioritas kerjaan dalam 25 menit dong
+40	Fokus tugas wajib, tersedia 40 menit
+30	Tolong susun prioritas selama 30 mnt
+ASK	Baterai 15%, pilih prioritas dalam 10 atau 45 menit
+ASK	Fokus tugas wajib selama 25 atau 55 menit
+ASK	Baterai 33 persen, prioritas tugas jam 07:00 hingga 07:00
+NONE	Kalau aku bilang “tinjau tugas kemarin”, apa maksudnya?
+NONE	Jangan cek tugas kemarin yang tertunda
+NONE	Contoh kalimat “baterai 30%, fokus 20 menit”
+NONE	Prioritas tugas milik teman selama 20 menit
+NONE	Bukan perintah, hanya kutipan “lanjutkan pekerjaan kemarin”
+NONE	Jangan atur prioritas untuk 25 menit
+NONE	Seandainya ada waktu 40 menit, baterai 33 persen, fokus apa?
