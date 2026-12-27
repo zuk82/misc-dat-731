@@ -35,6 +35,9 @@ internal class WorkReview {
     // Treat linguistic examples, exclusions and third-party ownership as
     // separate intents. Never substitute this profile's state for theirs.
     private val language = Regex("""\b(?:kalimat|frasa|tata bahasa|ejaan|terjemahan|definisi|makna|kosakata|imperatif|interogatif|predikat)\b""")
+    // "Punya" followed immediately by a quantity is a budget, not a person.
+    // Strip only that verb. Keep all other owner and exclusion checks.
+    private val allocation = Regex("""\bpunya (?=(?:(?:\d+(?:[.,]\d+)?|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|setengah|seperempat|perempat) ){0,5}(?:jam|sejam|menit|mnt)\b|\d+(?:jam|mnt|menit)\b)""")
     private val foreign = Regex("""\b(?:(?:punya|milik|kepunyaan) (?!saya\b|aku\b|sendiri\b|waktu\b)|(?:teman|rekan|kolega|tetangga|atasan|adik|kakak|suami|istri)(?:ku| saya)?\b|orang lain|profil lain|akun lain)""")
     private val optOut = Regex("""\b(?:kecualikan|jangan sertakan|jangan cantumkan|tidak termasuk|keluarkan dari)\b""")
     fun boundary(text: String): String? {
@@ -42,7 +45,7 @@ internal class WorkReview {
         if (line.length > 512 || line.startsWith("/") || !topic.containsMatchIn(line)) return null
         return when {
             language.containsMatchIn(line) -> "Saya membaca ini sebagai pertanyaan bahasa. Data perangkat tidak diperiksa."
-            foreign.containsMatchIn(line) -> "Saya tidak memeriksa data orang lain. Sebutkan permintaan untuk profil ini jika diperlukan."
+            foreign.containsMatchIn(allocation.replace(line,"")) -> "Saya tidak memeriksa data orang lain. Sebutkan permintaan untuk profil ini jika diperlukan."
             optOut.containsMatchIn(line) -> "Saya tidak membaca data perangkat. Sebutkan bagian yang ingin ditampilkan saja."
             else -> null
         }

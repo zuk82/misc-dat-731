@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withResumed
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -197,6 +198,13 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         chatDao = database.chatDao()
         orchestrator = (ctx.applicationContext as? AsuApplication)?.chatOrchestrator
             ?: AsuChatOrchestrator(database, prefs)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                orchestrator.readiness.monitor(ctx.applicationContext) { message ->
+                    if (isResumed && isVisible) Toast.makeText(ctx,message,Toast.LENGTH_LONG).show()
+                }
+            }
+        }
 
         recyclerView = view.findViewById(R.id.chatRecyclerView)
         etMessage = view.findViewById(R.id.etMessage)

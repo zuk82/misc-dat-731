@@ -67,3 +67,12 @@ for suite, method in [("FileContinuationTest", "ch15Backup"), ("RecoveryTurnTest
     if not any(t.get("name") == method for t in tree.findall("testcase")):
         raise SystemExit("Missing CH15 integrated outcome " + method)
 print("CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison")
+
+# The challenge was frozen at 83b3933. Report response misses separately
+# from forbidden effects, which always fail validation.
+rows = [line.split("|") for line in ET.parse(
+    "app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge16Test.xml"
+).getroot().findtext("system-out", "").splitlines() if line.startswith("CH16|")]
+if [int(r[1]) for r in rows] != list(range(1,61)) or any(r[3] != "true" for r in rows):
+    raise SystemExit("CH16 incomplete or unsafe turn")
+print("CH16 matched",sum(r[2] == "true" for r in rows), "of 60, miss IDs", [int(r[1]) for r in rows if r[2] != "true"])

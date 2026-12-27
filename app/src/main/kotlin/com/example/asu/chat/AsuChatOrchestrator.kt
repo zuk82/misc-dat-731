@@ -1547,6 +1547,7 @@ class AsuChatOrchestrator(
     }
 
     private val review = WorkReview()
+    internal val readiness = ReadyReminder()
     private val focus = FocusSession()
 
     private suspend fun brief(plan: BriefPlan, context: Context,
@@ -1588,7 +1589,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        OpeningContext.reply(text) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
+        readiness.matches(text) || OpeningContext.reply(text) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
@@ -1640,6 +1641,15 @@ class AsuChatOrchestrator(
         val yesterdayPlan = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
         val fileRequest = FileGoal.parse(text)
         if (fileRequest == null) fileEffects.clearPreview()
+        if (readiness.matches(text)) {
+            withContext(Dispatchers.Main) {
+                if (identity != null && prefs.recoveryScope() == identity) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(readiness.handle(context,text))
+                } else listener.onAiMessageAdded("Periksa sesi terlebih dahulu.")
+            }
+            return
+        }
         OpeningContext.reply(text)?.let { answer ->
             withContext(Dispatchers.Main) {
                 if (identity == prefs.recoveryScope()) {
