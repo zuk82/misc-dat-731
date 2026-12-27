@@ -102,6 +102,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         val activity: Activity, val owner: LifecycleOwner, val initial: WhatsAppDraft,
         val previous: DraftMandate?, val incompleteSend: Boolean
     ) {
+        private val ticket = com.example.asu.ExecutionControl.ticket(activity)
         private val unavailable = "WhatsApp atau WhatsApp Business tidak tersedia untuk membuka draf."
         var mandate: DraftMandate? = null
         private val current get() = requireNotNull(mandate)
@@ -122,6 +123,10 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         private fun intent(url: String, pkg: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
 
         private fun allowed(start: Boolean): Boolean {
+            if (!com.example.asu.ExecutionControl.valid(activity, ticket)) {
+                finish("Akses atau sesi berubah. Tinjau ulang draf.")
+                return false
+            }
             val decision = runCatching {
                 val mode = ModeStore(activity).get()
                 val session = InteractionSession(activity)
@@ -274,6 +279,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
                 current.edit(body)
                 try {
                     if (!current.open(choice, body, target) { action, pkg, url ->
+                        check(com.example.asu.ExecutionControl.valid(activity, ticket))
                         activity.startActivity(Intent(action, Uri.parse(url)).setPackage(pkg))
                     }) return@setOnClickListener finish("Draf berubah. Tinjau ulang penerima.")
                     recent.remember(current, android.os.SystemClock.elapsedRealtime())

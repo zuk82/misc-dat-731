@@ -564,7 +564,8 @@ object TermuxBridge {
         }
 
         return try {
-            val component = appContext.startService(intent)
+            val component = if (com.example.asu.ExecutionControl.allowed(appContext))
+                appContext.startService(intent) else null
             if (component == null) {
                 mainHandler.removeCallbacks(timeoutRunnable)
                 val failMsg = "Gagal mengirim ke Termux: Layanan Termux tidak tersedia."

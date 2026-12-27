@@ -296,8 +296,10 @@ class MultiStepPlanner(
     /** Parser rencana dipisahkan agar validasi graph dapat diuji tanpa state planner. */
     fun isPlanJson(response: String): Boolean = PlannerPlanParser.isPlanJson(response)
 
-    fun parsePlan(jsonString: String, goalOverride: String? = null): PlannerEntity? {
-        val parsed = PlannerPlanParser.parsePlan(jsonString) ?: return null
+    fun parsePlan(jsonString: String, goalOverride: String? = null, context: Context? = null): PlannerEntity? {
+        val raw = PlannerPlanParser.parsePlan(jsonString) ?: return null
+        val parsed = if (context == null) raw else raw.copy(taskId =
+            com.example.asu.ExecutionControl.newTaskId(context, raw.taskId) ?: return null)
         val withGoal = if (goalOverride.isNullOrBlank()) parsed else parsed.copy(userGoal = com.example.asu.policy.Redactor.redact(goalOverride))
         return MediaPlaybackVerificationPolicy.ensureFinalObservation(withGoal)
     }
@@ -357,7 +359,9 @@ class MultiStepPlanner(
             if (stored == null) {
                 if (plannerDao.insertTaskIfAbsent(owned) < 0L) return latest()
             } else if (!claimed && plannerDao.updateTaskIfActive(task, owned) != 1) return latest()
-            return executePlanInternal(owned, context, progress, async, event, stop, session)
+            return withContext(com.example.asu.ExecutionControl.element(context)) {
+                executePlanInternal(owned, context, progress, async, event, stop, session)
+            }
         } catch (_: LostCheckpoint) {
             return latest()
         } finally {
@@ -763,7 +767,7 @@ class MultiStepPlanner(
             onStepProgress?.invoke(step, index + 1, totalSteps)
             // The observer may have paused or switched sessions. No effect was sent:
             // restore the resumable step instead of stranding a RUNNING checkpoint.
-            if (stale() || !com.example.asu.ExecutionControl.allowed(context, task.createdAt)) {
+            if (stale() || !com.example.asu.ExecutionControl.allowedTask(context, task.taskId)) {
                 step.status = PlannerStatus.PLANNED
                 val held = currentTask.copy(status = PlannerStatus.PLANNED,
                     stepsJson = PlannerEntity.serializeSteps(steps),
@@ -1750,7 +1754,7 @@ class MultiStepPlanner(
             completedSteps = totalSteps, totalSteps = totalSteps, checkpoint = successTask.checkpoint
         ))
 
-        if (goalProven && !stale() && com.example.asu.ExecutionControl.allowed(context, task.createdAt)) persistVerifiedPlannerExperience(context, successTask, steps)
+        if (goalProven && !stale() && com.example.asu.ExecutionControl.allowedTask(context, task.taskId)) persistVerifiedPlannerExperience(context, successTask, steps)
 
         return@withContext PlanExecutionResult(
             taskId = successTask.taskId,

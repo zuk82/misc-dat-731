@@ -154,9 +154,9 @@ class ActivityFragment : Fragment() {
         fun render(message: String = "") {
             val state = ExecutionControl.state(ctx)
             pause.text = when (state) {
-                ExecutionControl.State.ACTIVE -> "Jeda"
-                ExecutionControl.State.PAUSED -> "Akhiri jeda"
-                ExecutionControl.State.STOPPED -> "Izinkan tugas baru"
+                ExecutionControl.State.ACTIVE -> getString(R.string.dispatch_pause)
+                ExecutionControl.State.PAUSED -> getString(R.string.dispatch_resume)
+                ExecutionControl.State.STOPPED -> getString(R.string.dispatch_new)
             }
             stop.isEnabled = state != ExecutionControl.State.STOPPED
             notice.text = message.ifEmpty { when (state) {

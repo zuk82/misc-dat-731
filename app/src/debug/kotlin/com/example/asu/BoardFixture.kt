@@ -14,15 +14,15 @@ class BoardFixture : Activity() {
         private set
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        status.text = "Draf artikel Kenari"
-        publish.text = "Terbitkan"
+        status.text = getString(R.string.board_draft)
+        publish.text = getString(R.string.board_publish)
         publish.setOnClickListener {
             clicks++
             when (intent.getStringExtra("effect")) {
                 "none" -> Unit
-                "wrong" -> status.text = "Artikel Melati terbit"
-                "delay" -> status.postDelayed({ status.text = "Artikel Kenari terbit" }, 100)
-                else -> status.text = "Artikel Kenari terbit"
+                "wrong" -> status.text = getString(R.string.board_wrong)
+                "delay" -> status.postDelayed({ status.text = getString(R.string.board_done) }, 100)
+                else -> status.text = getString(R.string.board_done)
             }
         }
         setContentView(LinearLayout(this).apply {

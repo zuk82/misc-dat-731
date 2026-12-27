@@ -55,7 +55,9 @@ class DTaskScopedOpenAppBroker(
 ) : AuthorizedBroker {
     private val appContext = context.applicationContext ?: context
 
+    private val ticket = com.example.asu.ExecutionControl.ticket(appContext)
     override suspend fun submit(request: Proposal): Outcome = withContext(Dispatchers.Main.immediate) {
+        if (!com.example.asu.ExecutionControl.valid(appContext, ticket)) return@withContext Outcome.DENIED
         val packageName = request.target.trim().lowercase(java.util.Locale.ROOT)
         if (request.capability != "open_app" || !Policy.isValidPackageName(packageName)) {
             return@withContext Outcome.DENIED

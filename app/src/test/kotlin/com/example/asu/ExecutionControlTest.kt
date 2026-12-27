@@ -32,7 +32,7 @@ class ExecutionControlTest {
         assertEquals(ActionStatus.REJECTED, ActionExecutor().executeActionAfterScreenGuard("clickText", "ok", app).status)
     }
     @Test fun stopPersistsAndFencesOldQueueAfterExplicitUnlock() {
-        val before = System.currentTimeMillis()
+        val before = requireNotNull(control.newTaskId(app, "plan_12345678"))
         ModeStore(app).set(AsuMode.ON)
         control.change(app, State.ACTIVE, State.STOPPED)
         assertEquals(AsuMode.OFF, ModeStore(app).get())
@@ -40,8 +40,43 @@ class ExecutionControlTest {
         control.change(app, State.ACTIVE, State.PAUSED)
         assertEquals(State.STOPPED, control.state(app))
         control.change(app, State.STOPPED, State.ACTIVE)
-        assertFalse(control.allowed(app, before))
+        assertFalse(control.allowedTask(app, before))
+        val after = requireNotNull(control.newTaskId(app, "plan_12345678"))
+        assertNotEquals(before, after)
+        assertTrue(control.allowedTask(app, after))
         assertTrue(control.allowed(app))
         assertEquals(AsuMode.OFF, ModeStore(app).get())
+    }
+
+    @Test fun pauseResumeCannotRenewAnInflightTicket() {
+        requireNotNull(UserPrefs(app).currentChatHistoryScope())
+        val old = control.ticket(app)
+        control.change(app, State.ACTIVE, State.PAUSED)
+        control.change(app, State.PAUSED, State.ACTIVE)
+        assertFalse(control.valid(app, old))
+        assertTrue(control.valid(app, control.ticket(app)))
+    }
+
+    @Test fun rotatingSessionRevokesApprovalAndDispatchTicket() {
+        val prefs = UserPrefs(app)
+        requireNotNull(prefs.currentChatHistoryScope())
+        val old = control.ticket(app)
+        val manager = com.example.asu.policy.ActionApprovalManager
+        val request = manager.createRequest("clickText", "Terbitkan", "dev.asu.sandboxboard", "test")
+        assertTrue(manager.approve(request.requestId))
+        assertTrue(prefs.rotateChatHistorySession())
+        assertFalse(request.isValid)
+        assertFalse(manager.consumeApproval("clickText", "Terbitkan", "dev.asu.sandboxboard", "", "", ""))
+        assertFalse(control.valid(app, old))
+    }
+
+    @Test fun legacyCutoffCannotReauthorizeFutureDatedTasks() {
+        app.getSharedPreferences("dispatch_control", 0).edit().putLong("cutoff", 1).commit()
+        assertFalse(control.allowedTask(app, "plan_old"))
+        val fresh = requireNotNull(control.newTaskId(app, "plan_fresh"))
+        assertTrue(control.allowedTask(app, fresh))
+        control.change(app, State.ACTIVE, State.STOPPED)
+        control.change(app, State.STOPPED, State.ACTIVE)
+        assertFalse(control.allowedTask(app, fresh))
     }
 }

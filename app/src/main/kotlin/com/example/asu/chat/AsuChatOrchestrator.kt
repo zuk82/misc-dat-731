@@ -171,7 +171,7 @@ class AsuChatOrchestrator(
         context: Context,
         requireGoalCoverage: Boolean = false
     ): Pair<PlannerEntity?, String> {
-        val first = multiStepPlanner.parsePlan(planJson, goal) ?: return Pair(null, planJson)
+        val first = multiStepPlanner.parsePlan(planJson, goal, context) ?: return Pair(null, planJson)
         val firstSteps = first.parseSteps()
         val missing = PlanRefinement.unverified(firstSteps) { multiStepPlanner.isImpactfulUnverified(it) }
         val musicIncomplete = MusicPlanCompletenessPolicy.isMissingInteraction(goal, firstSteps)
@@ -190,7 +190,7 @@ class AsuChatOrchestrator(
             val history = buildConversationContext(goal).second
             val brain = twoBrainRouter.routeAndExecute(refinementPrompt, context, history, mandate = goal)
             val revisedJson = brain.planJson
-            val revised = if (brain.isPlan && revisedJson != null) multiStepPlanner.parsePlan(revisedJson, goal) else null
+            val revised = if (brain.isPlan && revisedJson != null) multiStepPlanner.parsePlan(revisedJson, goal, context) else null
             val revisedSteps = revised?.parseSteps()
             val remaining = revisedSteps?.let { steps ->
                 PlanRefinement.unverified(steps) { multiStepPlanner.isImpactfulUnverified(it) }.size
@@ -869,7 +869,7 @@ class AsuChatOrchestrator(
         // The autonomous chain is process-owned; UI callbacks are best-effort and weakly held.
         val taskListener = WeakChatOrchestratorListener(listener)
         val inheritedScope = historyScopeLocal.get()
-        val scopedProcess = CoroutineScope(processScope(context).coroutineContext + historyScopeLocal.asContextElement(inheritedScope))
+        val scopedProcess = CoroutineScope(processScope(context).coroutineContext + historyScopeLocal.asContextElement(inheritedScope) + com.example.asu.ExecutionControl.element(context))
         stageChainJobs.launch(scopedProcess, chain.chainId) {
             runStageFollowUp(
                 chain.chainId, chain.requestSequence, chain.taskId, status, chain.goal, chain.wantsContinue, chain.stage,
@@ -1501,7 +1501,7 @@ class AsuChatOrchestrator(
             kotlinx.coroutines.coroutineScope { consultLocal(turn, context, listener) }
             return
         }
-        withContext(historyScopeLocal.asContextElement(scope)) {
+        withContext(historyScopeLocal.asContextElement(scope) + com.example.asu.ExecutionControl.element(context)) {
             handleMessageInHistoryScope(text, context, listener)
         }
     }

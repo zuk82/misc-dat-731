@@ -26,7 +26,7 @@ internal object ManagedPlan {
 
     fun admitted(context: Context?, row: PlannerEntity, terminalRead: Boolean = false): Boolean {
         val historical = terminalRead && row.status == PlannerStatus.SUCCEEDED
-        if (!historical && context != null && !ExecutionControl.allowed(context, row.createdAt)) return false
+        if (!historical && context != null && !ExecutionControl.allowedTask(context, row.taskId)) return false
         if (row.stageChainState.isBlank()) {
             // Context-free planner simulations have no Android storage.
             if (context == null || context.applicationContext !is android.app.Application) return true

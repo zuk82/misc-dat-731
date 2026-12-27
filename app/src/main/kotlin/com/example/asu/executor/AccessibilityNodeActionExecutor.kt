@@ -42,7 +42,8 @@ internal class AccessibilityNodeActionExecutor(
         return runGuardedActionResult(ToolRegistry.CLICK_TEXT) { service ->
             var lastPackage: String? = null
             var foundButNotClickable = false
-            var policyChecked = false
+            val ticket = com.example.asu.ExecutionControl.ticket(service)
+            var checkedPackage: String? = null
 
             for (attempt in 1..CLICK_MAX_ATTEMPTS) {
                 val root = try { service.rootInActiveWindow } catch (e: Exception) {
@@ -52,8 +53,10 @@ internal class AccessibilityNodeActionExecutor(
                 if (root != null) {
                     val packageName = try { root.packageName?.toString() } catch (_: Exception) { null }
                     lastPackage = packageName
-                    if (!policyChecked) {
-                        policyChecked = true
+                    if (checkedPackage != null && checkedPackage != packageName)
+                        return@runGuardedActionResult ActionResult(ActionStatus.REJECTED, "Aplikasi aktif berubah. Klik dibatalkan.")
+                    if (checkedPackage == null) {
+                        checkedPackage = packageName
                         val context = service.applicationContext ?: service
                         val policyViolation = verifyPolicy("clickText", text, packageName, context, details, taskId, stepId, riskContext)
                         if (policyViolation != null) {
@@ -64,6 +67,9 @@ internal class AccessibilityNodeActionExecutor(
                     val candidates = findClickCandidates(root, text)
                     if (candidates.isNotEmpty()) foundButNotClickable = true
                     for (candidate in candidates) {
+                        if (!com.example.asu.ExecutionControl.valid(service, ticket) ||
+                            service.rootInActiveWindow?.packageName?.toString() != checkedPackage)
+                            return@runGuardedActionResult ActionResult(ActionStatus.REJECTED, "Akses atau aplikasi berubah. Klik dibatalkan.")
                         if (AccessibilityNodeActions.performClickOnNodeOrParent(candidate)) {
                             return@runGuardedActionResult ActionResult(
                                 ActionStatus.SUCCEEDED, "Aksi berhasil: clickText ($text)",
@@ -191,7 +197,7 @@ internal class AccessibilityNodeActionExecutor(
                 val arguments = Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
                 }
-                val typed = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
+                val typed = com.example.asu.ExecutionControl.allowed(context) && target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
                 if (typed) {
                     ActionResult(ActionStatus.SUCCEEDED, "Aksi berhasil: typeText", action = "typeText", target = text, packageName = packageName)
                 } else {
@@ -234,7 +240,7 @@ internal class AccessibilityNodeActionExecutor(
                 } else {
                     AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
                 }
-                val scrolled = scrollableNode.performAction(action)
+                val scrolled = com.example.asu.ExecutionControl.allowed(context) && scrollableNode.performAction(action)
                 if (scrolled) {
                     ActionResult(ActionStatus.SUCCEEDED, "Aksi berhasil: scroll ($direction)", action = "scroll", target = direction, packageName = packageName)
                 } else {
@@ -257,7 +263,7 @@ internal class AccessibilityNodeActionExecutor(
                 return@runGuardedActionResult policyViolation.copy(action = "globalBack")
             }
             try {
-                val success = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                val success = com.example.asu.ExecutionControl.allowed(context) && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                 if (success) {
                     ActionResult(ActionStatus.SUCCEEDED, "Aksi berhasil: globalBack", action = "globalBack", packageName = packageName)
                 } else {

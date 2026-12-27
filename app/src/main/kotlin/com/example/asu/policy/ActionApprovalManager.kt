@@ -421,6 +421,12 @@ object ActionApprovalManager {
 
     @Synchronized fun clearAll() {
         if (requests.isNotEmpty()) AuthorizationGeneration.advance()
+        requests.values.forEach { req ->
+            synchronized(req) {
+                if (req.status == ApprovalRequestStatus.PENDING || req.status == ApprovalRequestStatus.APPROVED)
+                    req.status = ApprovalRequestStatus.REJECTED
+            }
+        }
         requests.clear()
     }
 }

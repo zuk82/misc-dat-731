@@ -782,7 +782,7 @@ class ASuAccessibilityService : AccessibilityService(), AccessibilityModeControl
     }
 
     private fun dispatchGestureStroke(path: Path, durationMs: Long, onResult: (Boolean) -> Unit): Boolean {
-        if (!connected || durationMs <= 0L) return false
+        if (!connected || durationMs <= 0L || !com.example.asu.ExecutionControl.allowed(this)) return false
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, durationMs))
             .build()

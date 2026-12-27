@@ -59,12 +59,12 @@
         android:orientation="horizontal">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/pauseDispatch" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:minHeight="48dp" android:text="Jeda" />
+            android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/dispatch_pause" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/stopDispatch" android:layout_width="0dp" android:layout_weight="1"
             android:layout_marginStart="8dp" android:layout_height="wrap_content" android:minHeight="48dp"
             android:backgroundTint="?attr/colorError" android:textColor="?attr/colorOnError"
-            android:text="Stop darurat" />
+            android:text="@string/dispatch_stop" />
     </LinearLayout>
     <TextView android:id="@+id/dispatchNotice" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:accessibilityLiveRegion="polite"

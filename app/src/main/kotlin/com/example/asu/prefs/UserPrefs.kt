@@ -73,28 +73,35 @@ open class UserPrefs(
         } catch (_: Exception) { false }
     }
 
-    fun setChatHistoryContextPermission(enabled: Boolean): Boolean = synchronized(CHAT_HISTORY_LOCK) {
-        val current = try { prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) } catch (_: Exception) { return@synchronized false }
-        if (current == enabled) return@synchronized true
-        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return@synchronized false }
-        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return@synchronized false }
+    private inline fun changeScope(write: () -> Boolean): Boolean {
+        val saved = synchronized(CHAT_HISTORY_LOCK) { write() }
+        // SharedPreferences may already have changed in RAM even if disk commit failed.
+        com.example.asu.policy.ActionApprovalManager.clearAll()
+        return saved
+    }
+
+    fun setChatHistoryContextPermission(enabled: Boolean): Boolean = changeScope {
+        val current = try { prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) } catch (_: Exception) { return false }
+        if (current == enabled) return true
+        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return false }
+        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return false }
         prefs.edit().putBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, enabled)
             .putString(KEY_CHAT_HISTORY_SESSION, UUID.randomUUID().toString())
             .putLong(KEY_CHAT_HISTORY_GENERATION, next).commit()
     }
 
-    fun rotateChatHistorySession(): Boolean = synchronized(CHAT_HISTORY_LOCK) {
-        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return@synchronized false }
-        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return@synchronized false }
+    fun rotateChatHistorySession(): Boolean = changeScope {
+        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return false }
+        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return false }
         prefs.edit().putString(KEY_CHAT_HISTORY_SESSION, UUID.randomUUID().toString())
             .putLong(KEY_CHAT_HISTORY_GENERATION, next).commit()
     }
 
-    fun selectChatHistoryProfile(profileId: String): Boolean = synchronized(CHAT_HISTORY_LOCK) {
-        val canonical = try { UUID.fromString(profileId).toString() } catch (_: Exception) { return@synchronized false }
-        if (prefs.getString(KEY_CHAT_HISTORY_PROFILE, null) == canonical) return@synchronized true
-        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return@synchronized false }
-        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return@synchronized false }
+    fun selectChatHistoryProfile(profileId: String): Boolean = changeScope {
+        val canonical = try { UUID.fromString(profileId).toString() } catch (_: Exception) { return false }
+        if (prefs.getString(KEY_CHAT_HISTORY_PROFILE, null) == canonical) return true
+        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return false }
+        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return false }
         prefs.edit().putString(KEY_CHAT_HISTORY_PROFILE, canonical)
             .putString(KEY_CHAT_HISTORY_SESSION, UUID.randomUUID().toString())
             .putLong(KEY_CHAT_HISTORY_GENERATION, next).commit()

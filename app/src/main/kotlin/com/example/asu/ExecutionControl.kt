@@ -7,6 +7,8 @@ import com.example.asu.policy.ActionApprovalManager
 import com.example.asu.policy.OpenClaim
 import com.example.asu.prefs.UserPrefs
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asContextElement
+import java.util.UUID
 
 /** Admission only. A sent effect still needs independent reconciliation. */
 internal object ExecutionControl {
@@ -21,12 +23,42 @@ internal object ExecutionControl {
         State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
     } catch (_: Exception) { State.STOPPED }
 
-    fun allowed(c: Context, created: Long? = null): Boolean {
-        if (c.applicationContext !is android.app.Application) return true
-        return try {
-            state(c) == State.ACTIVE && (created == null || created > store(c).getLong("cutoff", Long.MIN_VALUE))
-        } catch (_: Exception) { false }
+    // A pause invalidates outstanding work tickets. A stop also retires the
+    // durable task namespace. Neither decision depends on the device clock.
+    data class Ticket(val revision: String, val owner: String?)
+    private val inherited = ThreadLocal<Ticket?>()
+    private val unavailable = Ticket("unavailable", null)
+    private fun real(c: Context) = c.applicationContext is android.app.Application
+    private fun epoch(c: Context): String {
+        val prefs = store(c)
+        // Upgrade a WO-004 stop conservatively. No pre-upgrade task is readmitted.
+        return if (prefs.contains("cutoff")) "legacy" else prefs.getString("epoch", "") ?: error("epoch")
     }
+
+    fun ticket(c: Context): Ticket = inherited.get() ?: snapshot(c)
+    fun element(c: Context) = inherited.asContextElement(ticket(c))
+    private fun snapshot(c: Context): Ticket = try {
+        if (!real(c)) Ticket("", null)
+        else if (state(c) != State.ACTIVE) unavailable
+        else Ticket(store(c).getString("revision", "") ?: error("revision"), scope(c))
+    } catch (_: Exception) { unavailable }
+
+    fun valid(c: Context, ticket: Ticket) = ticket != unavailable && ticket == snapshot(c)
+    fun allowed(c: Context): Boolean = inherited.get()?.let { valid(c, it) }
+        ?: (!real(c) || state(c) == State.ACTIVE)
+
+    fun newTaskId(c: Context, id: String): String? = runCatching {
+        if (!allowed(c)) return null
+        val generation = if (real(c)) epoch(c) else ""
+        if (generation.isEmpty()) id else "plan_" + generation + "_" + id.removePrefix("plan_")
+    }.getOrNull()
+
+    fun allowedTask(c: Context, id: String): Boolean = runCatching {
+        if (!allowed(c)) return false
+        val generation = if (real(c)) epoch(c) else ""
+        if (generation.isEmpty()) !id.matches(Regex("plan_(?:legacy|[a-f0-9]{32})_.*"))
+        else id.startsWith("plan_" + generation + "_")
+    }.getOrDefault(false)
 
     @Synchronized fun attach(c: Context, job: Job): Boolean {
         if (!allowed(c)) return false
@@ -45,11 +77,16 @@ internal object ExecutionControl {
             (session == null || session != prefs.getString("owner", null)))
             return "Sesi berubah. Gunakan stop darurat lalu mulai permintaan baru."
         val edit = prefs.edit().putString("state", next.name).putString("owner", session)
-        if (next == State.STOPPED) edit.putLong("cutoff", maxOf(System.currentTimeMillis(), prefs.getLong("cutoff", 0)))
+        edit.putString("revision", UUID.randomUUID().toString())
+        if (next == State.STOPPED) edit.remove("cutoff").putString("epoch", UUID.randomUUID().toString().replace("-", ""))
         val saved = OpenClaim.change { edit.commit() }
         if (!saved) {
-            prefs.edit().putString("state", State.STOPPED.name).commit()
+            val fenced = prefs.edit().putString("state", State.STOPPED.name).remove("cutoff")
+                .putString("epoch", UUID.randomUUID().toString().replace("-", "")).commit()
+            consultations.toList().forEach { it.cancel() }
+            ActionApprovalManager.clearAll()
             ModeStore(c).set(AsuMode.OFF)
+            if (!fenced) return "Penyimpanan gagal. Jangan buka kembali akses sebelum memeriksa mode dan tugas."
             return "Status gagal disimpan. Periksa mode sebelum melanjutkan."
         }
         if (next == State.ACTIVE) return "Jeda berakhir. Periksa mode dan izin. Tidak ada tugas yang dijalankan oleh tombol ini."
