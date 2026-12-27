@@ -1,5 +1,9 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-ASU-CODEX-010
+
+[Handoff dan tindakan terbaru](../audit/codex-010/NEXT_ACTION.md) · [Penutupan WO-009](../audit/codex-010/wo009-closure.md). Entri di bawah tetap sebagai riwayat.
+
 ## WO-ASU-CODEX-007
 
 [Mulai dari handoff WO-007](../audit/codex-007/README.md). Sumber a71e2d4, [CI #27](https://github.com/zuk82/misc-dat-731/actions/runs/52054692917) lulus, APK debug kandidat. Uji penerima kedua dan matikan proses saat pemuatan URI. Pastikan efek hanya sekali dan hasil yang belum pasti tidak masuk E1. Jalankan checklist H09 pada perangkat terisolasi dengan Termux yang diizinkan. Tiga dispatch WO-007 sudah dipakai. Bagian berikut adalah riwayat.
