@@ -66,7 +66,7 @@ class P4E1BInvestigationTest {
             })
         }
         val phase = System.getProperty("asu.p4e1b.phase") ?: "corrected"
-        val root = File(System.getProperty("asu.evidence.root") ?: "/workspace/asu-android-goal-003a-p4e1b/evidence")
+        val root = p4e1EvidenceRoot()
         root.mkdirs()
         File(root, if (phase == "baseline") "P4E1B_BASELINE_OBSERVATIONS.json" else "P4E1B_CORRECTED_OBSERVATIONS.json")
             .writeText(JSONObject().apply {

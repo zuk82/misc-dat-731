@@ -112,7 +112,7 @@ class P4E1BSemanticRegressionTest {
                 put("status", if (mismatches.isEmpty()) "PASS" else "FAIL")
             })
         }
-        val out = File(System.getProperty("asu.evidence.root") ?: "/workspace/asu-android-goal-003a-p4e1b/evidence")
+        val out = p4e1EvidenceRoot()
         out.mkdirs()
         File(out, "P4E1B_SEMANTIC_RESULTS.json").writeText(JSONObject().apply {
             put("total", cases.length())

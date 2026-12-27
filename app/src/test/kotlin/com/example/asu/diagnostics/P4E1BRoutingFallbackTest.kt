@@ -160,7 +160,7 @@ class P4E1BRoutingFallbackTest {
             })
             assertFalse("adverse proposal must be rejected: $prompt", validation.accepted)
         }
-        val out = File(System.getProperty("asu.evidence.root") ?: "/workspace/asu-android-goal-003a-p4e1b/evidence")
+        val out = p4e1EvidenceRoot()
         out.mkdirs()
         File(out, "P4E1B_ADVERSE_ORACLE.json").writeText(JSONObject().apply {
             put("total", adverse.size)
