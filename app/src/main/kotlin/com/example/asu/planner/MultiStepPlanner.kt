@@ -2201,7 +2201,7 @@ class MultiStepPlanner(
             totalSteps = 0
         )
 
-        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return@withContext ownerBlocked(task)
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task, terminalRead = true)) return@withContext ownerBlocked(task)
         if (task.status == PlannerStatus.CANCELLED) {
             return@withContext PlanExecutionResult(
                 taskId = taskId,

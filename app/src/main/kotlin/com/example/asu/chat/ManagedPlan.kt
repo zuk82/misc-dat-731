@@ -13,19 +13,19 @@ import org.json.JSONObject
 /** Only the Room commit publishes a plan. A D-only reservation is inert and
  * cannot authorize a different task incarnation, chain or profile. */
 internal object ManagedPlan {
-    private fun chain(row: PlannerEntity): String? = runCatching {
+    private fun chain(row: PlannerEntity, terminalRead: Boolean = false): String? = runCatching {
         val json = JSONObject(row.stageChainState)
         val state = StageChainStore.fromJson(json)
         require(state.taskId == row.taskId && state.goal == row.userGoal)
-        require(StageChainStore.flagsAreWellFormed(json) && !json.optBoolean("closed") &&
+        require(StageChainStore.flagsAreWellFormed(json) && (terminalRead || !json.optBoolean("closed")) &&
             !json.optBoolean("revocationPending") && !json.optBoolean("remediated"))
         state.chainId
     }.getOrNull()
 
-    fun admitted(context: Context?, row: PlannerEntity): Boolean {
+    fun admitted(context: Context?, row: PlannerEntity, terminalRead: Boolean = false): Boolean {
         if (row.stageChainState.isBlank()) return true // Independent planner entry.
         if (context == null) return false
-        val id = chain(row) ?: return false
+        val id = chain(row, terminalRead && row.status == com.example.asu.planner.PlannerStatus.SUCCEEDED) ?: return false
         val owner = AttestationAuthority.binding(context, row) ?: return false
         return owner.chain == id && owner.seal.isEmpty() &&
             UserPrefs(context).recoveryScope()?.profileId == owner.profile
