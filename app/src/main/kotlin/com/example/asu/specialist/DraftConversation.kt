@@ -105,6 +105,11 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             draft.day == "besok" -> Turn("Draf untuk besok disimpan terpisah. Sebutkan tugas hari ini.")
             minutes != null && (draft.deadline != null || draft.tasks.any { it.fixed != null }) ->
                 Turn("Ada jam tetap. Periksa agenda sebelum mengubah rentang waktu.")
+            minutes != null && draft.tasks.all { it.minutes != null } &&
+                draft.tasks.filter { it.required }.sumOf { it.minutes ?: 0 } > minutes -> {
+                val need = draft.tasks.filter { it.required }.sumOf { it.minutes ?: 0 }
+                Turn("Kegiatan wajib perlu $need menit, kurang ${need - minutes} menit. Draf tetap. Tambah waktu atau pilih kegiatan wajib yang dapat dipecah.")
+            }
             else -> present(draft.copy(budget = minutes ?: draft.budget, starts = emptyMap(),
                 ranking = minutes == null && draft.budget == null), false, true)
         }

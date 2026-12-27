@@ -5,7 +5,8 @@ import kotlinx.coroutines.*
 /** A bounded local fan-out. No specialist gets an executor or a free-form instruction. */
 internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unclearBudget: Boolean = false,
                               val needsSubject: Boolean = false, val deadline: String? = null,
-                              val filters: Set<WorkFilter> = setOf(WorkFilter.ALL), val yesterday: Boolean = false) {
+                              val filters: Set<WorkFilter> = setOf(WorkFilter.ALL), val yesterday: Boolean = false,
+                              val recoverYesterday: Boolean = false, val focus: Boolean = false, val reported: Int? = null) {
     enum class Topic(val title: String) {
         BATTERY("Baterai"), WORK("Pekerjaan"), SHELL("Termux"), PLAN("Prioritas"), EXPERIENCE("Pengalaman")
     }

@@ -378,4 +378,20 @@ class TermuxJobReconciliationTest {
         val untouchedJob = fakeDao.getJobById("job_unknown_1")
         assertEquals("Status RESULT_UNKNOWN tidak boleh diubah jika korelasi token tidak cocok", TermuxStatus.RESULT_UNKNOWN.name, untouchedJob?.status)
     }
+
+    @Test fun oldPendingAndCancelledSurviveUnrelatedTraffic() = runBlocking {
+        repeat(242) { i ->
+            fakeDao.insertOrUpdate(TermuxJobEntity("old$i", "tok$i", "pwd",
+                if (i < 121) "DISPATCHED" else "SUCCEEDED", createdAt = i.toLong(), updatedAt = i.toLong()))
+        }
+        val stopped = TermuxJobEntity("cancel","stopped","pwd","CANCELLED")
+        fakeDao.insertOrUpdate(stopped)
+        val result = TermuxResult(TermuxStatus.SUCCEEDED, exitCode = 0, token = stopped.token)
+        TermuxJobManager.handleExecutionCallback(fakeContext, stopped.token, result)
+        repeat(2) { TermuxJobManager.reconcileDanglingJobs(fakeContext, force = true) }
+        check(fakeDao.getJobByToken(stopped.token) == stopped)
+        check(fakeDao.jobs.size == 243 && fakeDao.jobs.values.count { it.status == "RESULT_UNKNOWN" } == 121)
+        check(fakeDao.jobs.values.count { it.status == "SUCCEEDED" } == 121)
+        check(TermuxBridge.getActiveCount() == 0)
+    }
 }

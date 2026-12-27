@@ -85,7 +85,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     ) { uri: Uri? ->
         if (uri != null) {
             lifecycleScope.launch(Dispatchers.IO) {
-                val fileText = FileReader.extractText(applicationContext, uri)
+                val fileText = FileReader.readAttachment(applicationContext, uri)
                 withContext(Dispatchers.Main) {
                     if (!isFinishing && !isDestroyed) {
                         findViewById<EditText>(R.id.etMessage).setText("[Isi File]:\n$fileText")

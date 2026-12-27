@@ -51,3 +51,19 @@ if (len(expected) != 28 or [r[2] for r in rows] != expected or
         any(int(r[4]) for r in rows[14:])):
     raise SystemExit("CH13 incomplete or unexpected dispatch")
 print("CH13 28 decisions, 11 single effects, zero unrequested writes")
+
+def ch15_lines(suite):
+    tree = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat." + suite + ".xml")
+    return [r.split("|") for r in tree.findtext("system-out", "").splitlines() if r.startswith("CH15|")]
+
+intent = ch15_lines("LaunchContextTest")
+planning = ch15_lines("PersonalChatTest")
+if ([i[1] for i in intent] != list(map(str, range(9))) or any(i[2] != "true" for i in intent)
+        or [i[1] for i in planning] != ["FOCUS60", "FOCUS25", "FOCUS15", "RECOVER"]
+        or any(i[2:] != ["true", "true"] for i in planning)):
+    raise SystemExit("CH15 incomplete intent or state evidence")
+for suite, method in [("FileContinuationTest", "ch15Backup"), ("RecoveryTurnTest", "ch15Selective")]:
+    tree = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat." + suite + ".xml")
+    if not any(t.get("name") == method for t in tree.findall("testcase")):
+        raise SystemExit("Missing CH15 integrated outcome " + method)
+print("CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison")

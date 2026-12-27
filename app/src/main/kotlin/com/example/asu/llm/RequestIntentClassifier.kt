@@ -153,6 +153,9 @@ internal object RequestIntentClassifier {
             ).copy(ambiguity = "unmatched quotation")
         }
 
+        if (OpeningContext.information(clean)) return RequestIntent(RequestIntentType.INFORMATION_REQUEST,
+            objective = clean, informationalComponent = clean, quotedContent = quoted)
+
         val hasConditional = conditional.containsMatchIn(normalized)
         val hasNegative = negative.containsMatchIn(normalized)
         val hasStateStart = stateStart.containsMatchIn(normalized)

@@ -118,6 +118,7 @@ class ShakeDetector(private val onShake: () -> Unit) : SensorEventListener {
     fun isRunning(): Boolean = registered
 
     override fun onSensorChanged(event: SensorEvent) {
+        if (!registered || event.sensor?.type != Sensor.TYPE_ACCELEROMETER) return
         if (event.values.size < 3) return
         val x = event.values[0]
         val y = event.values[1]

@@ -190,11 +190,12 @@ class ASuAccessibilityService : AccessibilityService(), AccessibilityModeControl
         val screenOn = isScreenOn()
         val shouldRun = ShakePolicy.shouldRun(mode, prefs.shakeOn, screenOn, taskRunning)
         if (shouldRun) {
-            if (lastShakeShouldRun == true && shake != null) return
+            if (lastShakeShouldRun == true && shake?.isRunning() == true) return
             lastShakeShouldRun = true
             val detector = shake ?: ShakeDetector { onTriggered() }.also { shake = it }
             detector.start(this)
-            Log.i(TAG, "shake state changed: running=true")
+            lastShakeShouldRun = detector.isRunning()
+            Log.i(TAG, "shake state changed: running=$lastShakeShouldRun")
         } else {
             if (lastShakeShouldRun == false && shake == null) return
             lastShakeShouldRun = false

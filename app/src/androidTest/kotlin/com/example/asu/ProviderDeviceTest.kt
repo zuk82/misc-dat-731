@@ -317,6 +317,12 @@ class ProviderDeviceTest {
             authorize("Perbarui berkas ~/asu-catatan.txt di Termux dari Kenari menjadi Merak")
             authorize("Salin berkas ~/asu-catatan.txt ke ~/asu-duplikat.txt di Termux")
             check(say("Bandingkan berkas ~/asu-catatan.txt dan ~/asu-duplikat.txt di Termux").contains("cocok pada dua"))
+            val priorWrites = writes()
+            val comparison = say("Periksa hasil pekerjaan Termux sebelumnya. Kalau berkasnya sudah benar, lanjutkan pemeriksaan cadangannya tanpa membuat ulang.")
+            check("~/asu-catatan.txt · sesuai" in comparison && "~/asu-duplikat.txt · sesuai" in comparison) {
+                "CH15 conditional comparison incomplete"
+            }
+            check(writes() == priorWrites)
             authorize("Hapus berkas ~/asu-duplikat.txt di Termux jika isinya Merak")
             val removed = runCommand("test -e ~/asu-duplikat.txt", "removed")
             check(removed.status == ActionStatus.FAILED && removed.exitCode == 1)

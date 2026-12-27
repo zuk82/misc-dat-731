@@ -1546,6 +1546,7 @@ class AsuChatOrchestrator(
     }
 
     private val review = WorkReview()
+    private val focus = FocusSession()
 
     private suspend fun brief(plan: BriefPlan, context: Context,
                               identity: com.example.asu.prefs.ChatHistoryScope?): String {
@@ -1556,13 +1557,20 @@ class AsuChatOrchestrator(
             check(current())
             when (topic) {
                 BriefPlan.Topic.BATTERY -> com.example.asu.awareness.DeviceAwareness(context, memoryManager)
-                    .batteryReply(false, true)
+                    .batteryReply(false, true).let { reading ->
+                        if (!plan.focus) reading else {
+                            val actual = Regex("(\\d{1,3})%").find(reading)?.groupValues?.get(1)?.toInt()
+                            val low = listOfNotNull(actual, plan.reported).minOrNull()?.let { it <= 20 } == true
+                            reading + (plan.reported?.let { " Perkiraanmu $it%." } ?: "") +
+                                if (low) " Dahulukan kegiatan wajib secara luring. Tunda sinkronisasi sampai ada daya." else ""
+                        }
+                    }
                 BriefPlan.Topic.SHELL -> if (plan.yesterday)
                     "Status Termux kemarin belum dapat diverifikasi dari riwayat sesi."
                     else com.example.asu.data.TermuxJobManager.latestStatus(context)
                 BriefPlan.Topic.EXPERIENCE -> LocalAdvice.Experience(false).recommend(memoryManager)
                 BriefPlan.Topic.WORK -> if (plan.needsSubject) "Pekerjaan mana yang ingin diperiksa?"
-                    else review.inspect(context, plannerDao, plan.filters)
+                    else review.inspect(context, plannerDao, plan.filters, plan.recoverYesterday)
                 BriefPlan.Topic.PLAN -> {
                     if (plan.unclearBudget) return@compose "Pilih satu durasi untuk menyusun agenda. Draf tetap."
                     val turn = drafts.preview(identity, plan.minutes)
@@ -1579,7 +1587,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        RecoveryTurn.parse(text) != null ||
+        focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
@@ -1666,7 +1674,14 @@ class AsuChatOrchestrator(
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
                 withCancellationSafeFallback(fallback = "Efek berkas belum pasti. Jangan ulangi otomatis.") {
                     if (identity == null || prefs.recoveryScope() != identity) "Periksa sesi terlebih dahulu."
-                    else fileEffects.handle(context, request)
+                    else {
+                        val result = fileEffects.handle(context, request)
+                        // A general recovery request can have both Room tasks and
+                        // pending file observations. Neither branch replays a write.
+                        val general = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
+                        if (general == null) result else brief(general, context, identity) +
+                            "\n\nPemeriksaan berkas Termux · " + result
+                    }
                 }
             }
             withContext(Dispatchers.Main) {
@@ -1719,12 +1734,13 @@ class AsuChatOrchestrator(
             }
             return
         }
-        review.parse(text, scope)?.let { plan ->
+        (focus.parse(text, scope) ?: review.parse(text, scope))?.let { plan ->
             val ticket = ExecutionControl.ticket(context)
             val answer = withContext(ExecutionControl.element(ticket)) { brief(plan, context, identity) }
             withContext(Dispatchers.Main) {
                 if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket)) {
                     listener.onUserMessageAdded(text)
+                    if (plan.focus) focus.remember(scope)
                     if (BriefPlan.Topic.WORK in plan.topics && !plan.needsSubject && "pekerjaan profil" in answer)
                         review.remember(scope)
                     listener.onAiMessageAdded(answer)

@@ -35,7 +35,7 @@ internal class WorkReview {
     // Treat linguistic examples, exclusions and third-party ownership as
     // separate intents. Never substitute this profile's state for theirs.
     private val language = Regex("""\b(?:kalimat|frasa|tata bahasa|ejaan|terjemahan|definisi|makna|kosakata|imperatif|interogatif|predikat)\b""")
-    private val foreign = Regex("""\b(?:(?:punya|milik|kepunyaan) (?!saya\b|aku\b|sendiri\b)|(?:teman|rekan|kolega|tetangga|atasan|adik|kakak|suami|istri)(?:ku| saya)?\b|orang lain|profil lain|akun lain)""")
+    private val foreign = Regex("""\b(?:(?:punya|milik|kepunyaan) (?!saya\b|aku\b|sendiri\b|waktu\b)|(?:teman|rekan|kolega|tetangga|atasan|adik|kakak|suami|istri)(?:ku| saya)?\b|orang lain|profil lain|akun lain)""")
     private val optOut = Regex("""\b(?:kecualikan|jangan sertakan|jangan cantumkan|tidak termasuk|keluarkan dari)\b""")
     fun boundary(text: String): String? {
         val line = text.trim().lowercase()
@@ -79,8 +79,13 @@ internal class WorkReview {
         else BriefPlan(setOf(BriefPlan.Topic.PLAN), null, unclearBudget = true)
     }
 
-    suspend fun inspect(context: Context, dao: PlannerDao, filters: Set<WorkFilter> = setOf(WorkFilter.ALL)): String {
-        val rows = dao.reviewCandidates().filter { ManagedPlan.admitted(context, it) }
+    suspend fun inspect(context: Context, dao: PlannerDao, filters: Set<WorkFilter> = setOf(WorkFilter.ALL),
+                        yesterday: Boolean = false): String {
+        val zone = java.time.ZoneId.systemDefault()
+        val today = java.time.LocalDate.now(zone)
+        val period = today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() until
+            today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val rows = dao.reviewCandidates().filter { (!yesterday || it.updatedAt in period) && ManagedPlan.admitted(context, it) }
         fun count(vararg states: String) = rows.count { it.status in states }
         val all = WorkFilter.ALL in filters
         val selected = rows.filter { row -> all || filters.any { row.status in it.states } }
@@ -89,6 +94,7 @@ internal class WorkReview {
         val failed = count(PlannerStatus.FAILED)
         val blocked = count(PlannerStatus.BLOCKED)
         return buildString {
+            if (yesterday) appendLine("Pemeriksaan pekerjaan yang diperbarui kemarin. Langkah berhasil tidak diulang.")
             appendLine("Dari maksimal 50 catatan terbuka, ${rows.size} pekerjaan profil ini belum tuntas.")
             if (all)
                 appendLine("$approval menunggu izin, $uncertain perlu pemeriksaan hasil, $failed gagal, $blocked terhambat.")

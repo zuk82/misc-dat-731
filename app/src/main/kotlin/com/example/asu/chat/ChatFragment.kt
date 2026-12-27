@@ -165,7 +165,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (uri != null && isAdded && view != null) {
             val ctx = context?.applicationContext ?: return@registerForActivityResult
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                val fileText = FileReader.extractText(ctx, uri)
+                val fileText = FileReader.readAttachment(ctx, uri)
                 withContext(Dispatchers.Main) {
                     if (isAdded && view != null) {
                         showAttachmentDialog(fileText)

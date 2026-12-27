@@ -71,7 +71,7 @@ class PersonalChatTest {
                     check(shell.status == "CREATED")
                     val states = listOf("WAITING_APPROVAL","FAILED","RESULT_UNKNOWN","SUCCEEDED")
                     states.forEachIndexed { i, state ->
-                        val id = "field-$i"
+                        val id = "personal-$i"
                         val goal = "ASU_PRIVATE $i"
                         val step = PlanStep("first", goal,"openApp","ASU_PRIVATE",status=state)
                         val row = PlannerEntity(id,goal,state,PlannerEntity.serializeSteps(listOf(step)),
@@ -115,5 +115,21 @@ class PersonalChatTest {
             AppDatabase.setInstanceForTest(null); worker.shutdownNow()
             db.close()
         }
+    }
+}
+
+class FocusIsolationTest {
+    @Test fun correctionsRequireLiveContext() {
+        var clock = 0L
+        val focus = FocusSession { clock }
+        val user = com.example.asu.prefs.ChatHistoryScope("a", "session", 1L)
+        check(focus.parse("Ralat, cuma 35 menit",user) == null)
+        focus.remember(user)
+        check(focus.parse("Ralat, cuma 35 menit",user)?.minutes == 35)
+        check(focus.parse("Ralat, cuma 35 menit",user.copy(sessionId="other")) == null)
+        check(focus.parse("Ralat, 35 menit atau 5 menit",user) == null)
+        check(focus.parse("Ralat, 35 menit lalu kirim pesan",user) == null)
+        clock = 300001
+        check(focus.parse("Ralat, cuma 35 menit",user) == null)
     }
 }

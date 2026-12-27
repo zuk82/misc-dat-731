@@ -220,7 +220,7 @@ class MonitorService : Service() {
             }
             try {
                 detector.start(applicationContext)
-                shakeDetector = detector
+                if (detector.isRunning()) shakeDetector = detector
             } catch (error: Exception) {
                 try {
                     detector.stop(applicationContext)
