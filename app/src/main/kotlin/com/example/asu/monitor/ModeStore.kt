@@ -60,7 +60,7 @@ class ModeStore(context: Context) {
             .remove(OneShotGrantStore.KEY_ISSUED_AT)
             .remove(OneShotGrantStore.KEY_EXPIRES_AT)
         if (mode != readUnlocked()) PolicyHistory.record(prefs, edit, PolicyHistory.Event.valueOf(mode.name))
-        edit.commit() && prefs.getString(KEY_MODE, null) == mode.name && !prefs.contains(OneShotGrantStore.KEY_ID)
+        edit.commit() && prefs.getString(KEY_MODE, null) == mode.name && prefs.getString(OneShotGrantStore.KEY_ID, null) == null
     } catch (_: Exception) {
         false
     }
