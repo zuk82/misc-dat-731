@@ -21,6 +21,14 @@ internal val ch15 = PersonalChatTest::class.java.getResourceAsStream("/ch15.tsv"
 }
 
 class LaunchContextTest {
+    @Test fun hoursDoNotConsumeActionsAndSupportOvernightVisits() {
+        check(OpeningContext.reply("Cari jam buka toko") == null)
+        check(OpeningContext.reply("Buka aplikasi Jam") == null)
+        check(OpeningContext.reply("Kirim pesan jam buka toko") == null)
+        check("masuk jam buka" in requireNotNull(OpeningContext.reply("Kedai buka 21.00–03.00, jam 01.30 masih buka?")))
+        check("di luar" in requireNotNull(OpeningContext.reply("Kedai buka 09:00-17:00, pukul 17:00 masih buka?")))
+    }
+
     @Test fun ch15Intent() {
         var passed = 0
         check(ch15.size == 15)
@@ -81,6 +89,15 @@ class PersonalChatTest {
                         check(ManagedPlan.publish(db,app,row,owner))
                     }
                     val before = db.plannerDao().getAllTasks()
+                    for ((_, question) in ch15.take(6)) {
+                        answers.clear()
+                        chat.handleMessage(question,app,listener)
+                        val reply = answers.single()
+                        check("Jam buka belum terverifikasi" in reply || "Tidak ada aplikasi yang dibuka" in reply)
+                        check(db.plannerDao().getAllTasks() == before && db.termuxJobDao().getRecentJobs(10) == listOf(shell))
+                        check(shadowOf(app).nextStartedActivity == null &&
+                            com.example.asu.policy.ActionApprovalManager.getPendingRequests().isEmpty())
+                    }
                     var passed = 0
                     for ((expected,input) in ch15.subList(9,13)) {
                         answers.clear()
@@ -103,6 +120,12 @@ class PersonalChatTest {
                         if (ok) passed++
                     }
                     check(passed == 4)
+                    repeat(60) { i ->
+                        db.plannerDao().insertOrUpdateTask(before.first().copy(taskId = "noise-$i", updatedAt = System.currentTimeMillis()))
+                    }
+                    answers.clear()
+                    chat.handleMessage(ch15[12].second,app,listener)
+                    check("2 pekerjaan" in answers.single() && "1 gagal" in answers.single())
                 }
             }
             val deadline = System.nanoTime() + 60_000_000_000L

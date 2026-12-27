@@ -21,6 +21,7 @@ import com.example.asu.llm.BrainResponse
 import com.example.asu.llm.BrainSource
 import com.example.asu.llm.LocalCapabilityAdapter
 import com.example.asu.llm.RequestIntentClassifier
+import com.example.asu.llm.OpeningContext
 import com.example.asu.ExecutionControl
 import com.example.asu.llm.TwoBrainRouter
 import com.example.asu.specialist.LocalTextReview
@@ -1587,7 +1588,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
+        OpeningContext.reply(text) != null || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
@@ -1638,6 +1639,15 @@ class AsuChatOrchestrator(
         val identity = scope ?: prefs.recoveryScope()
         val fileRequest = FileGoal.parse(text)
         if (fileRequest == null) fileEffects.clearPreview()
+        OpeningContext.reply(text)?.let { answer ->
+            withContext(Dispatchers.Main) {
+                if (identity == prefs.recoveryScope()) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(answer)
+                }
+            }
+            return
+        }
         RecoveryTurn.parse(text)?.let { turn ->
             val ticket = ExecutionControl.ticket(context)
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {

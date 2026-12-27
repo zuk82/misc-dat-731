@@ -85,7 +85,9 @@ internal class WorkReview {
         val today = java.time.LocalDate.now(zone)
         val period = today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() until
             today.atStartOfDay(zone).toInstant().toEpochMilli()
-        val rows = dao.reviewCandidates().filter { (!yesterday || it.updatedAt in period) && ManagedPlan.admitted(context, it) }
+        // Select the date before LIMIT. A busy morning must not hide yesterday's work.
+        val candidates = if (yesterday) dao.reviewCandidates(period.first, period.last) else dao.reviewCandidates()
+        val rows = candidates.filter { ManagedPlan.admitted(context, it) }
         fun count(vararg states: String) = rows.count { it.status in states }
         val all = WorkFilter.ALL in filters
         val selected = rows.filter { row -> all || filters.any { row.status in it.states } }
