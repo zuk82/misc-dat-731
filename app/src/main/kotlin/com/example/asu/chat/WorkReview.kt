@@ -1,0 +1,74 @@
+package com.example.asu.chat
+
+import android.content.Context
+import android.os.SystemClock
+import com.example.asu.planner.*
+import com.example.asu.prefs.ChatHistoryScope
+
+/** Remember only the topic, never a query, row, prior diagnosis or authority. */
+internal class WorkReview {
+    private data class Focus(val owner: ChatHistoryScope, val at: Long)
+    @Volatile private var focus: Focus? = null
+    fun remember(owner: ChatHistoryScope?) {
+        focus = owner?.let { Focus(it, SystemClock.elapsedRealtime()) }
+    }
+
+    private val reference = Regex("""(?:tolong |coba )?(?:(?:bagaimana dengan|gimana|cek|lihat|periksa) )?yang (?:hasilnya )?(?:masih )?(?:gagal|menggantung|tertunda|belum pasti)(?: tadi| itu)?[?.!]?""")
+    private val range = Regex("""\b(\d{1,4})\s*(?:menit|mnt)?\s+atau\s+(\d{1,4})\s*(?:menit|mnt)\b""")
+    private val quote = Regex("""(?:[“”‘’]|\b(?:kutip|kutipan|artinya|terjemahkan|arti kata)\b)""")
+    fun quoted(text: String) = text.length <= 512 && quote.containsMatchIn(text.lowercase()) &&
+        Regex("""\b(?:baterai|termux|tugas|kerjaan|pekerjaan|batre)\b""").containsMatchIn(text.lowercase())
+
+    fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
+        if (text.length !in 6..320 || quoted(text)) return null
+        val line = text.lowercase().trim()
+        if (reference.matches(line)) {
+            val same = focus?.let { owner == it.owner && SystemClock.elapsedRealtime() - it.at in 0..300000 } == true
+            return BriefPlan(setOf(BriefPlan.Topic.WORK), null, needsSubject = !same)
+        }
+        val alternatives = range.findAll(line).singleOrNull() ?: return BriefPlan.parse(text)
+        val core = BriefPlan.parse(line.replaceRange(alternatives.range, "")) ?: return null
+        if (BriefPlan.Topic.WORK !in core.topics || BriefPlan.Topic.PLAN !in core.topics || core.minutes != null) return null
+        return core.copy(unclearBudget = true)
+    }
+
+    suspend fun inspect(context: Context, dao: PlannerDao): String {
+        val rows = dao.reviewCandidates().filter { ManagedPlan.admitted(context, it) }
+        fun count(vararg states: String) = rows.count { it.status in states }
+        val uncertain = count(PlannerStatus.RESULT_UNKNOWN, PlannerStatus.WAITING_RESULT)
+        val approval = count(PlannerStatus.WAITING_APPROVAL)
+        val failed = count(PlannerStatus.FAILED)
+        val blocked = count(PlannerStatus.BLOCKED)
+        return buildString {
+            appendLine("Dari maksimal 50 catatan terbuka, ${rows.size} pekerjaan profil ini belum tuntas.")
+            appendLine("$approval menunggu izin, $uncertain perlu pemeriksaan hasil, $failed gagal, $blocked terhambat.")
+            if (uncertain > 0) appendLine("Periksa efek di tujuan dahulu. Hasil yang belum pasti tidak boleh diulang.")
+            if (approval > 0) appendLine("Tinjau izin untuk langkah tertunda di Aktivitas.")
+            rows.sortedWith(compareByDescending<PlannerEntity> { it.priority }.thenBy { it.createdAt })
+                .take(5).forEach { row ->
+                    val steps = row.parseStepsStructural()
+                    val active = steps?.getOrNull(row.currentStepIndex)
+                    val done = steps?.count { it.status == PlannerStatus.SUCCEEDED } ?: 0
+                    val waiting = steps?.count { s -> s.dependencies.any { d ->
+                        steps.none { it.stepId == d && it.status == PlannerStatus.SUCCEEDED }
+                    } } ?: 0
+                    val reason = when {
+                        active == null -> "Catatan langkah tidak lengkap. Periksa detail."
+                        active.stopAfterResult -> "Penghentian diminta. Tunggu hasil."
+                        row.status in setOf(PlannerStatus.RESULT_UNKNOWN, PlannerStatus.WAITING_RESULT) ->
+                            "Bukti akhir belum ada. Cocokkan dengan aplikasi tujuan."
+                        row.status == PlannerStatus.WAITING_APPROVAL -> "Izin langkah belum diberikan."
+                        row.status == PlannerStatus.RUNNING -> "Sedang diproses. Jangan mulai salinan baru."
+                        waiting > 0 -> "$waiting langkah menunggu prasyarat."
+                        row.status == PlannerStatus.FAILED && active.dispatchStarted == false ->
+                            "Gagal sebelum pengiriman. Periksa aplikasi dan izin."
+                        row.status == PlannerStatus.FAILED -> "Penyebab belum pasti. Periksa hasil dan catatan kesalahan."
+                        row.status == PlannerStatus.BLOCKED -> "Periksa hambatan di Aktivitas."
+                        else -> "Tinjau kesiapan langkah selanjutnya di Aktivitas."
+                    }
+                    appendLine("• Prioritas ${row.priority}, langkah tercatat berhasil $done. $reason")
+                }
+            append("Tidak ada yang dijalankan ulang.")
+        }
+    }
+}

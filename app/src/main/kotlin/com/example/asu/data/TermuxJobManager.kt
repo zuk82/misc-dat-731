@@ -77,7 +77,7 @@ object TermuxJobManager {
         val cleanup = if ("ASU_CLEANUP_FAILED" in job.stderr) " Pembersihan berkas sementara gagal." else ""
         val title = if (job.status == "SUCCEEDED") "Proses selesai" else statusLabel(job)
         return if (ExecutionControl.valid(context, ref.ticket) && (recent == null || recent == ref))
-            "$title. $detail$cleanup" else missing
+            "Termux • $title. $detail$cleanup" else missing
     }
 
     internal fun resetProcessReconciliationForTest() {

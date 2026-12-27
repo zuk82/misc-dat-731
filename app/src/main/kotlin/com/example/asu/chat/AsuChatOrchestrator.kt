@@ -1527,6 +1527,8 @@ class AsuChatOrchestrator(
         }
     }
 
+    private val review = WorkReview()
+
     private suspend fun brief(plan: BriefPlan, context: Context,
                               identity: com.example.asu.prefs.ChatHistoryScope?): String {
         val ticket = ExecutionControl.ticket(context)
@@ -1539,30 +1541,17 @@ class AsuChatOrchestrator(
                     .batteryReply(false, true)
                 BriefPlan.Topic.SHELL -> com.example.asu.data.TermuxJobManager.latestStatus(context)
                 BriefPlan.Topic.EXPERIENCE -> LocalAdvice.Experience(false).recommend(memoryManager)
-                BriefPlan.Topic.WORK -> {
-                    val rows = plannerDao.getRecentTasks(50).filter {
-                        it.stageChainState.isNotBlank() && it.status !in setOf(PlannerStatus.SUCCEEDED, PlannerStatus.CANCELLED) &&
-                            ManagedPlan.admitted(context, it)
-                    }
-                    val uncertain = rows.count { it.status in setOf(PlannerStatus.RESULT_UNKNOWN, PlannerStatus.WAITING_RESULT) }
-                    val approval = rows.count { it.status == PlannerStatus.WAITING_APPROVAL }
-                    val next = when {
-                        uncertain > 0 -> "Periksa efek di tujuan sebelum mengulang bagian yang belum pasti."
-                        approval > 0 -> "Tinjau permintaan izin di Aktivitas."
-                        rows.isNotEmpty() -> "Pilih tugas di Aktivitas untuk melihat langkah yang tersisa."
-                        else -> ""
-                    }
-                    "Dalam 50 catatan terakhir, " + rows.size + " pekerjaan profil ini belum tuntas. " +
-                        "$approval menunggu izin, $uncertain perlu pemeriksaan hasil. Tidak ada yang dijalankan ulang. $next"
-                }
+                BriefPlan.Topic.WORK -> if (plan.needsSubject) "Pekerjaan mana yang ingin diperiksa?"
+                    else review.inspect(context, plannerDao)
                 BriefPlan.Topic.PLAN -> {
+                    if (plan.unclearBudget) return@compose "Pilih satu durasi untuk menyusun agenda. Draf tetap."
                     val turn = drafts.preview(identity, plan.minutes)
                     val result = drafts.evaluate(turn) { command ->
                         val answer = twoBrainRouter.routeAndExecute(command, context)
                         com.example.asu.core.SpecialistAnswer(answer.content, answer.specialistAccepted, answer.agendaStarts)
                     }
                     if (!drafts.fresh(turn)) "Draf berubah. Silakan periksa agenda terkini."
-                    else "Usulan dari draf sesi ini. Jadwal tetap.\n" + result.text
+                    else (plan.deadline?.let { "Target $it. Pastikan masih tersedia ${plan.minutes} menit. " } ?: "") + "Usulan dari draf sesi ini. Jadwal tetap.\n" + result.text
                 }
             }
         }
@@ -1570,7 +1559,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        DeviceRoutes.matches(text) || BriefPlan.parse(text) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        DeviceRoutes.matches(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1626,12 +1615,18 @@ class AsuChatOrchestrator(
             }
             return
         }
-        BriefPlan.parse(text)?.let { plan ->
+        if (review.quoted(text)) {
+            withContext(Dispatchers.Main) { listener.onAiMessageAdded("Teks itu dibaca sebagai kutipan. Tidak ada data perangkat yang diperiksa.") }
+            return
+        }
+        review.parse(text, scope)?.let { plan ->
             val ticket = ExecutionControl.ticket(context)
             val answer = withContext(ExecutionControl.element(ticket)) { brief(plan, context, identity) }
             withContext(Dispatchers.Main) {
                 if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket)) {
                     listener.onUserMessageAdded(text)
+                    if (BriefPlan.Topic.WORK in plan.topics && !plan.needsSubject && "pekerjaan profil" in answer)
+                        review.remember(scope)
                     listener.onAiMessageAdded(answer)
                 } else listener.onAiMessageAdded("Sesi atau kontrol berubah. Hasil tidak ditampilkan.")
             }

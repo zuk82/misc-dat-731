@@ -128,6 +128,7 @@ class FakePlannerDao : PlannerDao {
         }
     }
 
+    override suspend fun reviewCandidates() = getAllTasks().filter { it.stageChainState.isNotBlank() && it.status !in setOf("SUCCEEDED", "CANCELLED") }.take(50)
     override suspend fun getRecentTasks(limit: Int): List<PlannerEntity> {
         return tasks.values.sortedByDescending { it.updatedAt }.take(limit)
     }
