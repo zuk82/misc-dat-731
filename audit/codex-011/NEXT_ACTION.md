@@ -1,3 +1,7 @@
 # WO-011 · checkpoint
 
 Basis 0ac68c3e8b0e4a162fb151c4a0d9033c1332f79a di codex/asu-takeover-001, Draft #1. Dua commit bukti sejak d5bafbd. CI #35 sukses. Korpus dibekukan a52a4aa, pengukuran 4e94261, pembandingan dua berkas dan uji interupsi H09 91eeb64. Uji lokal dan integrasi belum selesai. Jalankan ChallengeChatTest di basis dengan dua berkas uji dari 4e94261 lalu bandingkan kandidat. Tiga dispatch tersisa. OFF dan V12 dipertahankan.
+
+## Integrasi b716071af4b551851215a948dd4706f102380daf
+
+Chat 49/100 → 93/100 sesuai penanda beku. Uji terarah lolos termasuk dua koneksi Room, loopback, decoding, kontrol tautan dan kompilasi instrumentasi. Skenario 31, 37, 42, 60, 69, 75, 77 perlu ditinjau tanpa mengubah oracle. Hasil perangkat belum diketahui. Periksa `gh run view 52096324274`, JUnit lokal, lint serta bukti tiga aplikasi, H09, T40 dan PSS sebelum menarik kesimpulan. CI #36 berjalan, sisa dua dispatch khusus perbaikan.
