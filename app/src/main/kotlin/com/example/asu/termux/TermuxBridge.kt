@@ -429,7 +429,7 @@ object TermuxBridge {
             intent.hasExtra("result") -> parseResultBundle(intent.getBundleExtra("result"))
             intent.hasExtra(EXTRA_RESULT_BUNDLE) -> parseResultBundle(intent.getBundleExtra(EXTRA_RESULT_BUNDLE))
             intent.hasExtra("exitCode") -> parseResult(intent.getStringExtra("stdout"),
-                intent.getStringExtra("stderr"), intent.getIntExtra("exitCode", -1))
+                intent.getStringExtra("stderr"), intent.getIntExtra("exitCode", -1).takeIf { it >= 0 })
             else -> parseResultBundle(null)
         }
     } catch (_: RuntimeException) { parseResultBundle(null) }
@@ -448,7 +448,7 @@ object TermuxBridge {
                 message = "Termux melaporkan kendala layanan. Periksa izin dan konfigurasi sebelum melanjutkan.")
         val stdout = bundle.getString("stdout")
         val stderr = bundle.getString("stderr")
-        val exitCode = if (bundle.containsKey("exitCode")) bundle.getInt("exitCode", -1) else null
+        val exitCode = if (bundle.containsKey("exitCode")) bundle.getInt("exitCode", -1).takeIf { it >= 0 } else null
         return parseResult(stdout, stderr, exitCode)
     }
 
@@ -470,10 +470,15 @@ object TermuxBridge {
         customToken: String?,
         timeoutOverrideMs: Long?,
         onResult: (TermuxResult) -> Unit
+    ): TermuxResult = executeGuarded(context, command, customToken, timeoutOverrideMs, { true }, onResult)
+
+    internal fun executeGuarded(
+        context: Context, command: String, customToken: String?, timeoutOverrideMs: Long?,
+        stillAdmitted: () -> Boolean, onResult: (TermuxResult) -> Unit
     ): TermuxResult {
         val trimmed = normalizeCommand(command)
         if (trimmed.contains('\n')) {
-            return executeScriptWithTimeout(context, trimmed, customToken, timeoutOverrideMs, onResult)
+            return executeGuarded(context, scriptWrapper(trimmed), customToken, timeoutOverrideMs, stillAdmitted, onResult)
         }
         val reqId = sequence.incrementAndGet()
         val token = customToken ?: "req_${reqId}_${System.currentTimeMillis()}"
@@ -572,29 +577,29 @@ object TermuxBridge {
             return failedResult
         }
 
-        mainHandler.postDelayed(timeoutRunnable, timeoutMs)
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            appContext,
-            reqId,
-            Intent(action).setPackage(appContext.packageName),
-            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
-        )
-
-        val plan = resolveExecutionPlan(trimmed)
-        val intent = Intent().apply {
-            setClassName("com.termux", "com.termux.app.RunCommandService")
-            this.action = "com.termux.RUN_COMMAND"
-            putExtra("com.termux.RUN_COMMAND_PATH", plan.executablePath)
-            putExtra("com.termux.RUN_COMMAND_ARGUMENTS", plan.arguments)
-            putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
-            putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
-            putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pendingIntent)
-        }
-
         return try {
+            mainHandler.postDelayed(timeoutRunnable, timeoutMs)
+
+            val pendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                reqId,
+                Intent(action).setPackage(appContext.packageName),
+                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
+            )
+
+            val plan = resolveExecutionPlan(trimmed)
+            val intent = Intent().apply {
+                setClassName("com.termux", "com.termux.app.RunCommandService")
+                this.action = "com.termux.RUN_COMMAND"
+                putExtra("com.termux.RUN_COMMAND_PATH", plan.executablePath)
+                putExtra("com.termux.RUN_COMMAND_ARGUMENTS", plan.arguments)
+                putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+                putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+                putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pendingIntent)
+            }
+
             val admitted = com.example.asu.ExecutionControl.valid(appContext, admission) &&
-                permissionCurrent(appContext) && activeCommands[token] === execution
+                permissionCurrent(appContext) && stillAdmitted() && activeCommands[token] === execution
             val component = if (admitted)
                 appContext.startService(intent) else null
             if (component == null) {

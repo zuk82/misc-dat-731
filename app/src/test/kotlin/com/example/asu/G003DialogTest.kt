@@ -120,6 +120,9 @@ class G003DialogTest {
             .apply{isAccessible=true}.invoke(fragment,job)
         val d=ShadowDialog.getLatestDialog()
         check(!d.findViewById<TextView>(R.id.tvDetailCheckpoint).text.contains("CANARY"))
+        check("echo" !in d.findViewById<TextView>(R.id.tvDetailGoal).text)
+        check("sesi" in d.findViewById<TextView>(R.id.tvDetailStatus).text)
+        check(d.findViewById<TextView>(R.id.btnCancelTask).text == "Tutup")
     }
     @Test fun historyClearBarrier(){
         val h=HistoryFragment()

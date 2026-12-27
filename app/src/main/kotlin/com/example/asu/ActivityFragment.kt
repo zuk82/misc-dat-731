@@ -429,11 +429,8 @@ class ActivityFragment : Fragment() {
     }
 
     private fun showTermuxDetailDialog(job: TermuxJobEntity) {
-        if (!TermuxJobManager.visibleToSession(requireContext(),job)) {
-            refreshTasks()
-            return
-        }
         val ctx = requireContext()
+        val visible = TermuxJobManager.visibleToSession(ctx, job)
         val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_task_detail, null)
 
         val tvGoal = dialogView.findViewById<TextView>(R.id.tvDetailGoal)
@@ -444,9 +441,17 @@ class ActivityFragment : Fragment() {
         val btnResume = dialogView.findViewById<MaterialButton>(R.id.btnResumeTask)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelTask)
 
-        tvGoal.text = ">_ Perintah Termux: ${job.command}"
-        tvStatus.text = TermuxJobManager.statusLabel(job)
-        tvCheckpoint.text = "Kode keluar: ${job.exitCode ?: "belum tersedia"} · Status proses tidak membuktikan tujuan."
+        if (visible) {
+            tvGoal.text = ">_ Perintah Termux: ${job.command}"
+            tvStatus.text = TermuxJobManager.statusLabel(job)
+            tvCheckpoint.text = "Kode keluar: ${job.exitCode ?: "belum tersedia"} · Status proses tidak membuktikan tujuan."
+        } else {
+            // A tap may reach the old list while a session change is refreshing it.
+            tvGoal.text = "Pekerjaan Termux"
+            tvStatus.text = "Detail tidak tersedia untuk sesi ini."
+            tvCheckpoint.text = "Kembali ke Aktivitas dan periksa sesi yang aktif."
+            refreshTasks()
+        }
         layoutApproval.visibility = View.GONE
         containerSteps.removeAllViews()
 
@@ -456,7 +461,7 @@ class ActivityFragment : Fragment() {
 
         btnResume.visibility = View.GONE
 
-        if (job.isPending) {
+        if (visible && job.isPending) {
             btnCancel.text = if (job.status == TermuxStatus.CREATED.name) "Batalkan antrean" else "Hentikan pemantauan"
             btnCancel.contentDescription = btnCancel.text
             btnCancel.setOnClickListener {

@@ -116,4 +116,22 @@ class TermuxProtocolTest {
             assertFalse(TermuxBridge.isCommandMonitored(token))
         } finally { TermuxBridge.cancelCommand(app, token) }
     }
+
+    @Test fun cancellationBeforeIpcAndMalformedCodesCannotReportProcessExit() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        requireNotNull(com.example.asu.prefs.UserPrefs(app).currentChatHistoryScope())
+        val shadow = org.robolectric.Shadows.shadowOf(app)
+        shadow.grantPermissions(app.packageName + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            "com.termux.permission.RUN_COMMAND")
+        val replies = mutableListOf<TermuxResult>()
+        var seen = false
+        TermuxBridge.executeGuarded(app, "uptime", "held-before-ipc", 3000, {
+            seen = true
+            false
+        }) { replies.add(it) }
+        check(seen && replies.single().status == TermuxStatus.DISPATCH_FAILED)
+        check(!TermuxBridge.isCommandMonitored("held-before-ipc") && shadow.nextStartedService == null)
+        check(TermuxBridge.parseResultBundle(Bundle().apply { putString("exitCode","0") }).status ==
+            TermuxStatus.RESULT_UNKNOWN)
+    }
 }

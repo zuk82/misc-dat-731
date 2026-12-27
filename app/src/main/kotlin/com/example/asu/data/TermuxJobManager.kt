@@ -228,14 +228,19 @@ object TermuxJobManager {
             return@withContext requireNotNull(dao.getJobById(jobId))
         }
         // Claim before IPC. A crash here leaves an uncertain job, never a retryable CREATED row.
-        if (dao.updateCreatedToDispatched(jobId, TermuxStatus.QUEUED.name,
-                "Pengiriman dimulai, menunggu konfirmasi.", System.currentTimeMillis()) != 1)
-            return@withContext requireNotNull(dao.getJobById(jobId))
-
-        inFlight.add(job.token)
+        if (!inFlight.add(job.token)) return@withContext requireNotNull(dao.getJobById(jobId))
+        var claimed = false
+        try {
+            claimed = dao.updateCreatedToDispatched(jobId, TermuxStatus.QUEUED.name,
+                "Pengiriman dimulai, menunggu konfirmasi.", System.currentTimeMillis()) == 1
+            if (!claimed) return@withContext requireNotNull(dao.getJobById(jobId))
+        } finally {
+            if (!claimed) inFlight.remove(job.token)
+        }
         synchronized(admissions) { admissions.remove(jobId) }
         val dispatchResult = ExecutionControl.bound(admission.ticket) {
-            TermuxBridge.execute(appContext, original ?: job.command, job.token) { result: TermuxResult ->
+            TermuxBridge.executeGuarded(appContext, original ?: job.command, job.token, null,
+                { job.token in inFlight }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
                         val updated = finish(appContext, job, admission.ticket, result)
@@ -326,7 +331,8 @@ object TermuxJobManager {
 
         remember(appContext, owner, initialJob)
         val dispatchResult = ExecutionControl.bound(owner) {
-            TermuxBridge.executeWithTimeout(appContext, command, token, timeoutOverrideMs) { result: TermuxResult ->
+            TermuxBridge.executeGuarded(appContext, command, token, timeoutOverrideMs,
+                { token in inFlight }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
                         val updated = finish(appContext, initialJob, owner, result)

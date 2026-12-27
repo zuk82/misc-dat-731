@@ -306,7 +306,9 @@ internal class ChatApprovalCommandHandler(
             taskId = targetReq.taskId,
             stepId = targetReq.stepId
         ) { asyncResult ->
-            val asyncMsg = "Hasil: ${asyncResult.message}"
+            val asyncMsg = if (asyncResult.action in setOf("runTermux", "runTermuxScript"))
+                ChatExecutionFeedback.asyncResult(asyncResult, true)
+            else "Hasil: ${asyncResult.message}"
             listener.onAiMessageAdded(asyncMsg)
             listener.onSpeechRequested(asyncMsg)
         }
