@@ -197,4 +197,36 @@ class ExecutionControlTest {
         }
         assertTrue(control.allowed(app))
     }
+
+    @Test fun failedResumeCannotExposeAnActiveInMemorySnapshot() {
+        control.change(app, State.ACTIVE, State.PAUSED)
+        val failing = object : ContextWrapper(app) {
+            override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences {
+                val prefs = super.getSharedPreferences(name, mode)
+                if (name != "dispatch_control") return prefs
+                return object : SharedPreferences by prefs {
+                    override fun edit(): SharedPreferences.Editor {
+                        val delegate = prefs.edit()
+                        val type = SharedPreferences.Editor::class.java
+                        return java.lang.reflect.Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, args ->
+                            val value = method.invoke(delegate, *(args ?: emptyArray()))
+                            when {
+                                method.name == "commit" -> false // already visible in memory
+                                value === delegate -> proxy
+                                else -> value
+                            }
+                        } as SharedPreferences.Editor
+                    }
+                }
+            }
+        }
+        try {
+            control.change(failing, State.PAUSED, State.ACTIVE)
+            assertEquals(State.STOPPED, control.state(app))
+            assertFalse(control.allowed(app))
+        } finally {
+            control.change(app, State.STOPPED, State.ACTIVE)
+        }
+        assertTrue(control.allowed(app))
+    }
 }
