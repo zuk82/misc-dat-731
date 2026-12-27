@@ -370,7 +370,7 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:layout_marginTop="10dp"
-            android:contentDescription="Gelombang suara aSu" />
+            android:contentDescription="@string/asu_voice_wave" />
 
         <TextView
             android:id="@+id/tvVoiceReply"
@@ -420,7 +420,7 @@
                     <ImageView
                         android:layout_width="25dp"
                         android:layout_height="25dp"
-                        android:contentDescription="Scan"
+                        android:contentDescription="@string/action_scan"
                         android:src="@drawable/ic_nav_scan"
                         app:tint="@color/asu_primary" />
                     <TextView
@@ -437,7 +437,7 @@
                     android:layout_height="70dp"
                     android:layout_weight="1.25"
                     android:clickable="true"
-                    android:contentDescription="Interaksi suara"
+                    android:contentDescription="@string/asu_voice_input"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackgroundBorderless"
                     android:gravity="center">
@@ -455,7 +455,7 @@
                             android:layout_width="30dp"
                             android:layout_height="30dp"
                             android:layout_gravity="center"
-                            android:contentDescription="Mikrofon aSu"
+                            android:contentDescription="@string/asu_assistant_mic"
                             android:src="@drawable/ic_nav_voice"
                             app:tint="#FFFFFF" />
                     </com.google.android.material.card.MaterialCardView>
@@ -473,7 +473,7 @@
                     <ImageView
                         android:layout_width="25dp"
                         android:layout_height="25dp"
-                        android:contentDescription="Pengaturan"
+                        android:contentDescription="@string/action_settings"
                         android:src="@drawable/ic_nav_settings"
                         app:tint="@color/asu_primary" />
                     <TextView

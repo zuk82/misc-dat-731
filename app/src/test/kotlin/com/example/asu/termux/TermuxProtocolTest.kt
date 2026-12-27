@@ -70,10 +70,34 @@ class TermuxProtocolTest {
         val prefs = com.example.asu.prefs.UserPrefs(app)
         requireNotNull(prefs.currentChatHistoryScope())
         val callbacks = mutableListOf<TermuxResult>()
+        // Install only a resolver declaration in Robolectric. No service runs.
+        // AndroidX checks the app's signature permission before API 33.
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(
+            app.packageName + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        val provider = android.content.pm.ApplicationInfo().apply {
+            packageName = "com.termux"
+            enabled = true
+        }
+        val component = android.content.pm.ServiceInfo().apply {
+            name = "com.termux.app.RunCommandService"
+            applicationInfo = provider
+            packageName = provider.packageName
+            exported = true
+            enabled = true
+            permission = "com.termux.permission.RUN_COMMAND"
+        }
+        org.robolectric.Shadows.shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+            packageName = provider.packageName
+            applicationInfo = provider
+            services = arrayOf(component)
+        })
+        assertTrue(TermuxReadiness.inspect(app).contains("Izin RUN_COMMAND"))
+        org.robolectric.Shadows.shadowOf(app).grantPermissions("com.termux.permission.RUN_COMMAND")
+        assertTrue(TermuxReadiness.inspect(app).contains("allow-external-apps"))
         val token = "local_callback_rotation"
         try {
             val result = TermuxBridge.execute(app, "uptime", token) { callbacks.add(it) }
-            assertEquals(TermuxStatus.DISPATCHED, result.status)
+            assertEquals(result.message, TermuxStatus.DISPATCHED, result.status)
             val intent = requireNotNull(org.robolectric.Shadows.shadowOf(app).nextStartedService)
             assertEquals("com.termux.app.RunCommandService", intent.component?.className)
             val action = requireNotNull(TermuxBridge.actionForTest(token))

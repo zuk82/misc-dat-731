@@ -349,7 +349,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:alpha="0.6"
-                android:contentDescription="Waveform"
+                android:contentDescription="@string/asu_waveform"
                 android:src="@drawable/ic_waveform"
                 app:tint="@color/asu_accent_mint" />
 

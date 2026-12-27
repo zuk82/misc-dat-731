@@ -35,7 +35,7 @@
             android:layout_width="40dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Bacakan"
+            android:contentDescription="@string/asu_read_aloud"
             android:src="@drawable/ic_msg_speak"
             app:tint="@color/asu_text_muted" />
 
@@ -44,7 +44,7 @@
             android:layout_width="40dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Salin"
+            android:contentDescription="@string/asu_copy"
             android:src="@drawable/ic_msg_copy"
             app:tint="@color/asu_text_muted" />
 
@@ -53,7 +53,7 @@
             android:layout_width="40dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Bagikan"
+            android:contentDescription="@string/asu_share"
             android:src="@drawable/ic_msg_share"
             app:tint="@color/asu_text_muted" />
     </LinearLayout>
