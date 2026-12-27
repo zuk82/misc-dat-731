@@ -20,6 +20,7 @@ internal object YesterdayWork {
 
     private val read = Regex("""(?:test -e|sha256sum) ~/asu-[a-zA-Z0-9_-]{1,48}[.]txt""")
     fun eligible(row: PlannerEntity, now: Long): Boolean {
+        if (row.updatedAt <= 0 || row.createdAt > row.updatedAt) return false
         if (row.status != PlannerStatus.READY || !TaskUiActions.resumable(row) ||
             now-row.updatedAt !in 0L..ResumePolicy.TERMUX_MAX_AGE_MS) return false
         val steps = row.parseStepsStrict() ?: return false

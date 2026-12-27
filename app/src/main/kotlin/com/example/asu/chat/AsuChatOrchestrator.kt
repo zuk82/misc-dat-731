@@ -1696,7 +1696,9 @@ class AsuChatOrchestrator(
                 val reviewText = brief(yesterdayPlan,context,identity)
                 val recovery = if (yesterdayPlan.continueReads && scope != null &&
                     prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context,ticket))
-                    "\n" + YesterdayWork.continueChecks(context,plannerDao,multiStepPlanner) { isTaskStopRequested(context,it) }
+                    withCancellationSafeFallback("\nPemulihan belum pasti. Tinjau Aktivitas.") {
+                        "\n" + YesterdayWork.continueChecks(context,plannerDao,multiStepPlanner) { isTaskStopRequested(context,it) }
+                    }
                     else ""
                 val files = if (fileRequest != null && scope != null && prefs.currentChatHistoryScope() == scope &&
                     ExecutionControl.valid(context,ticket)) withCancellationSafeFallback("\nHasil berkas belum pasti.") {

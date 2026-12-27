@@ -14,6 +14,14 @@ class ProgressVisionTest {
         left=0,top=0,right=160,bottom=10,progressPercent=65)
     private val screen = ScreenDigest("safe",emptyList(),listOf(bar))
 
+    @Test fun overlappingTargetsAndFullBarsRequireIndependentChecks() {
+        val button = bar.copy(role="BUTTON",clickable=true,text="personal",progressPercent=null)
+        val digest = screen.copy(elements=listOf(button,button.copy(id="b",left=3),bar.copy(progressPercent=100)))
+        val hints = ProgressVision.structureHints(digest)
+        check("bertumpuk" in hints && "belum membuktikan" in hints && "personal" !in hints)
+        check("bertumpuk" !in ProgressVision.structureHints(screen.copy(elements=listOf(button,button.copy(id="c",visible=false)))))
+    }
+
     @Test fun ambiguousVisibleControlsAreNotProofOfCompletion() {
         val toggle = bar.copy(role="CHECKBOX", text="Pilih", clickable=true, checkable=true, checked=true)
         val both = screen.copy(elements=listOf(toggle, toggle.copy(id="e2", checked=false, top=20, bottom=30)))

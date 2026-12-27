@@ -29,7 +29,21 @@ internal object ProgressVision {
         val controls = nodes.filter { it.actionable && it.contentComplete && it.right > it.left && it.bottom > it.top }
         val repeated = controls.groupBy { it.text.ifBlank { it.contentDescription }.trim().lowercase() }
             .any { (label, group) -> label.isNotEmpty() && group.map { it.id }.distinct().size > 1 }
+        // Independent accessible controls sharing a hit point can make a
+        // coordinate fallback ambiguous. Limit comparisons on large lists.
+        val hits = controls.asSequence().filter { it.clickable }.take(48).toList()
+        val overlap = hits.indices.any { i ->
+            val a = hits[i]
+            (0 until i).any { j ->
+                val b = hits[j]
+                a.id != b.id && a.centerX in b.left until b.right && a.centerY in b.top until b.bottom &&
+                    b.centerX in a.left until a.right && b.centerY in a.top until a.bottom
+            }
+        }
         return buildString {
+            if (overlap) appendLine("Area sentuh bertumpuk. Periksa ulang struktur dan identitas kontrol sebelum bertindak.")
+            if (nodes.any { it.role == "PROGRESS" && it.progressPercent == 100 })
+                appendLine("Indikator penuh belum membuktikan hasil. Periksa perubahan di tujuan.")
             if (nodes.count { it.role == "PROGRESS" } > 1) appendLine("Beberapa indikator aktif. Pilih sasaran.")
             if (repeated) appendLine("Label kontrol berulang. Pastikan ID dan posisi sebelum memilih.")
             if (controls.any { it.checkable }) {
