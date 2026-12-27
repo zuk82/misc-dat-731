@@ -19,7 +19,7 @@ internal object DeviceRoutes {
             val usable = ctx.packageManager.queryIntentActivities(intent, 0).any { item ->
                 val a = item.activityInfo
                 a != null && a.enabled && a.exported && a.applicationInfo.enabled &&
-                    (a.permission == null || ctx.checkSelfPermission(a.permission) == 0)
+                    (a.permission == null || ctx.checkSelfPermission(a.permission) == android.content.pm.PackageManager.PERMISSION_GRANTED)
             }
             if (usable) "ada handler yang terlihat" else "belum terlihat handler yang sesuai"
         } catch (_: RuntimeException) { "katalog belum tersedia" }
