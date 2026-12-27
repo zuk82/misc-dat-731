@@ -25,10 +25,13 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Stage pinned Robolectric native test runtime
+        run: bash tools/ci-native-runtime.sh
+
       - name: Run unit and Robolectric regression tests
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :discovery:testDebugUnitTest --no-daemon --stacktrace
+          ./gradlew -I tools/ci-native-runtime.gradle :app:testDebugUnitTest :discovery:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Summarize both modules
         if: always()

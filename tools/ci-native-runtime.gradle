@@ -1,0 +1,11 @@
+// Only injected into the CI unit-test invocation, after SHA-256 verification.
+settingsEvaluated { settings ->
+    settings.dependencyResolutionManagement.repositories.exclusiveContent {
+        forRepository {
+            settings.dependencyResolutionManagement.repositories.maven {
+                url = new File(System.getenv("RUNNER_TEMP"), "asu-test-repo").toURI()
+            }
+        }
+        filter { includeVersion("org.robolectric", "nativeruntime-dist-compat", "1.0.16") }
+    }
+}
