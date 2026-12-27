@@ -1,0 +1,28 @@
+WORK	FAILED	-	Tolong pilah kerjaan yang gagal saja.
+WORK	UNCERTAIN	-	Kalau yang hasilnya belum pasti?
+WORK	APPROVAL	-	Tunjukkan tugas yang masih nunggu izin.
+WORK	RUNNING	-	Ada task yang lagi jalan?
+WORK,BATTERY	FAILED	-	Berapa persen batre dan mana tugas yang gagal?
+WORK	APPROVAL	-	Batre lewati saja, tampilkan pekerjaan yang butuh persetujuan.
+WORK	UNCERTAIN	-	Rangkum tugas yang hasilnya belum jelas tanpa batre.
+WORK	BLOCKED	-	Coba lihat pekerjaan terhambat aja dong.
+WORK	RUNNING	-	Khusus tugas yang sedang berjalan, bukan daya ponsel.
+WORK	FAILED	-	Skip baterai dan cek tugas gagal ya.
+WORK	FAILED	-	Tugas aktif, ralat, yang gagal saja.
+WORK	UNCERTAIN	-	Yang belum jelas tadi?
+WORK,SHELL	APPROVAL	-	Lihat status Termux sebelumnya dan tugas menunggu izin.
+WORK,SHELL,BATTERY	FAILED	-	Cek kerjaan gagal, batre serta hasil Termux kemarin.
+WORK,PLAN	FAILED	35	Lihat tugas gagal lalu susun agenda 35 menit sebelum pukul 16:30.
+WORK,PLAN	ALL	50	Periksa tugas tertunda dan prioritaskan 25 menit, maksudku 50 menit.
+WORK,PLAN	ALL	?	Cek pekerjaan pending lalu fokus 15 atau 30 menit.
+WORK,BATTERY	ALL	-	Tolong cek sisa daya ponsel dan tugas yang belum kelar.
+NONE	-	-	Jangan periksa baterai dan tugas gagal.
+NONE	-	-	Apakah kalimat periksa tugas aktif itu baku?
+NONE	-	-	Lihat task aktif punya tetangga saya.
+NONE	-	-	Tolong terjemahkan “cek pekerjaan gagal dan baterai”.
+SELECT	-	-	Ulangi pekerjaan yang gagal.
+SELECT	-	-	Batalkan semua task berjalan.
+NONE	-	-	Tanpa baterai maupun kerjaan pending.
+NONE	-	-	Arti kata baterai dalam frasa itu apa?
+NONE	-	-	Tugas gagal milik kakak saya yang mana?
+NONE	-	-	Jangan cek tugas aktif serta baterai dan hasil Termux terakhir.
