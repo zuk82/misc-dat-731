@@ -83,9 +83,13 @@ internal class LocalLaunch(
             }
             if (service == null || launch.dispatchState != Dispatch.DISPATCHED) return unknown()
             // Worker thread only. A fresh observation may follow a slow Android transition.
-            repeat(3) {
+            // A cold launch can outlive the first window transition. Inspect the same
+            // receipt only, without another startActivity or an extra grant.
+            val deadline = SystemClock.elapsedRealtime() + 3000L
+            repeat(20) { poll ->
+                if (SystemClock.elapsedRealtime() >= deadline) return unknown()
                 if (!live()) return unknown()
-                Thread.sleep(80)
+                Thread.sleep(if (poll < 3) 80L else 160L)
                 if (launch.inspect() == Phase.VERIFIED && launch.evidence == Evidence.TARGET_VISIBLE && resolve().selected?.handler?.sameInstallation(selected) == true && live()) {
                     return result(ActionStatus.SUCCEEDED, "Aplikasi tujuan terlihat aktif.")
                 }

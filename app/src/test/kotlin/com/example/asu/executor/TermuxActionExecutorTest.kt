@@ -119,7 +119,7 @@ class TermuxActionExecutorTest {
     }
 
     @Test
-    fun scriptCancelledIsRejectedWhileCommandUnknownStateRemainsUnknown() {
+    fun monitoringCancellationAndUnconfirmedDispatchLeaveOutcomeUnknown() {
         val scriptExecutor = executor(
             dispatch = { _, command, _, _, _, _ ->
                 job(TermuxStatus.CANCELLED.name, command)
@@ -132,7 +132,7 @@ class TermuxActionExecutorTest {
         )
 
         assertEquals(
-            ActionStatus.REJECTED,
+            ActionStatus.RESULT_UNKNOWN,
             scriptExecutor.executeRunTermuxScript(context, "echo script").status
         )
         assertEquals(

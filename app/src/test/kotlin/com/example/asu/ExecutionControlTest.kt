@@ -229,4 +229,18 @@ class ExecutionControlTest {
         }
         assertTrue(control.allowed(app))
     }
+
+    @Test fun independentHoldOverridesOldActiveRecordUntilExplicitReconfirmation() {
+        val old = requireNotNull(control.newTaskId(app, "plan_previous"))
+        val ticket = control.ticket(app)
+        control.change(brokenControl(2), State.ACTIVE, State.STOPPED)
+        val recreated = app.createConfigurationContext(app.resources.configuration)
+        assertTrue(recreated.getSharedPreferences("dispatch_recovery", 0).getBoolean("hold", false))
+        assertEquals(State.STOPPED, control.state(recreated))
+        assertFalse(control.valid(recreated, ticket))
+        control.change(recreated, State.STOPPED, State.ACTIVE)
+        assertTrue(control.allowed(app))
+        assertFalse(control.allowedTask(app, old))
+        assertFalse(control.valid(app, ticket))
+    }
 }

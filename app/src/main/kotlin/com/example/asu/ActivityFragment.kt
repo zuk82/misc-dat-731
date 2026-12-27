@@ -94,7 +94,7 @@ sealed class ActivityTaskItem {
         override val id: String get() = job.jobId
         override val title: String get() = ">_ Termux: ${job.command}"
         override val status: String get() = job.status
-        override val checkpointOrSummary: String get() = "Termux · ${job.status}"
+        override val checkpointOrSummary: String get() = TermuxJobManager.statusLabel(job)
         override val progressPercent: Int get() = when (job.status) {
             TermuxStatus.SUCCEEDED.name -> 100
             TermuxStatus.FAILED.name, TermuxStatus.CANCELLED.name, TermuxStatus.REJECTED.name, TermuxStatus.DISPATCH_FAILED.name -> 100
@@ -102,7 +102,7 @@ sealed class ActivityTaskItem {
             else -> 50
         }
         override val timestamp: Long get() = job.updatedAt
-        override val subtitle: String get() = if (job.exitCode != null) "Kode Exit: ${job.exitCode}" else "Proses latar belakang"
+        override val subtitle: String get() = if (job.exitCode != null) "Kode keluar ${job.exitCode}" else "Belum ada kode keluar"
         override val isTerminal: Boolean get() = job.isTerminal
     }
 }
@@ -433,7 +433,7 @@ class ActivityFragment : Fragment() {
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelTask)
 
         tvGoal.text = ">_ Perintah Termux: ${job.command}"
-        tvStatus.text = job.status
+        tvStatus.text = TermuxJobManager.statusLabel(job)
         tvCheckpoint.text = "Kode keluar: ${job.exitCode ?: "belum tersedia"} · Status proses tidak membuktikan tujuan."
         layoutApproval.visibility = View.GONE
         containerSteps.removeAllViews()
@@ -444,8 +444,9 @@ class ActivityFragment : Fragment() {
 
         btnResume.visibility = View.GONE
 
-        if (!job.isTerminal) {
-            btnCancel.text = "Hentikan Pekerjaan"
+        if (job.isPending) {
+            btnCancel.text = if (job.status == TermuxStatus.CREATED.name) "Batalkan antrean" else "Hentikan pemantauan"
+            btnCancel.contentDescription = btnCancel.text
             btnCancel.setOnClickListener {
                 submit(dialog, "termux:"+job.jobId) { app ->
                     if (TermuxJobManager.cancelJob(app, job.jobId))
@@ -666,7 +667,7 @@ class ActivityFragment : Fragment() {
             val ctx = holder.itemView.context
 
             holder.tvGoal.text = item.title
-            holder.tvStatus.text = item.status
+            holder.tvStatus.text = if (item is ActivityTaskItem.Termux) "Termux" else item.status
             holder.tvTime.text = dateFormat.format(Date(item.timestamp))
             holder.tvStepsCount.text = item.subtitle
             holder.pbProgress.progress = item.progressPercent

@@ -72,8 +72,7 @@ object TermuxJobManager {
             if (taskId.isBlank() || stepId.isBlank()) return@withContext null
             val appContext = context.applicationContext ?: context
             try {
-                AppDatabase.getInstance(appContext).termuxJobDao().getRecentJobs(500)
-                    .firstOrNull { it.taskId == taskId && it.stepId == stepId }
+                AppDatabase.getInstance(appContext).termuxJobDao().latestForStep(taskId, stepId)
             } catch (e: Exception) {
                 Log.w(TAG, "Gagal mencari job untuk langkah $stepId", e)
                 null
@@ -394,7 +393,7 @@ object TermuxJobManager {
 
         try {
             val dao = AppDatabase.getInstance(context).termuxJobDao()
-            val jobs = dao.getRecentJobs(Int.MAX_VALUE)
+            val jobs = dao.pendingJobs()
             val now = System.currentTimeMillis()
             val activelyMonitoredTokens = TermuxBridge.getActiveTokens()
 
@@ -415,6 +414,7 @@ object TermuxJobManager {
                 }
             }
         } catch (e: Exception) {
+            processStartupReconciled.set(false)
             Log.e(TAG, "Gagal melakukan rekonsiliasi pekerjaan Termux menggantung", e)
         }
     }

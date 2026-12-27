@@ -14,6 +14,9 @@ import java.util.UUID
 internal object ExecutionControl {
     enum class State { ACTIVE, PAUSED, STOPPED }
     private fun store(c: Context) = c.getSharedPreferences("dispatch_control", Context.MODE_PRIVATE)
+    // Independent file, checked even if an old primary record still says ACTIVE.
+    private fun recovery(c: Context) = c.getSharedPreferences("dispatch_recovery", Context.MODE_PRIVATE)
+    private fun needsRecovery(c: Context) = recovery(c).getBoolean("hold", false)
     private val consultations = mutableSetOf<Job>()
     private fun scope(c: Context) = UserPrefs(c).recoveryScope()?.let {
         listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
@@ -22,7 +25,7 @@ internal object ExecutionControl {
     // A failed commit may have changed the preferences in RAM, including on resume.
     @Volatile private var storageFence = false
     fun state(c: Context): State = if (storageFence) State.STOPPED else try {
-        State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
+        if (needsRecovery(c)) State.STOPPED else State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
     } catch (_: Exception) { State.STOPPED }
 
     // A pause invalidates outstanding work tickets. A stop also retires the
@@ -86,15 +89,17 @@ internal object ExecutionControl {
         if (next == State.ACTIVE && expected == State.PAUSED &&
             (session == null || session != prefs.getString("owner", null)))
             return "Sesi berubah. Gunakan stop darurat lalu mulai permintaan baru."
+        val recovering = runCatching { needsRecovery(c) }.getOrDefault(true)
         val saved = OpenClaim.change {
             try {
                 val edit = prefs.edit().putString("state", next.name).putString("owner", session)
                 val revision = UUID.randomUUID().toString()
                 edit.putString("revision", revision)
-                if (next == State.STOPPED || storageFence) {
+                if (next == State.STOPPED || storageFence || recovering) {
                     edit.remove("cutoff").putString("epoch", UUID.randomUUID().toString().replace("-", ""))
                 }
-                edit.commit() && prefs.getString("revision", null) == revision && prefs.getString("state", null) == next.name
+                edit.commit() && prefs.getString("revision", null) == revision && prefs.getString("state", null) == next.name &&
+                    (!recovering || (next == State.ACTIVE && recovery(c).edit().remove("hold").commit()))
             } catch (_: Exception) { false }.also { storageFence = !it }
         }
         if (saved && next == State.ACTIVE)
@@ -104,6 +109,7 @@ internal object ExecutionControl {
         ActionApprovalManager.clearAll()
         val cleared = runCatching { com.example.asu.monitor.OneShotGrantStore(c).clear() }.getOrDefault(false)
         if (!saved) {
+            val marked = runCatching { recovery(c).edit().putBoolean("hold", true).commit() }.getOrDefault(false)
             val fenced = OpenClaim.change {
                 runCatching {
                     prefs.edit().putString("state", State.STOPPED.name).remove("cutoff")
@@ -111,7 +117,7 @@ internal object ExecutionControl {
                         .putString("epoch", UUID.randomUUID().toString().replace("-", "")).commit()
                 }.getOrDefault(false)
             }
-            storageFence = !fenced
+            storageFence = !fenced && !marked
             val off = runCatching { ModeStore(c).set(AsuMode.OFF) }.getOrDefault(false)
             if (!fenced || !off) return "Penyimpanan gagal. Jangan buka kembali akses sebelum memeriksa mode dan tugas."
             return "Status gagal disimpan. Periksa mode sebelum melanjutkan."

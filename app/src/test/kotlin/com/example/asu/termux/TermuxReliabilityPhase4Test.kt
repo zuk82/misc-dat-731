@@ -41,6 +41,10 @@ class TermuxReliabilityPhase4Test {
         override fun getAllJobsFlow(): Flow<List<TermuxJobEntity>> =
             flowOf(jobs.values.sortedByDescending { it.createdAt })
 
+        override suspend fun pendingJobs() = getRecentJobs(Int.MAX_VALUE).filter { it.isPending }
+        override suspend fun latestForStep(task: String, step: String) =
+            getRecentJobs(Int.MAX_VALUE).firstOrNull { it.taskId == task && it.stepId == step }
+
         override suspend fun getRecentJobs(limit: Int): List<TermuxJobEntity> =
             jobs.values.sortedByDescending { it.createdAt }.take(limit)
 

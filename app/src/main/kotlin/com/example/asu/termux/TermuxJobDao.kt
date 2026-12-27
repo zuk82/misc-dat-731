@@ -15,6 +15,12 @@ interface TermuxJobDao {
     @Query("SELECT * FROM termux_jobs ORDER BY created_at DESC LIMIT :limit")
     suspend fun getRecentJobs(limit: Int = 20): List<TermuxJobEntity>
 
+    @Query("SELECT * FROM termux_jobs WHERE status IN ('CREATED','QUEUED','DISPATCHED','RUNNING')")
+    suspend fun pendingJobs(): List<TermuxJobEntity>
+
+    @Query("SELECT * FROM termux_jobs WHERE task_id = :task AND step_id = :step ORDER BY created_at DESC, rowid DESC LIMIT 1")
+    suspend fun latestForStep(task: String, step: String): TermuxJobEntity?
+
     @Query("SELECT * FROM termux_jobs WHERE jobId = :jobId LIMIT 1")
     suspend fun getJobById(jobId: String): TermuxJobEntity?
 
