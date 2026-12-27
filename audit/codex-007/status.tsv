@@ -1,0 +1,19 @@
+area	status	evidence	limit
+CP08.launch	VERIFIED_EMULATOR	ExternalBoardTest.launchRoutes #27 API 33 job 160953635089	Intent dan URI diterima sekali, D/E1, saran dan pencabutan. Satu APK penerima
+CP08.recovery	PARTIAL	SealRestartTest dan ExternalBoardTest #27	Sembilan skenario papan dan satu crash saat publikasi. Tidak ada kill saat navigasi dimuat
+CP09.planning	PARTIAL	DraftConversation, AdaptiveDraftTest	Penjadwalan ulang bersyarat dan pengecualian pada draf lokal. Belum ada perencana terpadu untuk semua rute
+CP09.memory	PARTIAL	LocalAdvice dan ExternalBoardTest #27	Pengalaman sah dibaca dan dicabut. Status Termux sementara terikat tiket
+CP10.control	PARTIAL	ExecutionControlTest dan ExternalBoardTest #27	Pengaman berkas kedua dan nol klik setelah stop pada papan. Semua penyimpanan gagal sebelum proses mati belum terjamin
+CP11.register	PARTIAL	acceptance.tsv dan blueprint-supplement.tsv	142 identitas dan 24 skenario Stage H dipertahankan tanpa promosi status penuh
+CP12.upgrade	VERIFIED_EMULATOR	check-startup.sh #27 API 29 job 160953634941	Penanda sintetis dan startup dengan kunci kompatibel
+CP12.ui	PARTIAL	device-proof-29 17954251457 dan device-proof-33 17954460755	Assertion jendela dan PID. Gambar belum ditinjau manual. TalkBack belum diuji
+H09.provider	NOT_EXECUTED	H09.tsv	Tidak ada perangkat Termux asli terotorisasi
+CP12.physical	NOT_EXECUTED	checklist README	Perangkat fisik tidak tersedia
+release	BLOCKED	ACC-01 tetap OFF, Draft PR 1	Menunggu persetujuan akhir pemilik
+H09.host	VERIFIED_LOCALLY	ScriptExitTest dan tujuh suite Termux, 87 kasus lulus	Bash lokal dan pengganti Android. Status keluar tidak membuktikan efek
+CP09.local	VERIFIED_LOCALLY	AdaptiveDraftTest 7 dan LocalAdviceTest 1	Saran baca saja, batas parser lokal
+CP12.apk	VERIFIED_LOCALLY	apksigner v2, com.example.asu.qxpdjj 0.2 (2)	minSdk 29, target 33, debug lokal bukan kunci CI
+CP12.release	VERIFIED_LOCALLY	compileReleaseKotlin a71e2d4	Kompilasi saja
+CP12.local	PARTIAL	1.744 app dan 293 discovery lulus, 697 gagal saat memuat JAR API 33	Tidak ada skip. Seluruh penyebab lokal dicatat di local-results.json
+CP12.ci	VERIFIED_CI	Run 52054692917 job 160953634748 langkah regresi lulus pada a71e2d4	Tidak mencakup perangkat fisik
+CP12.lint	VERIFIED_LOCALLY	lintDebug selesai, 0 error dan 303 peringatan	WO-006 mencatat 304. Tidak ada penonaktifan lint baru

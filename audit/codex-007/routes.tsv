@@ -1,0 +1,10 @@
+route	level	source	evidence_or_gap
+AppFunctions	L0	acceptance.tsv	Tidak ada host terverifikasi pada kandidat ini
+Framework API	L4	DeviceAwareness dan LocalAdvice	Observasi baterai Robolectric dan saran lokal. Sensor fisik belum diuji
+Vendor API	L0	acceptance.tsv	Provider, identitas dan biaya belum dibuktikan
+Intent	L4	LocalLaunch dan GoalOutcomeGate	API 33 #27 satu paket tujuan terikat. Peluncuran dan D/E1, belum semua hasil bisnis
+URI	L4	IntentGestureActionExecutor dan GoalOutcomeGate	API 33 #27 alamat tertunda terlihat setelah satu penerimaan. Tidak ada klaim transaksi server
+MCP	L0	acceptance.tsv	Transport dan otorisasi belum dibuktikan
+Accessibility	L4	ASuAccessibilityService dan MultiStepPlanner	API 33 #27 sepuluh skenario papan eksternal, termasuk crash
+Web	L3	WebSearchClient dan WebPageReader	Kebijakan fallback dan pembatalan teruji lokal, belum transaksi penyedia nyata
+Shell/Termux	L4	TermuxBridge, TermuxJobManager dan TermuxOutcomeObserver	Bash lokal dan pengganti Android. H09 nyata belum dilakukan

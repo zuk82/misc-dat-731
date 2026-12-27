@@ -38,3 +38,24 @@ Periksa kegagalan JUnit di XML dan keluaran Gradle. ci-summary.py hanya menghitu
 3. Uji penghentian pemantauan, jeda, stop darurat, perpindahan profil, pencabutan izin, proses mati dan reboot dengan pekerjaan jinak. Pastikan pekerjaan lain tetap terpisah, tidak ada pengiriman ulang, dan tidak ada pengalaman baru dari hasil tak pasti. Verifikasi berkas uji melalui probe independen sebelum menilai D/E1.
 4. Uji penerima kedua, URL salah, izin berubah saat memuat, kematian proses setelah penerima mencatat satu efek dan pemulihan tanpa pengiriman ulang. Periksa jumlah penerimaan, bukti D, proyeksi E1 saat memori aktif dan hilangnya saran setelah pencabutan.
 5. Untuk rollback, hentikan distribusi debug dan buat commit korektif pada cabang kerja. Pertahankan generasi tugas dan bukti yang sudah dicabut. Jangan hapus data atau memasang APK bertanda tangan berbeda di atas instalasi pengguna.
+
+## Riwayat validasi
+
+- [#25](https://github.com/zuk82/misc-dat-731/actions/runs/52052757470) e00166e. API 33 lulus. API 29 gagal membuat penanda pada direktori yang belum ada. Dua dari 2.437 tes app gagal. Perbaikan menggunakan action unik receiver aktual dan memeriksa kode interupsi 143 tanpa mengandalkan teks Bash lokal.
+- [#26](https://github.com/zuk82/misc-dat-731/actions/runs/52053558264) 38b7d50. API 29 lulus setelah direktori dibuat. Satu dari 2.440 tes app masih mengharapkan REJECTED saat pemantauan dibatalkan. Hasil yang tepat adalah RESULT_UNKNOWN. API 33 menemukan bahwa jendela pengamatan peluncuran terlalu singkat. Uji tetap mewajibkan hasil terverifikasi.
+- [#27](https://github.com/zuk82/misc-dat-731/actions/runs/52054692917) a71e2d4. Kedua emulator dan langkah regresi lulus. [API 29](https://github.com/zuk82/misc-dat-731/actions/runs/52054692917/artifacts/17954251457) dan [API 33](https://github.com/zuk82/misc-dat-731/actions/runs/52054692917/artifacts/17954460755) memuat tangkapan layar. [Cuplikan log](emulator.txt) memuat hasil yang dapat diperiksa tanpa mengunduh gambar. Tangkapan layar belum diperiksa secara visual.
+- Sepuluh peluncuran paksa BoardActivity melalui am start -W -S menunjukkan median TotalTime 654,5 ms di #24 dan 815 ms di #27. Ini waktu aplikasi penerima pada runner berbeda. Selisih tersebut belum membuktikan perubahan performa aSu. Ulangi dengan perangkat yang sama sebelum mengambil keputusan performa.
+
+## Bukti lokal dan batas penerimaan
+
+Kompilasi release Kotlin, APK debug, APK instrumentasi, APK target dan lintDebug selesai. Lint mencatat 303 peringatan dan nol error, dibanding 304 peringatan pada WO-006. APK lokal bertanda tangan v2, 32.890.908 byte, SHA-256 `973371f229afdede3188ce879f9314b17df658e06850881f8353113fda130284`.
+
+Dari 2.441 kasus app lokal, 1.744 lulus dan 697 gagal karena JAR Robolectric Android 13 tidak tersedia. Seluruh 293 kasus discovery lokal lulus. Tidak ada skip lokal. Maven mengembalikan 429 atau 403 untuk JAR tersebut. Pengujian lokal menggunakan cache Gradle serta repositori sementara khusus dependensi yang kurang. Hasil lokal tidak digabung dengan hitungan CI.
+
+Seluruh 87 kasus dari ScriptExitTest, TermuxActionExecutorTest, TermuxBridgeTest, TermuxJobPersistentTest, TermuxJobReconciliationTest, TermuxOutcomeObserverTest, TermuxReliabilityPhase4Test dan TermuxScriptSafetyTest lulus di host. Bersama 12 GoalOutcomeGateTest, tujuh AdaptiveDraftTest dan satu LocalAdviceTest, terdapat 107 kasus terarah dalam hasil regresi, tanpa hitung ganda.
+
+Register 142 baris masih berisi 128 PARTIAL, 6 NOT_EXECUTED, 4 VERIFIED_EMULATOR, 3 VERIFIED_LOCALLY dan 1 BLOCKED. Status lama yang tidak diuji ulang tetap bersumber pada WO-006. Cakupan tambahan mengacu pada Master Blueprint v4.0 bagian 6, 8, 9 dan daftar H01–H24. Skenario Stage H yang belum dapat dibuktikan tetap terbuka. CP-08 hingga CP-12 masih PARTIAL. Jangan menganggap pencapaian satu skenario sebagai penutupan seluruh checkpoint.
+
+[Penilaian rute](routes.tsv) memakai tingkat bukti minimum yang dapat ditunjukkan untuk integrasi. L0 berarti belum ada adapter eksekusi yang dapat ditunjukkan dalam penilaian ini. Kontrak parsial dapat tetap ada. L5 tidak diberikan untuk pengganti penyedia.
+
+[Regresi #27](https://github.com/zuk82/misc-dat-731/actions/runs/52054692917/artifacts/17954028206) sukses dengan 2.441 kasus app dalam 226 suite dan 293 kasus discovery dalam 14 suite. Total 2.734 kasus, 12 lebih banyak daripada baseline. Hitungan skip CI tidak diperiksa terpisah. [Arsip APK debug CI](https://github.com/zuk82/misc-dat-731/actions/runs/52054692917/artifacts/17954237704) tersedia hingga 30 Desember 2026. Digest arsip dari GitHub adalah `e6d2f46263ad40adb62c3f8e19edd52033595fc7efa4904608a4f23d5642eaff`. Ringkasan tes dan bukti UI berakhir 3 Januari 2027. Salinan ZIP UI tidak dapat diambil ke Cloud. Simpan artefak sebelum kedaluwarsa.

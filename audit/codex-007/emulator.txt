@@ -1,0 +1,81 @@
+Job 160953634941
+API 29 baseline
+Status: ok
+files/upgrade-marker
+API 29 candidate
+Status: ok
+API 29 return
+Status: ok
+Artifact device-proof-29.zip successfully finalized. Artifact ID 17954251457
+Artifact device-proof-29 has been successfully uploaded! Final size is 581660 bytes. Artifact ID is 17954251457
+
+Job 160953635089
+API 33 candidate
+Status: ok
+API 33 return
+Status: ok
+OK (1 test)
+OK (1 test)
+PASS restart bound pid=2552
+OK (1 test)
+OK (1 test)
+PASS restart before pid=2692
+OK (1 test)
+OK (1 test)
+PASS restart intent pid=2833
+OK (1 test)
+OK (1 test)
+PASS restart between pid=2970
+OK (1 test)
+OK (1 test)
+PASS restart sealed pid=3109
+OK (1 test)
+OK (1 test)
+PASS restart committed pid=3249
+OK (1 test)
+OK (1 test)
+PASS explicit launch and delayed URI, exact target receipts, no duplicate
+Status: ok
+TotalTime: 884
+WaitTime: 894
+PASS external success receipt=1 done
+Status: ok
+TotalTime: 776
+WaitTime: 778
+PASS external none receipt=1 unchanged
+Status: ok
+TotalTime: 836
+WaitTime: 844
+PASS external wrong receipt=1 wrong
+Status: ok
+TotalTime: 817
+WaitTime: 826
+PASS external delay receipt=1 done
+Status: ok
+TotalTime: 1052
+WaitTime: 1054
+PASS external cancel receipt=0 ready
+Status: ok
+TotalTime: 765
+WaitTime: 766
+PASS external approval receipt=0 ready
+Status: ok
+TotalTime: 813
+WaitTime: 827
+PASS external rotate receipt=1 done
+Status: ok
+TotalTime: 746
+WaitTime: 747
+PASS external disabled receipt=1 done
+Status: ok
+TotalTime: 880
+WaitTime: 881
+PASS external stop receipt=0 ready
+Status: ok
+TotalTime: 780
+WaitTime: 783
+OK (1 test)
+OK (1 test)
+PASS external crash pid=3538 pending before kill, independently completed once, recovered unknown
+Artifact device-proof-33.zip successfully finalized. Artifact ID 17954460755
+Artifact device-proof-33 has been successfully uploaded! Final size is 392681 bytes. Artifact ID is 17954460755
