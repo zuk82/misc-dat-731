@@ -115,6 +115,14 @@ internal object TaskUiActions {
      * publish an E1 experience after the user's stop.
      */
     suspend fun cancelPlannerTask(context: Context, dao: PlannerDao, observed: PlannerEntity): String {
+        // Keep emergency stop available for legacy jobs, but never let a different
+        // known profile revoke another owner's task.
+        if (observed.stageChainState.isNotBlank()) {
+            val owner = com.example.asu.policy.AttestationAuthority.binding(context, observed)
+            if (owner != null && owner.profile != com.example.asu.prefs.UserPrefs(context).recoveryScope()?.profileId) {
+                return "Pembatalan ditahan. Gunakan profil pemilik tugas."
+            }
+        }
         val result = dao.cancelObserved(observed)
         if (result == StopResult.UNCHANGED) return result.message
 

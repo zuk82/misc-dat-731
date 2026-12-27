@@ -270,6 +270,7 @@ object AttestationAuthority {
 
     internal fun liveProjection(profile: String, digest: String, at: Long, key: String): ConsumedAttestation? =
         runCatching { ledger?.liveProjection(profile, digest, at, key) }.getOrNull()
+            ?.takeUnless { it.operationId in unconfirmedCancelledOperations }
 
     internal fun initialize(context: Context) {
         if (ledger == null) {

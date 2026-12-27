@@ -391,6 +391,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     override fun onStop() {
+        if (consultingLocally && activeAiJob?.isActive == true) {
+            activeAiJob?.cancel()
+            updateLastMessage("Konsultasi dibatalkan saat layar ditutup.")
+        }
         localJob?.cancel()
         localDialog?.dismiss()
         localDialog = null
@@ -553,7 +557,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun sendMessage(text: String, typed: Boolean = false) {
         if (!isAdded || view == null || !isResumed) return
-        if (isAiProcessing) {
+        if (isAiProcessing || consultingLocally) {
             Toast.makeText(context, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
             return
         }

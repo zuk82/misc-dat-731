@@ -78,6 +78,7 @@ class StageChainRemediationTest {
         assertTrue(prefs.selectChatHistoryProfile(java.util.UUID.randomUUID().toString()))
         assertEquals(PlannerStatus.BLOCKED, planner.resumeTask(row.taskId, context).status)
         assertEquals(PlannerStatus.BLOCKED, planner.executeQueuedPlan(row, context).status)
+        assertTrue(com.example.asu.TaskUiActions.cancelPlannerTask(context, dao, row).contains("profil pemilik"))
         assertEquals(row, dao.getTask(row.taskId))
         assertTrue(prefs.selectChatHistoryProfile(scope.profileId))
         AttestationAuthority.resetForTest(context)

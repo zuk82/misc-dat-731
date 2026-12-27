@@ -999,6 +999,7 @@ class AsuChatOrchestrator(
                 Log.w("aSuStageChain", "Cannot inspect persisted chain state; preserving checkpoint", error)
                 continue
             }
+            if (task != null && !ManagedPlan.admitted(context, task)) continue
             if (task?.status == PlannerStatus.WAITING_APPROVAL) continue
 
             val (isActive, newlyStopped) = synchronized(initialRequestLock) {
@@ -1053,6 +1054,7 @@ class AsuChatOrchestrator(
         listener: ChatOrchestratorListener
     ) {
         val task = plannerDao.getTask(taskId) ?: return
+        if (!ManagedPlan.admitted(context, task)) return
         if (!PlannerResultSemantics.isSafeStageContinuation(task)) return
         val chain = stageChainCheckpoints.latest(context).firstOrNull { it.taskId == taskId } ?: return
         if (!reserveRecoveryChain(chain)) return
@@ -1474,8 +1476,9 @@ class AsuChatOrchestrator(
                     else "Profil atau sesi berubah. Hasil dibuang. Kirim ulang jika masih diperlukan.")
             }
         } finally {
-            consulting.set(false)
-            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { listener.onProcessingStateChanged(false) }
+            try {
+                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { listener.onProcessingStateChanged(false) }
+            } finally { consulting.set(false) }
         }
     }
 

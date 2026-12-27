@@ -204,6 +204,8 @@ class StageFollowUpConclusionGateTest {
             val bindingSteps = database.plannerDao().getTask(taskId)?.parseSteps().orEmpty()
             if (stage > 1) {
                 val row = database.plannerDao().getTask(taskId)!!
+                check(com.example.asu.policy.AttestationAuthority.bindNewTask(context, row,
+                    requireNotNull(UserPrefs(context).recoveryScope()).profileId, chainId))
                 val persisted = ChainState(taskId, goalText, wantsContinue, stage, StageFollowUp.MAX_REPAIRS,
                     checksLeft, "", chainId = chainId, requestSequence = 1L, provenOutcomes = provenOutcomes,
                     draftProven = priorDraftProven, recipientSelected = priorRecipientSelected,
