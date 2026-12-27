@@ -471,6 +471,11 @@ object TermuxBridge {
             return duplicateResult
         }
 
+        val admission = com.example.asu.ExecutionControl.ticket(context)
+        if (!com.example.asu.ExecutionControl.valid(context, admission)) {
+            return TermuxResult(TermuxStatus.REJECTED, message = "Perintah ditahan. Periksa sesi dan mode.", token = token)
+                .also(onResult)
+        }
         val (valid, reason) = validateCommand(context, trimmed)
         if (!valid) {
             val safeReason = Redactor.redact(reason)
@@ -564,11 +569,13 @@ object TermuxBridge {
         }
 
         return try {
-            val component = if (com.example.asu.ExecutionControl.allowed(appContext))
+            val admitted = com.example.asu.ExecutionControl.valid(appContext, admission)
+            val component = if (admitted)
                 appContext.startService(intent) else null
             if (component == null) {
                 mainHandler.removeCallbacks(timeoutRunnable)
-                val failMsg = "Gagal mengirim ke Termux: Layanan Termux tidak tersedia."
+                val failMsg = if (admitted) "Gagal mengirim ke Termux: Layanan Termux tidak tersedia."
+                    else "Perintah ditahan karena sesi atau izin berubah."
                 val failed = TermuxResult(
                     status = TermuxStatus.DISPATCH_FAILED,
                     message = failMsg,

@@ -146,4 +146,20 @@ class WebSearchClientTest {
         assertTrue(text.contains("1. Hotel A Malang & Spa"))
         assertTrue(text.contains("https://hotel-b.example/"))
     }
+
+    @Test fun cancellationNeverForwardsQueryToFallbackProvider() {
+        var calls = 0
+        WebSearchClient.fetcher = {
+            calls++
+            throw java.util.concurrent.CancellationException()
+        }
+        val failure = runCatching { WebSearchClient.search("private") }.exceptionOrNull()
+        assertTrue(failure is java.util.concurrent.CancellationException)
+        assertEquals(1, calls)
+    }
+
+    @Test fun admissionPrecedesEvenPageUrlValidation() {
+        val failure = runCatching { WebPageReader.read("invalid", admit = { false }) }.exceptionOrNull()
+        assertEquals("Sesi pembacaan berakhir.", failure?.message)
+    }
 }

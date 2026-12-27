@@ -46,7 +46,10 @@ internal class WebActionExecutor(
                 target = page.url,
                 stdout = safeText
             )
+        } catch (e: java.util.concurrent.CancellationException) {
+            throw e
         } catch (e: Exception) {
+            if (e is InterruptedException) Thread.currentThread().interrupt()
             ActionResult(
                 ActionStatus.FAILED,
                 "Gagal membaca halaman: ${Redactor.redact(e.message.orEmpty()).take(300)}",
@@ -91,7 +94,10 @@ internal class WebActionExecutor(
                     stdout = text
                 )
             }
+        } catch (e: java.util.concurrent.CancellationException) {
+            throw e
         } catch (e: Exception) {
+            if (e is InterruptedException) Thread.currentThread().interrupt()
             ActionResult(
                 ActionStatus.FAILED,
                 "Pencarian web gagal: ${Redactor.redact(e.message.orEmpty())}",

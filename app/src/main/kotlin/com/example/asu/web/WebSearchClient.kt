@@ -29,22 +29,24 @@ object WebSearchClient {
     fun search(query: String, maxResults: Int = 6, admit: () -> Boolean = { true }): List<WebSearchHit> {
         val encoded = URLEncoder.encode(query, "UTF-8")
         val primaryUrl = ENDPOINT + "?q=" + encoded + "&kl=id-id"
-        check(admit()) { "Sesi pencarian berakhir." }
+        check(!Thread.currentThread().isInterrupted && admit()) { "Sesi pencarian berakhir." }
         var primaryFailure: Exception? = null
         try {
             val primary = parseResults(fetcher(primaryUrl), maxResults)
             if (primary.isNotEmpty()) return primary
         } catch (e: Exception) {
+            if (e is java.util.concurrent.CancellationException || e is InterruptedException) throw e
             primaryFailure = e
         }
 
         // Provider cadangan hanya dipanggil bila DDG gagal atau tidak mengembalikan hasil.
-        check(admit()) { "Sesi pencarian berakhir." }
+        check(!Thread.currentThread().isInterrupted && admit()) { "Sesi pencarian berakhir." }
         val backupUrl = BACKUP_ENDPOINT + "?q=" + encoded + "&setlang=id"
         try {
             val backup = parseBingResults(fetcher(backupUrl), maxResults)
             if (backup.isNotEmpty()) return backup
         } catch (e: Exception) {
+            if (e is java.util.concurrent.CancellationException || e is InterruptedException) throw e
             if (primaryFailure != null) {
                 throw IllegalStateException("Pencarian utama dan cadangan gagal.", e)
             }
