@@ -1,0 +1,1 @@
+WO-016. Basis 45b3a67, Draft #1. Korpus CH16 dibekukan sebelum perubahan produksi. Dev 1–20, cadangan 21–60. Tiga dispatch tersisa. Jalankan Challenge16Test di basis lalu perbaiki waktu dan pemulihan.
