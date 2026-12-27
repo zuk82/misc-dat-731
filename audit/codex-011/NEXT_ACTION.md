@@ -13,3 +13,7 @@ CI #36 build gagal saat pembuatan fixture FieldChatTest karena ID field-* dipaka
 ## Integrasi e6e65f8
 
 Lokal 8fb569e lulus 2.486 + 293, lint 0/272 dan APK terverifikasi. #36 API 29 kehabisan waktu saat am start -W upgrade sebelum cek Room. Probe am dibatasi dan uji foreground wajib sebelum pengukuran ulang. Sumber aplikasi identik. Periksa `gh run view 52100341570` (#37) khususnya T40, H09, tiga aplikasi dan APK. Satu dispatch tersisa.
+
+## Kandidat 4de32b437fa4605e4a0f4a92406e357f8238cb97
+
+CI #37 build dan API 33 lolos. API 29 gagal membandingkan seluruh baris tugas reupgrade, sementara provider H09 lolos termasuk interupsi aktif. Startup normal dapat membersihkan rantai CANCELLED. Uji T40 memisahkan snapshot saat dijeda dan pengujian pembersihan. Assembly instrumentasi dan lint lokal lolos. Periksa `gh run view 52102089185` (#38), lalu artefak dan checksum. Tidak ada kuota dispatch WO-011 tersisa.
