@@ -82,4 +82,23 @@ class AdaptiveDraftTest {
         assertFalse(say("lihat agenda").text.contains("baca"))
         assertTrue(say("Kembali ke agenda sebelumnya").text.contains("baca"))
     }
+
+    @Test fun exceptionUsesPriorOrderAndIsReversible() {
+        seed()
+        say("Hapus tugas pertama")
+        val restored = prepare("Gunakan rencana sebelumnya, kecuali tugas kedua.")
+        assertEquals(listOf("laporan", "baca"), restored.next!!.tasks.map { it.label })
+        accept(restored)
+        assertEquals(listOf("surel", "baca"), prepare("Pulihkan agenda sebelumnya").next!!.tasks.map { it.label })
+    }
+
+    @Test fun conditionalDeferralUsesSolverAndDoesNotRepeat() {
+        say("Susun agenda. Waktu 35 menit, laporan wajib 30 menit, surel 5 menit, baca 15 menit.")
+        val input = "Kalau waktunya kurang, pindahkan pekerjaan yang bisa ditunda ke besok."
+        val turn = prepare(input)
+        assertEquals(listOf("baca"), turn.next!!.tomorrow.map { it.label })
+        assertEquals(Outcome.UPDATED, accept(turn).outcome)
+        assertEquals(Outcome.READ_ONLY, say(input).outcome)
+        assertEquals(Outcome.CLARIFY, chat.interpret(input, ChatHistoryScope("p", "other", 2))!!.outcome)
+    }
 }

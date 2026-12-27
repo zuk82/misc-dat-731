@@ -101,6 +101,12 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         return parse(input, scope)?.copy(revision = revision, scope = scope, opened = time)
     }
 
+    private fun taskIndex(reference: MatchResult): Int {
+        val token = reference.groupValues[1]
+        return token.toIntOrNull()?.minus(1) ?: listOf("pertama", "dua", "tiga", "empat", "lima")
+            .indexOf(if (token == "satu") "pertama" else token)
+    }
+
     private fun parse(input: String, scope: ChatHistoryScope?): Turn? {
         val raw = input.trim()
         var text = raw.lowercase()
@@ -117,6 +123,25 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             return Turn(rewrite, listOf("/cek-teks " + body))
         }
         fun clarify(message: String) = Turn(message, outcome = Outcome.CLARIFY)
+        val except = Regex("""^(?:tolong )?(?:gunakan|pakai|pulihkan) (?:lagi )?(?:rencana|agenda|jadwal|draf) (?:yang )?sebelumnya,? (?:kecuali|tanpa) (.+?)[.!?]*$""").matchEntire(text)
+        if (except != null) {
+            val saved = undo?.takeIf { previous != null && it.scope == scope }?.draft
+                ?: return clarify("Belum ada versi sebelumnya dalam sesi ini.")
+            val ref = ordinal.matchEntire(except.groupValues[1]) ?: return clarify("Sebutkan satu nomor tugas.")
+            val item = saved.tasks.getOrNull(taskIndex(ref)) ?: return clarify("Nomor tidak ada di versi sebelumnya.")
+            if (saved.tasks.size == 1) return clarify("Itu satu-satunya tugas. Batalkan draf?")
+            return present(saved.copy(tasks = saved.tasks - item, starts = emptyMap(), focus = null), false, true)
+        }
+        // Only defer tasks the last successful solver actually left out.
+        if (Regex("""^(?:tolong )?(?:jika|kalau|bila) waktu(?:nya)? (?:kurang|tidak cukup),? (?:pindahkan|geser|tunda) (?:pekerjaan|tugas)(?: yang (?:bisa ditunda|tidak muat|tersisa))? (?:ke |hingga )?besok[.!?]*$""").matches(text)) {
+            val plan = previous ?: return clarify("Agenda mana yang ingin disesuaikan?")
+            if (plan.starts.isEmpty() || plan.day == "besok" || plan.ranking || plan.tasks.any { it.minutes == null })
+                return clarify("Perlu jadwal hari ini dengan durasi dan alokasi waktu yang jelas.")
+            val (kept, moved) = plan.tasks.partition { it.label in plan.starts }
+            if (moved.isEmpty()) return Turn("Semua tugas muat. Agenda tetap.")
+            if (moved.any { it.required || it.fixed != null }) return clarify("Ada tugas wajib atau berjam tetap yang belum muat.")
+            return present(plan.copy(tasks = kept, tomorrow = plan.tomorrow + moved, focus = null), false, true)
+        }
         if (Regex("""\b(?:gunakan|pakai|kembalikan|kembali ke|pulihkan) (?:lagi )?(?:rencana|agenda|jadwal|draf) (?:yang )?sebelumnya[.!?]*$""").containsMatchIn(text)) {
             if (Regex("""\b(jangan|tidak|bukan|tanpa)\b""").containsMatchIn(text)) return Turn("Agenda tidak diubah.")
             val saved = undo?.takeIf { previous != null && it.scope == scope }
@@ -126,10 +151,7 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         val reference = ordinal.find(text)
         if (previous != null && reference != null) {
             if (ordinal.findAll(text).count() > 1) return clarify("Pilih satu nomor tugas untuk diubah.")
-            val token = reference.groupValues[1]
-            val n = token.toIntOrNull() ?: listOf("pertama", "dua", "tiga", "empat", "lima")
-                .indexOf(if (token == "satu") "pertama" else token) + 1
-            val task = previous.tasks.getOrNull(n - 1) ?: return clarify("Nomor tugas tidak ditemukan. Sebutkan namanya.")
+            val task = previous.tasks.getOrNull(taskIndex(reference)) ?: return clarify("Nomor tugas tidak ditemukan. Sebutkan namanya.")
             val action = text.split(Regex("""[.!?;]|\btapi\b""")).first { reference.value in it }
             if (Regex("""\b(hapus|batal\w*|coret|buang|hentikan)\b""").containsMatchIn(action)) {
                 if (Regex("""\b(jangan|tidak|bukan|usah|tanpa)\b""").containsMatchIn(action))
