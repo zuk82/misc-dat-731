@@ -220,6 +220,25 @@ class P4E1BRoutingFallbackTest {
         assertFalse(response.content.contains("ditolak", ignoreCase = true))
     }
 
+    @Test fun countEachFallbackEvenIfTheLastProviderFails() = runBlocking {
+        for (lastSucceeds in listOf(true, false)) {
+            val observed = mutableListOf<Int>()
+            fun attempt(id: Int) = object : LlmProvider {
+                override suspend fun generateResponse(prompt: String, systemInstruction: String?) = error("stream only")
+                override fun streamResponse(prompt: String, systemInstruction: String?) = flow {
+                    observed.add(id)
+                    if (id != 4 || !lastSucceeds) throw LlmException("429")
+                    emit("""{"type":"message","content":"Perlu daftar belanja."}""")
+                }
+            }
+            val brain = AiBrain(mockPrefs("g-key17","q-key17"), { attempt(1) }, { attempt(2) },
+                { _, _ -> attempt(3) }, { attempt(4) })
+            val result = TwoBrainRouter(brain,local,memory).routeAndExecute("Tolong rapikan daftar belanja saya.")
+            assertEquals(listOf(1,2,3,4), observed)
+            assertEquals(observed.size,result.providerInvocations)
+        }
+    }
+
     private fun router(provider: LlmProvider): TwoBrainRouter {
         val brain = AiBrain(
             prefs = mockPrefs("test-key", ""),
