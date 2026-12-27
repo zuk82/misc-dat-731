@@ -88,12 +88,34 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         return if (number !in 1..1440) 0 else if (match.groupValues[2] == "jam") number * 60 else number
     }
     private val deadlinePattern = Regex("""\b(?:sebelum|paling lambat|sampai|hingga)\s+(?:jam |pukul )?(\d{1,2})(?::(\d\d))?\b""")
-    private val ordinal = Regex("""\b(?:tugas|urusan|kegiatan|langkah)\s+(?:ke-?)?(pertama|satu|dua|tiga|empat|lima|\d+)\b""")
+    private val ordinal = Regex("""\b(?:tugas|urusan|kegiatan|langkah|pekerjaan)\s+(?:ke-?)?(pertama|satu|dua|tiga|empat|lima|\d+)\b""")
     private val request = Regex("""\b(susun\w*|atur\w*|bagi\w*|buat\w*|rencana\w*|urut\w*)\b.{0,40}\b(prioritas\w*|jadwal\w*|agenda\w*|waktu\w*|tugas\w*)\b""")
     private val review = Regex("""\b(cek|periksa|tinjau|perbaiki|rapikan|rapihin|benahi|sunting)\s+(?:ulang\s+)?(teks|tulisan|pesan|kalimat|surat)\w*\b""")
     private val attribute = Regex("""\b(tidak wajib|gak wajib|wajib|harus|penting|mendesak|bisa nanti|bisa ditunda|opsional|prioritas [1-5])\b""")
     private val prefix = Regex("""^(?:(?:ada|aku|saya|punya|sama|dan|tambah(?:kan)?|masukkan|hapus|buang|coret|ubah|tolong|untuk)\s+)+""")
     private val suffix = Regex("""\s+(?:jadi|menjadi|selama|butuh|perlu|juga|aja|saja)$""")
+
+    /** Read-only projection. Do not extend the draft TTL or change undo. */
+    @Synchronized fun preview(scope: ChatHistoryScope?, minutes: Int?): Turn {
+        val at = now()
+        expire(at)
+        val draft = current?.takeIf { it.scope == scope }?.draft
+        val result = when {
+            draft == null -> Turn("Sebutkan tugas dan durasi agar prioritas bisa disusun.")
+            draft.day == "besok" -> Turn("Draf untuk besok disimpan terpisah. Sebutkan tugas hari ini.")
+            minutes != null && (draft.deadline != null || draft.tasks.any { it.fixed != null }) ->
+                Turn("Ada jam tetap. Periksa agenda sebelum mengubah rentang waktu.")
+            else -> present(draft.copy(budget = minutes ?: draft.budget, starts = emptyMap(),
+                ranking = minutes == null && draft.budget == null), false, true)
+        }
+        return result.copy(scope = scope, revision = revision, opened = at)
+    }
+
+    @Synchronized fun fresh(turn: Turn): Boolean {
+        val time = now()
+        expire(time)
+        return revision == turn.revision && time - turn.opened in 0..900_000
+    }
 
     @Synchronized fun interpret(input: String, scope: ChatHistoryScope?): Turn? {
         val time = now()
@@ -123,14 +145,21 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             return Turn(rewrite, listOf("/cek-teks " + body))
         }
         fun clarify(message: String) = Turn(message, outcome = Outcome.CLARIFY)
-        val except = Regex("""^(?:tolong )?(?:gunakan|pakai|pulihkan) (?:lagi )?(?:rencana|agenda|jadwal|draf) (?:yang )?sebelumnya,? (?:kecuali|tanpa) (.+?)[.!?]*$""").matchEntire(text)
+        val except = Regex("""^(?:tolong )?(?:gunakan|pakai|pulihkan|kembalikan) (?:lagi )?(?:rencana|agenda|jadwal|draf) (?:yang )?sebelumnya,? (?:kecuali|tanpa) (.+?)[.!?]*$""").matchEntire(text)
         if (except != null) {
             val saved = undo?.takeIf { previous != null && it.scope == scope }?.draft
                 ?: return clarify("Belum ada versi sebelumnya dalam sesi ini.")
-            val ref = ordinal.matchEntire(except.groupValues[1]) ?: return clarify("Sebutkan satu nomor tugas.")
+            val defer = Regex("""[,]? (?:lalu|kemudian|dan) (?:pindahkan|geser|tunda) (?:(?:tugas|pekerjaan) )?yang (?:bisa|boleh|dapat) ditunda (?:ke |hingga )?besok$""")
+            val tail = except.groupValues[1]
+            val ref = ordinal.matchEntire(tail.replace(defer, "")) ?: return clarify("Sebutkan satu nomor tugas.")
             val item = saved.tasks.getOrNull(taskIndex(ref)) ?: return clarify("Nomor tidak ada di versi sebelumnya.")
             if (saved.tasks.size == 1) return clarify("Itu satu-satunya tugas. Batalkan draf?")
-            return present(saved.copy(tasks = saved.tasks - item, starts = emptyMap(), focus = null), false, true)
+            val restored = saved.copy(tasks = saved.tasks - item, starts = emptyMap(), focus = null)
+            if (!defer.containsMatchIn(tail)) return present(restored, false, true)
+            if (saved.day == "besok" || restored.tasks.any { it.minutes == null } || saved.deadline != null)
+                return clarify("Pastikan durasi dan tenggat sebelum menggeser tugas ke besok.")
+            val (keep, move) = restored.tasks.partition { it.required || it.fixed != null || it.weight >= 5 }
+            return present(restored.copy(tasks = keep, tomorrow = saved.tomorrow + move), false, true)
         }
         // Only defer tasks the last successful solver actually left out.
         if (Regex("""^(?:tolong )?(?:jika|kalau|bila) waktu(?:nya)? (?:kurang|tidak cukup),? (?:pindahkan|geser|tunda) (?:pekerjaan|tugas)(?: yang (?:bisa ditunda|tidak muat|tersisa))? (?:ke |hingga )?besok[.!?]*$""").matches(text)) {

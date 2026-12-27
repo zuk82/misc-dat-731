@@ -101,4 +101,26 @@ class AdaptiveDraftTest {
         assertEquals(Outcome.READ_ONLY, say(input).outcome)
         assertEquals(Outcome.CLARIFY, chat.interpret(input, ChatHistoryScope("p", "other", 2))!!.outcome)
     }
+
+    @Test fun restoreExceptionAndDeferralCommitTogether() {
+        seed()
+        say("Tambah minum 5 menit")
+        val result = say("Kembalikan rencana sebelumnya, kecuali pekerjaan kedua, lalu pindahkan yang bisa ditunda ke besok.")
+        assertEquals(result.text, Outcome.UPDATED, result.outcome)
+        val state = prepare("lihat agenda").next!!
+        assertEquals(listOf("laporan"), state.tasks.map { it.label })
+        assertEquals(listOf("baca"), state.tomorrow.map { it.label })
+        assertTrue("minum" in say("Gunakan agenda sebelumnya").text)
+    }
+
+    @Test fun previewCannotRefreshOrCrossScope() {
+        seed()
+        val first = chat.preview(scope, 30)
+        assertTrue(first.commands.single().startsWith("/agenda 30;"))
+        assertTrue(chat.preview(scope.copy(sessionId = "another"), 30).commands.isEmpty())
+        assertTrue(prepare("lihat agenda").next!!.budget == 60)
+        clock = 900001
+        assertFalse(chat.fresh(first))
+        assertTrue(chat.preview(scope, 30).commands.isEmpty())
+    }
 }

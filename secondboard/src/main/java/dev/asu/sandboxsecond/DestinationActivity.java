@@ -21,6 +21,12 @@ public final class DestinationActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (Intent.ACTION_VIEW.equals(getIntent().getAction()) &&
+                "https://second.invalid/crash".equals(getIntent().getDataString())) {
+            if (state == null) record(this, "VIEW /crash");
+            android.os.Process.killProcess(android.os.Process.myPid());
+            return;
+        }
         boolean slow = Intent.ACTION_VIEW.equals(getIntent().getAction()) && "https://second.invalid/slow".equals(getIntent().getDataString());
         boolean correct = Intent.ACTION_VIEW.equals(getIntent().getAction())
                 && "https://second.invalid/merak".equals(getIntent().getDataString());

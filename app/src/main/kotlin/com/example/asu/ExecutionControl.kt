@@ -16,7 +16,16 @@ internal object ExecutionControl {
     private fun store(c: Context) = c.getSharedPreferences("dispatch_control", Context.MODE_PRIVATE)
     // Independent file, checked even if an old primary record still says ACTIVE.
     private fun recovery(c: Context) = c.getSharedPreferences("dispatch_recovery", Context.MODE_PRIVATE)
-    private fun needsRecovery(c: Context) = recovery(c).getBoolean("hold", false)
+    // Crash during a control change or both preference files failing must not expose
+    // the previous ACTIVE snapshot. A separate marker has no payload to replay.
+    private fun marker(c: Context) = java.io.File(requireNotNull(c.noBackupFilesDir), "dispatch-changing")
+    private fun needsRecovery(c: Context) = recovery(c).getBoolean("hold", false) ||
+        (real(c) && marker(c).exists())
+    private fun markChanging(c: Context) = runCatching {
+        if (real(c)) java.io.FileOutputStream(marker(c)).use { it.write(1); it.fd.sync() }
+        true
+    }.getOrDefault(false)
+    private fun finishChange(c: Context) = !real(c) || marker(c).let { !it.exists() || it.delete() }
     private val consultations = mutableSetOf<Job>()
     private fun scope(c: Context) = UserPrefs(c).recoveryScope()?.let {
         listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
@@ -92,6 +101,7 @@ internal object ExecutionControl {
         val recovering = runCatching { needsRecovery(c) }.getOrDefault(true)
         val saved = OpenClaim.change {
             try {
+                check(markChanging(c))
                 val edit = prefs.edit().putString("state", next.name).putString("owner", session)
                 val revision = UUID.randomUUID().toString()
                 edit.putString("revision", revision)
@@ -99,7 +109,7 @@ internal object ExecutionControl {
                     edit.remove("cutoff").putString("epoch", UUID.randomUUID().toString().replace("-", ""))
                 }
                 edit.commit() && prefs.getString("revision", null) == revision && prefs.getString("state", null) == next.name &&
-                    (!recovering || (next == State.ACTIVE && recovery(c).edit().remove("hold").commit()))
+                    (!recovering || (next == State.ACTIVE && recovery(c).edit().remove("hold").commit())) && finishChange(c)
             } catch (_: Exception) { false }.also { storageFence = !it }
         }
         if (saved && next == State.ACTIVE)
@@ -109,6 +119,7 @@ internal object ExecutionControl {
         ActionApprovalManager.clearAll()
         val cleared = runCatching { com.example.asu.monitor.OneShotGrantStore(c).clear() }.getOrDefault(false)
         if (!saved) {
+            runCatching { markChanging(c) }
             val marked = runCatching { recovery(c).edit().putBoolean("hold", true).commit() }.getOrDefault(false)
             val fenced = OpenClaim.change {
                 runCatching {

@@ -12,6 +12,7 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="second.invalid" android:path="/merak"/>
                 <data android:path="/slow"/>
+                <data android:path="/crash"/>
             </intent-filter>
         </activity>
     </application>

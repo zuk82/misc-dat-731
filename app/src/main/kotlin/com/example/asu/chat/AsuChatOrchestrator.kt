@@ -1523,9 +1523,43 @@ class AsuChatOrchestrator(
         }
     }
 
+    private suspend fun brief(plan: BriefPlan, context: Context,
+                              identity: com.example.asu.prefs.ChatHistoryScope?): String {
+        val ticket = ExecutionControl.ticket(context)
+        fun current() = identity != null && prefs.recoveryScope() == identity && ExecutionControl.valid(context, ticket)
+        if (!current()) return "Periksa sesi dan kontrol di Aktivitas."
+        return plan.compose { topic ->
+            check(current())
+            when (topic) {
+                BriefPlan.Topic.BATTERY -> com.example.asu.awareness.DeviceAwareness(context, memoryManager)
+                    .batteryReply(false, true)
+                BriefPlan.Topic.SHELL -> com.example.asu.data.TermuxJobManager.latestStatus(context)
+                BriefPlan.Topic.WORK -> {
+                    val rows = plannerDao.getRecentTasks(50).filter {
+                        it.stageChainState.isNotBlank() && it.status !in setOf(PlannerStatus.SUCCEEDED, PlannerStatus.CANCELLED) &&
+                            ManagedPlan.admitted(context, it)
+                    }
+                    val uncertain = rows.count { it.status in setOf(PlannerStatus.RESULT_UNKNOWN, PlannerStatus.WAITING_RESULT) }
+                    val approval = rows.count { it.status == PlannerStatus.WAITING_APPROVAL }
+                    "Dalam 50 catatan terakhir, " + rows.size + " pekerjaan profil ini belum tuntas. " +
+                        "$approval menunggu izin, $uncertain perlu pemeriksaan hasil. Tidak ada yang dijalankan ulang."
+                }
+                BriefPlan.Topic.PLAN -> {
+                    val turn = drafts.preview(identity, plan.minutes)
+                    val result = drafts.evaluate(turn) { command ->
+                        val answer = twoBrainRouter.routeAndExecute(command, context)
+                        com.example.asu.core.SpecialistAnswer(answer.content, answer.specialistAccepted, answer.agendaStarts)
+                    }
+                    if (!drafts.fresh(turn)) "Draf berubah. Silakan periksa agenda terkini."
+                    else "Usulan dari draf sesi ini. Jadwal tetap.\n" + result.text
+                }
+            }
+        }
+    }
+
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        BriefPlan.parse(text) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1573,6 +1607,17 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
+        BriefPlan.parse(text)?.let { plan ->
+            val ticket = ExecutionControl.ticket(context)
+            val answer = withContext(ExecutionControl.element(ticket)) { brief(plan, context, identity) }
+            withContext(Dispatchers.Main) {
+                if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket)) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(answer)
+                } else listener.onAiMessageAdded("Sesi atau kontrol berubah. Hasil tidak ditampilkan.")
+            }
+            return
+        }
         val turn = drafts.interpret(text, identity)
         if (turn != null) {
             kotlinx.coroutines.coroutineScope { consultLocal(turn, context, listener) }

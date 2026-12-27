@@ -46,3 +46,4 @@ tools/check-seal-restart.sh
 adb -e shell am instrument -w -e class com.example.asu.BoardDeviceTest \
   com.example.asu.qxpdjj.test/androidx.test.runner.AndroidJUnitRunner | tee /dev/stderr | grep -F 'OK (1 test)'
 tools/check-external-board.sh
+tools/check-seal-restart.sh storage

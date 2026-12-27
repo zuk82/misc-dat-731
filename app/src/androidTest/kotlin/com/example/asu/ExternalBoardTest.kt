@@ -228,6 +228,11 @@ class ExternalBoardTest {
                 target, ToolRegistry.OPEN_URI), "Halaman Kenari")
             verify(request("Bukakan https://second.invalid/merak via $second",
                 second, ToolRegistry.OPEN_URI), "Halaman Merak")
+            val interrupted = request("Buka https://second.invalid/crash via $second", second, ToolRegistry.OPEN_URI)
+            val reply = say("setuju " + interrupted.requestId)
+            check("tidak dapat dipastikan" in reply && "Aksi selesai" !in reply) { reply }
+            check("belum pasti" in say("status peluncuran"))
+            check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI).isEmpty())
             check(memory.clearMemoriesForScope(requireNotNull(prefs.currentChatHistoryScope())) != null)
             check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI).isEmpty())
             check(view("kenari").status == ActionStatus.NEED_APPROVAL)

@@ -1,6 +1,8 @@
 package com.example.asu.chat
 
 import android.content.Intent
+import com.example.asu.ExecutionControl
+import com.example.asu.ExecutionControl.State
 import android.os.Process
 import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,6 +30,35 @@ class SealRestartTest {
         val point = args.getString("point")
         val inst = InstrumentationRegistry.getInstrumentation()
         val context = inst.targetContext
+        if (point == "storage") {
+            val marker = java.io.File(context.filesDir, id)
+            if (writing) {
+                check(ExecutionControl.state(context) == State.ACTIVE)
+                java.io.File(context.filesDir, "$id-prior").writeText(requireNotNull(
+                    ExecutionControl.newTaskId(context, "plan_probe")))
+                val fault = object : android.content.ContextWrapper(context) {
+                    override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences {
+                        val prefs = super.getSharedPreferences(name, mode)
+                        if (name !in setOf("dispatch_control", "dispatch_recovery")) return prefs
+                        return object : android.content.SharedPreferences by prefs {
+                            override fun edit(): android.content.SharedPreferences.Editor = error("injected failure")
+                        }
+                    }
+                }
+                ExecutionControl.change(fault, State.ACTIVE, State.STOPPED)
+                check(!ExecutionControl.allowed(context))
+                marker.writeText(Process.myPid().toString())
+                delay(90000)
+                error("Driver did not stop process")
+            }
+            check(marker.readText().toInt() != Process.myPid())
+            check(ExecutionControl.state(context) == State.STOPPED)
+            check(ExecutionControl.newTaskId(context, "plan_probe") == null)
+            ExecutionControl.change(context, State.STOPPED, State.ACTIVE)
+            check(ExecutionControl.allowed(context))
+            check(!ExecutionControl.allowedTask(context, java.io.File(context.filesDir, "$id-prior").readText()))
+            return@runBlocking
+        }
         val prefs = UserPrefs(context)
         val scope = requireNotNull(prefs.currentChatHistoryScope())
         val activity = inst.startActivitySync(Intent(context, SettingsPageActivity::class.java)

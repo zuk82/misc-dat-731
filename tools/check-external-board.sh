@@ -54,7 +54,7 @@ for scenario in success none wrong delay cancel approval rotate disabled stop cr
     await_file "$app" board-stage "$scenario"
     if [[ "$scenario" == success ]]; then
         await_file "$board" routes $'MAIN dev.asu.sandboxboard.BoardActivity\nVIEW /kenari'
-        await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak'
+        await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak\nVIEW /crash'
         echo "PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay"
         echo "PASS explicit launch and delayed URI, exact target receipts, no duplicate"
     fi
