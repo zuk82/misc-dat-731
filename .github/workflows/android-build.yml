@@ -63,11 +63,11 @@ jobs:
           stat --format='APK bytes %s' "$apk"
           tail -1 app/build/reports/lint-results-debug.txt
       - name: Save lint rule locations without source snippets
-        if: always()
+        if: always() && hashFiles('app/build/reports/lint-results-debug.xml') != ''
         run: |
           python3 tools/lint-index.py
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && hashFiles('lint-index.tsv') != ''
         with:
           name: lint-index
           path: lint-index.tsv

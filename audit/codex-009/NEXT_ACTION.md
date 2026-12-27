@@ -1,8 +1,5 @@
-# WO-009 • checkpoint sebelum CI
+# WO-009 • kandidat kedua
 
-Mulai dari HEAD cabang codex/asu-takeover-001. WO-008 berakhir di 2dfc7bb. Commit 951331a membekukan alat ukur pada kode produksi lama. Jangan mengulang tindakan yang hasilnya belum pasti. Pertahankan Draft #1 dan default OFF.
+Lanjutkan pada cabang codex/asu-takeover-001, Draft #1. WO-008 berakhir di 2dfc7bb. [CI #30](https://github.com/zuk82/misc-dat-731/actions/runs/52067222921) menguji 090c89e dan menghabiskan satu dari tiga dispatch. API 29 lulus termasuk rollback. API 33 lulus restart, storage dan lintas aplikasi tetapi swipe masih di Home. Review005Test gagal pada penggunaan kembali kontak draf pertama. Kandidat berikutnya memperbaiki keduanya. Empat belas tes terarah lulus lokal, termasuk Review005Test tanpa menghapus assertion lama. Periksa run terbaru sebelum dispatch lain. Setelah #31 hanya satu kesempatan bila diperlukan.
 
-1. Periksa status GitHub Actions. Batas WO-009 tiga dispatch manual sesudah #29. Jangan menduplikasi run aktif.
-2. Validasi BriefPlanTest, BriefOutcomeTest, AdaptiveDraftTest, Recipient005Test, LocalLaunchIntegrationTest, Termux dan ExecutionControl melalui :app:testDebugUnitTest, serta :app:compileDebugAndroidTestKotlin.
-3. Konsolidasikan satu kandidat, verifikasi restart dan dua penerima API 33 serta upgrade, rollback dan tema API 29. Jika tahap gagal, ambil artefak device-proof dan periksa log per tahap.
-4. Tuntaskan validasi dua modul, bandingkan suite #29, SHA APK dan sertifikat, lalu perbarui handoff. Register bersifat pelacakan. Belum ada penerimaan menyeluruh.
+Validasi sumber kandidat lewat Actions dan regresi lokal dua modul. Simpan pelacakan artifact ID, digest, hitungan suite, peringatan dan SHA sertifikat APK. Pertahankan OFF, tidak mengulang efek yang belum pasti. CP-12 dan promosi tetap ditahan.

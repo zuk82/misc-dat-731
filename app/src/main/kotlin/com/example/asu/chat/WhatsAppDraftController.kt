@@ -122,6 +122,14 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         }
         val previous = if (draft.recipient.equals("kontak yang tadi saya pilih", true)) last else null
         recent.clear()
+        // A first draft may precede the first ordinary chat message. Create only
+        // the enabled context's identity, never enable history or persist the body.
+        if (ticket.owner == null && com.example.asu.ExecutionControl.valid(activity, ticket)) {
+            runCatching { com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope() }
+        } else if (!valid()) {
+            status("Sesi atau kontrol berubah. Tinjau ulang draf.")
+            return true
+        }
         val review = Review(activity, owner, draft, previous, incomplete != null)
         pending = review
         review.begin()

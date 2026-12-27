@@ -118,7 +118,9 @@ w=${size%x*}
 h=${size#*x}
 swipe() {
     window before-swipe homeWordmark
-    adb -e shell input swipe "$((w*86/100))" "$((h*45/100))" "$((w*10/100))" "$((h*45/100))" 360
+    [[ "$w" -gt 0 && "$h" -gt "$w" ]]
+    echo "gesture $1 width=$w height=$h x=$((w*86/100))..$((w*10/100)) y=$((h*45/100))"
+    adb -e shell input touchscreen swipe "$((w*86/100))" "$((h*45/100))" "$((w*10/100))" "$((h*45/100))" 540
     capture "$1" etMessage
 }
 swipe swipe
@@ -128,6 +130,8 @@ if [[ "$api" == 29 ]]; then
     theme Gelap
     swipe dark
 else
+    adb -e shell input keyevent BACK
+    swipe repeat
     adb -e shell cmd uimode night yes
     capture dark etMessage
 fi
