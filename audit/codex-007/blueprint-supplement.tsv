@@ -1,0 +1,25 @@
+id	requirement	status	evidence_or_reference	remaining
+H01	Instalasi APK dan clean startup	PARTIAL	check-startup.sh • instalasi dan penanda upgrade	migrasi data pengguna nyata
+H02	CHAT dan one-shot	PARTIAL	ModeReasoningTest • percakapan lokal	alur suara perangkat
+H03	Multi-step dan multi-app	PARTIAL	BoardPipelineTest • satu efek	dependensi lintas aplikasi
+H04	WhatsApp draft versus actual SEND	PARTIAL	DraftConversationTest • draf	pengiriman nyata tidak dilakukan
+H05	Music playback aktual	PARTIAL	MediaPlaybackVerificationPolicy	pemutaran fisik
+H06	Camera saved evidence	PARTIAL	OutcomeEvidencePolicy	kamera fisik
+H07	Dynamic app resolution	PARTIAL	IntentBindingTest • identitas	pergantian versi penyedia
+H08	Delapan action routes	PARTIAL	acceptance.tsv • delapan rute	penyedia eksternal
+H09	Shell/Termux	PARTIAL	H09.tsv • Bash dan callback	Termux asli
+H10	Situation Awareness	PARTIAL	DeviceAwarenessTest • baterai	sensor fisik
+H11	Dual Memory dan persistence	PARTIAL	DAttestationMemoryIntegrationTest • proyeksi	pemulihan lintas perangkat
+H12	Multi-Agent delegation	PARTIAL	ConsultationTest • spesialis lokal	penyedia multipihak
+H13	Mandiri, Monitor dan Off	PARTIAL	ModeReasoningTest • tiga mode	ACC-01 tetap OFF
+H14	Pause, Resume, Cancel, Inspect	PARTIAL	ExecutionControlTest • jeda dan lanjut	aksesibilitas kontrol
+H15	Emergency Stop	PARTIAL	ExecutionControlTest • penahanan kedua	semua media gagal
+H16	Revoke permission dan grant	PARTIAL	BoardPipelineTest • pencabutan	penyedia eksternal
+H17	Profile/session switching	PARTIAL	AdaptiveDraftTest • sesi	perpindahan profil saat IPC nyata
+H18	Android process/device restart	PARTIAL	ExternalBoardTest • proses	reboot perangkat
+H19	Cross-process recovery I38	PARTIAL	SealRestartTest • proses terisolasi	restart saat URI memuat
+H20	Execution accounting I24	PARTIAL	CostMeterTest • biaya internal	rekonsiliasi penyedia
+H21	T40 rollback	NOT_EXECUTED	Petunjuk pemulihan README	latihan rollback T40
+H22	TalkBack dan accessibility	PARTIAL	check-startup.sh • tema dan rotasi	TalkBack serta fokus
+H23	Privacy, resource dan cost	PARTIAL	TermuxReliabilityPhase4Test • redaksi	beban lama dan biaya aktual
+H24	Final integrated regression	PARTIAL	status.tsv • regresi	persetujuan pemilik
