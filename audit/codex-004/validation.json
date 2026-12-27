@@ -1,0 +1,172 @@
+{
+  "base": "23c0f33d32524c219c70068d3694fac046c6de29",
+  "candidate": "a6cf4d1a973367edd1b0d1340a0cba58cf51a448",
+  "local": {
+    "cases": {
+      "app": 2396,
+      "discovery": 293
+    },
+    "classes": 232,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint": {
+      "Warning": 317
+    },
+    "release_kotlin": true,
+    "android_test_apk": true,
+    "apk_sha256": "d5c26ac654ec686e5cc4bbe7ec413610c0716b7c64d057becf296752e288a2d3",
+    "apk_bytes": 32832596,
+    "apk_signing": "debug v2",
+    "application_id": "com.example.asu.qxpdjj",
+    "version": "0.2 (2)"
+  },
+  "ci": [
+    {
+      "conclusion": "success",
+      "head_sha": "a6cf4d1a973367edd1b0d1340a0cba58cf51a448",
+      "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52039489261/job/160904624266",
+      "id": 160904624266,
+      "name": "restart",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/setup-java@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Create temporary debug signing key",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build target and test APKs",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Terminate at durable boundaries and verify fresh processes",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/setup-java@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "head_sha": "a6cf4d1a973367edd1b0d1340a0cba58cf51a448",
+      "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52039489261/job/160904624609",
+      "id": 160904624609,
+      "name": "build",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check out source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Set up JDK 17",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run unit and Robolectric regression tests",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Summarize both modules",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Upload sanitized test counts",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Create temporary debug signing key",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build debug APK",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Upload debug APK",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Set up JDK 17",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Check out source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "digest": "sha256:1320f664226973fa07e5dd6e0bbe1c3b1c36094ae35a554c40220aac1c13dcd4",
+      "expired": false,
+      "expires_at": "2026-12-30T01:53:46Z",
+      "id": 17948730537,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16181504
+    },
+    {
+      "digest": "sha256:88ce18a23705edcaf19324b47975e8ffd3c940c04ecf1c4b4766e5997314626a",
+      "expired": false,
+      "expires_at": "2027-01-03T01:49:05Z",
+      "id": 17948162160,
+      "name": "test-summary",
+      "size_in_bytes": 3220
+    }
+  ],
+  "physical": "NOT_EXECUTED",
+  "release": "NOT_AUTHORIZED",
+  "same_ci_suite_counts": true
+}

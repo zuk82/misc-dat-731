@@ -1,0 +1,19 @@
+area	status	evidence	limit
+CP08.retirement	VERIFIED_LOCALLY	StageChainRemediationTest,PlannerDAttestationCancellationTest	legacy blank rows without D remain ambiguous
+CP08.scope	PARTIAL	BoardPipelineTest.sessionChanged,StageChainRemediationTest	approval and external effect race remains
+CP08.storage	VERIFIED_LOCALLY	StageChainRemediationTest.bindingConflictRollsBackNewStageAndPreservesPredecessor	no cross-database atomic commit
+CP09.chat	VERIFIED_LOCALLY	AgendaTest.realChatArbitratesAndDiscardsStaleResultsWithoutPersistingInput	local bounded draft
+CP09.revisions	VERIFIED_LOCALLY	DraftConversationTest	profile/session scoped, 15 minutes
+CP09.text	PARTIAL	DraftConversationTest.textAndPreviewAreAdvisory	simple request template, no general language model rewrite
+CP10.admission	VERIFIED_LOCALLY	ExecutionControlTest,BoardPipelineTest	pause and stop at last observer, not a universal OS barrier
+CP10.universal	PARTIAL	ActivityFragment,ActionExecutor,PendingWorkResumer	direct adapters and physical accessibility not covered
+CP08.D.E1	VERIFIED_LOCALLY	BoardPipelineTest	scoped fixture adapter with preconstructed JSON
+CP11.register	PARTIAL	acceptance.tsv	142 unique rows, unresolved device and provider evidence
+physical	NOT_EXECUTED	no physical device	device acceptance reserved
+release	NOT_AUTHORIZED	owner instruction	no publication
+CP08.restart	VERIFIED_EMULATOR	160904624266,restart.txt	six original forced-stop scenarios
+CP08.board	VERIFIED_EMULATOR	160904624266,BoardDeviceTest	one instrumentation test with ten scenarios in debug Activity
+regression	VERIFIED_CI	ci-summary.json	2396 app + 293 discovery, 0 errors, failures or skipped
+CP09.chat.route	VERIFIED_CI	AgendaTest,DraftConversationTest	production chat harness and parser
+CP10.predispatch	VERIFIED_CI	BoardPipelineTest.pauseAtLastObserver,BoardPipelineTest.emergencyAtLastObserver	controlled observer before dispatch
+build	VERIFIED_CI	160904624609,17948730537	debug v2 verified, release compilation only
