@@ -18,18 +18,25 @@ internal object Agenda {
     private val skills = listOf("priority", "quantity")
     private fun score(p: Pick, many: Boolean) = if (many) p.count * 200 + p.points else p.points * 32 + p.count
 
+    // All reachable times are multiples of the duration GCD. A remainder
+    // in the budget cannot change feasibility or the time tie-break.
+    internal tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+
     fun install(registry: AgentRegistry) {
         for (skill in skills) {
             val agent = Agent(skill, skill, "Pilih tugas sesuai waktu", "local-dp-v1", Location.LOCAL, complexity = 3)
             registry.register(agent, object : LlmProvider {
                 override suspend fun generateResponse(prompt: String, systemInstruction: String?): String {
                     val data = prompt.split(";")
-                    val budget = data.first().toInt()
+                    val items = data.drop(1).map { it.split(",").map(String::toInt) }
+                    val unit = items.fold(0) { g, item -> gcd(g, item.first()) }.coerceAtLeast(1)
+                    val budget = data.first().toInt() / unit
                     val dp = Array(budget + 1) { Pick(0, 0, 0, 0) }
                     val many = skill == "quantity"
-                    data.drop(1).forEachIndexed { i, value ->
+                    items.forEachIndexed { i, value ->
                         currentCoroutineContext().ensureActive()
-                        val (minutes, points) = value.split(",").map(String::toInt)
+                        val minutes = value.first() / unit
+                        val points = value[1]
                         for (free in budget downTo minutes) {
                             val prev = dp[free - minutes]
                             val pick = Pick(prev.mask or (1 shl i), prev.points + points, prev.count + 1, prev.time + minutes)

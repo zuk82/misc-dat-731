@@ -172,7 +172,12 @@ class SettingsActivity : AppCompatActivity() {
     // The active mode controls live in SettingsPageActivity.
     override fun onResume() {
         super.onResume()
-        bindRow(R.id.catMode, R.drawable.ic_set_mode, "Mode Operasi", "Tersimpan: ${modeStore.get().name}")
+        val admission = when (ExecutionControl.state(this)) {
+            ExecutionControl.State.ACTIVE -> "Izin tetap diperiksa"
+            ExecutionControl.State.PAUSED -> "Dijeda di Aktivitas"
+            ExecutionControl.State.STOPPED -> "Stop darurat di Aktivitas"
+        }
+        bindRow(R.id.catMode, R.drawable.ic_set_mode, "Mode Operasi", "${modeStore.get().name} · $admission")
     }
 
     // 3. Kategori AI & Kecerdasan

@@ -72,6 +72,8 @@ internal object ExecutionControl {
         if (state(c) != expected || next == expected || next == State.PAUSED && expected != State.ACTIVE)
             return "Status berubah. Periksa kembali Aktivitas."
         val prefs = store(c)
+        // Establish a current session before a first pause, never on recovery.
+        if (next == State.PAUSED && scope(c) == null) runCatching { UserPrefs(c).currentChatHistoryScope() }
         val session = scope(c)
         if (next == State.ACTIVE && expected == State.PAUSED &&
             (session == null || session != prefs.getString("owner", null)))

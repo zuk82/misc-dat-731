@@ -17,6 +17,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AgendaTest {
+    @Test fun exactCompressionPreservesFeasibleSubsetsEvenWithRemainder() {
+        for (lengths in listOf(listOf(60,30,15,45), listOf(13,17,22), listOf(25,25,50))) {
+            val unit = lengths.fold(0, Agenda::gcd)
+            for (budget in 1..180) for (mask in 0 until (1 shl lengths.size)) {
+                val cost = lengths.filterIndexed { i, _ -> mask and (1 shl i) != 0 }.sum()
+                assertEquals(cost <= budget, cost / unit <= budget / unit)
+            }
+        }
+    }
+
     private val command = "/agenda 60; !Rapat|20|5; Laporan|40|5; Email|20|2; Arsip|20|1"
 
     @Test fun realChatArbitratesAndDiscardsStaleResultsWithoutPersistingInput() {

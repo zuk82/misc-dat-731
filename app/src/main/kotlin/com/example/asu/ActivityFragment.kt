@@ -512,7 +512,16 @@ class ActivityFragment : Fragment() {
 
         tvGoal.text = task.userGoal
         tvStatus.text = task.status
-        tvCheckpoint.text = TaskUiActions.status(task.status)
+        val admitted = ExecutionControl.allowedTask(ctx, task.taskId)
+        tvCheckpoint.text = buildString {
+            append(TaskUiActions.status(task.status))
+            if (!admitted && !PlannerStatus.isTerminal(task.status)) {
+                appendLine()
+                append(if (ExecutionControl.state(ctx) == ExecutionControl.State.PAUSED)
+                    "Dijeda. Periksa izin lagi setelah melanjutkan."
+                    else "Tugas ditahan. Periksa hasil sebelumnya sebelum membuat permintaan baru.")
+            }
+        }
 
         val steps = task.parseSteps()
         containerSteps.removeAllViews()
@@ -554,7 +563,7 @@ class ActivityFragment : Fragment() {
             }
             tvApprovalPrompt.text = if (request == null) "Izin tidak aktif. Periksa kembali tugas."
                 else "Langkah '${waiting.description.ifBlank { waiting.action }}' butuh izin."
-            btnApprove.isEnabled = request != null && mode != com.example.asu.core.AsuMode.OFF
+            btnApprove.isEnabled = admitted && request != null && mode != com.example.asu.core.AsuMode.OFF
             btnReject.isEnabled = request != null
             btnApprove.setOnClickListener {
                 if (request == null || !btnApprove.isEnabled) return@setOnClickListener
@@ -577,7 +586,7 @@ class ActivityFragment : Fragment() {
 
         // Reprioritization is offered only while the Room row is still in the real READY queue.
         // The coordinator performs a snapshot CAS; planned/running/terminal rows cannot be edited.
-        btnPriority.visibility = if (task.status == PlannerStatus.READY) View.VISIBLE else View.GONE
+        btnPriority.visibility = if (admitted && task.status == PlannerStatus.READY) View.VISIBLE else View.GONE
         if (btnPriority.visibility == View.VISIBLE) {
             btnPriority.text = "Ubah prioritas antrean (${task.priority})"
             btnPriority.setOnClickListener {
@@ -611,7 +620,7 @@ class ActivityFragment : Fragment() {
 
         btnResume.visibility = if (TaskUiActions.resumable(task)) View.VISIBLE else View.GONE
         if (btnResume.visibility == View.VISIBLE) {
-            btnResume.isEnabled = mode != com.example.asu.core.AsuMode.OFF
+            btnResume.isEnabled = admitted && mode != com.example.asu.core.AsuMode.OFF
             btnResume.setOnClickListener {
                 if (!btnResume.isEnabled) return@setOnClickListener
                 submit(dialog, task.taskId) { app ->

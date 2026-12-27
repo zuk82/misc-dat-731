@@ -112,6 +112,25 @@ class G003LifecycleTest {
         ctrl.get().supportFragmentManager.beginTransaction().add(android.R.id.content,f).commitNow()
         return f
     }
+    @Test fun dispatchControlsSurviveBackgroundAndRecreation() {
+        val f = attach()
+        fun button(id: Int) = ctrl.get().findViewById<TextView>(id)
+        val pause = button(R.id.pauseDispatch)
+        check(pause.isFocusable && pause.text.isNotBlank() && pause.minHeight >= 48 * pause.resources.displayMetrics.density)
+        check(pause.performClick())
+        check(ExecutionControl.state(ctx) == ExecutionControl.State.PAUSED)
+        ctrl.pause().stop().restart().start().resume().visible()
+        check(button(R.id.pauseDispatch).performClick())
+        check(ExecutionControl.state(ctx) == ExecutionControl.State.ACTIVE)
+        check(f.requireView().findViewById<View>(R.id.stopDispatch).performClick())
+        ctrl.recreate()
+        check(!button(R.id.stopDispatch).isEnabled)
+        check(button(R.id.dispatchNotice).text.contains("Stop darurat"))
+        check(button(R.id.pauseDispatch).performClick())
+        check(ModeStore(ctx).get() == AsuMode.OFF)
+        check(!ExecutionControl.allowedTask(ctx, row.taskId))
+    }
+
     @Test fun stopWithDialog(){
         val mode=ModeStore(ctx)
         check(mode.set(AsuMode.ON))

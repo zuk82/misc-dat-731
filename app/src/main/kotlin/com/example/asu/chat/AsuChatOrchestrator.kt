@@ -1491,7 +1491,12 @@ class AsuChatOrchestrator(
             }
             withContext(Dispatchers.Main) {
                 val completed = drafts.finish(prefs.recoveryScope(), turn, result)
-                listener.onAiMessageUpdated(completed.text)
+                val label = when (completed.outcome) {
+                    com.example.asu.specialist.DraftConversation.Outcome.UPDATED -> "Draf lokal • belum dijalankan"
+                    com.example.asu.specialist.DraftConversation.Outcome.CLARIFY -> "Perlu keterangan"
+                    else -> ""
+                }
+                listener.onAiMessageUpdated(if (label.isEmpty()) completed.text else label + "\n" + completed.text)
             }
         } finally {
             try {
