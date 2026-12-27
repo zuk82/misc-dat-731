@@ -12,7 +12,7 @@ img = Image.open(Path("device-proof") / (stage + ".png")).convert("RGB")
 w, h = img.size
 median = sorted(img.resize((40,40)).convert("L").getdata())[800]
 print("UI", stage, w, h, "median", median)
-if stage in ("swipe", "night-landscape", "restored"):
+if stage in ("swipe", "night-landscape", "restored", "font130"):
     assert (w > h) == (stage == "night-landscape")
     assert (median < 110) == (stage == "night-landscape")
     img.thumbnail((280, 340))

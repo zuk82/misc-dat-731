@@ -24,6 +24,7 @@ await_file() {
         sleep .25
     done
     echo "Missing $3"
+    if [[ "$2" == routes ]]; then read_private "$1" routes; fi
     tail -50 "$log"
     return 1
 }
@@ -49,6 +50,13 @@ await_file "$app" board-stage enable
 # Test-device permission is granted outside the app and removed with the AVD.
 adb -e shell settings put secure enabled_accessibility_services "$app/com.example.asu.accessibility.ASuAccessibilityService"
 adb -e shell settings put secure accessibility_enabled 1
+# External observer kills the target only after its independent durable receipt.
+await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak\nVIEW /crash'
+target_pid=$(adb -e shell pidof "$second" | tr -d '\r')
+[[ "$target_pid" =~ ^[0-9]+$ ]]
+adb -e shell am force-stop "$second"
+[[ -z "$(adb -e shell pidof "$second" || true)" ]]
+echo "PASS receiver force-stop pid=$target_pid after URI receipt"
 previous=""
 for scenario in success none wrong delay cancel approval rotate disabled stop crash; do
     await_file "$app" board-stage "$scenario"

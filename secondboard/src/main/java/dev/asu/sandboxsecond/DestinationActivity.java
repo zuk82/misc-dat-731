@@ -24,7 +24,10 @@ public final class DestinationActivity extends Activity {
         if (Intent.ACTION_VIEW.equals(getIntent().getAction()) &&
                 "https://second.invalid/crash".equals(getIntent().getDataString())) {
             if (state == null) record(this, "VIEW /crash");
-            android.os.Process.killProcess(android.os.Process.myPid());
+            TextView pending = new TextView(this);
+            pending.setText("Menunggu pemuatan");
+            setContentView(pending);
+            // Host force-stops this application after observing the independent receipt.
             return;
         }
         boolean slow = Intent.ACTION_VIEW.equals(getIntent().getAction()) && "https://second.invalid/slow".equals(getIntent().getDataString());

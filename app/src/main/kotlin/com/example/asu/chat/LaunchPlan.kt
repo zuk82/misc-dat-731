@@ -51,12 +51,12 @@ internal object LaunchHistory {
                     .putString("revision", ticket.revision).putString("state", "unknown").commit()
         }.getOrDefault(false)
 
-    @Synchronized fun finish(ctx: Context, id: String, state: String) {
+    @Synchronized fun finish(ctx: Context, id: String, state: String): Boolean {
         val prefs = store(ctx)
-        if (prefs.getString("id", null) != id) return
+        if (prefs.getString("id", null) != id) return false
         val edit = prefs.edit().putString("state", state)
         if (state == "verified") edit.putString("verifiedId", id)
-        edit.commit()
+        return edit.commit()
     }
 
     @Synchronized fun read(ctx: Context, revoke: Boolean): String {
@@ -70,12 +70,15 @@ internal object LaunchHistory {
             AttestationAuthority.revoke(ctx, id, "user revocation")
             if (AttestationAuthority.isOperationClosed(ctx, id) != true)
                 return "Pencabutan belum dapat dikonfirmasi."
-            store(ctx).edit().remove("verifiedId").commit()
-            finish(ctx, id, "revoked")
+            val edit = store(ctx).edit().remove("verifiedId")
+            if (saved["id"] == id) edit.putString("state", "revoked")
+            if (!edit.commit()) return "Bukti dicabut, tetapi penunjuk lokal belum diperbarui."
             return "Bukti peluncuran dicabut. Aplikasi tujuan tidak diubah."
         }
         return when (saved["state"]) {
-            "verified" -> "Tujuan terlihat saat pemeriksaan terakhir. Tidak ada tindakan baru."
+            "verified" -> if (AttestationAuthority.isOperationCancelled(ctx, saved.getValue("id") as String))
+                "Bukti peluncuran sudah tidak tersedia."
+            else "Tujuan terlihat saat pemeriksaan terakhir. Tidak ada tindakan baru."
             "revoked" -> "Bukti peluncuran sudah dicabut."
             "blocked" -> "Peluncuran ditahan. Periksa izin atau aplikasi tujuan."
             else -> "Hasil peluncuran belum pasti. Periksa tujuan. Tidak ada pengiriman ulang."
