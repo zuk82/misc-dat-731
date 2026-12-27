@@ -21,6 +21,7 @@ import com.example.asu.llm.BrainResponse
 import com.example.asu.llm.BrainSource
 import com.example.asu.llm.LocalCapabilityAdapter
 import com.example.asu.llm.RequestIntentClassifier
+import com.example.asu.ExecutionControl
 import com.example.asu.llm.TwoBrainRouter
 import com.example.asu.specialist.LocalTextReview
 import com.example.asu.memory.ActiveMemoryManager
@@ -1464,7 +1465,8 @@ class AsuChatOrchestrator(
     }
 
     private val drafts = com.example.asu.specialist.DraftConversation()
-    internal fun isLocalConsultation(text: String) = drafts.interpret(text, prefs.recoveryScope()) != null
+    internal fun isLocalConsultation(text: String) =
+        drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1515,6 +1517,27 @@ class AsuChatOrchestrator(
         val turn = drafts.interpret(text, identity)
         if (turn != null) {
             kotlinx.coroutines.coroutineScope { consultLocal(turn, context, listener) }
+            return
+        }
+        LocalAdvice.parse(text)?.let { advice ->
+            val ticket = ExecutionControl.ticket(context)
+            val reply = if (!ExecutionControl.valid(context, ticket)) null else withContext(Dispatchers.IO) {
+                withCancellationSafeFallback(fallback = "Data lokal belum tersedia. Coba lagi nanti.") {
+                    when (advice) {
+                        is LocalAdvice.Battery -> com.example.asu.awareness.DeviceAwareness(context, memoryManager)
+                            .batteryReply(advice.concise, advice.suggest)
+                        is LocalAdvice.Experience -> advice.recommend(memoryManager)
+                        is LocalAdvice.Clarify -> advice.message
+                    }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                if (identity == prefs.recoveryScope()) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(if (reply != null && ExecutionControl.valid(context, ticket)) reply
+                        else "Permintaan ditahan. Periksa kontrol di Aktivitas.")
+                }
+            }
             return
         }
         withContext(historyScopeLocal.asContextElement(scope) + com.example.asu.ExecutionControl.element(context)) {

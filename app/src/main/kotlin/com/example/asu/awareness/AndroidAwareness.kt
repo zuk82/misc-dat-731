@@ -148,19 +148,27 @@ internal class DeviceAwareness(
         }
     }
 
-    override suspend fun batteryReply(): String {
+    override suspend fun batteryReply(): String = batteryReply(null, false)
+
+    internal suspend fun batteryReply(concise: Boolean?, suggest: Boolean): String {
         val situation = engine.snapshot(
             setOf(Topic.BATTERY, Topic.CHARGING),
             setOf("battery", "charging")
         )
         val level = situation.known[Topic.BATTERY]?.reading?.value
             ?: return "Baterai tidak tersedia."
-        if (conciseBatteryPreferred()) return "$level%"
+        val short = concise ?: conciseBatteryPreferred()
         val status = when (situation.known[Topic.CHARGING]?.reading?.value) {
             "true" -> " Sedang mengisi daya."
             "false" -> " Tidak mengisi daya."
             else -> ""
         }
-        return "Baterai $level%.$status"
+        val report = if (short) "$level%" else "Baterai $level%.$status"
+        if (!suggest) return report
+        return report + when {
+            situation.suggestions().isNotEmpty() -> " Tunda tugas berat sampai ponsel terhubung ke pengisi daya."
+            status.isEmpty() -> " Periksa sambungan daya sebelum memulai tugas panjang."
+            else -> " Untuk tugas panjang, pantau sisa daya selama proses berlangsung."
+        }
     }
 }

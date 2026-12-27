@@ -87,11 +87,14 @@ internal suspend fun boardPipeline(context: Context, scenario: String, read: () 
         }
         val trusted = success && scenario != "disabled"
         check(memory.listDVerifiedExperiences(action = step.action).size == if (trusted) 1 else 0) { "projection $scenario" }
+        val advice = LocalAdvice.parse("Langkah apa yang terakhir berhasil?") as LocalAdvice.Experience
+        check(advice.recommend(memory).contains("Android Accessibility") == trusted)
         if (trusted) {
             check(memory.retrieveRelevantContext("Terbitkan", 4).contains("Terbitkan"))
             if (scenario == "delete") memory.clearMemories()
             else AttestationAuthority.revoke(context, row.taskId, "fixture")
             check(memory.listDVerifiedExperiences(action = step.action).isEmpty())
+            check(advice.recommend(memory).startsWith("Belum ada"))
             check(!memory.retrieveRelevantContext("Terbitkan", 4).contains("Terbitkan"))
         }
         println("BOARD $scenario status=" + saved.status + " dispatch=" + count + " trusted=" + trusted)
