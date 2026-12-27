@@ -12,26 +12,47 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
     data class Task(val label: String, val minutes: Int?, val weight: Int = 3, val required: Boolean = false, val fixed: Int? = null)
     data class Draft(val budget: Int? = null, val tasks: List<Task> = emptyList(), val ranking: Boolean = false,
                      val deadline: Int? = null, val day: String = "agenda",
-                     val starts: Map<String, Int> = emptyMap(), val focus: String? = null)
+                     val starts: Map<String, Int> = emptyMap(), val focus: String? = null,
+                     val tomorrow: List<Task> = emptyList())
     enum class Outcome { UPDATED, CLARIFY, CANCELLED, READ_ONLY, INVALID, TIMEOUT, FAILED, STALE }
     data class Turn(val reply: String = "", val commands: List<String> = emptyList(), val next: Draft? = null,
                     val outcome: Outcome = if (next == null) Outcome.READ_ONLY else Outcome.UPDATED,
                     val revision: Long = 0, val scope: ChatHistoryScope? = null, val opened: Long = 0)
     data class Result(val outcome: Outcome, val text: String, val starts: Map<String, Int>? = null)
-    private data class Snapshot(val scope: ChatHistoryScope, val draft: Draft, val at: Long)
+    private data class Snapshot(val scope: ChatHistoryScope, val draft: Draft, val at: Long, val response: String)
     private var current: Snapshot? = null
+    private var undo: Snapshot? = null
+
+    private fun expire(time: Long) {
+        if (current?.let { time - it.at !in 0..900_000 } == true) {
+            current = null
+            undo = null
+            revision++
+        }
+        if (undo?.let { time - it.at !in 0..900_000 } == true) {
+            undo = null
+            revision++
+        }
+    }
     private var revision = 0L
 
     @Synchronized fun finish(scope: ChatHistoryScope?, turn: Turn, result: Result): Result {
-        if (turn.revision != revision || scope != turn.scope || now() - turn.opened !in 0..900_000)
+        val time = now()
+        expire(time)
+        if (turn.revision != revision || scope != turn.scope || time - turn.opened !in 0..900_000)
             return Result(Outcome.STALE, "Profil, sesi atau draf berubah. Hasil dibuang. Kirim ulang jika masih diperlukan.")
         if (result.outcome != turn.outcome) return result
         when (result.outcome) {
             Outcome.UPDATED, Outcome.CLARIFY -> {
                 if (scope == null || turn.next == null) return result
-                current = Snapshot(scope, result.starts?.let { turn.next.copy(starts = it) } ?: turn.next, now())
+                val draft = result.starts?.let { turn.next.copy(starts = it) } ?: turn.next
+                val prior = current?.takeIf { it.scope == scope }
+                // Viewing or explaining a plan must not replace the undo point or extend its TTL.
+                if (prior?.draft == draft) return result
+                undo = prior
+                current = Snapshot(scope, draft, time, result.text)
             }
-            Outcome.CANCELLED -> current = null
+            Outcome.CANCELLED -> { current = null; undo = null }
             else -> return result
         }
         revision++
@@ -67,7 +88,7 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         return if (number !in 1..1440) 0 else if (match.groupValues[2] == "jam") number * 60 else number
     }
     private val deadlinePattern = Regex("""\b(?:sebelum|paling lambat|sampai|hingga)\s+(?:jam |pukul )?(\d{1,2})(?::(\d\d))?\b""")
-    private val ordinal = Regex("""\b(?:tugas|urusan|kegiatan)\s+(?:ke-?)?(pertama|satu|dua|tiga|empat|lima|\d+)\b""")
+    private val ordinal = Regex("""\b(?:tugas|urusan|kegiatan|langkah)\s+(?:ke-?)?(pertama|satu|dua|tiga|empat|lima|\d+)\b""")
     private val request = Regex("""\b(susun\w*|atur\w*|bagi\w*|buat\w*|rencana\w*|urut\w*)\b.{0,40}\b(prioritas\w*|jadwal\w*|agenda\w*|waktu\w*|tugas\w*)\b""")
     private val review = Regex("""\b(cek|periksa|tinjau|perbaiki|rapikan|rapihin|benahi|sunting)\s+(?:ulang\s+)?(teks|tulisan|pesan|kalimat|surat)\w*\b""")
     private val attribute = Regex("""\b(tidak wajib|gak wajib|wajib|harus|penting|mendesak|bisa nanti|bisa ditunda|opsional|prioritas [1-5])\b""")
@@ -76,10 +97,7 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
 
     @Synchronized fun interpret(input: String, scope: ChatHistoryScope?): Turn? {
         val time = now()
-        if (current?.let { time - it.at !in 0..900_000 } == true) {
-            current = null
-            revision++
-        }
+        expire(time)
         return parse(input, scope)?.copy(revision = revision, scope = scope, opened = time)
     }
 
@@ -90,25 +108,39 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         if (text.startsWith("/") || text.length > 4096) return null
         val previous = current?.takeIf { it.scope == scope && now() - it.at in 0..900_000 }?.draft
         if (review.containsMatchIn(text.substringBefore(':'))) {
-            if (text.startsWith("jangan")) return Turn("Teks tidak diperiksa.", next = previous)
+            if (text.startsWith("jangan")) return Turn("Teks tidak diperiksa.")
             val body = raw.substringAfter(':', "").trim()
-            if (body.isEmpty()) return Turn("Teks mana yang perlu diperiksa? Tulis “cek tulisan: …” beserta isinya.", next = previous)
+            if (body.isEmpty()) return Turn("Teks mana yang perlu diperiksa? Tulis “cek tulisan: …” beserta isinya.")
             val instruction = text.substringBefore(':')
             val rewrite = if (Regex("sopan|tegas|perbaiki|rapi|benahi|sunting|formal").containsMatchIn(instruction))
                 DraftReasoning.edit(instruction, body) else ""
             return Turn(rewrite, listOf("/cek-teks " + body))
         }
         fun clarify(message: String) = Turn(message, outcome = Outcome.CLARIFY)
+        if (Regex("""\b(?:gunakan|pakai|kembalikan|kembali ke|pulihkan) (?:lagi )?(?:rencana|agenda|jadwal|draf) (?:yang )?sebelumnya[.!?]*$""").containsMatchIn(text)) {
+            if (Regex("""\b(jangan|tidak|bukan|tanpa)\b""").containsMatchIn(text)) return Turn("Agenda tidak diubah.")
+            val saved = undo?.takeIf { previous != null && it.scope == scope }
+                ?: return clarify("Belum ada versi draf sebelumnya dalam sesi ini.")
+            return Turn("Versi sebelumnya dipulihkan.\n" + saved.response.removePrefix("Versi sebelumnya dipulihkan.\n"), next = saved.draft)
+        }
         val reference = ordinal.find(text)
         if (previous != null && reference != null) {
+            if (ordinal.findAll(text).count() > 1) return clarify("Pilih satu nomor tugas untuk diubah.")
             val token = reference.groupValues[1]
             val n = token.toIntOrNull() ?: listOf("pertama", "dua", "tiga", "empat", "lima")
                 .indexOf(if (token == "satu") "pertama" else token) + 1
             val task = previous.tasks.getOrNull(n - 1) ?: return clarify("Nomor tugas tidak ditemukan. Sebutkan namanya.")
-            if (Regex("""\b(hapus|batal\w*|coret|buang)\b""").containsMatchIn(text)) {
-                if ("jangan" in text) return clarify("Tugas tetap ada. Perubahan apa yang dimaksud?")
+            val action = text.split(Regex("""[.!?;]|\btapi\b""")).first { reference.value in it }
+            if (Regex("""\b(hapus|batal\w*|coret|buang|hentikan)\b""").containsMatchIn(action)) {
+                if (Regex("""\b(jangan|tidak|bukan|usah|tanpa)\b""").containsMatchIn(action))
+                    return clarify("Tugas tetap ada. Perubahan apa yang dimaksud?")
                 text = "hapus " + task.label
             } else text = text.replace(reference.value, task.label)
+        }
+        if (previous != null && "besok" in text && Regex("""\b(?:pindah|geser|tunda|undur)\w*\b""").containsMatchIn(text)) {
+            val moved = DraftReasoning.defer(previous, text) ?: return clarify(
+                "Pilih satu tugas bebas tanpa jam tetap untuk besok. Sebutkan namanya dan pastikan durasinya jelas.")
+            return present(moved, compare = false, explain = false)
         }
         if (previous != null && "yang tadi" in text && Regex("pindah|geser|mundur").containsMatchIn(text)) {
             if (previous.focus == null) return clarify("Tugas mana yang ingin dipindahkan?")
@@ -141,7 +173,7 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             mentionsTask && (attribute.containsMatchIn(text) || duration.containsMatchIn(text) ||
                 Regex("""^(hapus |coret |buang )""").containsMatchIn(text)))
         if (!fresh && !follow && !preview && !(ranking && request.containsMatchIn(text))) return null
-        if (Regex("""\b(jangan|tidak usah|gak usah)\b""").containsMatchIn(text) && !ranking && !preview) return Turn("Agenda tidak diubah.", next = previous)
+        if (Regex("""\b(jangan|tidak usah|gak usah)\b""").containsMatchIn(text) && !ranking && !preview) return Turn("Agenda tidak diubah.")
         val base = if (fresh) Draft() else previous ?: Draft()
         val deadline = if (boundary == null) base.deadline else {
             val h = boundary.groupValues[1].toInt()
@@ -227,11 +259,29 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
                 else -> old.weight
             }
             val item = old.copy(minutes = time ?: old.minutes, weight = weight, required = must || old.required && !optional)
+            if (base.tomorrow.any { it.label == label }) return clarify("Tugas $label sudah ditunda ke besok. Pulihkan versi sebelumnya untuk mengubahnya.")
             if (index < 0) tasks.add(item) else tasks[index] = item
         }
-        if (tasks.size > 24) return clarify("Maksimal 24 tugas per draf.")
+        if (tasks.size + base.tomorrow.size > 24) return clarify("Maksimal 24 tugas per draf.")
         val draft = Draft(budget, tasks, ranking || base.ranking && !preview, deadline, day,
-            focus = changed.singleOrNull()?.takeIf { label -> tasks.any { it.label == label } })
+            focus = (if (changed.isEmpty()) base.focus else changed.singleOrNull())?.takeIf { label -> tasks.any { it.label == label } },
+            tomorrow = base.tomorrow)
+        if (day == "besok" && draft.tomorrow.isNotEmpty())
+            return clarify("Sudah ada tugas yang ditunda ke besok. Tentukan dulu agenda yang ingin diubah.")
+        return present(draft, text.startsWith("bandingkan") || text.startsWith("alternatif"), explain)
+    }
+
+    private fun present(draft: Draft, compare: Boolean, explain: Boolean): Turn {
+        val turn = schedule(draft, compare, explain)
+        if (draft.tomorrow.isEmpty() || turn.next == null) return turn
+        val deferred = draft.tomorrow.joinToString { "${it.label} (${it.minutes} menit)" }
+        return turn.copy(reply = "Besok • belum dijadwalkan: $deferred.\n" + turn.reply)
+    }
+
+    private fun schedule(draft: Draft, compare: Boolean, explain: Boolean): Turn {
+        val tasks = draft.tasks
+        val budget = draft.budget
+        if (tasks.isEmpty() && draft.tomorrow.isNotEmpty()) return Turn("Tidak ada tugas tersisa hari ini.", next = draft)
         fun answer(value: String) = Turn(value, next = draft, outcome = Outcome.CLARIFY)
         if (tasks.isEmpty()) return answer("Apa saja tugas dan durasinya?" + if (budget == null) " Berapa menit waktu yang tersedia?" else "")
         if (draft.ranking) return Turn("Urutan prioritas tanpa jadwal (wajib dahulu, lalu bobot tertinggi)\n" +
@@ -243,7 +293,6 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         fun command(mode: String) = "/agenda " + budget + mode + tasks.joinToString("") {
             "; " + (if (it.required) "!" else "") + it.label + "|" + it.minutes + "|" + it.weight
         }
-        val compare = text.startsWith("bandingkan") || text.startsWith("alternatif")
         val reason = if (explain || compare) "Setelah tugas wajib, aSu memilih kombinasi dengan total bobot tertinggi yang muat. Jika seri, lebih banyak tugas lalu durasi lebih singkat diutamakan.\n" else ""
         return Turn(reason + "Tugas wajib didahulukan. Bobot standar 3/5, penting 5/5, bisa nanti 1/5.\n",
             if (compare) listOf(command(" prioritas"), command(" jumlah")) else listOf(command("")), draft)

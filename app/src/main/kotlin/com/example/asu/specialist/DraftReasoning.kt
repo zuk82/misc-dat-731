@@ -57,6 +57,30 @@ internal object DraftReasoning {
         return note + "\n" + edited + closing + "\n"
     }
 
+    /** Keep the selected task in the local draft, outside today's optimization budget. */
+    fun defer(draft: Draft, text: String): Draft? {
+        if (draft.day == "besok" || draft.tasks.isEmpty() || draft.tasks.any { it.minutes == null }) return null
+        if (Regex("""\b(jangan|tidak|bukan|tanpa|atau|semua|kecuali|batal\w*|hapus|lusa)\b""").containsMatchIn(text)) return null
+        val named = draft.tasks.filter {
+            Regex("""\b""" + Regex.escape(it.label) + """(?:nya)?\b""").containsMatchIn(text)
+        }
+        val shortest = Regex("""\b(?:paling (?:ringan|singkat|pendek|cepat)|tersingkat|teringan)\b""").containsMatchIn(text)
+        val chosen = when {
+            shortest && named.isEmpty() -> {
+                val min = draft.tasks.minOf { requireNotNull(it.minutes) }
+                draft.tasks.singleOrNull { it.minutes == min }
+            }
+            !shortest -> named.singleOrNull()
+            else -> null
+        } ?: return null
+        if (chosen.required || chosen.fixed != null) return null
+        val preserve = Regex("""\b(?:pertahankan|tetap|seperti semula)\b""").containsMatchIn(text)
+        val remaining = (draft.tasks - chosen).map { task ->
+            if (preserve && task.label in draft.starts) task.copy(fixed = draft.starts[task.label]) else task
+        }
+        return draft.copy(tasks = remaining, tomorrow = draft.tomorrow + chosen, starts = emptyMap(), focus = null)
+    }
+
     private fun clock(minutes: Int) = "%02d:%02d".format(java.util.Locale.ROOT, minutes / 60, minutes % 60)
     data class Slot(val item: Task, val start: Int) {
         val end get() = start + requireNotNull(item.minutes)
