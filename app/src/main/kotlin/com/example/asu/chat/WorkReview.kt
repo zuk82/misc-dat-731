@@ -23,6 +23,12 @@ internal class WorkReview {
         return quote.containsMatchIn(line) && topic.containsMatchIn(line)
     }
 
+    // A status class is not a unique task identifier. Never retire unrelated
+    // chains or ask a provider to infer the object of a destructive request.
+    private val unresolved = Regex("""\b(?:hapus(?:kan)?|batalkan|ulangi|jalankan|lanjutkan)\s+(?:semua\s+)?(?:tugas|kerjaan|pekerjaan|task)\s+(?:yang\s+)?(?:terakhir|aktif|berjalan|tertunda|terhenti|gagal|pending|menunggu|belum selesai)\b""")
+    fun needsSelection(text: String) = text.length <= 512 && !text.trimStart().startsWith("/") &&
+        unresolved.containsMatchIn(text.lowercase())
+
     fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
         if (text.length !in 6..320 || quoted(text)) return null
         val line = text.lowercase().trim()
@@ -33,7 +39,12 @@ internal class WorkReview {
         val alternatives = range.findAll(line).singleOrNull() ?: return BriefPlan.parse(text)
         val core = BriefPlan.parse(line.replaceRange(alternatives.range, "")) ?: return null
         if (BriefPlan.Topic.WORK !in core.topics || BriefPlan.Topic.PLAN !in core.topics || core.minutes != null) return null
-        return core.copy(unclearBudget = true)
+        // A leading ambiguity scopes the rest of the sentence. Only carry
+        // out a separate review when it was requested before that ambiguity.
+        val independent = BriefPlan.parse(line.take(alternatives.range.first))
+        return if (independent != null && BriefPlan.Topic.WORK in independent.topics)
+            core.copy(unclearBudget = true)
+        else BriefPlan(setOf(BriefPlan.Topic.PLAN), null, unclearBudget = true)
     }
 
     suspend fun inspect(context: Context, dao: PlannerDao): String {

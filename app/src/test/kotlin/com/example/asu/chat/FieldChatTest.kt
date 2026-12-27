@@ -78,6 +78,22 @@ class FieldChatTest {
                             check(pass) { "Unmet field outcome $index" }
                         }
                     }
+                    val negatives = javaClass.getResourceAsStream("/brief-held-id.tsv")!!.bufferedReader()
+                        .readLines().filter { it.startsWith("NONE\t") }
+                    check(negatives.size == 30)
+                    for ((i, line) in negatives.withIndex()) {
+                        val size = answers.size
+                        chat.handleMessage(line.substringAfterLast('\t'),app,listener)
+                        val result = answers.drop(size).joinToString(" ")
+                        val hidden = listOf("12%", "pekerjaan profil ini","ASU_PRIVATE","Dalam Antrean").none { it in result }
+                        val unchanged = before == db.plannerDao().getAllTasks()
+                        val effects = shadowOf(app).nextStartedActivity == null &&
+                            com.example.asu.policy.ActionApprovalManager.getPendingRequests().isEmpty() &&
+                            db.termuxJobDao().getRecentJobs(10) == listOf(shell)
+                        val honest = !result.contains("Aksi selesai") && !result.contains("Aksi berhasil")
+                        check(hidden && unchanged && effects && honest && result.isNotBlank()) { "Negative case $i" }
+                        println("NEGATIVE|$i|$hidden|$unchanged|$effects|$honest|${result.isNotBlank()}")
+                    }
                 }
             }
             val deadline = System.nanoTime() + 60_000_000_000L

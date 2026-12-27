@@ -24,14 +24,15 @@ class SealRestartTest {
     @Test fun durableSeal() = runBlocking {
         val args = InstrumentationRegistry.getArguments()
         org.junit.Assume.assumeTrue(args.containsKey("fixture"))
-        val id = requireNotNull(args.getString("fixture"))
-        require(id.matches(Regex("[a-z0-9-]+")))
+        val fixture = requireNotNull(args.getString("fixture"))
+        require(fixture.matches(Regex("[a-z0-9-]+")))
         val writing = args.getString("phase") == "write"
         val point = args.getString("point")
         val inst = InstrumentationRegistry.getInstrumentation()
         val context = inst.targetContext
         if (point == "storage") {
-            val marker = java.io.File(context.filesDir, id)
+            val id = fixture
+            val marker = java.io.File(context.filesDir, fixture)
             if (writing) {
                 check(ExecutionControl.state(context) == State.ACTIVE)
                 java.io.File(context.filesDir, "$id-prior").writeText(requireNotNull(
@@ -59,6 +60,9 @@ class SealRestartTest {
             check(!ExecutionControl.allowedTask(context, java.io.File(context.filesDir, "$id-prior").readText()))
             return@runBlocking
         }
+        // The preceding storage/stop fixture retired all old IDs. Use the
+        // current namespace on both sides of the boot, never change policy.
+        val id = requireNotNull(ExecutionControl.newTaskId(context, fixture))
         val prefs = UserPrefs(context)
         val scope = requireNotNull(prefs.currentChatHistoryScope())
         val activity = inst.startActivitySync(Intent(context, SettingsPageActivity::class.java)
@@ -69,7 +73,7 @@ class SealRestartTest {
         val dao = db.plannerDao()
         val audit = db.stageChainRemediationDao()
         val checkpoints = StageChainCheckpointRepository(dao)
-        val marker = java.io.File(context.filesDir, id)
+        val marker = java.io.File(context.filesDir, fixture)
         suspend fun pause(at: String) {
             if (writing && at == point) {
                 marker.writeText(Process.myPid().toString())

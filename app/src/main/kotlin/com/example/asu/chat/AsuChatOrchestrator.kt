@@ -1559,7 +1559,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        DeviceRoutes.matches(text) || ShellInspection.parse(text) != null || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        DeviceRoutes.matches(text) || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1631,6 +1631,12 @@ class AsuChatOrchestrator(
         }
         if (review.quoted(text)) {
             withContext(Dispatchers.Main) { listener.onAiMessageAdded("Teks itu dibaca sebagai kutipan. Tidak ada data perangkat yang diperiksa.") }
+            return
+        }
+        if (review.needsSelection(text)) {
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded("Pilih tugas tertentu di Aktivitas dan periksa statusnya. Tidak ada tugas yang diubah.")
+            }
             return
         }
         review.parse(text, scope)?.let { plan ->

@@ -27,11 +27,13 @@ for point in "${points[@]}"; do
         boot=$(adb -e shell cat /proc/sys/kernel/random/boot_id)
         adb -e reboot
         wait "$writer" || true
+        sleep 3
         timeout 150 adb -e wait-for-device
         for tick in {1..90}; do
             if [[ $(adb -e shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
             sleep 2
         done
+        [[ $(adb -e shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
         new=$(adb -e shell cat /proc/sys/kernel/random/boot_id)
         [[ -n "$boot" && -n "$new" && "$boot" != "$new" ]]
         adb -e shell input keyevent KEYCODE_WAKEUP

@@ -14,14 +14,28 @@ adb -e install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 adb -e shell input keyevent KEYCODE_WAKEUP
 adb -e shell wm dismiss-keyguard
 adb -e shell am start -W -n com.termux/.app.TermuxActivity
-sleep 30
+sleep 22
+# Window titles can be session labels. Require the actual resumed Activity
+# and the visible terminal widget independently, never type into a dialog.
+ready() {
+    adb -e shell input keyevent KEYCODE_WAKEUP
+    adb -e shell wm dismiss-keyguard
+    adb -e shell dumpsys activity activities | grep -E 'ResumedActivity.*com[.]termux/' || return 1
+    timeout 15 adb -e shell uiautomator dump /sdcard/asu-h09.xml >/dev/null || return 1
+    adb -e exec-out cat /sdcard/asu-h09.xml | python3 tools/terminal-ready.py
+}
 terminal() {
-    adb -e shell dumpsys window | grep 'mCurrentFocus' | grep -E 'com[.]termux/(com[.]termux)?[.]app[.]TermuxActivity'
+    for n in 1 2 3 4; do
+        if ready; then break; fi
+        if [[ $n == 4 ]]; then exit 1; fi
+        sleep 3
+    done
     adb -e shell "input text '$1'"
     adb -e shell input keyevent ENTER
     sleep 2
 }
 terminal 'mkdir%s-p%s.termux'
+terminal 'echo%s>>%s.termux/termux.properties'
 terminal 'echo%sallow-external-apps=true%s>>%s.termux/termux.properties'
 terminal 'echo%skenari%s>%sasu-proof.txt'
 adb -e shell am force-stop com.termux
