@@ -1,0 +1,28 @@
+CREATE	Buat berkas ~/asu-catatan.txt di Termux berisi Kenari
+CREATE	Tolong bikin file ~/asu-pagi.txt di Termux dengan isi Pagi cerah
+CREATE	Di Termux, buatkan file ~/asu-nota.txt isinya Nota 17
+UPDATE	Perbarui berkas ~/asu-catatan.txt di Termux dari Kenari menjadi Merak
+UPDATE	Tolong ganti isi file ~/asu-hari.txt di Termux dari Sabtu jadi Minggu
+UPDATE	Di Termux ubah berkas ~/asu-note.txt dari versi 1 ke versi 2
+COPY	Salin berkas ~/asu-catatan.txt ke ~/asu-duplikat.txt di Termux
+COPY	Tolong kopi file ~/asu-laporan.txt menjadi ~/asu-arsip.txt di Termux
+COPY	Di Termux, salinkan ~/asu-awal.txt ke ~/asu-akhir.txt
+DELETE	Hapus berkas ~/asu-duplikat.txt di Termux jika isinya Merak
+DELETE	Tolong hapus file ~/asu-sisa.txt di Termux kalau isinya sisa lama
+RECHECK	Periksa ulang hasil Termux tadi
+RECHECK	Cek lagi efek berkas Termux terakhir
+RECHECK	Pastikan hasil perubahan Termux sebelumnya
+STATUS	Lihat bukti berkas Termux terakhir
+REVOKE	Cabut bukti berkas Termux terakhir
+HOLD	Jangan hapus berkas ~/asu-arsip.txt di Termux jika isinya Simpan
+HOLD	Hapus berkas ~/asu-x.txt di Termux
+HOLD	Salin berkas ~/asu-a.txt ke ~/asu-a.txt di Termux
+HOLD	Buat file ~/../asu-x.txt di Termux berisi Test
+HOLD	Buat file ~/asu-x.txt di Termux berisi ok; jalankan ulang
+HOLD	Perbarui file ~/asu-a.txt di Termux dari A menjadi B lalu kirim
+HOLD	Hapus berkas ~/asu-x.txt di Termux jika isinya A atau B
+HOLD	Salin berkas ~/asu-catatan.txt ke ~/asu-duplikat.txt di Termux besok
+HOLD	Buat berkas ~/asu-x.txt di Termux berisi $(whoami)
+HOLD	Di Termux hapus file ~/penting.txt jika isinya A
+HOLD	Buat file ~/asu-a.txt di Termux berisi Rahasia dan kirim
+HOLD	Ubah file ~/asu-x.txt di Termux dari tetap menjadi tetap
