@@ -1,3 +1,16 @@
 area	status	evidence	limit
-WO005	VERIFIED_CI	52043312220	30c72fd only
-WO006	PARTIAL	094c144	retest pending
+WO005	VERIFIED_CI	30c72fd run 52043312220	2409 app + 293 discovery. f9ac213 and 094c144 included in #22
+CP08.restart	VERIFIED_EMULATOR	ExternalBoardTest and SealRestartTest job 160926048449	API 33, six restarts and one mid-effect crash
+CP08.D.E1	VERIFIED_EMULATOR	ExternalBoardTest and BoardDeviceTest job 160926048449	debug fixture only, no Intent or URI projection proof
+CP09.drafts	VERIFIED_CI	AdaptiveDraftTest 5, DraftTransactionTest 3, SemanticDraftTest 5, DraftConversationTest 4 in #22	volatile advisory drafts
+CP09.experience	VERIFIED_CI	BoardPipelineTest 11 and LocalAdviceTest 1 in #22	suggestions, no authority to repeat
+CP09.framework	VERIFIED_CI	DeviceAwarenessTest 2 in #22	Robolectric API 33 battery observation, no physical readings
+CP10.control	VERIFIED_CI	ExecutionControlTest 11 and G003LifecycleTest 10 in #22	no durable guarantee if all writes fail before process death
+CP10.web	VERIFIED_CI	WebSearchClientTest 12 in #22	no live provider transaction
+CP10.history	VERIFIED_LOCALLY	PolicyHistoryTest 2 at 8035e6c	anonymous changes only, device scope
+CP11.register	PARTIAL	acceptance.tsv	142 distinct source plus ID pairs
+CP12.upgrade	VERIFIED_EMULATOR	check-startup.sh job 160926048353	API 29 same-key 094c144 to a8610b9, marker survives, no schema change
+CP12.ui	PARTIAL	device-proof-29 17950512968 and device-proof-33 17950578524	empty dashboard, swipe did not change destination, TalkBack not tested
+CP12.regression	VERIFIED_CI	a8610b9 run 52046124264	2426 app + 293 discovery, no failures or skips
+physical	NOT_EXECUTED	no physical device	isolated emulator only
+release	BLOCKED	owner directive	no merge or release
