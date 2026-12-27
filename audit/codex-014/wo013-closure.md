@@ -1,0 +1,9 @@
+# Penutupan bukti WO-013
+
+Dari c1f3a3aa8c94931e03164b70bc0b15f9d9bcd3b5 sampai ef2a597402f38ede03b6de2e0cb8a618b4f8b8ba terdapat 6 commit dan 28 berkas berubah. [#41](https://github.com/zuk82/misc-dat-731/actions/runs/52113030864) terhenti pada nama asu-copy.txt. [#42](https://github.com/zuk82/misc-dat-731/actions/runs/52114833472) melewati pemeriksaan itu. Build dan API 33 berhasil. [Job 161145924464](https://github.com/zuk82/misc-dat-731/actions/runs/52114833472/job/161145924464) gagal pada ProviderDeviceTest.kt baris 188. Pemeriksaan awal berhasil, perubahan pertama gagal dengan kode 1. Chat menyatakan hasil belum pasti. Log lama tidak mengidentifikasi utilitas yang gagal.
+
+Ringkasan #42 berisi 2.506 tes aplikasi pada 244 suite dan 293 tes discovery pada 14 suite. JUnit tanpa kegagalan, galat atau lompatan. Log build mengonfirmasi CH11 100/100, CH12 28/28 dan CH13 28/28 termasuk 11 efek Bash dan nol penulisan tanpa permintaan. Lint 0 galat dan 278 peringatan. Hasil itu tidak membuktikan mutasi Termux. Daftar [cacat WO-013](../codex-013/defects.tsv) tetap berlaku dengan batas masing-masing.
+
+## Pemulihan bukti WO-011 sampai WO-013
+
+Seluruh 15 arsip dari #38, #40 dan #42 diunduh ulang. Ukuran, SHA-256 dan integritas anggota ZIP diperiksa. Ketiga APK diperiksa dengan apksigner 34.0.0. Sertifikat berbeda di setiap runner. Lihat [manifest](evidence-manifest.json), [hasil, tanda tangan, log ringkas dan sampel](validation.json) serta [perbandingan per suite](suites.tsv). Ringkasan historis tidak memuat XML tiap metode. [#38](https://github.com/zuk82/misc-dat-731/actions/runs/52102089185) mencatat 2.779 tes, 254 suite dan lint 0/283. [#40](https://github.com/zuk82/misc-dat-731/actions/runs/52108280629) mencatat 2.787 tes, 255 suite dan lint 0/286. Kedua run lulus tiga job. Pertahankan batas [WO-011](../codex-012/wo011-closure.md) dan [WO-012](../codex-013/wo012-closure.md). Bukti lama tidak dipromosikan menjadi hasil versi baru.
