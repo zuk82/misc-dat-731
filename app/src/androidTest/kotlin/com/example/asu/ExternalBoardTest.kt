@@ -56,6 +56,7 @@ class ExternalBoardTest {
             stage.writeText("enable")
             withTimeout(30000) { while (ASuAccessibilityService.instance?.isConnected() != true) delay(100) }
 
+            launchRoutes()
             for (scenario in listOf("success", "none", "wrong", "delay", "cancel", "approval", "rotate", "disabled", "stop", "crash")) {
                 stage.writeText(scenario)
                 val goal = "Terbitkan artikel Kenari"
@@ -133,5 +134,60 @@ class ExternalBoardTest {
                 }
             }
         } finally { db.close() }
+    }
+
+    /** Real Android resolver, approval, dispatcher and live observation. The host
+     * checks the other APK's append-only receipt for exact order and duplicates. */
+    private suspend fun launchRoutes() {
+        suspend fun visible(pkg: String, label: String) = withTimeout(10000) {
+            while (executor.observeScreen()?.let { screen ->
+                    screen.packageName == pkg && screen.lines.any { it.endsWith(label) }
+                } != true) delay(120)
+        }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val source = instrumentation.startActivitySync(android.content.Intent(ctx, BoardFixture::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            visible(ctx.packageName, "Draf artikel Kenari")
+            val approvals = ActionApprovalManager
+            val missing = "dev.asu.missingboard"
+            fun open(pkg: String) = executor.executeAction(ToolRegistry.OPEN_APP, pkg, ctx)
+            fun view(path: String, pkg: String = target) = executor.executeAction(
+                ToolRegistry.OPEN_URI, "https://board.invalid/$path", ctx, "preferredApp=$pkg")
+            fun pending(action: String) = approvals.getPendingRequests().single {
+                it.packageName == target && it.action == action
+            }
+            check(open("KendaraanNila").status == ActionStatus.FAILED)
+            check(open(target).status == ActionStatus.NEED_APPROVAL)
+            val grant = pending(ToolRegistry.OPEN_APP)
+            check(approvals.approve(grant.requestId))
+            val launched = open(target)
+            check(launched.packageName == target && launched.status in
+                setOf(ActionStatus.SUCCEEDED, ActionStatus.RESULT_UNKNOWN)) { launched.toString() }
+            check(grant.status == ApprovalRequestStatus.CONSUMED)
+            // A slow launch can exceed the short production observation window.
+            // Observe independently without issuing a second launch.
+            visible(target, "Papan normal")
+            check(view("kenari", missing).status == ActionStatus.FAILED)
+            check(view("unsupported").status == ActionStatus.FAILED)
+            check(view("private").status == ActionStatus.FAILED)
+            check(view("kenari").status == ActionStatus.NEED_APPROVAL)
+            check(approvals.reject(pending(ToolRegistry.OPEN_URI).requestId))
+            check(view("kenari").status == ActionStatus.NEED_APPROVAL)
+            val old = pending(ToolRegistry.OPEN_URI)
+            check(prefs.rotateChatHistorySession())
+            check(!approvals.approve(old.requestId))
+            check(view("kenari").status == ActionStatus.NEED_APPROVAL)
+            val fresh = pending(ToolRegistry.OPEN_URI)
+            check(approvals.approve(fresh.requestId))
+            val handoff = view("kenari")
+            check(handoff.packageName == target && handoff.isSuccess) { handoff.toString() }
+            check(fresh.status == ApprovalRequestStatus.CONSUMED)
+            visible(target, "Halaman Kenari")
+            check(view("kenari").status == ActionStatus.NEED_APPROVAL)
+            check(approvals.reject(pending(ToolRegistry.OPEN_URI).requestId))
+        } finally {
+            instrumentation.runOnMainSync { source.finish() }
+        }
     }
 }

@@ -20,6 +20,9 @@ public final class BoardActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null && android.content.Intent.ACTION_MAIN.equals(getIntent().getAction())) {
+            DestinationActivity.record(this, "MAIN " + getComponentName().getClassName());
+        }
         scenario = getIntent().getStringExtra("scenario");
         if (scenario == null || !scenario.matches("[a-z]{1,16}")) scenario = "normal";
         LinearLayout box = new LinearLayout(this);

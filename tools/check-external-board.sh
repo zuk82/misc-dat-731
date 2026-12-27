@@ -34,6 +34,10 @@ adb -e shell settings put secure accessibility_enabled 1
 previous=""
 for scenario in success none wrong delay cancel approval rotate disabled stop crash; do
     await_file "$app" board-stage "$scenario"
+    if [[ "$scenario" == success ]]; then
+        await_file "$board" routes $'MAIN dev.asu.sandboxboard.BoardActivity\nVIEW /kenari'
+        echo "PASS explicit launch and delayed URI, exact target receipts, no duplicate"
+    fi
     if [[ -n "$previous" ]]; then
         case "$previous" in
             none) expected="1 unchanged" ;;
