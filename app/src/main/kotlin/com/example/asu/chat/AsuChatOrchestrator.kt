@@ -1487,7 +1487,7 @@ class AsuChatOrchestrator(
             }
             val result = drafts.evaluate(turn) { command ->
                 val reply = twoBrainRouter.routeAndExecute(command, context)
-                com.example.asu.core.SpecialistAnswer(reply.content, reply.specialistAccepted)
+                com.example.asu.core.SpecialistAnswer(reply.content, reply.specialistAccepted, reply.agendaStarts)
             }
             withContext(Dispatchers.Main) {
                 val completed = drafts.finish(prefs.recoveryScope(), turn, result)

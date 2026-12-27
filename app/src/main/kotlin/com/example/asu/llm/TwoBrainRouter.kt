@@ -25,7 +25,8 @@ data class BrainResponse(
     val planJson: String? = null,
     val routingReason: String = "",
     val providerInvocations: Int = 0,
-    val specialistAccepted: Boolean = false
+    val specialistAccepted: Boolean = false,
+    val agendaStarts: Map<String, Int>? = null
 )
 
 /**
@@ -83,7 +84,7 @@ class TwoBrainRouter(
                 return@withContext BrainResponse(
                     source = BrainSource.LOCAL,
                     providerName = "Spesialis lokal (F)",
-                    content = reply.text, specialistAccepted = reply.valid,
+                    content = reply.text, specialistAccepted = reply.valid, agendaStarts = reply.starts,
                     routingReason = "Konsultasi batch on-device melalui SpecialistRuntime",
                     providerInvocations = 0
                 )

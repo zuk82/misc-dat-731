@@ -98,15 +98,17 @@ internal object Agenda {
         val chosen = required + selected.sortedByDescending { it.weight }
         val deferred = items - chosen.toSet()
         var elapsed = 0
+        val starts = linkedMapOf<String, Int>()
         return SpecialistAnswer(buildString {
             appendLine("Draf agenda • $note")
             for (item in chosen) {
+                starts[item.name] = elapsed
                 appendLine("Menit $elapsed–${elapsed + item.minutes}  ${item.name}")
                 elapsed += item.minutes
             }
             appendLine("Terpakai $elapsed dari $budget menit. Sisa ${budget - elapsed} menit.")
             if (deferred.isNotEmpty()) appendLine("Ditunda: " + deferred.joinToString { it.name })
             append("Belum ada acara kalender yang dibuat.")
-        }, true)
+        }, true, starts)
     }
 }
