@@ -54,4 +54,17 @@ class BriefPlanTest {
             "Buka https://local.invalid/ via dev.local.app dan kirim", "Buka file:///tmp/x via dev.local.app"))
             assertNull(LaunchPlan.parse(bad))
     }
+
+    @Test fun durationsAndConflictingInstructions() {
+        assertEquals(135, DurationId.parse("dua jam dan lima belas menit")?.minutes)
+        assertEquals(25, DurationId.parse("60 menit, ralat 25 menit")?.minutes)
+        assertEquals(90, DurationId.parse("1 setengah jam")?.minutes)
+        for (ambiguous in listOf("5-9 menit", "1 jam 63 menit", "1.5 jam", "90 menit atau 75 menit",
+            "5 menit 15 menit", "nol jam", "sepuluh jam dua jam"))
+            assertNull(ambiguous, DurationId.parse(ambiguous))
+        assertNull(BriefPlan.parse("cek baterai dan jangan cek baterai"))
+        assertNull(LaunchPlan.alternatives("buka aplikasi demo.a jika tidak ada gunakan demo.b dan kirim"))
+        assertEquals(listOf("demo.a", "demo.b"), LaunchPlan.alternatives(
+            "Buka aplikasi demo.a jika tidak ada gunakan demo.b")?.map { it.pkg })
+    }
 }

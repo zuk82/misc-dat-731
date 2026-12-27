@@ -114,6 +114,17 @@ class LocalLaunchIntegrationTest {
         } finally { db.close(); app.deleteDatabase(name) }
     }
 
+    @Test fun fallbackOnlyBeforeAnyAttempt() {
+        val options = requireNotNull(LaunchPlan.alternatives(
+            "Buka aplikasi sample.first, kalau belum terpasang gunakan sample.open"))
+        assertNull(LaunchPlan.available(app, options))
+        install("Second")
+        assertEquals(pkg, LaunchPlan.available(app, options)?.pkg)
+        install("First", "sample.first", 15325)
+        assertEquals("sample.first", LaunchPlan.available(app, options)?.pkg)
+        check(shadowOf(app).nextStartedActivity == null)
+    }
+
     @Test fun explicit() = checkChat("Buka WhatsApp", install("WhatsApp"))
     @Test fun informal() = checkChat("Bukain WA dong", install("WhatsApp"))
     @Test fun english() = checkChat("Open Atlas", install("Atlas"))

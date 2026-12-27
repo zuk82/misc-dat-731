@@ -55,7 +55,8 @@ object TermuxJobManager {
     }
 
     internal suspend fun latestStatus(context: Context): String {
-        val missing = "Belum ada pekerjaan Termux yang dapat dikaitkan dengan sesi ini."
+        val missing by lazy { "Belum ada pekerjaan Termux yang dapat dikaitkan dengan sesi ini. " +
+            com.example.asu.termux.TermuxReadiness.inspect(context) }
         val ref = recent ?: runCatching {
             val prefs = context.getSharedPreferences("recent_shell", 0).all
             val ticket = ExecutionControl.Ticket(prefs["revision"] as String, prefs["owner"] as String)
@@ -65,11 +66,18 @@ object TermuxJobManager {
         val job = getJobById(context, ref.id) ?: return missing
         if (job.token != ref.token || (recent != null && recent != ref) || !ExecutionControl.valid(context, ref.ticket)) return missing
         val detail = when (job.status) {
-            "SUCCEEDED" -> "Kode keluar 0. Perubahan pada target perlu bukti terpisah."
+            "SUCCEEDED" -> if (job.exitCode != 0) return "Kode keluar belum dapat diverifikasi."
+                else "Kode keluar 0. Perubahan pada target perlu bukti terpisah."
+            "DISPATCH_FAILED" -> com.example.asu.termux.TermuxReadiness.inspect(context)
+            "REJECTED" -> "Periksa persetujuan, sesi dan aturan Safe Mode. Perintah tidak diulang."
+            "FAILED" -> "Periksa keluaran kesalahan di Termux. Sebagian perubahan mungkin sudah terjadi."
             "TIMED_OUT", "RESULT_UNKNOWN", "CANCELLED" -> "Periksa hasil pada target sebelum mencoba lagi."
             else -> "Tidak ada perintah yang diulang."
         }
-        return statusLabel(job) + ". " + detail
+        val cleanup = if ("ASU_CLEANUP_FAILED" in job.stderr) " Pembersihan berkas sementara gagal." else ""
+        val title = if (job.status == "SUCCEEDED") "Proses selesai" else statusLabel(job)
+        return if (ExecutionControl.valid(context, ref.ticket) && (recent == null || recent == ref))
+            "$title. $detail$cleanup" else missing
     }
 
     internal fun resetProcessReconciliationForTest() {

@@ -13,7 +13,7 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
     data class Draft(val budget: Int? = null, val tasks: List<Task> = emptyList(), val ranking: Boolean = false,
                      val deadline: Int? = null, val day: String = "agenda",
                      val starts: Map<String, Int> = emptyMap(), val focus: String? = null,
-                     val tomorrow: List<Task> = emptyList())
+                     val tomorrow: List<Task> = emptyList(), val deferred: List<Task> = emptyList())
     enum class Outcome { UPDATED, CLARIFY, CANCELLED, READ_ONLY, INVALID, TIMEOUT, FAILED, STALE }
     data class Turn(val reply: String = "", val commands: List<String> = emptyList(), val next: Draft? = null,
                     val outcome: Outcome = if (next == null) Outcome.READ_ONLY else Outcome.UPDATED,
@@ -145,6 +145,30 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             return Turn(rewrite, listOf("/cek-teks " + body))
         }
         fun clarify(message: String) = Turn(message, outcome = Outcome.CLARIFY)
+        // A budget correction changes only this session's draft. Require an explicit
+        // deferral instruction. Keep fixed appointments and ambiguous changes out of it.
+        if (Regex("""\b(?:sisa waktu|waktu(?:nya)? (?:tinggal|tersisa|cuma)|tinggal|hanya punya)\b""").containsMatchIn(text) &&
+            Regex("""\b(?:wajib|harus)\b""").containsMatchIn(text) &&
+            Regex("""\b(?:tunda|pindahkan|geser|undur) (?:yang lain|(?:tugas )?sisanya|selebihnya|yang opsional)\b""").containsMatchIn(text)) {
+            val plan = previous ?: return clarify("Draf mana yang perlu disesuaikan?")
+            val budget = com.example.asu.chat.DurationId.parse(text)?.minutes
+                ?: return clarify("Berapa menit yang masih tersedia?")
+            val instruction = text.replace(Regex("""jangan (?:ubah|sentuh) (?:tugas )?yang (?:sudah|telah) (?:selesai|beres)"""), "")
+            if (plan.day == "besok" || plan.tasks.any { it.fixed != null || it.minutes == null } ||
+                plan.deadline != null || !Regex("""\b(?:pertahankan|sisakan|utamakan|tetap|jaga)\b""").containsMatchIn(text) ||
+                Regex("""\b(?:kecuali|tanpa|jangan|batal|hapus|bukan|tidak|lusa|pekan|minggu|kirim|pukul|sekarang juga)\b""").containsMatchIn(instruction))
+                return clarify("Pastikan durasi, tugas wajib dan waktu penundaan. Draf tetap.")
+            val (kept, moved) = plan.tasks.partition { it.required }
+            if (kept.isEmpty()) return clarify("Tugas mana yang wajib dipertahankan?")
+            val needed = kept.sumOf { requireNotNull(it.minutes) }
+            if (needed > budget) return clarify("Yang wajib perlu $needed menit. Kurang ${needed - budget} menit. Draf tetap.")
+            val tomorrow = "besok" in text
+            val updated = plan.copy(tasks = kept, budget = budget, ranking = false, starts = emptyMap(), focus = null,
+                tomorrow = plan.tomorrow + if (tomorrow) moved else emptyList(),
+                deferred = plan.deferred + if (!tomorrow) moved else emptyList())
+            val turn = present(updated, false, true)
+            return turn.copy(reply = "Tugas wajib perlu $needed dari $budget menit. Riwayat selesai tetap.\n" + turn.reply)
+        }
         val except = Regex("""^(?:tolong )?(?:gunakan|pakai|pulihkan|kembalikan) (?:lagi )?(?:rencana|agenda|jadwal|draf) (?:yang )?sebelumnya,? (?:kecuali|tanpa) (.+?)[.!?]*$""").matchEntire(text)
         if (except != null) {
             val saved = undo?.takeIf { previous != null && it.scope == scope }?.draft
@@ -310,20 +334,23 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
                 else -> old.weight
             }
             val item = old.copy(minutes = time ?: old.minutes, weight = weight, required = must || old.required && !optional)
+            if (base.deferred.any { it.label == label }) return clarify("Tugas $label ditunda. Pulihkan versi sebelumnya sebelum mengubahnya.")
             if (base.tomorrow.any { it.label == label }) return clarify("Tugas $label sudah ditunda ke besok. Pulihkan versi sebelumnya untuk mengubahnya.")
             if (index < 0) tasks.add(item) else tasks[index] = item
         }
-        if (tasks.size + base.tomorrow.size > 24) return clarify("Maksimal 24 tugas per draf.")
+        if (tasks.size + base.tomorrow.size + base.deferred.size > 24) return clarify("Maksimal 24 tugas per draf.")
         val draft = Draft(budget, tasks, ranking || base.ranking && !preview, deadline, day,
             focus = (if (changed.isEmpty()) base.focus else changed.singleOrNull())?.takeIf { label -> tasks.any { it.label == label } },
-            tomorrow = base.tomorrow)
+            tomorrow = base.tomorrow, deferred = base.deferred)
         if (day == "besok" && draft.tomorrow.isNotEmpty())
             return clarify("Sudah ada tugas yang ditunda ke besok. Tentukan dulu agenda yang ingin diubah.")
         return present(draft, text.startsWith("bandingkan") || text.startsWith("alternatif"), explain)
     }
 
     private fun present(draft: Draft, compare: Boolean, explain: Boolean): Turn {
-        val turn = schedule(draft, compare, explain)
+        val result = schedule(draft, compare, explain)
+        val turn = if (draft.deferred.isEmpty()) result else result.copy(reply =
+            "Ditunda tanpa tanggal • " + draft.deferred.joinToString { "${it.label} (${it.minutes} menit)" } + ".\n" + result.reply)
         if (draft.tomorrow.isEmpty() || turn.next == null) return turn
         val deferred = draft.tomorrow.joinToString { "${it.label} (${it.minutes} menit)" }
         return turn.copy(reply = "Besok • belum dijadwalkan: $deferred.\n" + turn.reply)

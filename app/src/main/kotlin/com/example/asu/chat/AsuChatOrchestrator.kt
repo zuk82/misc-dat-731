@@ -1538,6 +1538,7 @@ class AsuChatOrchestrator(
                 BriefPlan.Topic.BATTERY -> com.example.asu.awareness.DeviceAwareness(context, memoryManager)
                     .batteryReply(false, true)
                 BriefPlan.Topic.SHELL -> com.example.asu.data.TermuxJobManager.latestStatus(context)
+                BriefPlan.Topic.EXPERIENCE -> LocalAdvice.Experience(false).recommend(memoryManager)
                 BriefPlan.Topic.WORK -> {
                     val rows = plannerDao.getRecentTasks(50).filter {
                         it.stageChainState.isNotBlank() && it.status !in setOf(PlannerStatus.SUCCEEDED, PlannerStatus.CANCELLED) &&
@@ -1545,8 +1546,14 @@ class AsuChatOrchestrator(
                     }
                     val uncertain = rows.count { it.status in setOf(PlannerStatus.RESULT_UNKNOWN, PlannerStatus.WAITING_RESULT) }
                     val approval = rows.count { it.status == PlannerStatus.WAITING_APPROVAL }
+                    val next = when {
+                        uncertain > 0 -> "Periksa efek di tujuan sebelum mengulang bagian yang belum pasti."
+                        approval > 0 -> "Tinjau permintaan izin di Aktivitas."
+                        rows.isNotEmpty() -> "Pilih tugas di Aktivitas untuk melihat langkah yang tersisa."
+                        else -> ""
+                    }
                     "Dalam 50 catatan terakhir, " + rows.size + " pekerjaan profil ini belum tuntas. " +
-                        "$approval menunggu izin, $uncertain perlu pemeriksaan hasil. Tidak ada yang dijalankan ulang."
+                        "$approval menunggu izin, $uncertain perlu pemeriksaan hasil. Tidak ada yang dijalankan ulang. $next"
                 }
                 BriefPlan.Topic.PLAN -> {
                     val turn = drafts.preview(identity, plan.minutes)
@@ -1770,7 +1777,27 @@ class AsuChatOrchestrator(
             return@withContext
         }
 
-        val launch = LaunchPlan.parse(trimmed)
+        val options = LaunchPlan.alternatives(trimmed)
+        val launch = if (options == null) LaunchPlan.parse(trimmed) else null
+        if (options != null) {
+            val selected = if (requestHistoryScope != null && currentMode != AsuMode.OFF)
+                LaunchPlan.available(context, options) else null
+            val answer = when {
+                currentMode == AsuMode.OFF -> "Mode OFF. Tidak ada aplikasi yang dibuka."
+                requestHistoryScope == null || prefs.currentChatHistoryScope() != requestHistoryScope ->
+                    "Periksa sesi sebelum membuka aplikasi."
+                selected == null -> "Tidak ada tujuan yang dapat dikonfirmasi. Periksa aplikasi dan izin profil ini."
+                else -> "Tujuan yang tersedia • ${selected.pkg}\n" +
+                    ChatExecutionFeedback.singleAction(selected.action, selected.target, executeLaunch(context, selected))
+            }
+            withContext(Dispatchers.Main) {
+                if (prefs.currentChatHistoryScope() == requestHistoryScope) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(answer)
+                }
+            }
+            return@withContext
+        }
         if (requestHistoryScope != null && ((launch != null && currentMode != AsuMode.OFF) ||
                 lower in setOf("status peluncuran", "cabut bukti peluncuran terakhir"))) {
             if (prefs.currentChatHistoryScope() != requestHistoryScope) return@withContext

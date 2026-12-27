@@ -25,6 +25,28 @@ internal data class LaunchPlan(val action: String, val target: String, val pkg: 
             return LaunchPlan(ToolRegistry.OPEN_URI, match.groupValues[1], pkg, "preferredApp=$pkg")
         }
 
+        // Resolve only user-named alternatives, before the first attempt. A grant
+        // for one package is never transferred to the other, even after a failure.
+        private val alternative = Regex(START + """(?:aplikasi|app) ($PKG),? (?:kalau|jika|bila) (?:tidak ada|tidak tersedia|belum terpasang) (?:pakai|gunakan|buka) (?:aplikasi )?($PKG)[.!]?""")
+        fun alternatives(text: String): List<LaunchPlan>? {
+            if (text.length > 512) return null
+            val match = alternative.matchEntire(text.trim().replace(Regex(" +"), " ")) ?: return null
+            return match.groupValues.drop(1).distinct().map { LaunchPlan(ToolRegistry.OPEN_APP, it, it, "") }
+        }
+        fun available(ctx: Context, candidates: List<LaunchPlan>): LaunchPlan? {
+            val pm = ctx.packageManager
+            return try {
+                candidates.firstOrNull { choice ->
+                    val intent = pm.getLaunchIntentForPackage(choice.pkg) ?: return@firstOrNull false
+                    val component = intent.component ?: return@firstOrNull false
+                    component.packageName == choice.pkg && pm.getActivityInfo(component, 0).let {
+                        it.enabled && it.exported && it.applicationInfo.enabled &&
+                            (it.permission == null || ctx.checkSelfPermission(it.permission) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    }
+                }
+            } catch (_: Exception) { null }
+        }
+
         fun approved(request: ActionApprovalRequest): LaunchPlan? {
             val line = when (request.action) {
                 ToolRegistry.OPEN_APP -> "Buka aplikasi " + request.target

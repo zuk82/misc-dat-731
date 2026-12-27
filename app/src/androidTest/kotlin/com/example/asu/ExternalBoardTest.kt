@@ -229,6 +229,8 @@ class ExternalBoardTest {
                 delay(20000)
                 error("Host did not interrupt load")
             }
+            val fallback = request("Buka aplikasi $missing, jika tidak tersedia gunakan $target", target, ToolRegistry.OPEN_APP)
+            check(approvals.reject(fallback.requestId))
             verify(request("Tolong buka aplikasi $target", target, ToolRegistry.OPEN_APP), "Papan normal")
             check(view("kenari", second).status == ActionStatus.FAILED)
             check(view("kenari", missing).status == ActionStatus.FAILED)

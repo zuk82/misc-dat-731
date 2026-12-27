@@ -123,4 +123,23 @@ class AdaptiveDraftTest {
         assertFalse(chat.fresh(first))
         assertTrue(chat.preview(scope, 30).commands.isEmpty())
     }
+
+    @Test fun shrinkingBudgetPreservesMandatoryAndLeavesDateUnspecified() {
+        seed()
+        val result = say("Kalau waktunya tinggal empat puluh lima menit, pertahankan yang wajib, pindahkan sisanya dan jangan ubah tugas yang sudah selesai.")
+        assertEquals(Outcome.UPDATED, result.outcome)
+        val draft = requireNotNull(prepare("lihat agenda").next)
+        assertEquals(45, draft.budget)
+        assertEquals(listOf("laporan"), draft.tasks.map { it.label })
+        assertEquals(listOf("surel", "baca"), draft.deferred.map { it.label })
+        assertTrue(draft.tomorrow.isEmpty())
+        assertEquals(3, prepare("Gunakan agenda sebelumnya").next!!.tasks.size)
+    }
+
+    @Test fun impossibleBudgetOrExclusionNeverReplacesTheDraft() {
+        seed()
+        assertEquals(Outcome.CLARIFY, say("Sisa waktu 10 menit, sisakan yang wajib dan tunda yang lain").outcome)
+        assertEquals(Outcome.CLARIFY, say("Tinggal 50 menit, jaga yang wajib, jangan tunda sisanya").outcome)
+        assertEquals(3, prepare("lihat agenda").next!!.tasks.size)
+    }
 }

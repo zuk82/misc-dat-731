@@ -58,4 +58,10 @@ class TermuxProtocolTest {
             assertFalse(TermuxBridge.isCommandMonitored(row.token))
         } finally { redactor.unregisterSecret(secret) }
     }
+
+    @Test fun missingProviderIsExplainedWithoutLaunching() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        assertTrue("tidak terlihat" in TermuxReadiness.inspect(app))
+        assertNull(org.robolectric.Shadows.shadowOf(app).nextStartedService)
+    }
 }

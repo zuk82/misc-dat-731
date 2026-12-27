@@ -512,6 +512,7 @@ object TermuxBridge {
         lateinit var execution: ActiveExecution
 
         val timeoutMs = (timeoutOverrideMs ?: timeoutFor(trimmed)).coerceAtLeast(1L)
+        val started = android.os.SystemClock.elapsedRealtime()
         val timeoutRunnable = Runnable {
             deliver(
                 appContext,
@@ -526,10 +527,20 @@ object TermuxBridge {
 
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
-                if (intent != null && intent.action != null && intent.action != action) return
+                if (intent?.action != action) return
                 mainHandler.removeCallbacks(timeoutRunnable)
 
-                val parsedResult = parseCallback(intent).copy(token = token)
+                // Handler uses uptime. A sleeping device can deliver a queued broadcast
+                // before its timeout runnable even though the elapsed deadline has passed.
+                val parsedResult = when {
+                    !com.example.asu.ExecutionControl.valid(appContext, admission) ->
+                        TermuxResult(TermuxStatus.RESULT_UNKNOWN, token = token,
+                            message = "Sesi atau kontrol berubah. Hasil tidak digunakan.")
+                    android.os.SystemClock.elapsedRealtime() - started !in 0L until timeoutMs ->
+                        TermuxResult(TermuxStatus.TIMED_OUT, token = token,
+                            message = "Balasan melewati batas waktu. Periksa target sebelum mengulang.")
+                    else -> parseCallback(intent).copy(token = token)
+                }
                 deliver(appContext, token, execution, parsedResult)
             }
         }
@@ -566,7 +577,7 @@ object TermuxBridge {
             appContext,
             reqId,
             Intent(action).setPackage(appContext.packageName),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
         )
 
         val plan = resolveExecutionPlan(trimmed)
@@ -605,7 +616,7 @@ object TermuxBridge {
         } catch (e: Exception) {
             Log.e(TAG, "Gagal memulai RunCommandService Termux", e)
             mainHandler.removeCallbacks(timeoutRunnable)
-            val failMsg = Redactor.redact("Gagal mengirim ke Termux: ${e.message}")
+            val failMsg = "Gagal mengirim ke Termux. " + TermuxReadiness.inspect(appContext)
             val failed = TermuxResult(
                 status = TermuxStatus.DISPATCH_FAILED,
                 message = failMsg,
