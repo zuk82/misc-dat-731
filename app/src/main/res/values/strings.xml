@@ -27,4 +27,10 @@
     <string name="chat_stopped">Stop darurat</string>
     <string name="monitor_revision">Revisi %1$s. Status aktif berlaku selama layanan masih mengirim tanda aktif secara berkala.</string>
     <string name="active_memory_label">Memori aktif</string>
+    <string name="shell_job">&gt;_ Perintah Termux: %1$s</string>
+    <string name="shell_exit">Kode keluar: %1$s · Status proses tidak membuktikan tujuan.</string>
+    <string name="shell_unknown">belum tersedia</string>
+    <string name="shell_title">Pekerjaan Termux</string>
+    <string name="shell_hidden">Detail tidak tersedia untuk sesi ini.</string>
+    <string name="shell_return">Kembali ke Aktivitas dan periksa sesi yang aktif.</string>
 </resources>

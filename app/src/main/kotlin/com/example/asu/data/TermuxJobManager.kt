@@ -296,7 +296,8 @@ object TermuxJobManager {
         val appContext = context.applicationContext ?: context
         val jobId = "job_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
         val token = "tok_${jobId}"
-        val redactedCommand = Redactor.redact(command.trim())
+        val redactedCommand = if (stepId.startsWith("file-") && command.contains('\n'))
+            "[Termux · berkas kerja]" else Redactor.redact(command.trim())
         val now = System.currentTimeMillis()
 
         val initialJob = TermuxJobEntity(

@@ -48,6 +48,11 @@ adb -e shell pm grant "$app" "$perm"
 trap 'adb -e shell pm revoke "$app" "$perm" || true' EXIT
 adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 \
   "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
+for phase in evidence withdrawn; do
+    adb -e shell am force-stop "$app"
+    adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 -e phase "$phase" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F "OK (1 test)"
+done
+echo "PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained" | tee device-proof/effects.txt
 # Observe the actual direct-exec child before interrupting either process.
 # A queued Room row alone is not evidence of external process start.
 fifo_child() {

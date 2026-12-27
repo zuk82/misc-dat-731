@@ -442,14 +442,14 @@ class ActivityFragment : Fragment() {
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelTask)
 
         if (visible) {
-            tvGoal.text = ">_ Perintah Termux: ${job.command}"
+            tvGoal.text = ctx.getString(R.string.shell_job, job.command)
             tvStatus.text = TermuxJobManager.statusLabel(job)
-            tvCheckpoint.text = "Kode keluar: ${job.exitCode ?: "belum tersedia"} · Status proses tidak membuktikan tujuan."
+            tvCheckpoint.text = ctx.getString(R.string.shell_exit, job.exitCode?.toString() ?: ctx.getString(R.string.shell_unknown))
         } else {
             // A tap may reach the old list while a session change is refreshing it.
-            tvGoal.text = "Pekerjaan Termux"
-            tvStatus.text = "Detail tidak tersedia untuk sesi ini."
-            tvCheckpoint.text = "Kembali ke Aktivitas dan periksa sesi yang aktif."
+            tvGoal.setText(R.string.shell_title)
+            tvStatus.setText(R.string.shell_hidden)
+            tvCheckpoint.setText(R.string.shell_return)
             refreshTasks()
         }
         layoutApproval.visibility = View.GONE

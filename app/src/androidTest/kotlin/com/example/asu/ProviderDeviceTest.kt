@@ -70,6 +70,34 @@ class ProviderDeviceTest {
             override fun onSpeechRequested(text: String) = Unit
             override fun onProcessingStateChanged(isProcessing: Boolean) = Unit
         }
+        suspend fun say(text: String): String {
+            messages.clear()
+            chat.handleMessage(text, ctx, listener)
+            return messages.single()
+        }
+        val jobs = AppDatabase.getInstance(ctx).termuxJobDao()
+        suspend fun writes() = jobs.getRecentJobs(100).filter { it.stepId == "file-effect" }
+        suspend fun learned() = chat.memoryManager.listDVerifiedExperiences(action = ToolRegistry.RUN_TERMUX_SCRIPT)
+        if (phase == "evidence" || phase == "withdrawn") {
+            val before = writes()
+            check(before.size == 4)
+            if (phase == "evidence") {
+                check(say("Lihat bukti berkas Termux terakhir").contains("D terverifikasi"))
+                prefs.termuxSafeMode = false
+                try {
+                    val checkNow = say("Periksa ulang hasil Termux tadi")
+                    check(checkNow.contains("sekarang cocok")) { checkNow }
+                    check(learned().size == 4)
+                    val revoke = say("Cabut bukti berkas Termux terakhir")
+                    check(revoke.contains("dicabut")) { revoke }
+                } finally { prefs.termuxSafeMode = true }
+            }
+            check(learned().size == 3)
+            check(say("Lihat bukti berkas Termux terakhir").contains("Tidak ada bukti"))
+            check(writes() == before)
+            check(ModeStore(ctx).set(AsuMode.OFF))
+            return@runBlocking
+        }
         if (InstrumentationRegistry.getArguments().getString("phase") == "revoked") {
             check(ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") ==
                 android.content.pm.PackageManager.PERMISSION_DENIED)
@@ -123,6 +151,39 @@ class ProviderDeviceTest {
         }
         check(!TermuxBridge.validateCommand(ctx, "touch ~/unexpected").first)
         check(com.example.asu.data.TermuxJobManager.latestStatus(ctx).contains("Kode keluar 0"))
+        val create = "Buat berkas ~/asu-catatan.txt di Termux berisi Kenari"
+        check(say(create).contains("Ditahan"))
+        check(chat.memoryManager.setMemoryEnabled(true))
+        prefs.termuxSafeMode = false
+        try {
+            suspend fun authorize(text: String, expected: String = "terverifikasi dua kali") {
+                val before = writes()
+                val preview = say(text)
+                check("Ketik setujui berkas" in preview) { preview }
+                check(writes() == before)
+                val agree = preview.substringAfter("Ketik ")
+                val outcome = say(agree)
+                check(expected in outcome) {
+                    "Effect: $outcome " + jobs.getRecentJobs(6).map { it.stepId to (it.status to it.exitCode) }
+                }
+                check(say(agree).contains("tidak berlaku"))
+            }
+            authorize(create)
+            authorize(create, "sudah sesuai")
+            authorize("Hapus file ~/asu-catatan.txt di Termux jika isinya Merak", "berbeda")
+            authorize("Perbarui berkas ~/asu-catatan.txt di Termux dari Kenari menjadi Merak")
+            authorize("Salin berkas ~/asu-catatan.txt ke ~/asu-duplikat.txt di Termux")
+            check(say("Bandingkan berkas ~/asu-catatan.txt dan ~/asu-duplikat.txt di Termux").contains("cocok pada dua"))
+            authorize("Hapus berkas ~/asu-duplikat.txt di Termux jika isinya Merak")
+            val removed = runCommand("test -e ~/asu-duplikat.txt", "removed")
+            check(removed.status == ActionStatus.FAILED && removed.exitCode == 1)
+            val survivor = runCommand("sha256sum ~/asu-catatan.txt", "survivor")
+            check(survivor.isSuccess && survivor.stdout.startsWith(FileGoal.digest("Merak") + "  "))
+            val effects = writes()
+            check(effects.size == 4 && effects.map { it.taskId }.distinct().size == 4)
+            check(effects.all { it.status == "SUCCEEDED" && it.command == "[Termux · berkas kerja]" })
+            check(learned().size == 4) { "E1 entries: ${learned().size}" }
+        } finally { prefs.termuxSafeMode = true }
         check(TermuxBridge.getActiveCount() == 0)
         check(ModeStore(ctx).set(AsuMode.OFF))
     }

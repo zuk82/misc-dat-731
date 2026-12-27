@@ -125,6 +125,7 @@ class AsuChatOrchestrator(
     private val chatStatusCommandHandler by lazy { ChatStatusCommandHandler(plannerDao) }
     val memoryManager: ActiveMemoryManager = ActiveMemoryManager.fromDatabase(database, { prefs.activeMemoryEnabled }, { prefs.currentChatHistoryScope() })
 
+    private val fileEffects = FileEffects(prefs, actionExecutor, memoryManager)
     private val localAdapter = LocalCapabilityAdapter(memoryManager)
     private val historyScopeLocal = ThreadLocal<com.example.asu.prefs.ChatHistoryScope?>()
 
@@ -1578,7 +1579,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        LinkSequence.matches(text.trim()) || review.boundary(text) != null || DeviceRoutes.matches(text) || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        LinkSequence.matches(text.trim()) || review.boundary(text) != null || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1631,6 +1632,20 @@ class AsuChatOrchestrator(
             withContext(Dispatchers.Main) {
                 listener.onUserMessageAdded(text)
                 listener.onAiMessageAdded(if (prefs.recoveryScope() == identity) reply else "Sesi berubah. Periksa kembali.")
+            }
+            return
+        }
+        FileGoal.parse(text)?.let { request ->
+            val ticket = ExecutionControl.ticket(context)
+            val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                withCancellationSafeFallback(fallback = "Efek berkas belum pasti. Jangan ulangi otomatis.") {
+                    if (identity == null || prefs.recoveryScope() != identity) "Periksa sesi terlebih dahulu."
+                    else fileEffects.handle(context, request)
+                }
+            }
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded(if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket))
+                    reply else "Kontrol atau sesi berubah. Hasil tidak digunakan.")
             }
             return
         }
