@@ -21,7 +21,7 @@ class ProviderDeviceTest {
         val prefs = UserPrefs(ctx)
         requireNotNull(prefs.currentChatHistoryScope())
         prefs.termuxSafeMode = true
-        check(TermuxReadiness.inspect(ctx).contains("Layanan dan izin")) { TermuxReadiness.inspect(ctx) }
+
         val executor = ActionExecutor()
         suspend fun runCommand(command: String, step: String): ActionResult {
             val reply = CompletableDeferred<ActionResult>()
@@ -47,6 +47,21 @@ class ProviderDeviceTest {
             override fun onSpeechRequested(text: String) = Unit
             override fun onProcessingStateChanged(isProcessing: Boolean) = Unit
         }
+        if (InstrumentationRegistry.getArguments().getString("phase") == "revoked") {
+            check(ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") ==
+                android.content.pm.PackageManager.PERMISSION_DENIED)
+            val journal = AppDatabase.getInstance(ctx).termuxJobDao()
+            val before = journal.getRecentJobs(20)
+            check(before.isNotEmpty())
+            chat.handleMessage("Periksa berkas $path di Termux", ctx, listener)
+            check(messages.single().contains("Izin RUN_COMMAND belum tersedia"))
+            check(journal.getRecentJobs(20) == before)
+            check(TermuxBridge.getActiveCount() == 0)
+            check(ActionApprovalManager.getPendingRequests().isEmpty())
+            check(ModeStore(ctx).set(AsuMode.OFF))
+            return@runBlocking
+        }
+        check(TermuxReadiness.inspect(ctx).contains("Layanan dan izin")) { TermuxReadiness.inspect(ctx) }
         chat.handleMessage("Periksa berkas $path di Termux", ctx, listener)
         check(messages.single().contains("jalur tersedia")) { messages.single() }
         val exists = runCommand("test -e $path", "read")
@@ -58,6 +73,11 @@ class ProviderDeviceTest {
         val observer = TermuxOutcomeObserver { _, cmd, _, step -> runCommand(cmd, step) }
         val evidence = requireNotNull(observer.capture(ctx, plan, "h09", "inspect", "after"))
         check(evidence.exists == true && evidence.value == "a8e0505835c5df2ce1ca2cb0ef7038b9018bba07a96201d7d117ad3e9df70e47")
+        for ((digest, verdict) in listOf(evidence.value to "berkas cocok", "0".repeat(64) to "berbeda")) {
+            messages.clear()
+            chat.handleMessage("Verifikasi berkas $path di Termux sha256 $digest", ctx, listener)
+            check(messages.single().contains(verdict)) { "Digest verdict: ${messages.single()}" }
+        }
         check(!TermuxBridge.validateCommand(ctx, "touch ~/unexpected").first)
         check(com.example.asu.data.TermuxJobManager.latestStatus(ctx).contains("Kode keluar 0"))
         check(TermuxBridge.getActiveCount() == 0)

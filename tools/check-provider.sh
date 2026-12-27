@@ -47,5 +47,8 @@ adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fix
   "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
 adb -e shell pm revoke "$app" "$perm"
 trap - EXIT
-adb -e shell dumpsys package "$app" | grep -F "$perm: granted=false"
-echo 'PASS H09 provider 0.118.3 silent exit, missing file, independent digest, permission revoked' | tee device-proof/h09.txt
+# Some versions omit denied permissions from dumpsys. Check the actual app UID
+# after revocation, then verify the denial reaches Chat without a new job.
+adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 -e phase revoked \
+  "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
+echo 'PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, permission revoked and no new job' | tee device-proof/h09.txt
