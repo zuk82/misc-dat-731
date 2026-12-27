@@ -245,6 +245,20 @@ class P4E1BRoutingFallbackTest {
         }
     }
 
+    @Test fun namedProviderNeverFallsThroughToOtherCredentials() = runBlocking {
+        val first = CountingProvider(null,fail = true)
+        val second = CountingProvider("unused")
+        val brain = AiBrain(mockPrefs("fixture-first","fixture-second"),{ first },{ second })
+        val route = TwoBrainRouter(brain,local,memory)
+        val result = route.routeAndExecute("Gunakan Gemini untuk meringkas laporan tahunan")
+        assertEquals(1, first.calls)
+        assertEquals(0, second.calls)
+        assertEquals(1, result.usage.failed)
+        val localOnly = route.routeAndExecute("Tolong ringkas laporan tahunan, lokal saja")
+        assertEquals(0, localOnly.providerInvocations)
+        assertEquals(1, first.calls)
+    }
+
     private fun router(provider: LlmProvider): TwoBrainRouter {
         val brain = AiBrain(
             prefs = mockPrefs("test-key", ""),

@@ -80,7 +80,7 @@ internal class LocalInquiry(private val now: () -> Long = SystemClock::elapsedRe
             Regex("""\b(?:exit code|kode keluar|status keluar|exit status)\b""").containsMatchIn(s) &&
                 Regex("""\b(?:identik|sama|salinan|sesuai|cocok)\b""").containsMatchIn(s) && s.endsWith("?") ->
                 "Tidak. Exit code nol hanya menunjukkan proses melaporkan sukses. Bandingkan isi atau SHA-256 sumber dan salinan, lalu periksa ulang sumber sebelum menghapus apa pun."
-            Regex("""(?:jika|kalau|bila) termux (?:tak ada|tidak ada|belum terpasang|tidak tersedia).*(?:cara|panduan).*(?:salin|kopi).*""").matches(s) ->
+            Regex("""(?:jika|kalau|bila) termux (?:tak ada|tidak ada|belum terpasang|tidak tersedia).*(?:cara|panduan).*(?:salin|menyalin|kopi).*""").matches(s) ->
                 "Untuk berkas dari home privat Termux, gunakan ekspor yang diizinkan dari Termux atau cadangan yang sudah ada. Di aplikasi Berkas pilih sumber yang terlihat, pilih Salin, pilih folder tujuan, lalu bandingkan isinya. Tanpa akses ke sumber, hentikan."
             Regex("""(?:buka|kunjungi) https://[^ ]+ (?:lalu|kemudian|dan) (?:cek|periksa|konfirmasi|verifikasi) judul.*""").matches(s) ->
                 "Saya mengenali satu tautan. Judul tab memerlukan browser yang tersedia dan pengamatan layar. Sebutkan aplikasi tujuan. Tautan belum dibuka."

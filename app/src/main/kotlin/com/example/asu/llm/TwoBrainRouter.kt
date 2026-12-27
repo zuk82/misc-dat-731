@@ -180,9 +180,17 @@ class TwoBrainRouter(
         }
 
         val meter = ProviderMeter()
+        // A restriction can narrow the configured set, never grant new access.
+        val required = Regex("""(?i)\b(?:pakai|gunakan|lewat|melalui|hanya) (?:model |provider )?(gemini|groq)\b""")
+            .findAll(safeMandate).map { it.groupValues[1].lowercase() }.distinct().toList()
+        val offline = Regex("""(?i)\b(?:lokal saja|hanya lokal|tanpa (?:internet|cloud|provider online)|jangan (?:kirim ke|pakai|gunakan) (?:cloud|gemini|groq))\b""")
+        if (required.size > 1 || offline.containsMatchIn(safeMandate))
+            return@withContext BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
+                "Tidak ada permintaan online. Pilih satu penyedia yang diizinkan atau gunakan kemampuan lokal.")
+
         // 3. Eksekusi melalui Otak Online untuk penalaran kompleks atau perencanaan bertahap
         try {
-            val onlineResponse = aiBrain.think(safePrompt, systemInstruction, forceJson = true, meter = meter)
+            val onlineResponse = aiBrain.think(safePrompt, systemInstruction, forceJson = true, meter = meter, requiredProvider = required.singleOrNull())
             val clean = extractJson(onlineResponse)
             val semanticValidation = SemanticProposalValidator.validate(safeMandate, clean)
             if (!semanticValidation.accepted) {

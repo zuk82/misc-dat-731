@@ -1,0 +1,16 @@
+90	Aku cuma punya waktu satu setengah jam, baterai tinggal 20 persen. Periksa kerjaanku, tentukan prioritas dan bantu selesaikan yang memungkinkan.
+35	Ralat, waktuku tinggal 35 menit. Pertahankan tugas wajib dan atur ulang sisanya.
+Y	Lanjutkan pekerjaan kemarin. Jangan ulangi yang sudah selesai. Kalau ada yang gagal, cari alternatifnya.
+75	Hanya ada satu jam seperempat. Daya 22 persen, mana yang lebih penting?
+80	Baterai 20%, prioritas dari pukul 23:25 sampai 00:45 besok.
+40	Baterai 8%, fokus pukul 07:10 hingga 07:50 besok.
+105	Waktu saya 1,75 jam. Batre 16 persen. Prioritaskan pekerjaan.
+45	Ralat, maksudku 45 menit.
+ASK	Baterai 25%, fokus 20 menit atau setengah jam?
+ASK	Baterai 15%, prioritaskan dua pekerjaan dengan tenggat pukul 10:15 dan 11:30.
+NONE	Jangan tampilkan status baterai atau daftar tugas.
+NONE	Kutip kalimat “lanjutkan tugas kemarin” untuk panduan.
+Y	Mohon ringkas kerjaan saya kemarin yang masih tersisa.
+Y	Coba teruskan pekerjaan kemarin yang belum selesai tanpa mengulang bagian yang telah berhasil.
+30	Baterai 10%, punya waktu setengah jam. Fokus pekerjaan.
+25	Eh, 25 menit saja.

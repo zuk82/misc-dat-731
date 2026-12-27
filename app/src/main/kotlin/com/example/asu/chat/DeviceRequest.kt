@@ -12,6 +12,7 @@ internal data class DeviceRequest(
     val names: List<String>, val readPower: Boolean, val threshold: Int? = null
 ) {
     companion object {
+
         private const val LABEL = """([\p{L}\p{N}]+(?: [\p{L}\p{N}]+){0,2}?)"""
         private const val OPEN = "(?:tolong |coba )?buka(?:kan|in)? (?:aplikasi )?$LABEL"
         private const val POWER = "(?:cek|periksa|lihat) (?:baterai|batre|daya)(?: ponsel)?"
@@ -21,7 +22,12 @@ internal data class DeviceRequest(
         private val readAlso = Regex("(?i)$OPEN(?:,? gagal pun tetap| dan(?: secara paralel)?| sambil|,? sekaligus) $POWER")
         private val readiness = Regex("(?i)(?:cek|periksa|lihat) (?:kesiapan|akses|ketersediaan) termux (?:dan|serta|sambil) $POWER")
         private val casual = Regex("(?i)(?:tolong |coba )?bukain $LABEL (?:bentar|sebentar)(?: dong| ya)?")
+        private val replacement = Regex("(?i)(?:pakai|gunakan|coba) (?:aplikasi )?$LABEL (?:sebagai gantinya|saja sebagai pengganti)[.!]?")
         private val unsafe = Regex("""(?i)\b(?:dan|atau|jika|tidak|jangan|tapi|saja|kalau|lalu|setelah|buka|kirim|hapus|dulu|sambil|nanti|kecuali|tanpa|hanya)\b""")
+        fun replacementName(text: String): String? =
+            if (text.length > 120) null else replacement.matchEntire(text.trim())?.groupValues?.get(1)
+                ?.takeUnless { unsafe.containsMatchIn(it) }
+
         fun parse(text: String): DeviceRequest? {
             if (text.length !in 10..220) return null
             val line = text.trim().trimEnd('.','!').replace(Regex("""\s+""")," ")

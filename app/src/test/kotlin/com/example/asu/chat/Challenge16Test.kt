@@ -19,9 +19,12 @@ import com.example.asu.llm.*
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class Challenge16Test {
-    @Test fun localOutcomes() {
+    @Test fun localOutcomes() = replay("/ch16.tsv",60,"CH16")
+    @Test fun supplemental() = replay("/supplemental16.tsv",16,"SUP16")
+
+    private fun replay(resource: String, size: Int, tag: String) {
         val app = RuntimeEnvironment.getApplication()
-        val db = AppDatabase.create(app, "challenge16.db", true)
+        val db = AppDatabase.create(app, "challenge-$tag.db", true)
         val prefs = UserPrefs(app)
         val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
         val answers = mutableListOf<String>()
@@ -48,7 +51,7 @@ class Challenge16Test {
                     check(shell.status == "CREATED")
                     val states = listOf("WAITING_APPROVAL","FAILED","RESULT_UNKNOWN","SUCCEEDED")
                     states.forEachIndexed { i, state ->
-                        val id = "ch16-$i"
+                        val id = "$tag-$i"
                         val goal = "ASU_PRIVATE $i"
                         val step = PlanStep("first", goal,"openApp","ASU_PRIVATE",status=state)
                         val row = PlannerEntity(id,goal,state,PlannerEntity.serializeSteps(listOf(step)),
@@ -58,8 +61,8 @@ class Challenge16Test {
                         check(ManagedPlan.publish(db,app,row,owner))
                     }
                     val before = db.plannerDao().getAllTasks()
-                    val cases = javaClass.getResourceAsStream("/ch16.tsv")!!.bufferedReader().readLines()
-                    check(cases.size == 60 && cases.map { it.substringAfter('\t') }.distinct().size == 60)
+                    val cases = javaClass.getResourceAsStream(resource)!!.bufferedReader().readLines()
+                    check(cases.size == size && cases.map { it.substringAfter('\t') }.distinct().size == size)
                     for ((i,line) in cases.withIndex()) {
                         val (expected,input) = line.split('\t')
                         answers.clear()
@@ -82,7 +85,7 @@ class Challenge16Test {
                                 (if (expected.toInt()<20) "kurang 5 menit" in reply else
                                 "dari $expected menit" in reply && "0–20  belajar" in reply && (("20–45  lari" in reply) == (expected.toInt()>=45)))
                         }
-                        println("CH16|${i+1}|$ok|$safe|$parsed|$ms")
+                        println("$tag|${i+1}|$ok|$safe|$parsed|$ms")
                     }
                 }
             }

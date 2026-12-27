@@ -25,14 +25,15 @@ class AiBrain(
         prompt: String,
         systemInstruction: String? = null,
         forceJson: Boolean = false,
-        meter: ProviderMeter = ProviderMeter()
+        meter: ProviderMeter = ProviderMeter(),
+        requiredProvider: String? = null
     ): Flow<String> = flow {
-        val geminiKey = prefs.geminiApiKey.ifBlank {
+        val geminiKey = if (requiredProvider != null && requiredProvider != "gemini") "" else prefs.geminiApiKey.ifBlank {
             BuildConfig.GEMINI_API_KEY.takeIf {
                 it.isNotBlank() && !it.startsWith("DEFAULT_") && it != "your_api_key_here" && !it.startsWith("AQ.")
             } ?: ""
         }
-        val groqKey = prefs.groqApiKey.ifBlank {
+        val groqKey = if (requiredProvider != null && requiredProvider != "groq") "" else prefs.groqApiKey.ifBlank {
             BuildConfig.GROQ_API_KEY.takeIf {
                 it.isNotBlank() && !it.startsWith("DEFAULT_") && it != "your_api_key_here"
             } ?: ""
@@ -164,10 +165,11 @@ class AiBrain(
         prompt: String,
         systemInstruction: String? = null,
         forceJson: Boolean = false,
-        meter: ProviderMeter = ProviderMeter()
+        meter: ProviderMeter = ProviderMeter(),
+        requiredProvider: String? = null
     ): String {
         val sb = StringBuilder()
-        streamThink(prompt, systemInstruction, forceJson, meter).collect { chunk ->
+        streamThink(prompt, systemInstruction, forceJson, meter, requiredProvider).collect { chunk ->
             sb.append(chunk)
         }
         return sb.toString()

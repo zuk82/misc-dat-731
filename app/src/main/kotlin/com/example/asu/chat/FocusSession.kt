@@ -10,12 +10,15 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
     private val charge = Regex("""\b(?:baterai|batre|batrai|daya)(?:ku|nya)? (?:tinggal |tersisa |sisa )?(\d{1,3})\s*(?:persen\b|%)""")
     private val priority = Regex("""\b(?:terpenting|(?:paling|lebih) penting|prioritas(?:kan|nya)?|fokus|utamakan|(?:di)?dahulukan|(?:dikerjakan|dikerjain|digarap|diselesaikan) (?:dulu|terlebih dahulu))\b""")
     private val correction = Regex("""^(?:ralat|koreksi|eh|ubah waktunya|ternyata|sekarang|maksudku|maksud saya|revisi|(?:ubah|ganti) (?:durasi|waktu)(?:nya)?|(?:waktu|durasi)(?:ku|nya)? (?:tinggal|jadi|tersisa))\b""")
-    private val unsafe = Regex("""[/"<>@“”]|\b(?:bukan perintah|tidak usah|jangan|tanpa|kecuali|jelaskan|mengapa|definisi|misalnya|andaikan|andai|seandainya|simpan|ingatkan|ingat|selalu|setiap|biasanya|terjemahkan|buatkan|tambahkan|tambah|buat|pesan|kirim|hubungi|telepon|putar|tonton|belikan|unduh|pasang|unggah|cek|periksa|status|lihat|bandingkan|batalkan|ubah tugas|ganti tugas|kalau|jika|tidak|batal\w*|hapus\w*|kirim\w*|transfer|milik|orang|teman|dokumen|pesan|kutip\w*|jalankan|buka|ulang\w*|simpan|jadwalkan|abaikan|contoh|arti|seandainya|nanti|termux|laptop|mobil|ponsel lain)\b""")
+    private val unsafe = Regex("""[/"<>@“”]|\b(?:bukan perintah|tidak usah|jangan|tanpa|kecuali|jelaskan|mengapa|definisi|misalnya|andaikan|andai|seandainya|simpan|ingatkan|ingat|selalu|setiap|biasanya|terjemahkan|buatkan|tambahkan|tambah|buat|hubungi|telepon|putar|tonton|belikan|unduh|pasang|unggah|cek|periksa|status|lihat|bandingkan|batalkan|ubah tugas|ganti tugas|kalau|jika|tidak|batal\w*|hapus\w*|kirim\w*|transfer|milik|orang|teman|dokumen|pesan|kutip\w*|jalankan|buka|ulang\w*|jadwalkan|abaikan|contoh|arti|nanti|termux|laptop|mobil|ponsel lain)\b""")
     // Reordering an agenda is a preview. Keep the replay guard for all other verbs.
     private val reorder = Regex("""\b(?:atur|susun|urutkan) ulang (?=agenda\b|prioritas\b|jadwal\b|sisanya\b|sisa waktu\b)""")
     private val previewOnly = Regex("""(?:,? dan|,)? (?:jangan (?:jadwalkan|jalankan)(?: apa pun| apapun)?|tanpa (?:penjadwalan|eksekusi))[.!]?$""")
-    private fun unsafeRequest(line: String) =
-        unsafe.containsMatchIn(reorder.replace(previewOnly.replace(line,""), "atur "))
+    private val reviewCue = Regex("""\b(?:cek|periksa|lihat) (?=(?:tugas|pekerjaan|kerjaan|baterai)(?:ku| saya)?(?:[, .]|$))""")
+    private fun unsafeRequest(line: String): Boolean {
+        val preview = previewOnly.replace(line, "")
+        return unsafe.containsMatchIn(reorder.replace(reviewCue.replace(preview,""), "atur "))
+    }
     private val resume = Regex("""(?:tolong |mohon |coba )?(lanjutkan|teruskan|tinjau|pulihkan|lihat|cek|ringkas|periksa)(?: dulu)? (?:tugas|pekerjaan|kerjaan)(?: saya|ku)? kemarin(?: yang (?:masih )?(?:tersisa|tertunda|belum selesai))?(?:[, .]+(?:(?:tapi|tetapi|namun) )?(?:jangan (?:ulangi|ulang)|tanpa mengulang)(?: bagian| langkah)? yang (?:(?:sudah|telah) )?(?:selesai|berhasil|sukses))?(?:[, .]+(?:kalau|jika) (?:ada yang )?gagal,? (?:cari|temukan) alternatif(?:nya)?)?[.!?]?""")
 
     // Flexible ordering is for read-only review. Explicit continuation above

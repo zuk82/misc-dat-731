@@ -52,7 +52,7 @@ internal class LocalLaunch(
             val resolution = resolve()
             val selected = resolution.selected?.handler ?: return when {
                 resolution.match == Match.MISSING ->
-                    result(ActionStatus.FAILED, "Aplikasi tujuan belum terlihat. Periksa nama dan aksesnya.")
+                    result(ActionStatus.FAILED, "Aplikasi tujuan belum terlihat. Periksa nama dan aksesnya.").copy(missingBeforeLaunch = true)
                 else -> result(ActionStatus.FAILED, "Tujuan belum pasti. Sebutkan nama paket aplikasi yang dimaksud.")
             }
             val id = selected.component.pkg

@@ -22,7 +22,8 @@ data class ActionResult(
     val stdout: String = "",
     val stderr: String = "",
     val modeGateDecision: ModeGateDecision? = null,
-    val evidence: ActionEvidence? = null
+    val evidence: ActionEvidence? = null,
+    val missingBeforeLaunch: Boolean = false
 ) {
     val isSuccess: Boolean get() = status == ActionStatus.SUCCEEDED
     val isDispatched: Boolean get() = status == ActionStatus.DISPATCHED

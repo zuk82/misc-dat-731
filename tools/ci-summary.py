@@ -94,3 +94,8 @@ if "REC17|" + ",".join(["true"] * 9) not in signals:
     raise SystemExit("Incomplete REC17 recovery")
 print("CH17 matched",sum(row[2] == "true" for row in rows),"of 60, miss IDs",
       [int(row[1]) for row in rows if row[2] != "true"],"REC17 9/9")
+supp = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge16Test.xml")
+extra = [s.split("|") for s in supp.getroot().findtext("system-out","").splitlines() if s.startswith("SUP16|")]
+if [int(row[1]) for row in extra] != list(range(1,17)) or any(row[2:4] != ["true","true"] for row in extra):
+    raise SystemExit("WO-016 supplemental regression")
+print("SUP16 matched 16 of 16")
