@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import com.example.asu.planner.ownedFixture
+
 import com.example.asu.memory.AppDatabase
 import com.example.asu.planner.PlanStep
 import com.example.asu.planner.PlannerEntity
@@ -45,6 +47,7 @@ class ExpiredInspectionCasTest {
 
     @Before
     fun setUp() {
+        com.example.asu.policy.AttestationAuthority.resetForTest(context)
         context.getSharedPreferences("asu_stage_chains", android.content.Context.MODE_PRIVATE)
             .edit().clear().commit()
         StageChainStore.clearAllForTest()
@@ -213,7 +216,7 @@ class ExpiredInspectionCasTest {
             notes = "chain-lama"
         )
         val oldEncoded = StageChainCheckpointRepository(dao).encode(oldChain)
-        dao.insertOrUpdateTask(readyTask(taskId, plan, updatedAt).copy(stageChainState = oldEncoded))
+        dao.insertOrUpdateTask(readyTask(taskId, plan, updatedAt).copy(stageChainState = oldEncoded).ownedFixture(context))
         val listener = RecordingListener()
         var saves = 0
         var launches = 0

@@ -53,6 +53,7 @@ class CodexProbeTest {
         }
     }
     @Before fun start() {
+        com.example.asu.policy.AttestationAuthority.resetForTest(ctx)
         db = AppDatabase.create(ctx,name,allowMainThreadQueries=true)
         check(ModeStore(ctx).set(AsuMode.ON))
         StageChainStore.clearAllForTest()
@@ -120,7 +121,7 @@ class CodexProbeTest {
                 provenOutcomes=setOf("MESSAGE_SEND"),draftProven=true,recipientSelected=true,
                 evidenceBinding=MandateEvidence.binding(goal,origin,1,steps,ctx))
             val r = PlannerEntity(chain.taskId,goal,"SUCCEEDED",PlannerEntity.serializeSteps(steps),
-                stageChainState=StageChainStore.toJson(chain).toString())
+                stageChainState=StageChainStore.toJson(chain).toString()).ownedFixture(ctx)
             dao.insertOrUpdateTask(r)
             val result = planner().resumeTask(r.taskId,ctx)
             report("outer-B-inner-"+origin,"before" to r.status,"after" to dao.getTask(r.taskId)!!.status,

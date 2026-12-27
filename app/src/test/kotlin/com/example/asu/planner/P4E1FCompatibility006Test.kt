@@ -42,6 +42,7 @@ class P4E1FCompatibility006Test {
             stageChainState = StageChainStore.toJson(state).toString())
 
     @Before fun start() {
+        com.example.asu.policy.AttestationAuthority.resetForTest(ctx)
         StageChainStore.clearAllForTest()
         db = AppDatabase.create(ctx, dbName, allowMainThreadQueries = true)
         check(ModeStore(ctx).set(AsuMode.ON))
@@ -115,7 +116,7 @@ class P4E1FCompatibility006Test {
     }
 
     private suspend fun trySend(snapshot: ScreenDigest?, count: Int) {
-        val task = row(stage("send").copy(provenOutcomes = emptySet()), listOf(send)).copy(status = "READY")
+        val task = row(stage("send").copy(provenOutcomes = emptySet()), listOf(send)).copy(status = "READY").ownedFixture(ctx)
         dao.insertOrUpdateTask(task)
         val planner = MultiStepPlanner(dao, actionExecutor = ActionExecutor().apply {
             screenObserverOverride = { snapshot }
@@ -132,7 +133,7 @@ class P4E1FCompatibility006Test {
     }
 
     private suspend fun verifyOrigin(binding: EvidenceBinding?, allowed: Boolean) {
-        val task = row(stage("source").copy(evidenceBinding = binding))
+        val task = row(stage("source").copy(evidenceBinding = binding)).ownedFixture(ctx)
         dao.insertOrUpdateTask(task)
         val ledger = MandateEvidence.ledger(dao.getTask(task.taskId)!!, ctx)
         assertEquals(allowed, ledger.draftProven)

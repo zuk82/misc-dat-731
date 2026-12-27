@@ -35,6 +35,7 @@ class Send005Test {
     private var calls = 0
 
     @Before fun start() {
+        com.example.asu.policy.AttestationAuthority.resetForTest(ctx)
         db = AppDatabase.create(ctx,name,allowMainThreadQueries=true)
         check(ModeStore(ctx).set(AsuMode.ON))
     }
@@ -49,7 +50,7 @@ class Send005Test {
         val chain = ChainState(id,goal,false,3,1,1,"",chainId=id,draftProven=true,recipientSelected=true,
             evidenceBinding=MandateEvidence.binding(goal,id,1,listOf(opened),ctx)!!,application=pkg)
         val task=PlannerEntity(id,goal,PlannerStatus.WAITING_APPROVAL,PlannerEntity.serializeSteps(listOf(send)),
-            stageChainState=StageChainStore.toJson(chain).toString())
+            stageChainState=StageChainStore.toJson(chain).toString()).ownedFixture(ctx)
         dao.insertOrUpdateTask(task)
         val request=ActionApprovalRequest(action=send.action,target=send.target,packageName=pkg,reason="synthetic",
             details=GoalCoveragePolicy.approvalDetailsFor(goal,send,pkg),taskId=id,stepId=send.stepId,

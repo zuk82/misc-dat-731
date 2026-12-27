@@ -53,6 +53,7 @@ class StageFollowUpConclusionGateTest {
 
     @Before
     fun setUp() {
+        com.example.asu.policy.AttestationAuthority.resetForTest(context)
         context.getSharedPreferences("asu_stage_chains", android.content.Context.MODE_PRIVATE)
             .edit().clear().commit()
         StageChainStore.clearAllForTest()

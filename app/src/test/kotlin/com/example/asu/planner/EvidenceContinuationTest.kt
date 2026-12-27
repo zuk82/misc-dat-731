@@ -41,6 +41,7 @@ class EvidenceContinuationTest {
             stageChainState = StageChainStore.toJson(state).toString())
 
     @Before fun start() {
+        com.example.asu.policy.AttestationAuthority.resetForTest(ctx)
         StageChainStore.clearAllForTest()
         db = AppDatabase.create(ctx, dbName, allowMainThreadQueries = true)
         check(ModeStore(ctx).set(AsuMode.ON))
@@ -62,7 +63,7 @@ class EvidenceContinuationTest {
         for ((id, source) in changes) {
             val state = stage(id).copy(evidenceBinding = source)
             val expected = id == "valid"
-            dao.insertOrUpdateTask(row(state))
+            dao.insertOrUpdateTask(row(state).ownedFixture(ctx))
             val reloaded = dao.getTask(id)!!
             val ledger = MandateEvidence.ledger(reloaded, ctx)
             val result = MultiStepPlanner(dao).resumeTask(id, ctx)
@@ -106,9 +107,9 @@ class EvidenceContinuationTest {
         val old = stage("two").copy(stage = 2, wantsContinue = true)
         val next = stage("three")
         val prior = row(old).copy(status = "RESULT_UNKNOWN")
-        dao.insertOrUpdateTask(prior)
+        dao.insertOrUpdateTask(prior.ownedFixture(ctx))
         StageChainStore.save(ctx, old.copy(savedAt = old.savedAt + 100000))
-        assertTrue(dao.advanceStage(prior, row(next)))
+        assertTrue(dao.advanceStage(prior, row(next).ownedFixture(ctx)))
         assertFalse(dao.advanceStage(prior, row(stage("duplicate"))))
         assertNull(dao.getTask("duplicate"))
         StageChainStore.clearAllForTest()
@@ -173,7 +174,7 @@ class EvidenceContinuationTest {
         assertFalse(MessageContinuation.matches(app, "Budi", "halo", screen(title.copy(text = "Budi"), draft)))
         for ((id, current) in cases) {
             val r = row(stage(id).copy(provenOutcomes = emptySet()), listOf(send)).copy(status = "READY")
-            dao.insertOrUpdateTask(r)
+            dao.insertOrUpdateTask(r.ownedFixture(ctx))
             var hits = 0
             var details = ""
             val engine = ActionExecutor().apply { screenObserverOverride = { current } }
@@ -216,7 +217,7 @@ class EvidenceContinuationTest {
         )) {
             val r = row(stage(id).copy(provenOutcomes = emptySet()), listOf(send))
                 .copy(status = PlannerStatus.WAITING_APPROVAL)
-            dao.insertOrUpdateTask(r)
+            dao.insertOrUpdateTask(r.ownedFixture(ctx))
             val request = ActionApprovalRequest(action = send.action, target = send.target, packageName = app,
                 taskId = id, stepId = send.stepId, reason = "test",
                 details = GoalCoveragePolicy.approvalDetailsFor(goal, send, app),
