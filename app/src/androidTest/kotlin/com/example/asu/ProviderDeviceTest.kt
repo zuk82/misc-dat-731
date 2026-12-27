@@ -37,6 +37,29 @@ class ProviderDeviceTest {
             check(first.isDispatched || reply.isCompleted) { "$step initial ${first.status}" }
             return withTimeout(25000) { reply.await() }
         }
+        val phase = InstrumentationRegistry.getArguments().getString("phase").orEmpty()
+        if (phase.startsWith("start-")) {
+            // A test-owned named pipe blocks the real child until the host intervenes.
+            // The runner is intentionally terminated externally while awaiting the result.
+            runCommand("sha256sum ~/asu-fifo", phase)
+            error("FIFO unexpectedly completed")
+        }
+        if (phase.startsWith("recover-")) {
+            val step = phase.removePrefix("recover-")
+            val journal = AppDatabase.getInstance(ctx).termuxJobDao()
+            val job = requireNotNull(journal.latestForStep("h09", step))
+            check(job.status in listOf("QUEUED", "DISPATCHED", "RESULT_UNKNOWN")) { job.status }
+            val manager = com.example.asu.data.TermuxJobManager
+            manager.reconcileDanglingJobs(ctx)
+            manager.reconcileDanglingJobs(ctx, force = true)
+            val recovered = requireNotNull(journal.latestForStep("h09", step))
+            check(recovered.jobId == job.jobId && recovered.status == "RESULT_UNKNOWN")
+            check(recovered.exitCode == null && recovered.stdout.isEmpty())
+            check(journal.getRecentJobs(50).count { it.taskId == "h09" && it.stepId == step } == 1)
+            check(TermuxBridge.getActiveCount() == 0)
+            check(ModeStore(ctx).set(AsuMode.OFF))
+            return@runBlocking
+        }
         val path = "~/asu-proof.txt"
         val chat = AsuChatOrchestrator(AppDatabase.getInstance(ctx), prefs)
         val messages = mutableListOf<String>()
@@ -78,6 +101,14 @@ class ProviderDeviceTest {
             chat.handleMessage("Verifikasi berkas $path di Termux sha256 $digest", ctx, listener)
             check(messages.single().contains(verdict)) { "Digest verdict: ${messages.single()}" }
         }
+        messages.clear()
+        chat.handleMessage("Bandingkan berkas ~/asu-proof.txt dan ~/asu-copy.txt di Termux", ctx, listener)
+        check(messages.single().contains("cocok pada dua pemeriksaan")) { messages.single() }
+        val steps = AppDatabase.getInstance(ctx).termuxJobDao().getRecentJobs(30)
+            .filter { it.stepId.startsWith("digest-") }
+        check(steps.map { it.taskId }.distinct().size == 1)
+        check(steps.map { it.stepId }.sorted() == (1..4).map { "digest-$it" })
+        check(steps.all { it.exitCode == 0 && it.status == "SUCCEEDED" })
         check(!TermuxBridge.validateCommand(ctx, "touch ~/unexpected").first)
         check(com.example.asu.data.TermuxJobManager.latestStatus(ctx).contains("Kode keluar 0"))
         check(TermuxBridge.getActiveCount() == 0)

@@ -38,6 +38,8 @@ terminal 'mkdir%s-p%s.termux'
 terminal 'echo%s>>%s.termux/termux.properties'
 terminal 'echo%sallow-external-apps=true%s>>%s.termux/termux.properties'
 terminal 'echo%skenari%s>%sasu-proof.txt'
+terminal 'cp%sasu-proof.txt%sasu-copy.txt'
+terminal 'mkfifo%sasu-fifo'
 adb -e shell am force-stop com.termux
 adb -e shell am start -W -n com.termux/.app.TermuxActivity
 sleep 4
@@ -45,10 +47,59 @@ adb -e shell pm grant "$app" "$perm"
 trap 'adb -e shell pm revoke "$app" "$perm" || true' EXIT
 adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 \
   "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
+# Observe the actual direct-exec child before interrupting either process.
+# A queued Room row alone is not evidence of external process start.
+fifo_child() {
+    adb -e shell ps -A -w -o PID,ARGS | tr -d '\r' |
+        awk '/sha256sum .*asu-fifo/ {print $1}'
+}
+interrupt() {
+    local step="start-$1" runner pid=""
+    timeout 40 adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest \
+        -e fixture h09 -e phase "$step" "$app.test/androidx.test.runner.AndroidJUnitRunner" \
+        >"$RUNNER_TEMP/$step.log" 2>&1 &
+    runner=$!
+    for n in {1..35}; do
+        pid=$(fifo_child)
+        [[ -z $pid ]] || break
+        sleep 0.4
+    done
+    if ! [[ $pid =~ ^[0-9]+$ ]]; then
+        tail -20 "$RUNNER_TEMP/$step.log"
+        echo "Expected exactly one blocked sha256sum child"
+        return 1
+    fi
+    if [[ $1 == revoke ]]; then
+        adb -e shell pm revoke "$app" "$perm"
+    else
+        adb -e shell am force-stop com.termux
+    fi
+    adb -e shell am force-stop "$app"
+    wait "$runner" || true # instrumentation is deliberately killed
+    [[ -z $(adb -e shell pidof "$app" || true) ]]
+    if [[ $1 == revoke ]]; then
+        [[ $(fifo_child) == "$pid" ]]
+        adb -e shell am start -W -n com.termux/.app.TermuxActivity
+        terminal 'echo%skenari%s>%sasu-fifo'
+    fi
+    for n in {1..12}; do
+        [[ -n $(fifo_child) ]] || break
+        sleep 0.5
+    done
+    [[ -z $(fifo_child) ]]
+    adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest \
+        -e fixture h09 -e phase "recover-$step" "$app.test/androidx.test.runner.AndroidJUnitRunner" |
+        tee /dev/stderr | grep -F 'OK (1 test)'
+    [[ -z $(fifo_child) ]]
+    echo "PASS H09 $step child observed, restart RESULT_UNKNOWN, no replay" | tee -a device-proof/h09-interrupt.txt
+}
+interrupt revoke
+adb -e shell pm grant "$app" "$perm"
+interrupt provider
 adb -e shell pm revoke "$app" "$perm"
 trap - EXIT
 # Some versions omit denied permissions from dumpsys. Check the actual app UID
 # after revocation, then verify the denial reaches Chat without a new job.
 adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 -e phase revoked \
   "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
-echo 'PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, permission revoked and no new job' | tee device-proof/h09.txt
+echo 'PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, permission revoked and no new job' | tee device-proof/h09.txt
