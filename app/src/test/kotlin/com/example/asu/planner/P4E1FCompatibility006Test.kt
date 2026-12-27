@@ -133,7 +133,7 @@ class P4E1FCompatibility006Test {
     }
 
     private suspend fun verifyOrigin(binding: EvidenceBinding?, allowed: Boolean) {
-        val task = row(stage("source").copy(evidenceBinding = binding)).ownedFixture(ctx)
+        val task = row(stage("source").copy(evidenceBinding = binding)).copy(createdAt = 1L).ownedFixture(ctx)
         dao.insertOrUpdateTask(task)
         val ledger = MandateEvidence.ledger(dao.getTask(task.taskId)!!, ctx)
         assertEquals(allowed, ledger.draftProven)
