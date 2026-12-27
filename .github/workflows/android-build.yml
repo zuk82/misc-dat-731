@@ -66,7 +66,13 @@ jobs:
 
   restart:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 33]
+    env:
+      AVD_API: ${{ matrix.api }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -83,7 +89,27 @@ jobs:
             -storepass android -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Check out the compatible prior debug source
+        if: matrix.api == 29
+        uses: actions/checkout@v4
+        with:
+          ref: 094c144906b7f0d3c0d253bfb07aeb88ff4c8591
+          path: previous
+          persist-credentials: false
+      - name: Build previous debug with this runner's temporary key
+        if: matrix.api == 29
+        run: |
+          cp debug.keystore previous/debug.keystore
+          ./gradlew -p previous :app:assembleDebug --no-daemon --stacktrace
       - name: Build target and test APKs
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :testboard:assembleDebug --no-daemon --stacktrace
-      - name: Terminate at durable boundaries and verify fresh processes
+      - name: Check startup, upgrade on API 29, and restart and external routes on API 33
         run: tools/hosted-emulator.sh
+      - name: Save disposable emulator screenshots and startup timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-proof-${{ matrix.api }}
+          path: device-proof/
+          if-no-files-found: warn
+          retention-days: 7

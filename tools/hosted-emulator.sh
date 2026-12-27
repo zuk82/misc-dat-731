@@ -6,7 +6,12 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/c
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 sudo chown "$(id -u)" /dev/kvm
-image='system-images;android-33;default;x86_64'
+export AVD_API="${AVD_API:-33}"
+case "$AVD_API" in
+    29) image='system-images;android-29;google_apis;x86_64' ;;
+    33) image='system-images;android-33;default;x86_64' ;;
+    *) exit 2 ;;
+esac
 sdkmanager --install emulator "$image" >/dev/null
 echo no | avdmanager create avd -n asu_ci -k "$image" --device pixel
 echo 'disk.dataPartition.size=2048M' >> "$ANDROID_AVD_HOME/asu_ci.avd/config.ini"
@@ -34,7 +39,8 @@ boot() {
 boot off || boot swiftshader
 trap 'kill "$emu" 2>/dev/null || true' EXIT
 adb -e shell settings put system screen_off_timeout 1800000
-adb -e install app/build/outputs/apk/debug/app-debug.apk
+tools/check-startup.sh
+if [[ "$AVD_API" == 29 ]]; then exit 0; fi
 adb -e install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 tools/check-seal-restart.sh
 adb -e shell am instrument -w -e class com.example.asu.BoardDeviceTest \
