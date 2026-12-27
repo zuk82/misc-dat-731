@@ -226,6 +226,9 @@ class ProviderDeviceTest {
             val db = AppDatabase.getInstance(ctx)
             val dao = db.plannerDao()
             val owner = requireNotNull(prefs.currentChatHistoryScope())
+            // Confirm an actual read after reboot, separately from the task under test.
+            val prior = runCommand("test -e ~/asu-copy.txt", "resume-precondition")
+            check(prior.isSuccess && prior.exitCode == 0)
             val id = "ch16-read"
             val yesterday = YesterdayWork.period().last
             val previous = PlanStep("already","cek awal","runTermux","test -e ~/asu-copy.txt",
@@ -241,9 +244,18 @@ class ProviderDeviceTest {
             check(dao.getTask(id) == row && jobs.latestForStep(id,"remaining") == null)
             val reply = say("Lanjutkan tugas kemarin")
             check("Diperiksa 1 dari 1" in reply) { reply }
+            // Startup recovery can claim READY between the review and the Chat CAS.
+            // Wait for the provider callback without submitting a second command.
+            val finished = withTimeoutOrNull(30000) {
+                while (jobs.latestForStep(id,"remaining")?.isTerminal != true) delay(100)
+                true
+            }
             val after = requireNotNull(dao.getTask(id))
             check(after.parseSteps().first().result == previous.result)
-            val observed = requireNotNull(jobs.latestForStep(id,"remaining")) { "checkpoint " + after.status }
+            val observed = requireNotNull(jobs.latestForStep(id,"remaining")) {
+                "checkpoint=${after.status} step=${after.parseSteps().last().status} dispatch=${after.parseSteps().last().dispatchStarted}"
+            }
+            check(finished == true && observed.command == remaining.target) { "pending or unexpected read: ${observed.status}" }
             check(observed.exitCode == 0 && observed.status == "SUCCEEDED") {
                 val reason = when {
                     "izin berubah" in observed.summary -> "admission"
