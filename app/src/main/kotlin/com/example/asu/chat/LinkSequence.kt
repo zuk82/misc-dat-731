@@ -3,6 +3,8 @@ package com.example.asu.chat
 import android.content.Context
 import android.os.SystemClock
 import com.example.asu.ExecutionControl
+import com.example.asu.monitor.ModeStore
+import com.example.asu.core.AsuMode
 import com.example.asu.executor.*
 import com.example.asu.policy.*
 import java.util.UUID
@@ -50,6 +52,7 @@ internal class LinkSequence {
             trip.pending?.let { ActionApprovalManager.reject(it.requestId) }
             return "Sisa rangkaian dibatalkan. Tautan yang telah dikirim mungkin tetap terbuka."
         }
+        if (ModeStore(ctx).get() == AsuMode.OFF) return "Mode OFF. Tidak ada tautan yang dibuka."
         if (!line.equals("lanjutkan tautan", true)) {
             val plans = parse(line) ?: return "Sebutkan dua atau tiga tautan HTTPS berbeda dan aplikasi masing-masing. Tidak ada tindakan."
             if (active != null) return "Masih ada rangkaian aktif. Lanjutkan atau batalkan rangkaian tautan dahulu."
@@ -61,10 +64,15 @@ internal class LinkSequence {
         if (trip.sending) return "Sedang memeriksa tujuan. Tunggu hasilnya."
         val index = trip.verified.size
         val plan = trip.plans[index]
-        val request = trip.pending ?: ActionApprovalManager.createRequest(
-            plan.action, plan.target, plan.pkg, "Rangkaian tautan",
-            plan.details + TAG + UUID.randomUUID()
-        ).also { trip.pending = it }
+        val request = trip.pending ?: synchronized(ActionApprovalManager) {
+            if (ActionApprovalManager.getPendingRequests().any {
+                    it.action == plan.action && it.packageName.equals(plan.pkg, true)
+                }) return "Ada persetujuan lain untuk aplikasi ini. Selesaikan dahulu, lalu lanjutkan tautan."
+            ActionApprovalManager.createRequest(
+                plan.action, plan.target, plan.pkg, "Rangkaian tautan",
+                plan.details + TAG + UUID.randomUUID()
+            ).also { trip.pending = it }
+        }
         if (!trip.current(ctx) || request.status != ApprovalRequestStatus.PENDING) {
             ActionApprovalManager.reject(request.requestId)
             active = null
