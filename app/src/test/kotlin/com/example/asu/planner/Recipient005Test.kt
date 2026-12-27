@@ -173,4 +173,22 @@ class Recipient005Test {
         assertEquals(RequestedAction.PLAY_MEDIA, RequestIntentClassifier.classify("Putarkan lagu Bunga di Musicolet").requestedAction)
         assertEquals(RequestedAction.OPEN_APP, RequestIntentClassifier.classify("Buka kamera tanpa mengambil foto").requestedAction)
     }
+
+    @Test fun editingAfterSendExclusionDoesNotExtendTimeOrCarryAuthority() {
+        val previous = draft()
+        assertTrue(previous.select(previous.candidates(listOf(budi), true).single()))
+        val recent = RecentDraft()
+        val ticket = com.example.asu.ExecutionControl.Ticket("initial", "test")
+        recent.remember(previous, 50, ticket)
+        assertTrue(RecentDraft.localEdit("Batalkan bagian pengiriman, lanjutkan penyusunan draf dan ringkas pekerjaan yang tersisa."))
+        assertFalse(RecentDraft.localEdit("Jangan kirim, edit draf dan kirim ke Budi"))
+        val edit = DraftMandate(previous.draft.edit("revisi"), previous.pkg)
+        recent.replace(previous, edit)
+        assertEquals("revisi", recent.get(119999, ticket)?.draft?.payload)
+        assertNull(edit.selected)
+        assertNull(recent.get(120051, ticket))
+        recent.remember(edit, 55, ticket)
+        assertNull(recent.get(60, ticket.copy(revision = "next")))
+        assertNull(recent.get(61, ticket))
+    }
 }

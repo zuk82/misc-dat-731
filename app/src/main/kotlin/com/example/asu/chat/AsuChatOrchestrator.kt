@@ -1570,7 +1570,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        BriefPlan.parse(text) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        DeviceRoutes.matches(text) || BriefPlan.parse(text) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1618,6 +1618,14 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
+        if (DeviceRoutes.matches(text)) {
+            val reply = withContext(Dispatchers.IO) { DeviceRoutes.inspect(context) }
+            withContext(Dispatchers.Main) {
+                listener.onUserMessageAdded(text)
+                listener.onAiMessageAdded(if (prefs.recoveryScope() == identity) reply else "Sesi berubah. Periksa kembali.")
+            }
+            return
+        }
         BriefPlan.parse(text)?.let { plan ->
             val ticket = ExecutionControl.ticket(context)
             val answer = withContext(ExecutionControl.element(ticket)) { brief(plan, context, identity) }

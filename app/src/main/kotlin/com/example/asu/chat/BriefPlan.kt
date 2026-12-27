@@ -37,7 +37,7 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?) {
             if (raw.length !in 6..320) return null
             val line = raw.lowercase().trim().replace(Regex("""\s+"""), " ")
             if (other.containsMatchIn(line) || line.startsWith("jangan") && ',' !in line && "tapi" !in line) return null
-            val parts = linkedSetOf<Topic>()
+            val parts = java.util.EnumSet.noneOf(Topic::class.java)
             val omitted = mutableSetOf<Topic>()
             var unknownShell = false
             for (clause in line.split(boundary)) {

@@ -243,4 +243,24 @@ class ExecutionControlTest {
         assertFalse(control.allowedTask(app, old))
         assertFalse(control.valid(app, ticket))
     }
+
+    @Test fun staleSharedPreferencesOrMissingRevisionHoldDispatch() {
+        val ticket = control.ticket(app)
+        control.change(app, State.ACTIVE, State.STOPPED)
+        control.change(app, State.STOPPED, State.ACTIVE)
+        val valid = control.ticket(app)
+        assertTrue(control.valid(app, valid))
+        val stamp = java.io.File(app.noBackupFilesDir, "dispatch-revision")
+        val revision = stamp.readText()
+        stamp.writeText(java.util.UUID.randomUUID().toString())
+        assertFalse(control.valid(app, valid))
+        assertEquals(State.STOPPED, control.state(app))
+        assertTrue(stamp.delete())
+        assertFalse(control.allowed(app))
+        control.change(app, State.STOPPED, State.ACTIVE)
+        assertNotEquals(revision, stamp.readText())
+        assertFalse(control.valid(app, ticket))
+        assertFalse(control.valid(app, valid))
+        assertTrue(control.allowed(app))
+    }
 }

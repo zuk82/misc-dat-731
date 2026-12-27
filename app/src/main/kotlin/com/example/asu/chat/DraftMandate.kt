@@ -52,15 +52,25 @@ internal class DraftMandate(initial: WhatsAppDraft, val pkg: String) {
 
 /** Only an explicit reference can reuse the last reviewed destination. Never authorizes sending. */
 internal class RecentDraft {
+    companion object {
+        private val editOnly = Regex("""(?i)(?:tolong )?(?:batal(?:kan)? (?:bagian )?pengiriman|jangan kirim(?: dulu)?)[, ]+(?:tapi |dan )?(?:lanjutkan|teruskan|edit|perbaiki) (?:penyusunan )?draf(?:nya)?(?: dan ringkas (?:pekerjaan yang tersisa|sisanya))?[.!]?""")
+        fun localEdit(input: String) = input.length <= 160 && editOnly.matches(input.trim())
+    }
     private var last: DraftMandate? = null
     private var whenMs = 0L
-    fun remember(value: DraftMandate, now: Long) {
+    private var session: com.example.asu.ExecutionControl.Ticket? = null
+    fun remember(value: DraftMandate, now: Long, ticket: com.example.asu.ExecutionControl.Ticket? = null) {
+        session = ticket
         last = value
         whenMs = now
     }
-    fun get(now: Long): DraftMandate? {
-        if (now - whenMs !in 0L..120_000L) clear()
+    fun get(now: Long, ticket: com.example.asu.ExecutionControl.Ticket? = null): DraftMandate? {
+        if (ticket != session || now - whenMs !in 0L..120_000L) clear()
         return last
     }
-    fun clear() { last = null }
+    fun replace(expected: DraftMandate, edit: DraftMandate) {
+        check(last === expected && edit.selected == null && expected.pkg == edit.pkg)
+        last = edit
+    }
+    fun clear() { last = null; session = null }
 }

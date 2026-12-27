@@ -19,13 +19,38 @@ internal object ExecutionControl {
     // Crash during a control change or both preference files failing must not expose
     // the previous ACTIVE snapshot. A separate marker has no payload to replay.
     private fun marker(c: Context) = java.io.File(requireNotNull(c.noBackupFilesDir), "dispatch-changing")
-    private fun needsRecovery(c: Context) = recovery(c).getBoolean("hold", false) ||
-        (real(c) && marker(c).exists())
+    // Also fence an old process whose SharedPreferences still cache ACTIVE.
+    // The stamp authorizes nothing. Missing (after migration), unreadable, or
+    // different revisions require explicit recovery, never a replay.
+    private fun stamp(c: Context) = java.io.File(requireNotNull(c.noBackupFilesDir), "dispatch-revision")
+    private fun needsRecovery(c: Context): Boolean {
+        if (recovery(c).getBoolean("hold", false)) return true
+        if (!real(c)) return false
+        val saved = store(c)
+        val file = stamp(c)
+        if (marker(c).exists()) return true
+        if (!file.exists()) return saved.getBoolean("stamped", false)
+        return file.length() != 36L || file.readText() != saved.getString("revision", null) ||
+            marker(c).exists()
+    }
     private fun markChanging(c: Context) = runCatching {
-        if (real(c)) java.io.FileOutputStream(marker(c)).use { it.write(1); it.fd.sync() }
+        if (real(c)) {
+            // Reuse a pre-existing directory entry even when allocation fails.
+            val pending = marker(c)
+            if (!pending.exists() && !stamp(c).renameTo(pending))
+                java.io.FileOutputStream(pending).use { it.write(1); it.fd.sync() }
+        }
         true
     }.getOrDefault(false)
-    private fun finishChange(c: Context) = !real(c) || marker(c).let { !it.exists() || it.delete() }
+    private fun finishChange(c: Context, revision: String): Boolean {
+        if (!real(c)) return true
+        val file = stamp(c)
+        java.io.FileOutputStream(file).use {
+            it.write(revision.toByteArray())
+            it.fd.sync()
+        }
+        return file.readText() == revision && marker(c).delete()
+    }
     private val consultations = mutableSetOf<Job>()
     private fun scope(c: Context) = UserPrefs(c).recoveryScope()?.let {
         listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
@@ -104,12 +129,12 @@ internal object ExecutionControl {
                 check(markChanging(c))
                 val edit = prefs.edit().putString("state", next.name).putString("owner", session)
                 val revision = UUID.randomUUID().toString()
-                edit.putString("revision", revision)
+                edit.putString("revision", revision).putBoolean("stamped", real(c))
                 if (next == State.STOPPED || storageFence || recovering) {
                     edit.remove("cutoff").putString("epoch", UUID.randomUUID().toString().replace("-", ""))
                 }
                 edit.commit() && prefs.getString("revision", null) == revision && prefs.getString("state", null) == next.name &&
-                    (!recovering || (next == State.ACTIVE && recovery(c).edit().remove("hold").commit())) && finishChange(c)
+                    (!recovering || (next == State.ACTIVE && recovery(c).edit().remove("hold").commit())) && finishChange(c, revision)
             } catch (_: Exception) { false }.also { storageFence = !it }
         }
         if (saved && next == State.ACTIVE)

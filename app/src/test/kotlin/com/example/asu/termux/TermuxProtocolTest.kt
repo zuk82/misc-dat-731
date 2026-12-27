@@ -64,4 +64,32 @@ class TermuxProtocolTest {
         assertTrue("tidak terlihat" in TermuxReadiness.inspect(app))
         assertNull(org.robolectric.Shadows.shadowOf(app).nextStartedService)
     }
+
+    @Test fun staleSessionCannotDeliverEvenAnExitZeroCallback() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = com.example.asu.prefs.UserPrefs(app)
+        requireNotNull(prefs.currentChatHistoryScope())
+        val callbacks = mutableListOf<TermuxResult>()
+        val token = "local_callback_rotation"
+        try {
+            val result = TermuxBridge.execute(app, "uptime", token) { callbacks.add(it) }
+            assertEquals(TermuxStatus.DISPATCHED, result.status)
+            val intent = requireNotNull(org.robolectric.Shadows.shadowOf(app).nextStartedService)
+            assertEquals("com.termux.app.RunCommandService", intent.component?.className)
+            val action = requireNotNull(TermuxBridge.actionForTest(token))
+            check(prefs.rotateChatHistorySession())
+            val response = Intent(action).setPackage(app.packageName).putExtra("result", Bundle().apply {
+                putInt("err", -1)
+                putInt("exitCode", 0)
+                putString("stdout", "stale fixture")
+            })
+            repeat(2) {
+                app.sendBroadcast(response)
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            }
+            assertEquals(TermuxStatus.RESULT_UNKNOWN, callbacks.single().status)
+            assertTrue(callbacks.single().stdout.isEmpty())
+            assertFalse(TermuxBridge.isCommandMonitored(token))
+        } finally { TermuxBridge.cancelCommand(app, token) }
+    }
 }

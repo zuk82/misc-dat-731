@@ -1,0 +1,10 @@
+route	level	disposition	discovery_and_policy	observation	remaining
+AppFunctions	L0	BLOCKED	compileSdk 34, target 33, API 29/33 tanpa host terverifikasi	DeviceRoutes melaporkan batas	SDK kompatibel dan host dengan izin dan kontrak hasil
+Framework API	L4	PARTIAL	DeviceAwareness membaca ACTION_BATTERY_CHANGED	BriefOutcomeTest, ModeReasoningTest, 37% dan 12% sintetis	sensor dan pemakaian daya nyata
+Vendor API	L0	BLOCKED	tidak ada SDK tindakan vendor terotorisasi	layanan model bukan bukti tindakan	identitas, kontrak versi, anggaran dan izin
+Intent	L4	PARTIAL	LaunchPlan.available memilih hanya paket bernama sebelum approval	LocalLaunchIntegrationTest, ExternalBoardTest, bukti foreground dan D/E1	tidak membuktikan pemutaran musik atau foto tersimpan
+URI / Deep Link	L4	PARTIAL	IntentGestureActionExecutor memeriksa target dan handler	GoalOutcomeGate memeriksa alamat terlihat, ExternalBoardTest	halaman terlihat tidak membuktikan layanan remote
+MCP	L0	BLOCKED	tidak ada transport dan endpoint yang disetujui	tidak ada klaim tool	allowlist, scope, kontrak, bukti independen
+Accessibility	L4	PARTIAL	ASuAccessibilityService dan PublicationIntent memeriksa target unik	ExternalBoardTest, penerima independen, periksa status CI	variasi tampilan, TalkBack dan fallback visual berizin
+Web	L3	PARTIAL	WebSearchClient dan WebPageReader memeriksa kontrol sebelum cadangan	ExecutionControlTest, data eksternal tidak mengubah izin	uji putus jaringan setelah dispatch, privasi provider
+Shell / Termux	L4	PARTIAL	TermuxReadiness, Safe Mode, tiket, jurnal dan callback	TermuxOutcomeObserver dan H09.tsv, exit 0 belum membuktikan tujuan	Termux asli, hak akses, restart dan bukti efek nyata
