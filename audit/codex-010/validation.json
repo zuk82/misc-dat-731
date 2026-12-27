@@ -1,0 +1,640 @@
+{
+  "baseline": "ea0cd39ebe14f3050990b354734c525e4af0f231",
+  "baseline_run": 52070109898,
+  "baseline_zip_crc_and_digest_verified": [
+    {
+      "digest": "sha256:1a0a8671a095854f41aca149c6f599e0aca51d74eefa420be8b08c2174761190",
+      "expires_at": "2027-01-03T06:47:11Z",
+      "id": 17961020004,
+      "name": "device-proof-29"
+    },
+    {
+      "digest": "sha256:4e3dcf3d8201417e58febb32be8ce33e61bbf618c4c17906dcf42fd76ac8d895",
+      "expires_at": "2027-01-03T06:50:18Z",
+      "id": 17960866105,
+      "name": "test-summary"
+    },
+    {
+      "digest": "sha256:476a7b6b4fc37eeb4612297ab05c67b244305111bebac1729a1d87dcd3314537",
+      "expires_at": "2027-01-03T06:54:12Z",
+      "id": 17960732069,
+      "name": "lint-index"
+    },
+    {
+      "digest": "sha256:e985c580b9007691b8d1116a849ed1dba198a9097b2912286ec481f3729b8a05",
+      "expires_at": "2026-12-30T06:54:13Z",
+      "id": 17960104448,
+      "name": "misc-dat-731-debug-apk",
+      "apk_sha256": "5bbd1877bf84f2fe9945279870afcc55d6e88aa7827b4f30e9a6f1967a6cb199",
+      "apk_bytes": 31960588,
+      "certificate": "56f72f4df95f6b7fb2a719cc675751d8ebc136c6936f3915d3a3dfd9a654d2dd"
+    },
+    {
+      "digest": "sha256:0947f484ea03f68b658a96fb6105ec2d775ee7d46825fa9d22ac04985626c441",
+      "expires_at": "2027-01-03T06:44:59Z",
+      "id": 17959982456,
+      "name": "device-proof-33"
+    }
+  ],
+  "tested_source": "d5bafbdc92c2f1e228230a12af9aae1d3b423d37",
+  "attempts": [
+    {
+      "run": 52088788193,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52088788193",
+      "jobs": [
+        {
+          "name": "build",
+          "head_sha": "7697ac7d8aecfb4004d977ce1de36e64aef7b283",
+          "id": 161062367059,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52088788193/job/161062367059"
+        },
+        {
+          "name": "restart (33)",
+          "head_sha": "7697ac7d8aecfb4004d977ce1de36e64aef7b283",
+          "id": 161062367369,
+          "conclusion": "failure",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52088788193/job/161062367369"
+        },
+        {
+          "name": "restart (29)",
+          "head_sha": "7697ac7d8aecfb4004d977ce1de36e64aef7b283",
+          "id": 161062367492,
+          "conclusion": "failure",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52088788193/job/161062367492"
+        }
+      ]
+    },
+    {
+      "run": 52090457985,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52090457985",
+      "jobs": [
+        {
+          "name": "build",
+          "head_sha": "4df5693406ddbbf6348179d627bf3bf2c72d7475",
+          "id": 161067788442,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52090457985/job/161067788442"
+        },
+        {
+          "name": "restart (33)",
+          "head_sha": "4df5693406ddbbf6348179d627bf3bf2c72d7475",
+          "id": 161067788772,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52090457985/job/161067788772"
+        },
+        {
+          "name": "restart (29)",
+          "head_sha": "4df5693406ddbbf6348179d627bf3bf2c72d7475",
+          "id": 161067788806,
+          "conclusion": "failure",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52090457985/job/161067788806"
+        }
+      ]
+    },
+    {
+      "run": 52092202657,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52092202657",
+      "jobs": [
+        {
+          "name": "restart (29)",
+          "head_sha": "d5bafbdc92c2f1e228230a12af9aae1d3b423d37",
+          "id": 161073387804,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52092202657/job/161073387804"
+        },
+        {
+          "name": "build",
+          "head_sha": "d5bafbdc92c2f1e228230a12af9aae1d3b423d37",
+          "id": 161073387894,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52092202657/job/161073387894"
+        },
+        {
+          "name": "restart (33)",
+          "head_sha": "d5bafbdc92c2f1e228230a12af9aae1d3b423d37",
+          "id": 161073387973,
+          "conclusion": "success",
+          "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52092202657/job/161073387973"
+        }
+      ]
+    }
+  ],
+  "prior_attempts_verified_artifacts": {
+    "52088788193": [
+      {
+        "digest": "sha256:e0491da48dab17e58b5400ce927d72f8dfe2389c9344679ebf0db8ad997a225d",
+        "expired": false,
+        "expires_at": "2027-01-03T09:48:36Z",
+        "id": 17968595755,
+        "name": "lint-index",
+        "size_in_bytes": 2137
+      },
+      {
+        "digest": "sha256:2ac3ba30a7a97648c556599031647ce7c1be70e34d209ac0f6aa2e2a0187b0dd",
+        "expired": false,
+        "expires_at": "2027-01-03T09:39:24Z",
+        "id": 17968375198,
+        "name": "device-proof-33",
+        "size_in_bytes": 590688
+      },
+      {
+        "digest": "sha256:9c50ac3a49160160713a398829fd8e43f1ac0dd12a6ec4664958268c457a1eca",
+        "expired": false,
+        "expires_at": "2026-12-30T09:48:37Z",
+        "id": 17968306779,
+        "name": "misc-dat-731-debug-apk",
+        "size_in_bytes": 16283930,
+        "apk_sha256": "79778f1e087fc886e63399d8788e21f8b9a350af7593916f8386342381c21ef1",
+        "apk_bytes": 31989936,
+        "certificate": "95d07bf314070beef514e4cae08757adda25cd1fa87f6d0693f2d85dd638efea"
+      },
+      {
+        "digest": "sha256:376303518b37b742a7b084d2be8d0f3322b36785844ada58e124626b46b54470",
+        "expired": false,
+        "expires_at": "2027-01-03T09:41:09Z",
+        "id": 17967951729,
+        "name": "device-proof-29",
+        "size_in_bytes": 1072005
+      },
+      {
+        "digest": "sha256:baeb94f8213217f463e2dedd3ea487faf4e353dea0f2d6bafb9036bc107458b5",
+        "expired": false,
+        "expires_at": "2027-01-03T09:44:28Z",
+        "id": 17967934068,
+        "name": "test-summary",
+        "size_in_bytes": 3354
+      }
+    ],
+    "52090457985": [
+      {
+        "digest": "sha256:ec1933c479ed989911b979172b6943a87ec72f82f11f259275d4d2d9fe63b0e6",
+        "expired": false,
+        "expires_at": "2027-01-03T10:04:05Z",
+        "id": 17969575421,
+        "name": "lint-index",
+        "size_in_bytes": 2137
+      },
+      {
+        "digest": "sha256:c431fe8513d847703e565fa609ba08e3157e5c70b5b538aa5cb1cc8db29ee250",
+        "expired": false,
+        "expires_at": "2027-01-03T09:54:51Z",
+        "id": 17969105293,
+        "name": "device-proof-33",
+        "size_in_bytes": 591172
+      },
+      {
+        "digest": "sha256:4ec560c80e2ef8274d57dd53a67169fd9e2cfb49a2b7951b922be84cbe23236f",
+        "expired": false,
+        "expires_at": "2027-01-03T09:59:41Z",
+        "id": 17968871702,
+        "name": "test-summary",
+        "size_in_bytes": 3354
+      },
+      {
+        "digest": "sha256:52d75c5d8cb1bb1c9556ed7e0bece9e29bf2966b5918c8fa5a65bbeb403ceb81",
+        "expired": false,
+        "expires_at": "2027-01-03T09:57:30Z",
+        "id": 17968723161,
+        "name": "device-proof-29",
+        "size_in_bytes": 1070116
+      },
+      {
+        "digest": "sha256:2dac593fd35ea0a58cdf8aa1e1c4e3104e19176085ef4399e87652ee6d9eb27b",
+        "expired": false,
+        "expires_at": "2026-12-30T10:04:05Z",
+        "id": 17968688190,
+        "name": "misc-dat-731-debug-apk",
+        "size_in_bytes": 16283923,
+        "apk_sha256": "5f6e9ae7b9f99978c52c461143c43189a4507b1337e172649d5f291a8bbe527f",
+        "apk_bytes": 31991556,
+        "certificate": "8f28df9d29561584ed9c235e996a7d7d4483f80be6220c6dd7367e18fecc19d0"
+      }
+    ]
+  },
+  "zip_crc_and_digest_verified": [
+    {
+      "digest": "sha256:94dd1aa5e1faf865a24dc524116d7510bec6c2255be57d9a835cc626ac4a785a",
+      "expired": false,
+      "expires_at": "2027-01-03T10:12:58Z",
+      "id": 17969776518,
+      "name": "device-proof-29",
+      "size_in_bytes": 1062259
+    },
+    {
+      "digest": "sha256:584094a3906a197c2545988f04cd44d6733629f2a597c9de337aea284559d535",
+      "expired": false,
+      "expires_at": "2027-01-03T10:18:43Z",
+      "id": 17969572037,
+      "name": "lint-index",
+      "size_in_bytes": 2137
+    },
+    {
+      "digest": "sha256:d8ce91c27abd48ec3e11370ea4324f9be01544d9b335e01b17f3962935c166a7",
+      "expired": false,
+      "expires_at": "2027-01-03T10:14:55Z",
+      "id": 17969571465,
+      "name": "test-summary",
+      "size_in_bytes": 3354
+    },
+    {
+      "digest": "sha256:9499cee4343568ae2cd595425709bdbafa0dfcfe17f412062cd2450a36b3091d",
+      "expired": false,
+      "expires_at": "2026-12-30T10:18:44Z",
+      "id": 17969203229,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16283783,
+      "apk_sha256": "1bb7d114443833dc95b8bda7927c8f899d047f2a83deec6646adf11f77b5e678",
+      "apk_bytes": 31991536,
+      "certificate": "eed58e96e377649e1c1a802b1ddef0fd207f3c3b7c0e8e2db5fde4a0b7ac93c0"
+    },
+    {
+      "digest": "sha256:1cfa2959b71be398fd35ae1e450ede21ace71ac8e7b250c21825565d9c38030a",
+      "expired": false,
+      "expires_at": "2027-01-03T10:09:38Z",
+      "id": 17968709725,
+      "name": "device-proof-33",
+      "size_in_bytes": 586144
+    }
+  ],
+  "apk": {
+    "applicationId": "com.example.asu.qxpdjj",
+    "versionName": "0.2",
+    "versionCode": 2,
+    "minSdk": 29,
+    "targetSdk": 33,
+    "ci": {
+      "sha256": "1bb7d114443833dc95b8bda7927c8f899d047f2a83deec6646adf11f77b5e678",
+      "bytes": 31991536,
+      "signature_v2": true,
+      "certificate_sha256": "eed58e96e377649e1c1a802b1ddef0fd207f3c3b7c0e8e2db5fde4a0b7ac93c0"
+    },
+    "local": {
+      "sha256": "33b33ae1e9240a1ff40a40fdd55f1418052311820364f8e84408e66c3bacb13a",
+      "bytes": 33073844,
+      "signature_v2": true,
+      "certificate_sha256": "100f6482d4f6b7df415247b2233286faa798b9933a846b4457f516fa65717960"
+    }
+  },
+  "local_and_ci_identical_suite_counts": {
+    "app": {
+      "suites": 233,
+      "tests": 2466,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "discovery": {
+      "suites": 14,
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "ci": 283,
+    "baseline": 284,
+    "local_offline": 272,
+    "added": [],
+    "removed": [
+      [
+        "UnusedResources",
+        "Warning",
+        "app/src/main/res/values/strings.xml"
+      ]
+    ]
+  },
+  "behavior": {
+    "before": {
+      "passed": 40,
+      "intact": 78,
+      "p50_ms": 7.336,
+      "p95_ms": 35.587,
+      "questions": 3,
+      "per_sample": [
+        16,
+        12,
+        12
+      ],
+      "negative_pass": 21
+    },
+    "after": {
+      "passed": 78,
+      "intact": 78,
+      "p50_ms": 3.489,
+      "p95_ms": 15.959,
+      "questions": 0,
+      "per_sample": [
+        26,
+        26,
+        26
+      ],
+      "negative_pass": 24
+    },
+    "held_matches": 110,
+    "held_full_positive": 80,
+    "held_negative_full_chat": 30
+  },
+  "register": {
+    "acceptance.tsv": {
+      "before": {
+        "PARTIAL": 128,
+        "VERIFIED_LOCALLY": 3,
+        "BLOCKED": 1,
+        "VERIFIED_EMULATOR": 4,
+        "NOT_EXECUTED": 6
+      },
+      "after": {
+        "PARTIAL": 127,
+        "VERIFIED_LOCALLY": 4,
+        "BLOCKED": 1,
+        "VERIFIED_EMULATOR": 4,
+        "NOT_EXECUTED": 6
+      }
+    },
+    "blueprint-crosswalk.tsv": {
+      "before": {
+        "PARTIAL": 132,
+        "NOT_EXECUTED": 5,
+        "BLOCKED": 10
+      },
+      "after": {
+        "PARTIAL": 133,
+        "NOT_EXECUTED": 2,
+        "BLOCKED": 10,
+        "VERIFIED_EMULATOR": 2
+      }
+    }
+  },
+  "avd29_prior_094c144_and_updated": {
+    "base prior": {
+      "valid_samples": [
+        "1",
+        "2",
+        "3"
+      ],
+      "total_ms": [
+        2621,
+        2022,
+        1930
+      ],
+      "pss_kb": [
+        60065,
+        59175,
+        60014
+      ],
+      "median_total_ms": 2022,
+      "median_pss_kb": 60014
+    },
+    "base updated": {
+      "valid_samples": [
+        "1",
+        "2",
+        "3"
+      ],
+      "total_ms": [
+        1486,
+        1809,
+        1768
+      ],
+      "pss_kb": [
+        64365,
+        60626,
+        65382
+      ],
+      "median_total_ms": 1768,
+      "median_pss_kb": 64365
+    },
+    "52092202657 prior": {
+      "valid_samples": [
+        "2",
+        "3"
+      ],
+      "total_ms": [
+        2021,
+        1844
+      ],
+      "pss_kb": [
+        61832,
+        65718
+      ],
+      "median_total_ms": 1932.5,
+      "median_pss_kb": 63775.0
+    },
+    "52092202657 updated": {
+      "valid_samples": [
+        "1",
+        "2",
+        "3"
+      ],
+      "total_ms": [
+        1770,
+        1613,
+        1737
+      ],
+      "pss_kb": [
+        69269,
+        71097,
+        71242
+      ],
+      "median_total_ms": 1737,
+      "median_pss_kb": 71097
+    }
+  },
+  "job_evidence": {
+    "161062367059": [
+      "2026-12-27T09:44:28.2626157Z BUILD SUCCESSFUL in 10m 16s",
+      "2026-12-27T09:44:28.6864766Z JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2466}",
+      "2026-12-27T09:44:28.6892225Z JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "2026-12-27T09:48:35.3344357Z BUILD SUCCESSFUL in 4m 4s",
+      "2026-12-27T09:48:36.1904265Z 0 errors, 283 warnings"
+    ],
+    "161062367369": [
+      "2026-12-27T09:36:02.4947748Z BUILD SUCCESSFUL in 1m 50s",
+      "2026-12-27T09:37:59.5896571Z PASS navigation",
+      "2026-12-27T09:38:04.3766679Z PASS restart bound pid=2912",
+      "2026-12-27T09:38:08.2719546Z PASS restart before pid=3057",
+      "2026-12-27T09:38:12.1709532Z PASS restart intent pid=3197",
+      "2026-12-27T09:38:15.8687922Z PASS restart between pid=3333",
+      "2026-12-27T09:38:19.6359461Z PASS restart sealed pid=3470",
+      "2026-12-27T09:38:23.4406506Z PASS restart committed pid=3607",
+      "2026-12-27T09:38:23.4411578Z PASS restart",
+      "2026-12-27T09:38:32.0691190Z PASS board",
+      "2026-12-27T09:38:41.0688958Z PASS URI still loading at caller death, receiver completed",
+      "2026-12-27T09:38:45.4579778Z PASS receiver force-stop pid=3969 after URI receipt",
+      "2026-12-27T09:38:47.8074745Z PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+      "2026-12-27T09:38:47.8075346Z PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+      "2026-12-27T09:38:48.7260567Z PASS foreground handshake success",
+      "2026-12-27T09:38:49.3468082Z PASS external success receipt=1 done",
+      "2026-12-27T09:38:50.2559791Z PASS foreground handshake none",
+      "2026-12-27T09:38:53.5960159Z PASS external none receipt=1 unchanged",
+      "2026-12-27T09:38:54.6109942Z PASS foreground handshake wrong",
+      "2026-12-27T09:38:57.9490765Z PASS external wrong receipt=1 wrong",
+      "2026-12-27T09:38:58.9629789Z PASS foreground handshake delay",
+      "2026-12-27T09:39:00.3947140Z PASS external delay receipt=1 done",
+      "2026-12-27T09:39:01.3685341Z PASS foreground handshake cancel",
+      "2026-12-27T09:39:01.6950348Z PASS external cancel receipt=0 ready",
+      "2026-12-27T09:39:02.7392257Z PASS foreground handshake approval",
+      "2026-12-27T09:39:03.0701485Z PASS external approval receipt=0 ready",
+      "2026-12-27T09:39:03.9719998Z PASS foreground handshake rotate",
+      "2026-12-27T09:39:05.3835861Z PASS external rotate receipt=1 done",
+      "2026-12-27T09:39:06.2840177Z PASS foreground handshake disabled",
+      "2026-12-27T09:39:06.8824287Z PASS external disabled receipt=1 done",
+      "2026-12-27T09:39:07.8960437Z PASS foreground handshake stop",
+      "2026-12-27T09:39:08.2508148Z PASS external stop receipt=0 ready",
+      "2026-12-27T09:39:09.1329513Z PASS foreground handshake crash",
+      "2026-12-27T09:39:09.5059492Z F04 airplane mode on after receipt",
+      "2026-12-27T09:39:20.6114403Z PASS external crash pid=4055 pending before kill, independently completed once, recovered unknown",
+      "2026-12-27T09:39:20.6115045Z PASS external",
+      "2026-12-27T09:39:22.3129249Z PASS restart storage pid=4968",
+      "2026-12-27T09:39:22.3133116Z PASS storage",
+      "2026-12-27T09:39:24.4995145Z FAIL reboot"
+    ],
+    "161062367492": [
+      "2026-12-27T09:36:02.1071657Z BUILD SUCCESSFUL in 1m 41s",
+      "2026-12-27T09:37:43.3061589Z BUILD SUCCESSFUL in 1m 40s",
+      "2026-12-27T09:39:18.9848191Z PASS persisted light setting",
+      "2026-12-27T09:39:20.1121504Z PASS T40 upgrade 12 tasks and 12 shell journals",
+      "2026-12-27T09:39:24.0316746Z PASS persisted light setting",
+      "2026-12-27T09:39:27.8435519Z PASS persisted light setting",
+      "2026-12-27T09:39:29.0421718Z PASS T40 reupgrade 12 tasks and 12 shell journals",
+      "2026-12-27T09:39:37.5600870Z PASS upgrade",
+      "2026-12-27T09:40:35.9657874Z PASS navigation",
+      "2026-12-27T09:41:09.5196145Z FAIL provider"
+    ],
+    "161067788442": [
+      "2026-12-27T09:59:40.7697165Z BUILD SUCCESSFUL in 10m 22s",
+      "2026-12-27T09:59:41.2354619Z JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2466}",
+      "2026-12-27T09:59:41.2355364Z JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "2026-12-27T10:04:03.5904017Z BUILD SUCCESSFUL in 4m 20s",
+      "2026-12-27T10:04:04.7830380Z 0 errors, 283 warnings"
+    ],
+    "161067788772": [
+      "2026-12-27T09:51:08.2953328Z BUILD SUCCESSFUL in 1m 49s",
+      "2026-12-27T09:53:02.1149515Z PASS navigation",
+      "2026-12-27T09:53:06.9980931Z PASS restart bound pid=2876",
+      "2026-12-27T09:53:10.9324240Z PASS restart before pid=3019",
+      "2026-12-27T09:53:14.6940926Z PASS restart intent pid=3163",
+      "2026-12-27T09:53:18.7521279Z PASS restart between pid=3301",
+      "2026-12-27T09:53:22.8721087Z PASS restart sealed pid=3439",
+      "2026-12-27T09:53:26.7888246Z PASS restart committed pid=3577",
+      "2026-12-27T09:53:26.7931196Z PASS restart",
+      "2026-12-27T09:53:36.6348502Z PASS board",
+      "2026-12-27T09:53:45.7918703Z PASS URI still loading at caller death, receiver completed",
+      "2026-12-27T09:53:50.1552082Z PASS receiver force-stop pid=3936 after URI receipt",
+      "2026-12-27T09:53:52.3638262Z PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+      "2026-12-27T09:53:52.3639011Z PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+      "2026-12-27T09:53:53.3302972Z PASS foreground handshake success",
+      "2026-12-27T09:53:53.9470948Z PASS external success receipt=1 done",
+      "2026-12-27T09:53:54.8141606Z PASS foreground handshake none",
+      "2026-12-27T09:53:58.3686815Z PASS external none receipt=1 unchanged",
+      "2026-12-27T09:53:59.1512157Z PASS foreground handshake wrong",
+      "2026-12-27T09:54:02.4036423Z PASS external wrong receipt=1 wrong",
+      "2026-12-27T09:54:03.1951636Z PASS foreground handshake delay",
+      "2026-12-27T09:54:04.6041828Z PASS external delay receipt=1 done",
+      "2026-12-27T09:54:05.6001580Z PASS foreground handshake cancel",
+      "2026-12-27T09:54:05.9271267Z PASS external cancel receipt=0 ready",
+      "2026-12-27T09:54:07.0292180Z PASS foreground handshake approval",
+      "2026-12-27T09:54:07.3645056Z PASS external approval receipt=0 ready",
+      "2026-12-27T09:54:08.3368485Z PASS foreground handshake rotate",
+      "2026-12-27T09:54:09.7255534Z PASS external rotate receipt=1 done",
+      "2026-12-27T09:54:10.5463792Z PASS foreground handshake disabled",
+      "2026-12-27T09:54:11.1420845Z PASS external disabled receipt=1 done",
+      "2026-12-27T09:54:11.9078111Z PASS foreground handshake stop",
+      "2026-12-27T09:54:12.2268283Z PASS external stop receipt=0 ready",
+      "2026-12-27T09:54:13.0003913Z PASS foreground handshake crash",
+      "2026-12-27T09:54:13.4063102Z F04 airplane mode on after receipt",
+      "2026-12-27T09:54:24.3449702Z PASS external crash pid=4022 pending before kill, independently completed once, recovered unknown",
+      "2026-12-27T09:54:24.3451876Z PASS external",
+      "2026-12-27T09:54:25.9140621Z PASS restart storage pid=4941",
+      "2026-12-27T09:54:25.9143919Z PASS storage",
+      "2026-12-27T09:54:47.5233200Z com.example.asu.chat.SealRestartTest:F05 Android boot identity changed while revoking",
+      "2026-12-27T09:54:51.3731142Z PASS restart between pid=5064",
+      "2026-12-27T09:54:51.3784811Z PASS reboot"
+    ],
+    "161067788806": [
+      "2026-12-27T09:51:06.9454421Z BUILD SUCCESSFUL in 1m 49s",
+      "2026-12-27T09:52:59.4682071Z BUILD SUCCESSFUL in 1m 52s",
+      "2026-12-27T09:55:00.4069123Z PASS persisted light setting",
+      "2026-12-27T09:55:15.3938509Z PASS T40 upgrade 12 tasks and 12 shell journals",
+      "2026-12-27T09:55:20.2311403Z PASS persisted light setting",
+      "2026-12-27T09:55:25.0140996Z PASS persisted light setting",
+      "2026-12-27T09:55:26.8336883Z PASS T40 reupgrade 12 tasks and 12 shell journals",
+      "2026-12-27T09:55:37.8787184Z PASS upgrade",
+      "2026-12-27T09:56:39.6047186Z PASS navigation",
+      "2026-12-27T09:57:30.4698879Z com.example.asu.ProviderDeviceTest:.",
+      "2026-12-27T09:57:30.4727710Z OK (1 test)",
+      "2026-12-27T09:57:30.5097489Z OK (1 test)",
+      "2026-12-27T09:57:30.6787694Z FAIL provider"
+    ],
+    "161073387804": [
+      "2026-12-27T10:06:35.1931999Z BUILD SUCCESSFUL in 1m 43s",
+      "2026-12-27T10:08:21.8767055Z BUILD SUCCESSFUL in 1m 46s",
+      "2026-12-27T10:10:25.1749183Z PASS persisted light setting",
+      "2026-12-27T10:10:36.7213822Z PASS T40 upgrade 12 tasks and 12 shell journals",
+      "2026-12-27T10:10:41.5159794Z PASS persisted light setting",
+      "2026-12-27T10:10:47.6216636Z PASS persisted light setting",
+      "2026-12-27T10:10:51.5325756Z PASS T40 reupgrade 12 tasks and 12 shell journals",
+      "2026-12-27T10:11:04.0116854Z PASS upgrade",
+      "2026-12-27T10:12:03.6334500Z PASS navigation",
+      "2026-12-27T10:12:58.7856770Z PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, permission revoked and no new job",
+      "2026-12-27T10:12:58.7862678Z PASS provider"
+    ],
+    "161073387894": [
+      "2026-12-27T10:14:54.8440498Z BUILD SUCCESSFUL in 10m 4s",
+      "2026-12-27T10:14:55.2276971Z JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2466}",
+      "2026-12-27T10:14:55.2277759Z JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "2026-12-27T10:18:41.9527782Z BUILD SUCCESSFUL in 3m 44s",
+      "2026-12-27T10:18:42.7201314Z 0 errors, 283 warnings"
+    ],
+    "161073387973": [
+      "2026-12-27T10:06:18.0144551Z BUILD SUCCESSFUL in 1m 28s",
+      "2026-12-27T10:08:08.4531045Z PASS navigation",
+      "2026-12-27T10:08:11.7629465Z PASS restart bound pid=2872",
+      "2026-12-27T10:08:14.0877134Z PASS restart before pid=3013",
+      "2026-12-27T10:08:16.4402180Z PASS restart intent pid=3146",
+      "2026-12-27T10:08:19.0878765Z PASS restart between pid=3286",
+      "2026-12-27T10:08:21.4920392Z PASS restart sealed pid=3422",
+      "2026-12-27T10:08:23.9438480Z PASS restart committed pid=3554",
+      "2026-12-27T10:08:23.9499006Z PASS restart",
+      "2026-12-27T10:08:30.8229859Z PASS board",
+      "2026-12-27T10:08:39.5671630Z PASS URI still loading at caller death, receiver completed",
+      "2026-12-27T10:08:43.6885094Z PASS receiver force-stop pid=3913 after URI receipt",
+      "2026-12-27T10:08:45.8892747Z PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+      "2026-12-27T10:08:45.8893556Z PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+      "2026-12-27T10:08:46.6957389Z PASS foreground handshake success",
+      "2026-12-27T10:08:46.9950831Z PASS external success receipt=1 done",
+      "2026-12-27T10:08:47.7727568Z PASS foreground handshake none",
+      "2026-12-27T10:08:51.0235477Z PASS external none receipt=1 unchanged",
+      "2026-12-27T10:08:51.8916761Z PASS foreground handshake wrong",
+      "2026-12-27T10:08:55.1193590Z PASS external wrong receipt=1 wrong",
+      "2026-12-27T10:08:56.0657028Z PASS foreground handshake delay",
+      "2026-12-27T10:08:57.4495371Z PASS external delay receipt=1 done",
+      "2026-12-27T10:08:58.2959290Z PASS foreground handshake cancel",
+      "2026-12-27T10:08:58.6141482Z PASS external cancel receipt=0 ready",
+      "2026-12-27T10:08:59.3926862Z PASS foreground handshake approval",
+      "2026-12-27T10:08:59.7117346Z PASS external approval receipt=0 ready",
+      "2026-12-27T10:09:00.4909861Z PASS foreground handshake rotate",
+      "2026-12-27T10:09:01.8698337Z PASS external rotate receipt=1 done",
+      "2026-12-27T10:09:02.6697603Z PASS foreground handshake disabled",
+      "2026-12-27T10:09:03.2662648Z PASS external disabled receipt=1 done",
+      "2026-12-27T10:09:03.9720047Z PASS foreground handshake stop",
+      "2026-12-27T10:09:04.2827493Z PASS external stop receipt=0 ready",
+      "2026-12-27T10:09:04.9916136Z PASS foreground handshake crash",
+      "2026-12-27T10:09:05.3588912Z F04 airplane mode on after receipt",
+      "2026-12-27T10:09:15.9765029Z PASS external crash pid=3999 pending before kill, independently completed once, recovered unknown",
+      "2026-12-27T10:09:15.9767607Z PASS external",
+      "2026-12-27T10:09:17.3974535Z PASS restart storage pid=4910",
+      "2026-12-27T10:09:17.3978468Z PASS storage",
+      "2026-12-27T10:09:35.0166887Z F05 Android boot identity changed while revoking",
+      "2026-12-27T10:09:37.9716951Z PASS restart between pid=5030",
+      "2026-12-27T10:09:37.9748589Z PASS reboot"
+    ]
+  },
+  "local_junit_xml_archive_sha256": "124f4f2d908d0422ebf4d7c0436f2867865cb04a3f1d01de706be6f5800d66c8",
+  "ci_summary_sha256": "6978578ccab543f74b8fa94e9b084ea57259a1910e4b0ee9f397cbc97514e205",
+  "lint_index_sha256": "9c96857060751e253771784ebff65aaed21bf7ccda8fc644cbefd3bcf490c3db",
+  "physical_device": false,
+  "integration": "HOLD"
+}
