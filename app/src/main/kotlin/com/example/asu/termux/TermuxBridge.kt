@@ -78,7 +78,7 @@ object TermuxBridge {
     private val FORBIDDEN_SHELL_CHARS = charArrayOf(';', '|', '&', '$', '`', '<', '>', '(', ')', '{', '}', '\n', '\r', '\\', '"', '\'')
 
     // Pembungkus skrip resmi dari executeScript. Harus cocok PERSIS; isi skrip didekode lalu diperiksa baris demi baris.
-    private val SCRIPT_WRAPPER_REGEX = Regex("""^echo ([A-Za-z0-9+/=]+) \| base64 -d > (~/asu_script_[0-9]+_[a-f0-9]{32}\.sh) && chmod \+x \2 && bash \2; rm -f \2$""")
+    private val SCRIPT_WRAPPER_REGEX = Regex("""^echo ([A-Za-z0-9+/=]+) \| base64 -d > (~/asu_script_[0-9]+_[a-f0-9]{32}\.sh) && chmod \+x \2 && bash \2; rc=\$\?; rm -f \2 \|\| echo ASU_CLEANUP_FAILED >&2; exit "[$]rc"$""")
     private val PIPE_TO_SHELL_REGEX = Regex("""(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z|da)?sh\b""", RegexOption.IGNORE_CASE)
     private val DECODE_TO_SHELL_REGEX = Regex("""base64\s+-d[^\n]*\|\s*(ba|z|da)?sh\b""", RegexOption.IGNORE_CASE)
     // Hapus massal pada HOME / penyimpanan utama (path proyek spesifik seperti ~/app/build tetap boleh).
@@ -490,13 +490,14 @@ object TermuxBridge {
         }
 
         val appContext = context.applicationContext ?: context
-        val action = "$ACTION_RESULT_BASE.$token"
+        val action = "$ACTION_RESULT_BASE.$token.${UUID.randomUUID()}"
+        lateinit var execution: ActiveExecution
 
         val timeoutMs = (timeoutOverrideMs ?: timeoutFor(trimmed)).coerceAtLeast(1L)
         val timeoutRunnable = Runnable {
             deliver(
                 appContext,
-                token,
+                token, execution,
                 TermuxResult(
                     status = TermuxStatus.TIMED_OUT,
                     message = "Timeout: Termux tidak memberikan balasan dalam ${timeoutMs / 1000} detik. Perintah mungkin masih berjalan di latar belakang.",
@@ -522,11 +523,15 @@ object TermuxBridge {
                 } else {
                     parseResultBundle(bundle).copy(token = token)
                 }
-                deliver(appContext, token, parsedResult)
+                deliver(appContext, token, execution, parsedResult)
             }
         }
 
-        activeCommands[token] = ActiveExecution(receiver, onResult, timeoutRunnable)
+        execution = ActiveExecution(receiver, onResult, timeoutRunnable)
+        if (activeCommands.putIfAbsent(token, execution) != null) {
+            return TermuxResult(TermuxStatus.DISPATCH_FAILED, message = "Token masih aktif.", token = token)
+                .also(onResult)
+        }
 
         try {
             ContextCompat.registerReceiver(
@@ -537,7 +542,7 @@ object TermuxBridge {
             )
         } catch (e: Exception) {
             Log.e(TAG, "Gagal mendaftarkan receiver untuk token $token", e)
-            activeCommands.remove(token)
+            activeCommands.remove(token, execution)
             val failMsg = Redactor.redact("Gagal: Tidak dapat mendaftarkan receiver Termux (${e.message})")
             val failedResult = TermuxResult(
                 status = TermuxStatus.DISPATCH_FAILED,
@@ -581,7 +586,7 @@ object TermuxBridge {
                     message = failMsg,
                     token = token
                 )
-                deliver(appContext, token, failed)
+                deliver(appContext, token, execution, failed)
                 failed
             } else {
                 TermuxResult(
@@ -599,7 +604,7 @@ object TermuxBridge {
                 message = failMsg,
                 token = token
             )
-            deliver(appContext, token, failed)
+            deliver(appContext, token, execution, failed)
             failed
         }
     }
@@ -624,11 +629,14 @@ object TermuxBridge {
         timeoutOverrideMs: Long?,
         onResult: (TermuxResult) -> Unit
     ): TermuxResult {
+        return executeWithTimeout(context, scriptWrapper(scriptContent), customToken, timeoutOverrideMs, onResult)
+    }
+
+    internal fun scriptWrapper(scriptContent: String): String {
         val encodedScript = java.util.Base64.getEncoder().encodeToString(scriptContent.toByteArray(Charsets.UTF_8))
         val scriptId = UUID.randomUUID().toString().replace("-", "")
         val scriptName = "asu_script_${System.currentTimeMillis()}_${scriptId}.sh"
-        val wrapperCommand = "echo $encodedScript | base64 -d > ~/$scriptName && chmod +x ~/$scriptName && bash ~/$scriptName; rm -f ~/$scriptName"
-        return executeWithTimeout(context, wrapperCommand, customToken, timeoutOverrideMs, onResult)
+        return "echo $encodedScript | base64 -d > ~/$scriptName && chmod +x ~/$scriptName && bash ~/$scriptName; rc=\$?; rm -f ~/$scriptName || echo ASU_CLEANUP_FAILED >&2; exit \"\$rc\""
     }
 
     /**
@@ -642,8 +650,8 @@ object TermuxBridge {
         return dispatchResult.status == TermuxStatus.DISPATCHED
     }
 
-    private fun deliver(appContext: Context, token: String, result: TermuxResult) {
-        val execution = activeCommands.remove(token) ?: return
+    private fun deliver(appContext: Context, token: String, execution: ActiveExecution, result: TermuxResult) {
+        if (!activeCommands.remove(token, execution)) return
         mainHandler.removeCallbacks(execution.timeoutRunnable)
         try {
             appContext.unregisterReceiver(execution.receiver)

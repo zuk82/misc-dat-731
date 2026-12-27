@@ -521,7 +521,7 @@ class TermuxReliabilityPhase4Test {
         assertEquals(1, context.registeredReceivers.size)
 
         // Dapatkan receiver yang terdaftar
-        val action = "com.example.asu.TERMUX_RESULT.$customToken"
+        val action = context.registeredReceivers.keys.single()
         val receiver = context.registeredReceivers[action]
         assertNotNull(receiver)
 

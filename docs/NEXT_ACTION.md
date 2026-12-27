@@ -1,3 +1,5 @@
+[WO-007 — status dan langkah berikutnya](../audit/codex-007/README.md)
+
 # NEXT_ACTION — aSu INT005A public snapshot
 
 ## WO-ASU-CODEX-006

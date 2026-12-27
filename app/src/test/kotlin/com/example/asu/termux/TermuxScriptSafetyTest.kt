@@ -33,7 +33,7 @@ class TermuxScriptSafetyTest {
 
     private fun wrap(script: String, scriptId: String = "123_0123456789abcdef0123456789abcdef"): String {
         val b64 = Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_8))
-        return "echo $b64 | base64 -d > ~/asu_script_${scriptId}.sh && chmod +x ~/asu_script_${scriptId}.sh && bash ~/asu_script_${scriptId}.sh; rm -f ~/asu_script_${scriptId}.sh"
+        return "echo $b64 | base64 -d > ~/asu_script_${scriptId}.sh && chmod +x ~/asu_script_${scriptId}.sh && bash ~/asu_script_${scriptId}.sh; rc=\$?; rm -f ~/asu_script_${scriptId}.sh || echo ASU_CLEANUP_FAILED >&2; exit \"\$rc\""
     }
 
     @Test
