@@ -25,4 +25,6 @@
     <string name="dispatch_new">Izinkan tugas baru</string>
     <string name="chat_paused">Dijeda</string>
     <string name="chat_stopped">Stop darurat</string>
+    <string name="monitor_revision">Revisi %1$s. Status aktif berlaku selama layanan masih mengirim tanda aktif secara berkala.</string>
+    <string name="active_memory_label">Memori aktif</string>
 </resources>

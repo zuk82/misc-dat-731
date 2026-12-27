@@ -89,11 +89,12 @@ internal object ExecutionControl {
         val saved = OpenClaim.change {
             try {
                 val edit = prefs.edit().putString("state", next.name).putString("owner", session)
-                edit.putString("revision", UUID.randomUUID().toString())
+                val revision = UUID.randomUUID().toString()
+                edit.putString("revision", revision)
                 if (next == State.STOPPED || storageFence) {
                     edit.remove("cutoff").putString("epoch", UUID.randomUUID().toString().replace("-", ""))
                 }
-                edit.commit()
+                edit.commit() && prefs.getString("revision", null) == revision && prefs.getString("state", null) == next.name
             } catch (_: Exception) { false }.also { storageFence = !it }
         }
         if (saved && next == State.ACTIVE)

@@ -435,7 +435,7 @@ class SettingsPageActivity : AppCompatActivity() {
         val snapshot = MonitorLivenessStore.snapshot()
         livenessStateView?.text = snapshot.state.userLabel()
         livenessDetailsView?.text =
-            "Revision ${snapshot.revision}. ACTIVE hanya berlaku selama heartbeat service masih segar."
+            getString(R.string.monitor_revision, snapshot.revision.toString())
     }
 
     private fun applyMode(name: String, observed: AsuMode) {
@@ -583,7 +583,7 @@ class SettingsPageActivity : AppCompatActivity() {
                     12f, R.color.asu_text_muted, false, 4
                 ))
                 val memorySwitch = Switch(this@SettingsPageActivity).apply {
-                    text = "Memori aktif"
+                    setText(R.string.active_memory_label)
                     isChecked = prefs.activeMemoryEnabled
                     var restoring = false
                     setOnCheckedChangeListener { _, enabled ->
