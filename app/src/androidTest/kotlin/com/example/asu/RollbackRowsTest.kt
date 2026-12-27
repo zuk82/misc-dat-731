@@ -21,11 +21,15 @@ class RollbackRowsTest {
             status = PlannerStatus.FAILED, dispatchStarted = true),
             PlanStep("two","uji","openApp","app.fixture", dependencies = listOf("one"),
             status = PlannerStatus.CANCELLED, dispatchStarted = false)))
+        val prefs = ctx.getSharedPreferences("t40-fixture", 0)
+        if (phase == "upgrade") check(prefs.edit().putLong("seed", System.currentTimeMillis()).commit())
+        val seed = prefs.getLong("seed", 0)
+        check(seed > 0)
         repeat(12) { i ->
             val key = "t40-$i"
-            val chain = ChainState(key, "uji $i", false, 1, 0, 0, "", savedAt = 123456L, chainId = "t40-chain-$i")
-            val row = PlannerEntity(key,"uji $i",PlannerStatus.CANCELLED,steps,stageChainState=StageChainStore.toJson(chain).toString(),createdAt=123456L,updatedAt=123457L)
-            val job = TermuxJobEntity(key,"test-$i","pwd","FAILED",exitCode=7,taskId=key,stepId="one",createdAt=123456L,updatedAt=123457L)
+            val chain = ChainState(key, "uji $i", false, 1, 0, 0, "", savedAt = seed, chainId = "t40-chain-$i")
+            val row = PlannerEntity(key,"uji $i",PlannerStatus.CANCELLED,steps,stageChainState=StageChainStore.toJson(chain).toString(),createdAt=seed,updatedAt=seed+1)
+            val job = TermuxJobEntity(key,"test-$i","pwd","FAILED",exitCode=7,taskId=key,stepId="one",createdAt=seed,updatedAt=seed+1)
             if (phase == "upgrade") {
                 check(ManagedPlan.publish(db,ctx,row,scope))
                 check(db.termuxJobDao().insertJob(job) >= 0)
