@@ -148,6 +148,34 @@ class ActivityFragment : Fragment() {
 
 
 
+        val pause = view.findViewById<MaterialButton>(R.id.pauseDispatch)
+        val stop = view.findViewById<MaterialButton>(R.id.stopDispatch)
+        val notice = view.findViewById<TextView>(R.id.dispatchNotice)
+        fun render(message: String = "") {
+            val state = ExecutionControl.state(ctx)
+            pause.text = when (state) {
+                ExecutionControl.State.ACTIVE -> "Jeda"
+                ExecutionControl.State.PAUSED -> "Akhiri jeda"
+                ExecutionControl.State.STOPPED -> "Izinkan tugas baru"
+            }
+            stop.isEnabled = state != ExecutionControl.State.STOPPED
+            notice.text = message.ifEmpty { when (state) {
+                ExecutionControl.State.ACTIVE -> ""
+                ExecutionControl.State.PAUSED -> "Dijeda. Periksa tugas dan izin sebelum melanjutkan."
+                ExecutionControl.State.STOPPED -> "Stop darurat aktif. Tugas lama ditahan."
+            } }
+            notice.visibility = if (notice.text.isEmpty()) View.GONE else View.VISIBLE
+            pause.tag = state
+        }
+        render()
+        pause.setOnClickListener {
+            val before = pause.tag as ExecutionControl.State
+            val after = if (before == ExecutionControl.State.ACTIVE) ExecutionControl.State.PAUSED else ExecutionControl.State.ACTIVE
+            render(ExecutionControl.change(ctx, before, after))
+        }
+        stop.setOnClickListener {
+            render(ExecutionControl.change(ctx, ExecutionControl.state(ctx), ExecutionControl.State.STOPPED))
+        }
         rvTaskList.layoutManager = LinearLayoutManager(ctx)
         rvTaskList.adapter = taskAdapter
 

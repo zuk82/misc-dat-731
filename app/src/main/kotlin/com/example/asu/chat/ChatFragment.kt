@@ -582,7 +582,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             }
             return
         }
-        consultingLocally = text.trimStart().let { it.startsWith("/agenda", true) || it.startsWith("/cek-teks", true) }
+        consultingLocally = orchestrator.isLocalConsultation(text)
         if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return
         setVoiceState("Berpikir...")
         updateSendButtonState(true)

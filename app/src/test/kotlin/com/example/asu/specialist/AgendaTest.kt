@@ -42,6 +42,9 @@ class AgendaTest {
                 runBlocking {
                     chat.handleMessage(command, app, listener)
                     chat.handleMessage(command.replace("60", "60 jumlah"), app, listener)
+                    chat.handleMessage("Bantu susun agenda. Waktu 50 menit, belajar wajib 20 menit dan lari 25 menit.", app, listener)
+                    chat.handleMessage("Sisa waktu 30 menit", app, listener)
+                    chat.handleMessage("Jangan buat jadwal, mana yang paling penting?", app, listener)
                     rotate = true
                     chat.handleMessage(command, app, listener)
                     assertTrue(db.chatDao().getRecentMessages().isEmpty())
@@ -57,8 +60,11 @@ class AgendaTest {
             assertTrue(answers.toString(), answers[0].contains("20–60  Laporan"))
             assertTrue(answers[0].contains("Ditunda: Email, Arsip"))
             assertTrue(answers[1].contains("Ditunda: Laporan"))
-            assertTrue(answers[2].contains("Hasil dibuang"))
-            assertEquals(listOf(true,false,true,false,true,false), states)
+            assertTrue(answers.toString(), answers[2].contains("20–45  lari"))
+            assertTrue(answers[3].contains("Ditunda: lari"))
+            assertTrue(answers[4].contains("tanpa jadwal"))
+            assertTrue(answers[5].contains("Hasil dibuang"))
+            assertEquals(List(12) { it % 2 == 0 }, states)
         } finally { worker.shutdownNow(); db.close() }
     }
 

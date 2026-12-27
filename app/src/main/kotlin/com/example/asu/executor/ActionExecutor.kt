@@ -123,6 +123,8 @@ class ActionExecutor(
         target: String,
         consumeMonitorWebPage: Boolean = false
     ): ActionResult? {
+        if (!com.example.asu.ExecutionControl.allowed(context))
+            return ActionResult(ActionStatus.REJECTED, "Pengiriman ditahan. Periksa Aktivitas.", action, target)
         if (oneShotExecution.get() == true) {
             return if (ModeGate.isScreenInteractive(context)) null else ActionResult(
                 ActionStatus.REJECTED,
@@ -288,6 +290,8 @@ class ActionExecutor(
         deferOpen: Boolean = false,
         onDecision: (Policy.Decision) -> Unit = {}
     ): ActionResult? {
+        if (!com.example.asu.ExecutionControl.allowed(context))
+            return ActionResult(ActionStatus.REJECTED, "Pengiriman ditahan. Periksa Aktivitas.", action, target)
         if (packageName == null || !Policy.isValidPackageName(packageName)) {
             val safePkg = Redactor.redact(packageName ?: "(kosong)")
             return ActionResult(

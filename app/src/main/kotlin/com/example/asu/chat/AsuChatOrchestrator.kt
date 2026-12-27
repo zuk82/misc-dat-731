@@ -158,6 +158,7 @@ class AsuChatOrchestrator(
 
     /** Read-only cancellation signal for approval entrypoints that do not own the registry. */
     fun isTaskStopRequested(context: Context, taskId: String): Boolean {
+        if (!com.example.asu.ExecutionControl.allowed(context)) return true
         if (taskId.isBlank()) return false
         val chain = StageChainStore.all(context).firstOrNull { it.taskId == taskId } ?: return false
         return stageChainJobs.isStopRequested(chain.chainId)
@@ -1451,34 +1452,48 @@ class AsuChatOrchestrator(
         }
     }
 
+    private val drafts = com.example.asu.specialist.DraftConversation()
+    internal fun isLocalConsultation(text: String) = drafts.interpret(text, prefs.recoveryScope()) != null
+
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
     /** Isolated route before history, follow-up expansion, memory and remote routing. */
-    private suspend fun consultLocal(text: String, context: Context, listener: ChatOrchestratorListener) {
+    private suspend fun consultLocal(turn: com.example.asu.specialist.DraftConversation.Turn,
+                                     identity: com.example.asu.prefs.ChatHistoryScope?, context: Context, listener: ChatOrchestratorListener) {
+        val job = requireNotNull(kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job])
         if (!consulting.compareAndSet(false, true)) {
             withContext(Dispatchers.Main) { listener.onAiMessageAdded("Konsultasi masih berjalan. Tunggu atau batalkan dahulu.") }
             return
         }
         try {
-            val identity = prefs.recoveryScope()
             withContext(Dispatchers.Main) {
                 listener.onProcessingStateChanged(true)
                 listener.onAiMessageAdded("Memeriksa permintaan dengan spesialis lokal…")
             }
+            if (!com.example.asu.ExecutionControl.attach(context, job)) {
+                withContext(Dispatchers.Main) { listener.onAiMessageUpdated("Konsultasi ditahan. Periksa Aktivitas.") }
+                return
+            }
             val result = try {
                 kotlinx.coroutines.withTimeoutOrNull(4000L) {
-                    twoBrainRouter.routeAndExecute(text.trim(), context).content
+                    turn.reply + turn.commands.mapIndexed { index, command ->
+                        val label = if (turn.commands.size == 1) "" else if (index == 0) "Prioritas\n" else "Jumlah tugas\n"
+                        label + twoBrainRouter.routeAndExecute(command, context).content
+                    }.joinToString("\n\n")
                 } ?: "Batas waktu konsultasi tercapai. Coba lagi."
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { "Konsultasi gagal. Periksa format lalu coba lagi." }
             withContext(Dispatchers.Main) {
-                listener.onAiMessageUpdated(if (identity == prefs.recoveryScope()) result
+                listener.onAiMessageUpdated(if (identity == prefs.recoveryScope()) {
+                    drafts.commit(identity, turn)
+                    result
+                }
                     else "Profil atau sesi berubah. Hasil dibuang. Kirim ulang jika masih diperlukan.")
             }
         } finally {
             try {
                 withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { listener.onProcessingStateChanged(false) }
-            } finally { consulting.set(false) }
+            } finally { com.example.asu.ExecutionControl.detach(job); consulting.set(false) }
         }
     }
 
@@ -1488,8 +1503,10 @@ class AsuChatOrchestrator(
         listener: ChatOrchestratorListener
     ) {
         val scope = prefs.currentChatHistoryScope()
-        if (text.trimStart().startsWith("/agenda", true) || text.trimStart().startsWith("/cek-teks", true)) {
-            consultLocal(text, context, listener)
+        val identity = prefs.recoveryScope()
+        val turn = drafts.interpret(text, identity)
+        if (turn != null) {
+            kotlinx.coroutines.coroutineScope { consultLocal(turn, identity, context, listener) }
             return
         }
         withContext(historyScopeLocal.asContextElement(scope)) {

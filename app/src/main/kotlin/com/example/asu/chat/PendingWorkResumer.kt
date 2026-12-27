@@ -31,6 +31,7 @@ object PendingWorkResumer {
     private const val TAG = "PendingWorkResumer"
 
     fun runOnce(appContext: Context) {
+        if (!com.example.asu.ExecutionControl.allowed(appContext)) return
         if (!started.compareAndSet(false, true)) return
         scope.launch {
             var completed = false
