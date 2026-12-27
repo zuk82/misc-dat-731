@@ -38,8 +38,9 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
         fun parse(raw: String): BriefPlan? {
             if (raw.length !in 6..320) return null
             val clean = raw.lowercase().trim().replace(Regex("""\s+"""), " ")
-            val deadline = clock.findAll(clean).singleOrNull()
-            val line = if (deadline == null) clean else clean.removeRange(deadline.range)
+            val scoped = clean.replace(Regex("""\babaikan (?=(?:tugas|pekerjaan|kerjaan|baterai|termux)\b)"""), "lewati ")
+            val deadline = clock.findAll(scoped).singleOrNull()
+            val line = if (deadline == null) scoped else scoped.removeRange(deadline.range)
             if (other.containsMatchIn(line)) return null
             val parts = java.util.EnumSet.noneOf(Topic::class.java)
             val omitted = mutableSetOf<Topic>()

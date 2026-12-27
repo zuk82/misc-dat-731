@@ -26,7 +26,7 @@ internal object ShellInspection {
         return Request(match.groupValues[1], match.groupValues[2])
     }
 
-    suspend fun inspect(ctx: Context, request: Request, executor: ActionExecutor): String {
+    suspend fun inspect(ctx: Context, request: Request, executor: ActionExecutor, current: () -> Boolean = { true }): String {
         val ticket = ExecutionControl.ticket(ctx)
         val id = "probe-" + UUID.randomUUID()
         val unknown = "Hasil pemeriksaan Termux belum pasti. Tidak ada pengulangan otomatis."
@@ -34,7 +34,7 @@ internal object ShellInspection {
                 !Regex("(?i)$FILE").matches(it) || !ReadPathPolicy.validateProbePath(it).valid
             })
             return "Jalur tidak dapat diperiksa. Gunakan berkas kerja biasa di home Termux."
-        fun live() = ExecutionControl.valid(ctx, ticket) && ModeStore(ctx).get() == AsuMode.ON
+        fun live() = current() && ExecutionControl.valid(ctx, ticket) && ModeStore(ctx).get() == AsuMode.ON
         if (!live()) return "Pemeriksaan perlu mode ON dan sesi aktif. Tidak ada perintah yang dikirim."
         fun permitted() = ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") ==
             android.content.pm.PackageManager.PERMISSION_GRANTED

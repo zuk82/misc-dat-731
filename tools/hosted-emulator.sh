@@ -58,6 +58,7 @@ if [[ "$AVD_API" == 33 ]]; then
     adb -e shell cmd uimode night no
     adb -e install -r app/build/outputs/apk/debug/app-debug.apk
     adb -e install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+    stage vision bash -eo pipefail -c 'adb -e shell am instrument -w -e class com.example.asu.VisionDeviceTest com.example.asu.qxpdjj.test/androidx.test.runner.AndroidJUnitRunner | tee /dev/stderr | grep -F "OK (1 test)" && adb -e shell run-as com.example.asu.qxpdjj cat files/vision-us.txt > device-proof/vision-us.txt'
     stage restart tools/check-seal-restart.sh
     stage board bash -eo pipefail -c 'adb -e shell am instrument -w -e class com.example.asu.BoardDeviceTest \
         com.example.asu.qxpdjj.test/androidx.test.runner.AndroidJUnitRunner | tee /dev/stderr | grep -F "OK (1 test)"'

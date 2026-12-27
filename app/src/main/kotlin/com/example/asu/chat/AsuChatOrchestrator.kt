@@ -1625,8 +1625,10 @@ class AsuChatOrchestrator(
             val ticket = ExecutionControl.ticket(context)
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
                 withCancellationSafeFallback(fallback = "Pemeriksaan Termux belum dapat dipastikan.") {
-                    if (identity == null) "Periksa sesi terlebih dahulu."
-                    else ShellInspection.inspect(context, request, actionExecutor)
+                    if (identity == null || prefs.recoveryScope() != identity) "Periksa sesi terlebih dahulu."
+                    else ShellInspection.inspect(context, request, actionExecutor) {
+                        identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket)
+                    }
                 }
             }
             withContext(Dispatchers.Main) {
@@ -1646,7 +1648,7 @@ class AsuChatOrchestrator(
                 else links.turn(context, text.trim())
             }
             withContext(Dispatchers.Main) {
-                if (prefs.currentChatHistoryScope() == scope) {
+                if (identity == prefs.recoveryScope() && prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context, ticket)) {
                     listener.onUserMessageAdded(text)
                     listener.onAiMessageAdded(reply)
                 }
@@ -1822,6 +1824,15 @@ class AsuChatOrchestrator(
 
         val options = LaunchPlan.alternatives(trimmed)
         val launch = if (options == null) LaunchPlan.parse(trimmed) else null
+        if (requestHistoryScope == null && (options != null || launch != null ||
+                lower in setOf("status peluncuran", "cabut bukti peluncuran terakhir"))) {
+            withContext(Dispatchers.Main) {
+                if (initialOwner == prefs.recoveryScope()) {
+                    listener.onAiMessageAdded("Periksa sesi dan konteks percakapan sebelum memakai riwayat atau tujuan peluncuran.")
+                }
+            }
+            return@withContext
+        }
         if (options != null) {
             val selected = if (requestHistoryScope != null && currentMode != AsuMode.OFF)
                 LaunchPlan.available(context, options) else null

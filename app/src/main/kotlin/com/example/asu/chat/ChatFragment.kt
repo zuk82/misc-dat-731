@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.asu.MainActivity
@@ -146,7 +147,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                     }
                 }
             }
-            if (isResumed && valid()) {
+            viewLifecycleOwner.lifecycle.withResumed {
+                if (!valid()) return@withResumed
                 localDialog?.dismiss()
                 localDialog = AlertDialog.Builder(requireContext()).setMessage(answer)
                     .setPositiveButton(android.R.string.ok, null).create().apply {

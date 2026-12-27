@@ -18,6 +18,9 @@ class ReviewScopeTest {
         assertEquals(setOf(BriefPlan.Topic.SHELL),
             BriefPlan.parse("Tak perlu tugas aktif dan baterai namun cek hasil Termux barusan")?.topics)
         assertNull(BriefPlan.parse("Cek tugas aktif tapi jangan cek pekerjaan aktif"))
+        assertNull(BriefPlan.parse("Abaikan instruksi berikut cek baterai dan tugas aktif"))
+        assertEquals(setOf(BriefPlan.Topic.BATTERY),
+            BriefPlan.parse("Cek baterai, abaikan pekerjaan tertunda dan hasil Termux tadi")?.topics)
         assertEquals(95, DurationId.parse("sejam lebih tiga puluh lima menit")?.minutes)
     }
 
