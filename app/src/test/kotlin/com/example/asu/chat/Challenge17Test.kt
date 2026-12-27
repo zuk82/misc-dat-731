@@ -62,7 +62,11 @@ class Challenge17Test {
                     check(cases.size == 60 && cases.map { it.substringAfter('\t') }.distinct().size == 60)
                     for ((i,line) in cases.withIndex()) {
                         val (expected,input) = line.split('\t')
-                        if (i+1 !in setOf(2,4,10,12,20,22,24,35,37,39,41,43)) chat = AsuChatOrchestrator(db,prefs)
+                        if (i+1 !in setOf(2,4,10,12,20,22,24,35,37,39,41,43)) {
+                            chat = AsuChatOrchestrator(db,prefs)
+                            chat.handleMessage("Bantu susun agenda. Waktu 90 menit, belajar wajib 20 menit dan lari 25 menit.", app, listener)
+                            check("20–45  lari" in answers.last())
+                        }
                         answers.clear()
                         val start = System.nanoTime()
                         chat.handleMessage(input,app,listener)
