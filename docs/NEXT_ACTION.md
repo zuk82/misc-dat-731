@@ -1,5 +1,9 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-ASU-CODEX-003
+
+Mulai dari [laporan produksi dan langkah penerus](../audit/codex-003/README.md) di `codex/asu-takeover-001`. Draft PR #1 tetap terbuka. Entri sebelumnya adalah riwayat.
+
 ## WO-ASU-CODEX-002
 
 Lanjutkan dari [status, hasil uji dan langkah emulator](../audit/codex-002/README.md) di cabang `codex/asu-takeover-001`. Pertahankan Draft PR #1. Bagian di bawah adalah riwayat.
