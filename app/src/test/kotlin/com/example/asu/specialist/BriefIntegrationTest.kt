@@ -37,6 +37,8 @@ class BriefIntegrationTest {
                 .putExtra("level", 12).putExtra("scale", 100).putExtra("status", 3))
             val job = worker.submit<Unit> {
                 runBlocking {
+                    // Open and check the same Room fixture before comparing the modes.
+                    check(db.plannerDao().getRecentTasks(50).isEmpty())
                     for (mode in com.example.asu.core.AsuMode.entries) {
                         check(modes.set(mode))
                         val chat = AsuChatOrchestrator(db, prefs)
