@@ -245,6 +245,10 @@ class ExternalBoardTest {
             check(!approvals.approve(old.requestId))
             verify(request("Buka tautan https://board.invalid/kenari melalui $target",
                 target, ToolRegistry.OPEN_URI), "Halaman Kenari")
+            val sameUri = request("Buka https://board.invalid/kenari via $missing, jika tidak tersedia gunakan $second atau $target",
+                target,ToolRegistry.OPEN_URI)
+            check(sameUri.target == "https://board.invalid/kenari")
+            check(approvals.reject(sameUri.requestId))
             verify(request("Bukakan https://second.invalid/merak via $second",
                 second, ToolRegistry.OPEN_URI), "Halaman Merak")
             val itinerary = "Buka https://board.invalid/katalog via $target lalu " +

@@ -100,6 +100,7 @@ effects() {
 scenario lease instrument lease
 scenario legacy diagnose
 scenario workflow effects
+scenario yesterday instrument resume-read
 # Observe the actual direct-exec child before interrupting either process.
 # A queued Room row alone is not evidence of external process start.
 fifo_child() {

@@ -222,6 +222,34 @@ class ProviderDeviceTest {
             if (initial) identities.writeText(ids.joinToString("\n"))
             else check(ids == identities.readLines()) { "Experience identity mismatch. $diagnostic" }
         }
+        if (phase == "resume-read") {
+            val db = AppDatabase.getInstance(ctx)
+            val dao = db.plannerDao()
+            val owner = requireNotNull(prefs.currentChatHistoryScope())
+            val id = "ch16-read"
+            val yesterday = YesterdayWork.period().last
+            val previous = PlanStep("already","cek awal","runTermux","test -e ~/asu-copy.txt",
+                status=PlannerStatus.SUCCEEDED,dispatchStarted=true,result="selesai sebelumnya")
+            val remaining = PlanStep("remaining","cek berkas","runTermux","test -e ~/asu-proof.txt",
+                dependencies=listOf("already"),dispatchStarted=false)
+            val goal = "Periksa keberadaan dua berkas di Termux"
+            val row = PlannerEntity(id,goal,PlannerStatus.READY,PlannerEntity.serializeSteps(listOf(previous,remaining)),
+                currentStepIndex=1,createdAt=yesterday,updatedAt=yesterday,
+                stageChainState=StageChainStore.toJson(ChainState(id,goal,false,1,0,0,"")).toString())
+            check(ManagedPlan.publish(db,ctx,row,owner))
+            check("kemarin" in say("Tinjau tugas kemarin"))
+            check(dao.getTask(id) == row && jobs.latestForStep(id,"remaining") == null)
+            val reply = say("Lanjutkan tugas kemarin")
+            check("Diperiksa 1 dari 1" in reply) { reply }
+            val after = requireNotNull(dao.getTask(id))
+            check(after.parseSteps().first().result == previous.result)
+            val observed = requireNotNull(jobs.latestForStep(id,"remaining")) { "checkpoint " + after.status }
+            check(observed.exitCode == 0 && observed.status == "SUCCEEDED") { observed.status }
+            say("Teruskan tugas kemarin")
+            check(jobs.getRecentJobs(60).filter { it.taskId == id } == listOf(observed))
+            check(ModeStore(ctx).set(AsuMode.OFF))
+            return@runBlocking
+        }
         if (phase == "without-grant") {
             check(ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") ==
                 android.content.pm.PackageManager.PERMISSION_DENIED)
