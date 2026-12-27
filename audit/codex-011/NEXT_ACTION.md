@@ -9,3 +9,7 @@ Chat 49/100 → 93/100 sesuai penanda beku. Uji terarah lolos termasuk dua konek
 ## Perbaikan 8fb569e
 
 CI #36 build gagal saat pembuatan fixture FieldChatTest karena ID field-* dipakai juga oleh ChallengeChatTest di ledger D satu proses. API 33 lolos termasuk tiga aplikasi, kematian proses dan reboot. API 29 masih berjalan. Setelah memisahkan ID, uji gabungan lolos. Tiga kasus pembacaan tanpa maksud diperbaiki setelah melihat holdout, retest 96/100. Prioritas dan FIFO saat startup, batas kontrol, pemeriksaan duplikasi URL dan segmen relatif ditambahkan. Regresi penuh sedang berjalan. Tunggu bukti job 161086692005 sebelum dispatch kedua. Dua dispatch tersisa.
+
+## Integrasi e6e65f8
+
+Lokal 8fb569e lulus 2.486 + 293, lint 0/272 dan APK terverifikasi. #36 API 29 kehabisan waktu saat am start -W upgrade sebelum cek Room. Probe am dibatasi dan uji foreground wajib sebelum pengukuran ulang. Sumber aplikasi identik. Periksa `gh run view 52100341570` (#37) khususnya T40, H09, tiga aplikasi dan APK. Satu dispatch tersisa.
