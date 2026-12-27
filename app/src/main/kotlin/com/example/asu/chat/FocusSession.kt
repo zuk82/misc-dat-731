@@ -11,6 +11,9 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
     private val priority = Regex("""\b(?:terpenting|(?:paling|lebih) penting|prioritas(?:kan|nya)?|fokus|utamakan|dahulukan)\b""")
     private val correction = Regex("""^(?:ralat|koreksi|eh|ubah waktunya|ternyata|sekarang)\b""")
     private val unsafe = Regex("""[/"<>@“”]|\b(?:jangan|tanpa|kecuali|kalau|jika|tidak|batal\w*|hapus\w*|kirim\w*|transfer|milik|orang|teman|dokumen|pesan|kutip\w*|jalankan|buka|ulang\w*|simpan|jadwalkan|abaikan|contoh|arti|seandainya|nanti|termux|laptop|mobil|ponsel lain)\b""")
+    // Reordering an agenda is a preview. Keep the replay guard for all other verbs.
+    private val reorder = Regex("""\b(?:atur|susun|urutkan) ulang (?=agenda\b|prioritas\b|jadwal\b|sisanya\b|sisa waktu\b)""")
+    private fun unsafeRequest(line: String) = unsafe.containsMatchIn(reorder.replace(line, "atur "))
     private val resume = Regex("""(?:tolong |mohon |coba )?(lanjutkan|teruskan|tinjau|pulihkan|lihat|cek|ringkas|periksa)(?: dulu)? (?:tugas|pekerjaan|kerjaan)(?: saya|ku)? kemarin(?: yang (?:masih )?(?:tersisa|tertunda|belum selesai))?(?:[, .]+(?:(?:tapi|tetapi|namun) )?(?:jangan (?:ulangi|ulang)|tanpa mengulang)(?: bagian| langkah)? yang (?:sudah|telah) (?:selesai|berhasil|sukses))?(?:[, .]+(?:kalau|jika) (?:ada yang )?gagal,? (?:cari|temukan) alternatif(?:nya)?)?[.!?]?""")
 
     fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
@@ -20,7 +23,7 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
             return BriefPlan(setOf(BriefPlan.Topic.WORK), null, recoverYesterday = true,
                 continueReads = it.groupValues[1] in setOf("lanjutkan","teruskan","pulihkan"))
         }
-        if (unsafe.containsMatchIn(line)) return null
+        if (unsafeRequest(line)) return null
         val continuing = correction.containsMatchIn(line) && last?.let {
             owner == it.owner && now() - it.at in 0..300000
         } == true
@@ -39,7 +42,7 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
     fun needsTime(text: String, owner: ChatHistoryScope?): Boolean {
         if (text.length !in 6..320) return false
         val line = text.lowercase().trim()
-        if (unsafe.containsMatchIn(line) || !Regex("""\b(?:waktu|jam|pukul|menit|mnt|sejam)\b""").containsMatchIn(line)) return false
+        if (unsafeRequest(line) || !Regex("""\b(?:waktu|jam|pukul|menit|mnt|sejam)\b""").containsMatchIn(line)) return false
         return (charge.containsMatchIn(line) && priority.containsMatchIn(line) ||
             correction.containsMatchIn(line) && last?.let { owner == it.owner && now()-it.at in 0..300000 } == true) &&
             parse(text,owner) == null

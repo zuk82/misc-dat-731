@@ -50,9 +50,12 @@ internal object TimeBudget {
             val start = LocalTime.of(a.toInt(),b.toInt())
             val end = LocalTime.of(c.toInt(),d.toInt())
             if (start == end) return null
-            val day = if (tomorrow != null && tomorrow.range.first < interval.range.first) today.plusDays(1) else today
+            // A trailing "besok" scopes a forward interval to tomorrow.
+            // Across midnight it identifies the end day instead.
+            val day = if (tomorrow != null && (tomorrow.range.first < interval.range.first || end > start))
+                today.plusDays(1) else today
             if (end < start && dates.singleOrNull()?.value == "hari ini") return null
-            val finish = if (end < start || tomorrow != null && tomorrow.range.first > interval.range.last) day.plusDays(1) else day
+            val finish = if (end < start) day.plusDays(1) else day
             val from = day.atTime(start)
             val until = finish.atTime(end)
             val first = zone.rules.getValidOffsets(from).singleOrNull() ?: return null

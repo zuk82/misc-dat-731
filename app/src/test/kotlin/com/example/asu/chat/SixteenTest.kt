@@ -39,6 +39,12 @@ class SixteenTest {
     }
 
     @Test fun clocksAndCorrections() {
+        val session = FocusSession { 10L }
+        val owner = com.example.asu.prefs.ChatHistoryScope("local", "review", 1L)
+        session.remember(owner)
+        check(session.parse("Ralat, 35 menit. Susun ulang agenda.",owner)?.minutes == 35)
+        check(session.parse("Ralat, 35 menit. Atur ulang sisanya lalu ulangi pembayaran.",owner) == null)
+        check(session.parse("Ralat, 35 menit. Ulang pengiriman.",owner) == null)
         val zone = ZoneId.of("Europe/Paris")
         val day = LocalDate.of(2026,3,29)
         fun minutes(s:String) = TimeBudget.parse(s,zone,day)?.minutes
@@ -52,6 +58,9 @@ class SixteenTest {
         check(minutes("satu jam dan dua jam") == null)
         check(minutes("1,07 jam") == null)
         check(TimeBudget.parse("dari 02:00 sampai 04:00",zone,LocalDate.of(2026,10,25)) == null)
+        val forward = requireNotNull(TimeBudget.parse("pukul 07:10 hingga 07:50 besok",zone,day))
+        check(forward.minutes == 40 && forward.label?.startsWith("2026-03-30 ") == true)
+        check(minutes("23:25 sampai 00:45 besok") == 80)
         val span = YesterdayWork.period(zone,day.plusDays(1))
         check(span.last+1-span.first == 23*3600000L)
     }
