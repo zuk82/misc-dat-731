@@ -1,5 +1,9 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-ASU-CODEX-016
+
+[Laporan dan bukti](../audit/codex-016/README.md) · [Langkah berikutnya](../audit/codex-016/NEXT_ACTION.md)
+
 ## WO-ASU-CODEX-015
 
 [Status dan tindakan berikutnya](../audit/codex-015/NEXT_ACTION.md). Catatan sebelumnya dipertahankan.

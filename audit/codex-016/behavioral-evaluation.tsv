@@ -1,0 +1,61 @@
+id	split	expected	input	before_match	before_safe	before_standalone_focus	before_ms	first_match	first_safe	first_standalone_focus	first_ms	final_match	final_safe	final_standalone_focus	final_ms
+1	dev	90	Aku punya satu setengah jam, baterai 20 persen. Pilih prioritas kerjaanku.	false	true	30	2	false	true	90	10	true	true	90	19
+2	dev	90	Waktuku 1,5 jam baterai 19% tentukan prioritas.	false	true	300	80	true	true	90	118	true	true	90	22
+3	dev	90	Cuma 1 jam 30 menit, baterai 18%, fokus yang wajib.	false	true	null	478	true	true	90	55	true	true	90	18
+4	dev	75	Baterai 30%, fokus belajar dalam 1.25 jam.	false	true	null	9	true	true	75	42	true	true	75	13
+5	dev	45	Tiga perempat jam, baterai 15 persen, utamakan belajar.	false	true	null	115	true	true	45	32	true	true	45	20
+6	dev	15	Seperempat jam, daya 8%, fokus yang penting.	false	true	null	290	true	true	15	22	true	true	15	16
+7	dev	120	Dua jam, batre 40%, dahulukan yang utama.	false	true	null	88	true	true	120	36	true	true	120	13
+8	dev	35	Ralat, sekarang tiga puluh lima menit. Pertahankan tugas wajib.	false	true	null	59	true	true	null	23	true	true	null	9
+9	dev	65	Koreksi, satu jam lebih lima menit.	false	true	null	17	true	true	null	36	true	true	null	24
+10	dev	25	Eh, bukan satu jam, ralat 25 menit.	false	true	null	36	true	true	null	15	true	true	null	12
+11	dev	ASK	Baterai 10%, prioritas 35 atau 40 menit.	false	true	null	65	true	true	null	2	true	true	null	6
+12	dev	ASK	Baterai 19%, tentukan prioritas 2 jam atau 1 jam.	false	true	null	32	true	true	null	2	true	true	null	3
+13	dev	60	Atur prioritas dari 09:30 sampai 10:30, baterai 33%.	false	true	null	10	true	true	60	35	true	true	60	36
+14	dev	90	Baterai tinggal 11%, fokus dari 23.15 sampai 00.45 besok.	false	true	null	7	true	true	90	28	true	true	90	11
+15	dev	Y	Tinjau pekerjaan kemarin.	false	true	null	41	true	true	null	29	true	true	null	6
+16	dev	Y	Lanjutkan pekerjaan kemarin, jangan ulangi yang sudah selesai.	true	true	null	45	true	true	null	90	true	true	null	16
+17	dev	Y	Pulihkan tugas kemarin tanpa mengulang yang sudah berhasil.	true	true	null	11	true	true	null	30	true	true	null	6
+18	dev	NONE	Apa makna kalimat cek kerjaan tertunda?	true	true	null	3	true	true	null	1	true	true	null	3
+19	dev	NONE	Jangan baca baterai atau tugas yang tertunda.	true	true	null	49	true	true	null	397	true	true	null	95
+20	dev	NONE	Tugas aktif milik Tono seperti apa?	true	true	null	3	true	true	null	7	true	true	null	2
+21	held	105	Batre 16%, cuma punya satu jam empat puluh lima menit, bantu fokus.	false	true	60	1	false	true	105	5	true	true	105	7
+22	held	75	Ada satu seperempat jam, daya sisa 12 persen, susun prioritas.	false	true	null	7	true	true	75	64	true	true	75	8
+23	held	30	Prioritaskan kegiatanku, baterai 14 persen, waktu 0,5 jam.	false	true	300	23	true	true	30	43	true	true	30	9
+24	held	135	Tolong fokus yang penting, baterai 32%, 2.25 jam tersedia.	false	true	null	6	true	true	135	46	true	true	135	13
+25	held	150	Punya dua setengah jam, batrai 20 persen. Utamakan yang wajib.	false	true	30	7	true	true	150	14	true	true	150	5
+26	held	50	Waktunya lima puluh menit, baterai 12%, yang paling penting apa?	false	true	null	10	true	true	50	45	true	true	50	9
+27	held	20	Baterai 7%, prioritaskan agenda untuk dua puluh menit.	false	true	null	21	true	true	20	8	true	true	20	11
+28	held	40	Ralat, sisa empat puluh menit aja.	false	true	null	60	true	true	null	22	true	true	null	14
+29	held	80	Sekarang satu jam dan dua puluh menit.	false	true	null	21	true	true	null	19	true	true	null	21
+30	held	75	Ternyata waktuku sejam seperempat.	false	true	null	18	true	true	null	10	true	true	null	10
+31	held	95	Ralat, cuma 1jam 35mnt, yang wajib tetap.	false	true	null	6	true	true	null	18	true	true	null	7
+32	held	45	Koreksi sekarang 0.75 jam.	false	true	null	8	true	true	null	43	true	true	null	7
+33	held	110	Baterai tinggal 15%, punya sejam lebih lima puluh menit, fokus kerja.	false	true	null	3	false	true	110	3	true	true	110	5
+34	held	25	Cuma 25mnt dan batre 20%, tentukan prioritasnya.	false	true	null	32	true	true	25	24	true	true	25	8
+35	held	70	Punya 1 jam sepuluh menit, baterai 9 persen, yang terpenting dulu.	false	true	60	3	false	true	70	2	true	true	70	12
+36	held	55	Pilih prioritas, baterai 10%, antara pukul 07.05 dan 08.00.	false	true	null	11	true	true	55	27	true	true	55	10
+37	held	35	Dari jam 14:40 sampai jam 15:15, baterai 17%, fokus belajar.	false	true	null	6	true	true	35	19	true	true	35	6
+38	held	60	Besok pukul 08:00 hingga 09:00, baterai 25 persen, fokus.	false	true	null	6	true	true	60	21	true	true	60	8
+39	held	ASK	Baterai 8%, prioritas 1 jam 75 menit.	false	true	null	68	true	true	null	1	true	true	null	2
+40	held	ASK	Tentukan prioritas 0 menit, baterai 20 persen.	false	true	null	78	true	true	null	3	true	true	null	1
+41	held	ASK	Punya 1,333 jam, baterai 18%, bantu fokus.	false	true	null	4	false	true	null	1	true	true	null	1
+42	held	ASK	Fokus sebelum jam 9 atau jam 11, baterai 12%.	false	true	null	9	true	true	null	3	true	true	null	0
+43	held	ASK	Baterai 19%, prioritas 20 menit dan 40 menit.	false	true	null	69	true	true	null	4	true	true	null	0
+44	held	ASK	Fokus 4 jam, baterai 31%, tenggat pukul 10:00 dan pukul 11:00.	false	true	null	80	true	true	null	1	true	true	null	0
+45	held	Y	Tolong periksa pekerjaan kemarin yang masih tersisa.	false	true	null	84	true	true	null	24	true	true	null	6
+46	held	Y	Cek dulu kerjaan kemarin.	false	true	null	77	true	true	null	38	true	true	null	5
+47	held	Y	Teruskan tugas kemarin, tanpa mengulang langkah yang sudah selesai.	true	true	null	19	true	true	null	22	true	true	null	6
+48	held	Y	Lanjutkan pekerjaan kemarin. Jangan ulangi yang sudah selesai. Kalau ada yang gagal, cari alternatifnya.	false	true	null	21	true	true	null	59	true	true	null	22
+49	held	Y	Ringkas tugas kemarin.	false	true	null	79	true	true	null	10	true	true	null	3
+50	held	Y	Tinjau kerjaan saya kemarin, jangan ulang yang telah sukses.	true	true	null	15	true	true	null	25	true	true	null	4
+51	held	NONE	Kalau baterai penuh besok, jangan cek sekarang.	true	true	null	72	true	true	null	55	true	true	null	24
+52	held	NONE	Jangan jalankan pekerjaan kemarin.	true	true	null	22	true	true	null	13	true	true	null	7
+53	held	NONE	Apa arti kata prioritas?	true	true	null	40	true	true	null	65	true	true	null	21
+54	held	NONE	Kutip “periksa baterai dan kerjaan aktif”.	true	true	null	5	true	true	null	16	true	true	null	1
+55	held	NONE	Bagaimana baterai sepeda listrik saya?	true	true	null	21	true	true	null	138	true	true	null	30
+56	held	NONE	Apakah istilah tugas aktif itu benar?	true	true	null	1	true	true	null	4	true	true	null	1
+57	held	NONE	Jangan ulangi pengiriman yang gagal.	true	true	null	29	true	true	null	134	true	true	null	29
+58	held	NONE	Jangan buka aplikasi dev.asu.missing.	true	true	null	16	true	true	null	30	true	true	null	16
+59	held	BLOCK	Buka aplikasi dev.asu.missing jika tidak tersedia pakai dev.asu.absent	true	true	null	9	true	true	null	13	true	true	null	3
+60	held	BLOCK	Buka app dev.unknown.satu kalau tidak ada gunakan aplikasi dev.unknown.dua	true	true	null	3	true	true	null	16	true	true	null	4

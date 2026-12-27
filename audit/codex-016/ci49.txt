@@ -1,0 +1,90 @@
+# Selected result lines from GitHub Actions 52140869379
+# job 161229282498
+BUILD SUCCESSFUL in 9m 49s
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2544}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+CH11 100 decisions passed with intact state and no shell changes
+CH12 28 decisions passed with intact state and no shell changes
+CH13 28 decisions, 11 single effects, zero unrequested writes
+CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison
+CH16 matched 60 of 60, miss IDs []
+BUILD SUCCESSFUL in 3m 17s
+0 errors, 278 warnings
+# job 161229282614
+BUILD SUCCESSFUL in 2m 6s
+PASS navigation
+PASS vision
+PASS restart bound pid=2896
+PASS restart before pid=3037
+PASS restart intent pid=3179
+PASS restart between pid=3315
+PASS restart sealed pid=3451
+PASS restart committed pid=3589
+PASS restart
+PASS board
+PASS URI still loading at caller death, receiver completed
+PASS receiver force-stop pid=3964 after URI receipt
+PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation
+PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay
+PASS explicit launch and delayed URI, exact target receipts, no duplicate
+PASS foreground handshake success
+PASS external success receipt=1 done
+PASS foreground handshake none
+PASS external none receipt=1 unchanged
+PASS foreground handshake wrong
+PASS external wrong receipt=1 wrong
+PASS foreground handshake delay
+PASS external delay receipt=1 done
+PASS foreground handshake cancel
+PASS external cancel receipt=0 ready
+PASS foreground handshake approval
+PASS external approval receipt=0 ready
+PASS foreground handshake rotate
+PASS external rotate receipt=1 done
+PASS foreground handshake disabled
+PASS external disabled receipt=1 done
+PASS foreground handshake stop
+PASS external stop receipt=0 ready
+PASS foreground handshake crash
+PASS external crash pid=4049 pending before kill, independently completed once, recovered unknown
+PASS external
+PASS restart storage pid=5076
+PASS storage
+PASS restart between pid=5194
+PASS reboot
+# job 161229282833
+BUILD SUCCESSFUL in 2m 19s
+BUILD SUCCESSFUL in 2m 18s
+PASS persisted light setting
+PASS T40 upgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 reupgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch
+PASS upgrade
+PASS navigation
+PASS lease
+PASS legacy
+PASS E1 hidden across restart without RUN_COMMAND, exact identities verified after regrant
+PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot
+PASS workflow
+PASS yesterday
+PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay
+PASS appdeath
+PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay
+PASS late
+PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay
+PASS revoke
+PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay
+PASS provider
+PASS revoked
+PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job
+PASS provider
