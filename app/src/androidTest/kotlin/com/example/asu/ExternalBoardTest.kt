@@ -22,6 +22,7 @@ class ExternalBoardTest {
     private val prefs = UserPrefs(ctx)
     private val target = "dev.asu.sandboxboard"
     private val second = "dev.asu.sandboxsecond"
+    private val third = "dev.asu.sandboxthird"
     private lateinit var chat: AsuChatOrchestrator
     private suspend fun say(input: String): String {
         var reply = ""
@@ -246,6 +247,35 @@ class ExternalBoardTest {
                 target, ToolRegistry.OPEN_URI), "Halaman Kenari")
             verify(request("Bukakan https://second.invalid/merak via $second",
                 second, ToolRegistry.OPEN_URI), "Halaman Merak")
+            val itinerary = "Buka https://board.invalid/katalog via $target lalu " +
+                "buka https://second.invalid/daftar lewat $second kemudian " +
+                "buka https://third.invalid/arsip melalui $third"
+            val scope = requireNotNull(prefs.currentChatHistoryScope())
+            val steps = listOf(target to "Halaman Katalog", second to "Halaman Daftar", third to "Arsip Kenari dan Merak")
+            for ((index, item) in steps.withIndex()) {
+                val (pkg, title) = item
+                val grant = request(if (index == 0) itinerary else "lanjutkan tautan", pkg, ToolRegistry.OPEN_URI)
+                check(grant.requestId in say("lanjutkan tautan"))
+                val answer = say("setuju " + grant.requestId)
+                check(grant.status == ApprovalRequestStatus.CONSUMED && answer.startsWith("✅ Aksi selesai")) { answer }
+                check(prefs.currentChatHistoryScope() == scope)
+                visible(pkg, title)
+                check(GoalOutcomeGate.destinationVisible(requireNotNull(executor.observeScreen()), pkg, grant.target))
+                check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI, targetPackage = pkg).single().targetPackage == pkg)
+                progress.writeText("verified link ${index + 1}")
+            }
+            check("Tidak ada rangkaian" in say("lanjutkan tautan"))
+            check("dicabut" in say("cabut bukti peluncuran terakhir"))
+            check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI).isEmpty())
+            val cancelled = request(itinerary, target, ToolRegistry.OPEN_URI)
+            check("dibatalkan" in say("batalkan rangkaian tautan"))
+            check(cancelled.status == ApprovalRequestStatus.REJECTED)
+            check("Aksi selesai" !in say("setuju " + cancelled.requestId))
+            val changed = request("Buka https://third.invalid/ubah via $third lalu buka https://board.invalid/kenari via $target",
+                third, ToolRegistry.OPEN_URI)
+            check("tidak dapat dipastikan" in say("setuju " + changed.requestId))
+            check("Tidak ada rangkaian" in say("lanjutkan tautan"))
+            check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI).isEmpty())
             val interrupted = request("Buka https://second.invalid/crash via $second", second, ToolRegistry.OPEN_URI)
             val reply = say("setuju " + interrupted.requestId)
             check("tidak dapat dipastikan" in reply && "Aksi selesai" !in reply) { reply }

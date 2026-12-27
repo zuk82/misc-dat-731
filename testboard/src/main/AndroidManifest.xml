@@ -12,6 +12,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="board.invalid" android:path="/kenari"/>
+                <data android:path="/katalog"/>
             </intent-filter>
         </activity>
         <activity-alias android:name=".ProtectedDestination" android:exported="true"

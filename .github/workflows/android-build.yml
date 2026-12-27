@@ -110,7 +110,7 @@ jobs:
         if: matrix.api == 29
         uses: actions/checkout@v4
         with:
-          ref: 094c144906b7f0d3c0d253bfb07aeb88ff4c8591
+          ref: 0ac68c3e8b0e4a162fb151c4a0d9033c1332f79a
           path: previous
           persist-credentials: false
       - name: Build previous debug with this runner's temporary key
@@ -119,7 +119,7 @@ jobs:
           cp debug.keystore previous/debug.keystore
           ./gradlew -p previous :app:assembleDebug --no-daemon --stacktrace
       - name: Build target and test APKs
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :testboard:assembleDebug :secondboard:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :testboard:assembleDebug :secondboard:assembleDebug :thirdboard:assembleDebug --no-daemon --stacktrace
       - name: Prepare isolated screenshot checks
         run: python3 -c "import PIL" || python3 -m pip install Pillow
       - name: Check startup, upgrade on API 29, and restart and external routes on API 33

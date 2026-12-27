@@ -348,8 +348,11 @@ class AsuChatOrchestrator(
         return verdict
     }
 
+    private val links = LinkSequence()
+
     private suspend fun executeLaunch(ctx: Context, plan: LaunchPlan,
-        approval: com.example.asu.policy.ActionApprovalRequest? = null): ActionResult {
+        approval: com.example.asu.policy.ActionApprovalRequest? = null,
+        verified: (String) -> Unit = {}): ActionResult {
         val ticket = ExecutionControl.ticket(ctx)
         val owner = prefs.currentChatHistoryScope()
         val id = UUID.randomUUID().toString()
@@ -391,7 +394,7 @@ class AsuChatOrchestrator(
         val final = attestSingleActionOutcome(ctx, goal, plan.action, plan.target, verdict, proof, attempt,
             id, id, step, plan.pkg, grant, generation, owner, AtomicReference(null))
         if (!current() || !final.goalVerified) return uncertain()
-        LaunchHistory.finish(ctx, id, "verified")
+        if (LaunchHistory.finish(ctx, id, "verified")) verified(id)
         return final.result
     }
 
@@ -414,7 +417,10 @@ class AsuChatOrchestrator(
                 activeInitialChains.remove(chainId)
                 Unit
             },
-            verifiedLaunch = ::executeLaunch,
+            verifiedLaunch = { ctx, plan, approval -> executeLaunch(ctx, plan, approval) },
+            verifiedLink = { ctx, approval ->
+                links.approve(ctx, approval) { plan, verified -> executeLaunch(ctx, plan, approval, verified) }
+            },
             inspectExpiredTask = { task, ctx, listener, previousChain ->
                 inspectExpiredTask(task, ctx, listener, previousChain)
             }
@@ -1631,6 +1637,20 @@ class AsuChatOrchestrator(
         }
         if (review.quoted(text)) {
             withContext(Dispatchers.Main) { listener.onAiMessageAdded("Teks itu dibaca sebagai kutipan. Tidak ada data perangkat yang diperiksa.") }
+            return
+        }
+        if (LinkSequence.matches(text.trim())) {
+            val ticket = ExecutionControl.ticket(context)
+            val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                if (scope == null || prefs.currentChatHistoryScope() != scope) "Periksa sesi terlebih dahulu."
+                else links.turn(context, text.trim())
+            }
+            withContext(Dispatchers.Main) {
+                if (prefs.currentChatHistoryScope() == scope) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(reply)
+                }
+            }
             return
         }
         if (review.needsSelection(text)) {

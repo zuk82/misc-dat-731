@@ -21,9 +21,11 @@ public final class DestinationActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        boolean linked = Intent.ACTION_VIEW.equals(getIntent().getAction())
+                && "https://board.invalid/katalog".equals(getIntent().getDataString());
         boolean correct = Intent.ACTION_VIEW.equals(getIntent().getAction())
                 && "https://board.invalid/kenari".equals(getIntent().getDataString());
-        if (state == null) record(this, correct ? "VIEW /kenari" : "unexpected");
+        if (state == null) record(this, linked ? "VIEW /katalog" : correct ? "VIEW /kenari" : "unexpected");
         TextView page = new TextView(this);
         page.setText("Memuat halaman");
         android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
@@ -34,7 +36,8 @@ public final class DestinationActivity extends Activity {
         layout.addView(address);
         setContentView(layout);
         page.postDelayed(() -> {
-            page.setText(correct ? "Halaman Kenari" : "Tujuan salah");
+            page.setText(linked ? "Halaman Katalog" : correct ? "Halaman Kenari" : "Tujuan salah");
+            if (linked) address.setText("https://board.invalid/katalog");
             if (correct) address.setText("https://board.invalid/kenari");
         }, 600);
     }
