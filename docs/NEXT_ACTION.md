@@ -1,5 +1,9 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-ASU-CODEX-006
+
+[Lanjutkan pekerjaan dan verifikasi dari sini](../audit/codex-006/README.md). WO-005 dipulihkan dari riwayat Git.
+
 ## WO-ASU-CODEX-004
 
 Mulai dari [handoff, batas bukti dan langkah berikutnya](../audit/codex-004/README.md) pada `codex/asu-takeover-001`. Draft PR #1 tetap terbuka. Audit terlebih dahulu perubahan sesi saat persetujuan dan kematian proses selama efek board. Entri sebelumnya adalah riwayat.
