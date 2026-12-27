@@ -53,13 +53,8 @@ internal class LinkSequence {
                 if (pair.size == 1) options.first() else options.firstOrNull(available) ?: return null
             }
         }
-        private fun compatible(ctx: Context, p: LaunchPlan): Boolean {
-            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(p.target))
-                .setPackage(p.pkg).addCategory(android.content.Intent.CATEGORY_BROWSABLE)
-            val info = ctx.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo ?: return false
-            return info.packageName == p.pkg && info.enabled && info.exported && info.applicationInfo.enabled
-        }
+        private fun compatible(ctx: Context, p: LaunchPlan) =
+            LaunchPlan.available(ctx, listOf(p)) == p
         private const val CHANGE = "ganti tautan berikutnya "
         private const val STATUS = "status rangkaian tautan"
         fun matches(line: String) = line.equals(STATUS, true) || line.startsWith(CHANGE, true) || line.equals("lanjutkan tautan", true) ||

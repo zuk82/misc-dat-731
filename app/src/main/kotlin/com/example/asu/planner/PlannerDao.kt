@@ -68,8 +68,9 @@ interface PlannerDao {
 
     @Query("""SELECT * FROM planner_tasks WHERE stage_chain_state != '' AND stage_chain_state != 'retired:v1'
         AND status NOT IN ('SUCCEEDED','CANCELLED') AND updated_at BETWEEN :start AND :end
-        ORDER BY updated_at DESC, taskId LIMIT 50""")
-    suspend fun reviewCandidates(start: Long = Long.MIN_VALUE, end: Long = Long.MAX_VALUE): List<PlannerEntity>
+        ORDER BY CASE WHEN status IN ('RESULT_UNKNOWN','WAITING_RESULT') THEN 0 ELSE 1 END,
+        updated_at DESC, taskId LIMIT 50 OFFSET :offset""")
+    suspend fun reviewCandidates(start: Long = Long.MIN_VALUE, end: Long = Long.MAX_VALUE, offset: Int = 0): List<PlannerEntity>
 
     @Query("SELECT * FROM planner_tasks ORDER BY updated_at DESC")
     suspend fun getAllTasks(): List<PlannerEntity>

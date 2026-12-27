@@ -18,6 +18,21 @@ internal object YesterdayWork {
         today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() until
             today.atStartOfDay(zone).toInstant().toEpochMilli()
 
+    // Bound memory and work across profiles. The DAO prioritises uncertain
+    // results. Re-check ownership on each page and before any continuation.
+    suspend fun scoped(ctx: Context, dao: PlannerDao, range: LongRange): Pair<List<PlannerEntity>, Boolean> {
+        val rows = linkedMapOf<String, PlannerEntity>()
+        for (page in 0 until 10) {
+            val batch = dao.reviewCandidates(range.first, range.last, page * 50)
+            for (row in batch) {
+                if (ManagedPlan.admitted(ctx,row)) rows.putIfAbsent(row.taskId,row)
+                if (rows.size == 50) return rows.values.toList() to true
+            }
+            if (batch.size < 50) return rows.values.toList() to false
+        }
+        return rows.values.toList() to true
+    }
+
     private val read = Regex("""(?:test -e|sha256sum) ~/asu-[a-zA-Z0-9_-]{1,48}[.]txt""")
     fun eligible(row: PlannerEntity, now: Long): Boolean {
         if (row.updatedAt <= 0 || row.createdAt > row.updatedAt) return false
@@ -46,9 +61,10 @@ internal object YesterdayWork {
             ModeStore(ctx).get() == AsuMode.ON && prefs.termuxSafeMode &&
             ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED
         val range = period()
-        val rows = dao.reviewCandidates(range.first,range.last).filter { ManagedPlan.admitted(ctx,it) }
+        val (rows, limited) = scoped(ctx,dao,range)
         val available = rows.filter { eligible(it,System.currentTimeMillis()) }
             .sortedWith(compareByDescending<PlannerEntity> { it.priority }.thenBy { it.queuedAt })
+        if (available.isEmpty() && limited) return "Sampel terbatas. Periksa tugas lain di Aktivitas."
         if (available.isEmpty()) return "Tidak ada langkah baca siap yang aman dilanjutkan. Pilih tugas di Aktivitas untuk meninjau izin atau metode lain."
         if (!active()) return "Pemeriksaan tertunda. Periksa mode ON, Safe Mode, sesi dan izin Termux."
         val reports = mutableListOf<String>()

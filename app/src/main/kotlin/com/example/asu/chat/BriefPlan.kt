@@ -16,7 +16,12 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
             async(Dispatchers.IO) {
                 try {
                     withTimeoutOrNull(timeout) { read(topic) } ?: (topic.title + " belum tersedia dalam batas waktu.")
-                } catch (e: CancellationException) { throw e }
+                } catch (e: CancellationException) {
+                    // An upstream read may cancel its own request. Parent cancellation
+                    // still stops the entire report and suppresses delivery.
+                    currentCoroutineContext().ensureActive()
+                    topic.title + " dibatalkan. Bagian lain tetap diperiksa."
+                }
                 catch (_: Exception) { topic.title + " belum dapat diperiksa." }
             }
         }.awaitAll().joinToString("\n\n")
@@ -44,6 +49,7 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
             .replace(Regex(""",\s*bukan (?=(?:baterai|batre|daya |tugas|pekerjaan|kerjaan|termux))"""), ", tanpa ")
             val deadline = clock.findAll(scoped).singleOrNull()
             val line = if (deadline == null) scoped else scoped.removeRange(deadline.range)
+            if (Regex("""\b(?:seandainya|andaikan|misalnya|hipotesis)\b""").containsMatchIn(line)) return null
             if (other.containsMatchIn(line)) return null
             val parts = java.util.EnumSet.noneOf(Topic::class.java)
             val omitted = mutableSetOf<Topic>()
@@ -80,7 +86,9 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
                     else unknownShell = true
                 }
                 if (Regex("""\b(?:ralat|koreksi|maksudku)\b""").containsMatchIn(clause)) correcting = true
-                val explicitWork = work.containsMatchIn(clause) && (pending.containsMatchIn(clause) || targets === omitted)
+                val explicitWork = work.containsMatchIn(clause) && (pending.containsMatchIn(clause) || targets === omitted ||
+                    (Topic.BATTERY in parts && inspect.containsMatchIn(line) &&
+                        Regex("""(?:pekerjaan|kerjaan|tugas)(?:ku| saya| aku)?""").matches(clause)))
                 val moreWork = Topic.WORK in parts && "termux" !in clause && !battery.containsMatchIn(clause) &&
                     Regex("""^(?:(?:cek|lihat|periksa|tampilkan|rangkum) )?(?:juga )?yang """).containsMatchIn(clause)
                 if (explicitWork || moreWork) {

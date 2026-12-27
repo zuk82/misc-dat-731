@@ -24,7 +24,8 @@ class AiBrain(
     fun streamThink(
         prompt: String,
         systemInstruction: String? = null,
-        forceJson: Boolean = false
+        forceJson: Boolean = false,
+        meter: ProviderMeter = ProviderMeter()
     ): Flow<String> = flow {
         val geminiKey = prefs.geminiApiKey.ifBlank {
             BuildConfig.GEMINI_API_KEY.takeIf {
@@ -52,8 +53,10 @@ class AiBrain(
             // are never mistaken for Gemini transport failures.
             flow {
                 val provider = geminiProviderFactory(geminiKey)
-                val response = if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
+                val response = meter.measure {
+                    if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
                     else provider.streamResponse(prompt, systemInstruction)
+                }
                 response.collect { chunk -> emit(chunk) }
             }
                 .onEach { chunk ->
@@ -83,8 +86,10 @@ class AiBrain(
         var groqProducedOutput = false
         try {
             val provider = groqProviderFactory(groqKey)
-            val response = if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
+            val response = meter.measure {
+                if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
                 else provider.streamResponse(prompt, systemInstruction)
+            }
             response.collect { chunk ->
                 if (chunk.isNotEmpty()) groqProducedOutput = true
                 emit(chunk)
@@ -98,8 +103,10 @@ class AiBrain(
                 var groqFallbackFailure: Throwable? = null
                 flow {
                     val fallback = groqRateLimitFallbackFactory(groqKey, GroqProvider.RATE_LIMIT_FALLBACK_MODEL)
-                    val response = if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
+                    val response = meter.measure {
+                        if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
                         else fallback.streamResponse(prompt, systemInstruction)
+                    }
                     response.collect { emit(it) }
                 }.onEach { if (it.isNotEmpty()) groqFallbackProducedOutput = true }
                     .catch { error ->
@@ -117,8 +124,10 @@ class AiBrain(
                     var geminiFallbackFailure: Throwable? = null
                     flow {
                         val fallback = geminiRateLimitFallbackFactory(geminiKey)
-                        val response = if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
+                        val response = meter.measure {
+                            if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
                             else fallback.streamResponse(prompt, systemInstruction)
+                        }
                         response.collect { emit(it) }
                     }.onEach { if (it.isNotEmpty()) geminiFallbackProducedOutput = true }
                         .catch { error ->
@@ -154,10 +163,11 @@ class AiBrain(
     suspend fun think(
         prompt: String,
         systemInstruction: String? = null,
-        forceJson: Boolean = false
+        forceJson: Boolean = false,
+        meter: ProviderMeter = ProviderMeter()
     ): String {
         val sb = StringBuilder()
-        streamThink(prompt, systemInstruction, forceJson).collect { chunk ->
+        streamThink(prompt, systemInstruction, forceJson, meter).collect { chunk ->
             sb.append(chunk)
         }
         return sb.toString()

@@ -16,7 +16,7 @@ class ResumePolicyTest {
     fun remainingUiStepsAreLimitedToTenMinutes() {
         val steps = listOf(step(ToolRegistry.OPEN_APP, PlannerStatus.SUCCEEDED), step(ToolRegistry.CLICK_TEXT, PlannerStatus.PLANNED))
         assertTrue(ResumePolicy.shouldAutoResume(steps, 5 * 60_000L))
-        assertTrue(ResumePolicy.shouldAutoResume(steps, ResumePolicy.UI_MAX_AGE_MS))
+        assertFalse(ResumePolicy.shouldAutoResume(steps, ResumePolicy.UI_MAX_AGE_MS))
         assertFalse(ResumePolicy.shouldAutoResume(steps, 11 * 60_000L))
         assertFalse(ResumePolicy.shouldAutoResume(steps, -1L))
     }
@@ -26,7 +26,15 @@ class ResumePolicyTest {
         val termux = listOf(step(ToolRegistry.RUN_TERMUX_SCRIPT, PlannerStatus.PLANNED))
         val readFile = listOf(step(ToolRegistry.READ_FILE, PlannerStatus.PLANNED))
         assertTrue(ResumePolicy.shouldAutoResume(termux, 20 * 60 * 60_000L))
-        assertTrue(ResumePolicy.shouldAutoResume(termux, ResumePolicy.TERMUX_MAX_AGE_MS))
+        for (action in listOf(ToolRegistry.RUN_TERMUX, ToolRegistry.RUN_TERMUX_SCRIPT, ToolRegistry.READ_FILE)) {
+            val pending = listOf(step(action, PlannerStatus.PLANNED))
+            val day = ResumePolicy.TERMUX_MAX_AGE_MS
+            assertTrue(ResumePolicy.shouldAutoResume(pending, day - 1))
+            assertTrue(ResumePolicy.shouldAutoResume(pending, day))
+            assertFalse(ResumePolicy.shouldAutoResume(pending, day + 1))
+            assertFalse(ResumePolicy.shouldAutoResume(pending + step(ToolRegistry.OPEN_APP, PlannerStatus.READY),
+                ResumePolicy.UI_MAX_AGE_MS))
+        }
         assertFalse(ResumePolicy.shouldAutoResume(termux, 25 * 60 * 60_000L))
         assertTrue(ResumePolicy.shouldAutoResume(readFile, 12 * 60 * 60_000L))
         assertFalse(ResumePolicy.shouldAutoResume(readFile, -1L))
@@ -48,7 +56,7 @@ class ResumePolicyTest {
             assertTrue(ResumePolicy.isUiAction(action))
             assertTrue(ResumePolicy.hasRemainingUiSteps(steps))
             assertTrue(ResumePolicy.shouldAutoResume(steps, ResumePolicy.UI_MAX_AGE_MS - 1))
-            assertTrue(ResumePolicy.shouldAutoResume(steps, ResumePolicy.UI_MAX_AGE_MS))
+            assertFalse(ResumePolicy.shouldAutoResume(steps, ResumePolicy.UI_MAX_AGE_MS))
             assertFalse(ResumePolicy.shouldAutoResume(steps, ResumePolicy.UI_MAX_AGE_MS + 1))
         }
     }
@@ -74,7 +82,7 @@ class ResumePolicyTest {
             updatedAt = 1_000L
         )
 
-        assertTrue(ResumePolicy.shouldAutoResume(task, 1_000L + ResumePolicy.UI_MAX_AGE_MS))
+        assertFalse(ResumePolicy.shouldAutoResume(task, 1_000L + ResumePolicy.UI_MAX_AGE_MS))
         assertFalse(ResumePolicy.shouldAutoResume(task, 1_001L + ResumePolicy.UI_MAX_AGE_MS))
     }
 

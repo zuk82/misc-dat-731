@@ -236,6 +236,12 @@ class P4E1BRoutingFallbackTest {
             val result = TwoBrainRouter(brain,local,memory).routeAndExecute("Tolong rapikan daftar belanja saya.")
             assertEquals(listOf(1,2,3,4), observed)
             assertEquals(observed.size,result.providerInvocations)
+            val usage = result.usage
+            assertEquals(3, usage.fallbacks)
+            assertEquals(if (lastSucceeds) 1 else 0, usage.succeeded)
+            assertEquals(if (lastSucceeds) 3 else 4, usage.failed)
+            assertNull(usage.tokens)
+            assertNull(usage.costUsd)
         }
     }
 

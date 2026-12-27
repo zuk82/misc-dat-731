@@ -7,7 +7,7 @@ import com.example.asu.planner.PlannerStatus
 
 /**
  * Batas aman auto-resume:
- * - langkah UI hanya boleh dilanjutkan otomatis jika checkpoint berumur <= 10 menit;
+ * - langkah UI hanya boleh dilanjutkan otomatis jika checkpoint berumur < 10 menit;
  * - pekerjaan Termux/baca hanya boleh dilanjutkan otomatis jika berumur <= 24 jam.
  * Rencana campuran mengikuti batas UI yang lebih ketat.
  */
@@ -48,7 +48,7 @@ object ResumePolicy {
         // Waktu negatif menandakan timestamp/checkpoint tidak tepercaya.
         if (ageMs < 0L) return false
         return when {
-            hasRemainingUiSteps(steps) -> ageMs <= UI_MAX_AGE_MS
+            hasRemainingUiSteps(steps) -> ageMs < UI_MAX_AGE_MS
             hasRemainingTermuxSteps(steps) -> ageMs <= TERMUX_MAX_AGE_MS
             else -> true
         }

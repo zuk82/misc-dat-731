@@ -28,7 +28,7 @@ internal data class LaunchPlan(val action: String, val target: String, val pkg: 
         // Resolve only user-named alternatives, before the first attempt. A grant
         // for one package is never transferred to the other, even after a failure.
         private val alternative = Regex(START + """(?:aplikasi|app) ($PKG),? (?:kalau|jika|bila) (?:tidak ada|tidak tersedia|belum terpasang) (?:pakai|gunakan|buka) (?:aplikasi )?($PKG)[.!]?""")
-        private val substitute = Regex("""(?i)(.+?),? (?:kalau|jika|bila) (?:tidak tersedia|tidak ada|belum terpasang|tidak bisa menangani tautan) (?:gunakan|pakai|coba) (?:aplikasi )?($PKG)(?: (?:atau|kemudian coba) ($PKG))?[.!]?""")
+        private val substitute = Regex("""(?i)(.+?),? (?:kalau|jika|bila) (?:tidak tersedia|tidak ada|belum terpasang|tidak terpasang|tidak bisa dibuka|tidak bisa menangani tautan) (?:gunakan|pakai|coba) (?:aplikasi )?($PKG)(?: (?:atau|kemudian coba) ($PKG))?[.!]?""")
         fun alternatives(text: String): List<LaunchPlan>? {
             if (text.length > 512) return null
             val line = text.trim().replace(Regex(" +"), " ")
@@ -47,8 +47,8 @@ internal data class LaunchPlan(val action: String, val target: String, val pkg: 
         }
         fun available(ctx: Context, candidates: List<LaunchPlan>): LaunchPlan? {
             val pm = ctx.packageManager
-            return try {
-                candidates.firstOrNull { choice ->
+            return candidates.firstOrNull { choice ->
+                try {
                     if (choice.action == ToolRegistry.OPEN_URI) {
                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
                             android.net.Uri.parse(choice.target)).setPackage(choice.pkg)
@@ -65,8 +65,10 @@ internal data class LaunchPlan(val action: String, val target: String, val pkg: 
                         it.enabled && it.exported && it.applicationInfo.enabled &&
                             (it.permission == null || ctx.checkSelfPermission(it.permission) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                     }
-                }
-            } catch (_: Exception) { null }
+                } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+                    false // removed between launch intent and component inspection
+                } catch (_: SecurityException) { false }
+            }
         }
 
         fun approved(request: ActionApprovalRequest): LaunchPlan? {

@@ -86,8 +86,7 @@ internal class WorkReview {
                         yesterday: Boolean = false): String {
         val period = YesterdayWork.period()
         // Select the date before LIMIT. A busy morning must not hide yesterday's work.
-        val candidates = if (yesterday) dao.reviewCandidates(period.first, period.last) else dao.reviewCandidates()
-        val rows = candidates.filter { ManagedPlan.admitted(context, it) }
+        val (rows, limited) = YesterdayWork.scoped(context,dao,if (yesterday) period else Long.MIN_VALUE..Long.MAX_VALUE)
         fun count(vararg states: String) = rows.count { it.status in states }
         val all = WorkFilter.ALL in filters
         val selected = rows.filter { row -> all || filters.any { row.status in it.states } }
@@ -96,8 +95,13 @@ internal class WorkReview {
         val failed = count(PlannerStatus.FAILED)
         val blocked = count(PlannerStatus.BLOCKED)
         return buildString {
-            if (yesterday) appendLine("Pemeriksaan pekerjaan yang diperbarui kemarin. Langkah berhasil tidak diulang.")
+            if (yesterday) {
+                appendLine("Pemeriksaan pekerjaan yang diperbarui kemarin. Langkah berhasil tidak diulang.")
+                appendLine("Saya tidak menyatakan keberhasilan tanpa bukti. Daftar ini mencakup pekerjaan terbuka, bukan bukti pengiriman.")
+                if (failed > 0) appendLine("Alternatif aman untuk tugas gagal • periksa hasil di tujuan dan izin sebelum memilih aplikasi lain.")
+            }
             appendLine("Dari maksimal 50 catatan terbuka, ${rows.size} pekerjaan profil ini belum tuntas.")
+            if (limited) appendLine("Hasil terbatas. Utamakan pemeriksaan hasil yang belum pasti. Lihat Aktivitas untuk tugas lain.")
             if (all)
                 appendLine("$approval menunggu izin, $uncertain perlu pemeriksaan hasil, $failed gagal, $blocked terhambat.")
             else for (filter in filters) {
