@@ -33,6 +33,7 @@ if [[ "$api" == 29 ]]; then
     start baseline
     capture baseline
     adb -e shell am force-stop "$app"
+    adb -e shell run-as "$app" mkdir -p files
     adb -e shell run-as "$app" touch files/upgrade-marker
     adb -e install -r "$apk"
     adb -e shell run-as "$app" ls files/upgrade-marker

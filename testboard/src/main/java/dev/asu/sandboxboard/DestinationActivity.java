@@ -26,7 +26,16 @@ public final class DestinationActivity extends Activity {
         if (state == null) record(this, correct ? "VIEW /kenari" : "unexpected");
         TextView page = new TextView(this);
         page.setText("Memuat halaman");
-        setContentView(page);
-        page.postDelayed(() -> page.setText(correct ? "Halaman Kenari" : "Tujuan salah"), 600);
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.addView(page);
+        TextView address = new TextView(this);
+        address.setId(R.id.destination_uri);
+        layout.addView(address);
+        setContentView(layout);
+        page.postDelayed(() -> {
+            page.setText(correct ? "Halaman Kenari" : "Tujuan salah");
+            if (correct) address.setText("https://board.invalid/kenari");
+        }, 600);
     }
 }

@@ -59,7 +59,7 @@ class GoalOutcomeGateTest {
             target = "https://wa.me/628123456789?text=halo",
             details = "",
             result = success(ToolRegistry.OPEN_URI, "https://wa.me/1", "com.whatsapp"),
-            foreground = "com.whatsapp"
+            foreground = com.example.asu.observe.ScreenDigest("com.whatsapp", emptyList())
         )
         assertEquals(GoalOutcomeGate.Verification.UNVERIFIED_OUTCOME, handoff.verification)
         assertFalse(handoff.goalVerified)
@@ -168,7 +168,7 @@ class GoalOutcomeGateTest {
             target = "https://example.com/artikel",
             details = "",
             result = success(ToolRegistry.OPEN_URI, "https://example.com/artikel", "com.android.chrome"),
-            foreground = "com.example.other"
+            foreground = com.example.asu.observe.ScreenDigest("com.example.other", emptyList())
         )
         assertEquals(GoalOutcomeGate.Verification.ACTION_ONLY, otherApp.verification)
 
@@ -178,7 +178,10 @@ class GoalOutcomeGateTest {
             target = "https://example.com/artikel",
             details = "",
             result = success(ToolRegistry.OPEN_URI, "https://example.com/artikel", "com.android.chrome"),
-            foreground = "com.android.chrome"
+            foreground = com.example.asu.observe.ScreenDigest("com.android.chrome", emptyList(), listOf(
+                com.example.asu.observe.UiElementSnapshot("one", "com.android.chrome", "text", "TextView",
+                    text = "https://example.com/artikel", resourceId = "com.android.chrome:id/url_bar",
+                    left = 0, top = 0, right = 100, bottom = 20)))
         )
         assertEquals(GoalOutcomeGate.Verification.GOAL_VERIFIED, confirmed.verification)
         assertTrue(confirmed.goalVerified)
@@ -277,5 +280,19 @@ class GoalOutcomeGateTest {
         assertEquals(GoalOutcomeGate.Verification.NOT_EXECUTED, verdict.verification)
         assertEquals(ActionStatus.FAILED, verdict.result.status)
         assertFalse(verdict.goalVerified)
+    }
+
+    @Test fun destinationMustBeVisibleInTheBoundAddressField() {
+        val uri = "https://board.invalid/kenari"
+        val field = com.example.asu.observe.UiElementSnapshot("one", "receiver", "text", "TextView",
+            text = uri, resourceId = "receiver:id/destination_uri", left = 0, top = 0, right = 100, bottom = 20)
+        fun matches(node: com.example.asu.observe.UiElementSnapshot) = GoalOutcomeGate.destinationVisible(
+            com.example.asu.observe.ScreenDigest("receiver", listOf(uri), listOf(node)), "receiver", uri)
+        assertTrue(matches(field))
+        assertFalse(matches(field.copy(text = uri + "2")))
+        assertFalse(matches(field.copy(packageName = "overlay")))
+        assertFalse(matches(field.copy(visible = false)))
+        assertFalse(matches(field.copy(resourceId = "body")))
+        assertFalse(matches(field.copy(contentComplete = false)))
     }
 }

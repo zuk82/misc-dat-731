@@ -46,6 +46,12 @@ internal object GoalOutcomeGate {
     }
 
     /** Actions whose SUCCEEDED status already includes an authoritative read-back. */
+    /** A package match alone cannot distinguish a landing page from a deep link. */
+    internal fun destinationVisible(screen: com.example.asu.observe.ScreenDigest, pkg: String, uri: String): Boolean =
+        pkg.isNotBlank() && uri.isNotBlank() && screen.packageName == pkg &&
+            screen.elements.any { it.visible && it.contentComplete && !it.focused && it.packageName == pkg && it.text.trim() == uri &&
+                it.resourceId.substringAfterLast('/') in setOf("url_bar", "mozac_browser_toolbar_url_view", "destination_uri") }
+
     private val VERIFIED_BY_EXECUTOR = setOf(
         ToolRegistry.WEB_SEARCH,
         ToolRegistry.WEB_OPEN,
@@ -65,7 +71,7 @@ internal object GoalOutcomeGate {
     )
 
     /**
-     * @param foreground observed foreground package after the action, when the caller
+     * @param foreground observed foreground screen after the action, when the caller
      *   could read it. Used only to confirm an OPEN-app/URI goal; a missing observation
      *   never turns into success.
      * @param proof evidence minted by the verifier that owns the observation. A raw
@@ -78,7 +84,7 @@ internal object GoalOutcomeGate {
         target: String,
         details: String,
         result: ActionResult,
-        foreground: String? = null,
+        foreground: com.example.asu.observe.ScreenDigest? = null,
         proof: SingleActionProof? = null
     ): Verdict {
         if (result.status != ActionStatus.SUCCEEDED) {
@@ -151,15 +157,15 @@ internal object GoalOutcomeGate {
         if (action == ToolRegistry.OPEN_URI) {
             val expected = result.packageName?.takeIf { it.isNotBlank() }
             val confirmed = expected != null && foreground != null &&
-                expected.equals(foreground, ignoreCase = true)
+                destinationVisible(foreground, expected, target)
             if (confirmed) {
                 return Verdict(
-                    result.copy(message = "Aplikasi tujuan $expected terlihat aktif setelah URI diserahkan."),
+                    result.copy(message = "Alamat tujuan terlihat di $expected setelah URI diserahkan."),
                     Verification.GOAL_VERIFIED
                 )
             }
             val message = "URI sudah diserahkan ke ${expected ?: "aplikasi tujuan"}, tetapi aSu belum mengamati " +
-                "aplikasi tujuan aktif. Penyerahan URI hanya bukti pengiriman Intent, bukan bukti tujuan tercapai."
+                "alamat yang diminta di aplikasi tujuan. Penyerahan URI hanya bukti pengiriman Intent, bukan bukti tujuan tercapai."
             return Verdict(result.copy(message = message), Verification.ACTION_ONLY, message)
         }
         if (action in UI_ACTIONS) {
@@ -185,6 +191,8 @@ internal object GoalOutcomeGate {
             action in VERIFIED_BY_EXECUTOR -> ProofKind.READ_BACK
             else -> return null
         }
+        if (kind == ProofKind.LAUNCH && (targetPackage.isNullOrBlank() ||
+                targetPackage != verdict.result.packageName || target != verdict.result.target)) return null
         val material = listOf(action, target, targetPackage.orEmpty(), verdict.result.packageName.orEmpty(),
             verdict.result.message).joinToString("\u001f")
         val detail = MessageDigest.getInstance("SHA-256").digest(material.toByteArray(Charsets.UTF_8))

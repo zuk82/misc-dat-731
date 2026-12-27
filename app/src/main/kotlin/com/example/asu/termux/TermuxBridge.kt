@@ -95,6 +95,7 @@ object TermuxBridge {
         val receiver: BroadcastReceiver,
         val onResult: (TermuxResult) -> Unit,
         val timeoutRunnable: Runnable,
+        val action: String = "",
     )
 
     /**
@@ -214,6 +215,8 @@ object TermuxBridge {
         }
         return true
     }
+
+    internal fun actionForTest(token: String) = activeCommands[token]?.action
 
     internal fun clearActiveCommandsForTest() {
         for (execution in activeCommands.values) {
@@ -527,7 +530,7 @@ object TermuxBridge {
             }
         }
 
-        execution = ActiveExecution(receiver, onResult, timeoutRunnable)
+        execution = ActiveExecution(receiver, onResult, timeoutRunnable, action)
         if (activeCommands.putIfAbsent(token, execution) != null) {
             return TermuxResult(TermuxStatus.DISPATCH_FAILED, message = "Token masih aktif.", token = token)
                 .also(onResult)

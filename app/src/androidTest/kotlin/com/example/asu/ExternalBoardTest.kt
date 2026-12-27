@@ -56,7 +56,7 @@ class ExternalBoardTest {
             stage.writeText("enable")
             withTimeout(30000) { while (ASuAccessibilityService.instance?.isConnected() != true) delay(100) }
 
-            launchRoutes()
+            launchRoutes(memory)
             for (scenario in listOf("success", "none", "wrong", "delay", "cancel", "approval", "rotate", "disabled", "stop", "crash")) {
                 stage.writeText(scenario)
                 val goal = "Terbitkan artikel Kenari"
@@ -138,7 +138,45 @@ class ExternalBoardTest {
 
     /** Real Android resolver, approval, dispatcher and live observation. The host
      * checks the other APK's append-only receipt for exact order and duplicates. */
-    private suspend fun launchRoutes() {
+    private suspend fun launchRoutes(memory: ActiveMemoryManager) {
+        suspend fun verify(grant: ActionApprovalRequest, label: String, dispatch: () -> com.example.asu.core.ActionResult) {
+            val scope = requireNotNull(prefs.currentChatHistoryScope())
+            val id = java.util.UUID.randomUUID().toString()
+            val step = GoalOutcomeGate.SINGLE_ACTION_STEP_ID
+            val generation = AuthorizationGeneration.snapshot()
+            val goal = "Buka " + grant.target
+            val consent = requireNotNull(memory.captureMemoryConsentGeneration())
+            val attempt = requireNotNull(AttestationAuthority.beginAttempt(ctx, AttemptRequest(id, id, step,
+                grant.action, grant.target, target, grant.requestId, generation,
+                scope.profileId, scope.sessionId, scope.generation)))
+            check(memory.registerDExperienceConsentSnapshot(attempt.attemptId, consent))
+            val result = dispatch()
+            check(grant.status == ApprovalRequestStatus.CONSUMED && result.packageName == target) { result.toString() }
+            val screen = withTimeout(10000) {
+                var seen = executor.observeScreen()
+                while (seen == null || seen.packageName != target || seen.lines.none { it.endsWith(label) } ||
+                    (grant.action == ToolRegistry.OPEN_URI && !GoalOutcomeGate.destinationVisible(seen, target, grant.target))) {
+                    delay(120)
+                    seen = executor.observeScreen()
+                }
+                seen
+            }
+            check(prefs.currentChatHistoryScope() == scope)
+            val verdict = GoalOutcomeGate.assessSingleAction(goal, grant.action, grant.target, grant.details, result, screen)
+            check(verdict.goalVerified) { verdict.toString() }
+            val proof = requireNotNull(GoalOutcomeGate.verifiedSingleActionProof(goal, grant.action, grant.target,
+                target, attempt.attemptId, id, verdict))
+            val issued = requireNotNull(AttestationAuthority.issue(ctx, attempt, proof, goal))
+            check(AttestationAuthority.issue(ctx, attempt, proof, goal) == null)
+            check(memory.persistDVerifiedExperience(ctx, com.example.asu.core.DVerifiedExperienceRequest(
+                issued.handle, id, id, step, grant.action, grant.target, target, grant.requestId, generation,
+                scope.profileId, scope.sessionId, scope.generation)))
+            check(memory.listDVerifiedExperiences(action = grant.action).single().targetPackage == target)
+            check(LocalAdvice.Experience(false).recommend(memory).contains("terverifikasi melalui"))
+            AttestationAuthority.revoke(ctx, id, "fixture")
+            check(memory.listDVerifiedExperiences(action = grant.action).isEmpty())
+        }
+
         suspend fun visible(pkg: String, label: String) = withTimeout(10000) {
             while (executor.observeScreen()?.let { screen ->
                     screen.packageName == pkg && screen.lines.any { it.endsWith(label) }
@@ -161,13 +199,7 @@ class ExternalBoardTest {
             check(open(target).status == ActionStatus.NEED_APPROVAL)
             val grant = pending(ToolRegistry.OPEN_APP)
             check(approvals.approve(grant.requestId))
-            val launched = open(target)
-            check(launched.packageName == target && launched.status in
-                setOf(ActionStatus.SUCCEEDED, ActionStatus.RESULT_UNKNOWN)) { launched.toString() }
-            check(grant.status == ApprovalRequestStatus.CONSUMED)
-            // A slow launch can exceed the short production observation window.
-            // Observe independently without issuing a second launch.
-            visible(target, "Papan normal")
+            verify(grant, "Papan normal") { open(target) }
             check(view("kenari", missing).status == ActionStatus.FAILED)
             check(view("unsupported").status == ActionStatus.FAILED)
             check(view("private").status == ActionStatus.FAILED)
@@ -180,10 +212,7 @@ class ExternalBoardTest {
             check(view("kenari").status == ActionStatus.NEED_APPROVAL)
             val fresh = pending(ToolRegistry.OPEN_URI)
             check(approvals.approve(fresh.requestId))
-            val handoff = view("kenari")
-            check(handoff.packageName == target && handoff.isSuccess) { handoff.toString() }
-            check(fresh.status == ApprovalRequestStatus.CONSUMED)
-            visible(target, "Halaman Kenari")
+            verify(fresh, "Halaman Kenari") { view("kenari") }
             check(view("kenari").status == ActionStatus.NEED_APPROVAL)
             check(approvals.reject(pending(ToolRegistry.OPEN_URI).requestId))
         } finally {

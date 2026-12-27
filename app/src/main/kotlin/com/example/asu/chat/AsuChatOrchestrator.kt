@@ -232,21 +232,36 @@ class AsuChatOrchestrator(
      * Accessibility cannot read the screen. A missing observation is never treated as
      * confirmation, so callers must keep the goal unverified in that case.
      */
-    private suspend fun awaitForegroundPackage(expectedPackage: String?, attempts: Int = 3): String? {
-        var observed: String? = null
-        repeat(attempts.coerceAtLeast(1)) { attempt ->
-            observed = try {
-                actionExecutor.observeScreen()?.packageName?.takeIf { it.isNotBlank() }
-            } catch (_: Exception) {
-                null
-            }
-            if (observed != null &&
-                (expectedPackage.isNullOrBlank() || observed.equals(expectedPackage, ignoreCase = true))
-            ) return observed
-            if (attempt < attempts - 1) kotlinx.coroutines.delay(120L)
+    private suspend fun awaitUriDestination(pkg: String?, target: String): com.example.asu.observe.ScreenDigest? {
+        if (pkg.isNullOrBlank() || target.isBlank()) return null
+        repeat(15) { attempt ->
+            val screen = try { actionExecutor.observeScreen() }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { null }
+            if (screen != null && GoalOutcomeGate.destinationVisible(screen, pkg, target)) return screen
+            if (attempt < 14) kotlinx.coroutines.delay(150L)
         }
-        return observed
+        return null
     }
+
+    private fun launchPackage(context: Context, action: String, target: String, details: String, goal: String): String? =
+        try {
+            when (action) {
+                ToolRegistry.OPEN_APP -> MusicPlayerTargetResolver.resolveOpenAppTargetPackage(target, context)
+                ToolRegistry.OPEN_URI -> {
+                    val named = com.example.asu.executor.UriHandlerPreference.requestedApp(details, goal)
+                    if (named != null) AppResolver.resolveAppPackage(named, context)
+                    else {
+                        val view = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(target))
+                            .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                        (com.example.asu.executor.resolveUriHandler(context.packageManager, view)
+                            as? com.example.asu.executor.UriHandlerResolution.Resolved)?.packageName
+                    }
+                }
+                else -> null
+            }
+        } catch (_: Exception) { null }
+
     /**
      * Shared CHAT/ONE_SHOT completion gate. Synchronous dispatch and late callbacks may race,
      * but D issues at most one attestation for this LiveAttempt; both paths reuse that handle.
@@ -1967,9 +1982,7 @@ class AsuChatOrchestrator(
                 val musicTargetKey = activeChainId
                 // Target PELUNCURAN aplikasi (openApp). Ini BUKAN otomatis target musik:
                 // aplikasi apa pun bisa dibuka lewat openApp (mis. WhatsApp).
-                val launchTargetPackage = if (!localOpen && action == ToolRegistry.OPEN_APP) {
-                    try { MusicPlayerTargetResolver.resolveOpenAppTargetPackage(target, context) } catch (_: Exception) { null }
-                } else null
+                val launchTargetPackage = launchPackage(context, action, target, approvalDetails, effectiveRequestText)
                 val mentionedPlayerPackage =
                     MusicPlayerTargetResolver.resolveMentionedPlayer(effectiveRequestText)
                 // Target VERIFIKASI musik diturunkan terpisah dan hanya menerima pemutar
@@ -2094,7 +2107,7 @@ class AsuChatOrchestrator(
                             )
                             val asyncForeground = if (
                                 asyncResultChecked.status == ActionStatus.SUCCEEDED && action == ToolRegistry.OPEN_URI
-                            ) awaitForegroundPackage(asyncResultChecked.packageName) else null
+                            ) awaitUriDestination(asyncResultChecked.packageName, target) else null
                             val asyncVerdict = GoalOutcomeGate.assessSingleAction(
                                 goal = effectiveRequestText,
                                 action = action,
@@ -2211,7 +2224,7 @@ class AsuChatOrchestrator(
                 // hanya bukti yang dibawa hasil eksekusi yang boleh disebut berhasil.
                 val foregroundAfterAction = if (musicCheckedResult.status == ActionStatus.SUCCEEDED &&
                     action == ToolRegistry.OPEN_URI
-                ) awaitForegroundPackage(musicCheckedResult.packageName) else null
+                ) awaitUriDestination(musicCheckedResult.packageName, target) else null
                 val goalVerdict = GoalOutcomeGate.assessSingleAction(
                     goal = effectiveRequestText,
                     action = action,
@@ -2361,7 +2374,7 @@ class AsuChatOrchestrator(
                                                     )
                                                     val asyncForeground = if (
                                                         asyncResultChecked.status == ActionStatus.SUCCEEDED && action == ToolRegistry.OPEN_URI
-                                                    ) awaitForegroundPackage(asyncResultChecked.packageName) else null
+                                                    ) awaitUriDestination(asyncResultChecked.packageName, target) else null
                                                     val asyncVerdict = GoalOutcomeGate.assessSingleAction(
                                                         goal = effectiveRequestText,
                                                         action = action,
@@ -2465,7 +2478,7 @@ class AsuChatOrchestrator(
                                             )
                                         val oneShotForeground = if (oneShotChecked.status == ActionStatus.SUCCEEDED &&
                                             action == ToolRegistry.OPEN_URI
-                                        ) awaitForegroundPackage(oneShotChecked.packageName) else null
+                                        ) awaitUriDestination(oneShotChecked.packageName, target) else null
                                         val oneShotVerdict = GoalOutcomeGate.assessSingleAction(
                                             goal = effectiveRequestText,
                                             action = action,
