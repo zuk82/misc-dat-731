@@ -11,7 +11,7 @@ Integrasi v1.1	UI-TD-09	Hambatan dan keputusan yang diperlukan terlihat.	PARTIAL
 Integrasi v1.1	UI-TD-10	Dashboard tetap nyaman pada layar ponsel.	PARTIAL	check-startup.sh	MainActivity API 29/33 #22. Dashboard kosong terbaca dalam potret. Lanskap hanya memperlihatkan bagian atas. Tugas panjang belum diuji.
 Integrasi v1.1	ACC-01	Mode default adalah Mandiri.	BLOCKED	PolicyHistoryTest.freshInstallRequiresExplicitActivation	ModeStore.get mengembalikan OFF pada instalasi baru. Dashboard emulator #22 juga OFF. Aktivasi Mandiri secara otomatis memerlukan keputusan pemilik.
 Integrasi v1.1	ACC-02	Penggantian mode berlaku pada semua adapter.	PARTIAL	ExecutionControlTest	Cakupan adapter dan kebijakan global belum dibuktikan
-Integrasi v1.1	ACC-03	Mode tidak mengubah kualitas pemahaman atau reasoning.	NOT_EXECUTED	-	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-03	Mode tidak mengubah kualitas pemahaman atau reasoning.	PARTIAL	ModeReasoningTest.localReasoningDoesNotDependOnExecutionMode	AsuChatOrchestrator. Robolectric API 33 menghasilkan jawaban identik untuk agenda, revisi, baterai dan pengalaman kosong pada OFF, MONITOR dan ON. Tanpa penilaian model daring.
 Integrasi v1.1	ACC-04	Task-only grant berlaku pada seluruh rantai task yang sah.	PARTIAL	TaskGrantStoreTest	Cakupan adapter dan kebijakan global belum dibuktikan
 Integrasi v1.1	ACC-05	Task-only grant tidak bocor ke task lain.	PARTIAL	TaskGrantStoreTest	Cakupan adapter dan kebijakan global belum dibuktikan
 Integrasi v1.1	ACC-06	User-blocked dapat diubah oleh pengguna.	PARTIAL	ActionExecutorSecurityTest	Cakupan adapter dan kebijakan global belum dibuktikan
