@@ -15,7 +15,19 @@ class RollbackRowsTest {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val db = AppDatabase.getInstance(ctx)
         val phase = InstrumentationRegistry.getArguments().getString("fixture")
-        check(phase in setOf("upgrade","reupgrade"))
+        check(phase in setOf("prepare","upgrade","reupgrade","measured"))
+        // Active startup intentionally retires cancelled chains. Preserve a
+        // quiescent snapshot under the real durable owner pause across installs.
+        val active = ExecutionControl.State.ACTIVE
+        val paused = ExecutionControl.State.PAUSED
+        if (phase == "prepare") {
+            ExecutionControl.change(ctx,active,paused)
+            check(ExecutionControl.state(ctx) == paused)
+            return@runBlocking
+        }
+        check(ExecutionControl.state(ctx) == paused)
+        ExecutionControl.change(ctx,paused,active)
+        check(ExecutionControl.state(ctx) == active)
         val scope = requireNotNull(UserPrefs(ctx).currentChatHistoryScope())
         val steps = PlannerEntity.serializeSteps(listOf(PlanStep("one","baca","runTermux","pwd",
             status = PlannerStatus.FAILED, dispatchStarted = true),
@@ -34,11 +46,23 @@ class RollbackRowsTest {
                 check(ManagedPlan.publish(db,ctx,row,scope))
                 check(db.termuxJobDao().insertJob(job) >= 0)
             }
-            check(db.plannerDao().getTask(key) == row)
+            check(db.plannerDao().getTask(key) == row) { "T40 $phase task $i changed" }
             check(db.termuxJobDao().getJobById(key) == job)
             check(AttestationAuthority.binding(ctx,row)?.profile == scope.profileId)
             check(row.parseSteps().last().dependencies.single() == job.stepId)
             check(ManagedPlan.admitted(ctx,row))
+            if (phase == "measured") {
+                check(StageChainCheckpointRepository(db.plannerDao()).clear(ctx,chain.chainId))
+                val retired = row.copy(stageChainState=RETIRED_CHAIN)
+                check(db.plannerDao().getTask(key) == retired)
+                check(!ManagedPlan.admitted(ctx,retired))
+                check(AttestationAuthority.binding(ctx,retired)?.profile == scope.profileId)
+                check(db.termuxJobDao().getJobById(key) == job)
+            }
+        }
+        if (phase != "measured") {
+            ExecutionControl.change(ctx,active,paused)
+            check(ExecutionControl.state(ctx) == paused)
         }
         db.openHelper.readableDatabase.query("PRAGMA integrity_check").use {
             check(it.moveToFirst() && it.getString(0) == "ok" && !it.moveToNext())

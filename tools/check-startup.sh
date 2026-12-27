@@ -79,7 +79,7 @@ measure() {
             printf '%s\t%s\t%s\t%s\t%s\n' "$sample" "$variant" "$phase" "$ms" "$pss" | tee -a device-proof/balanced.tsv
         done
     done
-    timeout 90 adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture reupgrade \
+    timeout 90 adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture measured \
         "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
 }
 window() {
@@ -148,6 +148,10 @@ if [[ "$1" == upgrade ]]; then
         preference
         if [[ "$phase" != rollback ]]; then
             adb -e install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            if [[ "$phase" == upgrade ]]; then
+                timeout 90 adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture prepare \
+                  "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
+            fi
             timeout 90 adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture "$phase" \
               "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
             echo "PASS T40 $phase 12 tasks and 12 shell journals"
