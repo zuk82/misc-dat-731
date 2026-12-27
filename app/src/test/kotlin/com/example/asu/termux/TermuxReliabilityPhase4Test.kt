@@ -732,4 +732,23 @@ class TermuxReliabilityPhase4Test {
         assertNull("Pekerjaan yang baru di-dispatch belum memiliki exitCode", dispatched.exitCode)
         assertTrue("Summary harus mencerminkan bahwa proses sedang menunggu respons", dispatched.summary.contains("menunggu respons") || dispatched.summary.contains("Terkirim"))
     }
+
+    @Test fun staleReceiverCannotFinishReplacement() {
+        val token = "reused"
+        TermuxBridge.execute(context, "uptime", token) {}
+        val old = context.registeredReceivers.values.single()
+        TermuxBridge.cancelCommand(context, token)
+        TermuxBridge.execute(context, "uptime", token) { error("stale callback") }
+        old.onReceive(context, null)
+        assertTrue(TermuxBridge.isCommandMonitored(token))
+        TermuxBridge.cancelCommand(context, token)
+    }
+
+    @Test fun missingExitAndMismatchedTokenCannotConfirmSuccess() = runBlocking {
+        val job = TermuxJobManager.createJob(context, "uptime")
+        val result = TermuxResult(TermuxStatus.SUCCEEDED, token = "other")
+        assertNull(TermuxJobManager.handleExecutionCallback(context, job.token, result))
+        val updated = TermuxJobManager.handleExecutionCallback(context, job.token, result.copy(token = job.token))
+        assertEquals("RESULT_UNKNOWN", updated?.status)
+    }
 }

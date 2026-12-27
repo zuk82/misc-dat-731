@@ -1524,6 +1524,7 @@ class AsuChatOrchestrator(
             val reply = if (!ExecutionControl.valid(context, ticket)) null else withContext(Dispatchers.IO) {
                 withCancellationSafeFallback(fallback = "Data lokal belum tersedia. Coba lagi nanti.") {
                     when (advice) {
+                        LocalAdvice.TermuxStatus -> com.example.asu.data.TermuxJobManager.latestStatus(context)
                         is LocalAdvice.Battery -> com.example.asu.awareness.DeviceAwareness(context, memoryManager)
                             .batteryReply(advice.concise, advice.suggest)
                         is LocalAdvice.Experience -> advice.recommend(memoryManager)
