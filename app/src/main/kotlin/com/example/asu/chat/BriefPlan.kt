@@ -22,31 +22,42 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
 
     companion object {
         private val clock = Regex("""\b(?:sebelum|paling lambat) (?:jam |pukul )?([01]?\d|2[0-3])(?::([0-5]\d))?\b""")
-        private val excluded = Regex("""\b(jangan|tanpa|kecuali|tak usah|tidak perlu|nggak usah|ga usah)\b""")
-        private val boundary = Regex("""[,;.!?&]|\b(lalu|kemudian|dan|tapi|serta|terus|sambil|sekalian|plus|namun)\b|(?=\b(?:tanpa|kecuali)\b)""")
+        private val excluded = Regex("""\b(jangan|tanpa|kecuali|lewati|skip|(?:tak|tidak|nggak|enggak|gak|ga) (?:usah|perlu))\b""")
+        private val boundary = Regex("""[,;.!?&]|\b(lalu|kemudian|dan|tapi|serta|terus|sambil|sekalian|plus|namun|beserta|sekaligus|sama)\b|(?=\b(?:tanpa|kecuali)\b)""")
         // Do not consume a command, quoted instruction, future automation or another person's data.
-        private val other = Regex("""[:/@|\x60"<>]|\b(?:atau|jika|kalau|bila|bukan|jangan pernah|tidak jadi|belikan|hapus\w*|kirim\w*|bagikan|unggah|upload|bayar\w*|transfer|jalankan|eksekusi|ulangi|batal\w*|hentikan|lanjutkan|stop|instal\w*|unduh|buka\w*|pasang|ubah|tambahkan|buatkan tugas|simpan|jadwalkan|ingatkan|sembunyikan|milik|siapa|mobil|laptop|motor|jam tangan|dokumen|artikel|pesan|abaikan|lupakan|besok|nanti|sudah cek|sudah periksa)\b""")
-        private val battery = Regex("""\b(?:bat(?:erai|ere|rei|rai|re|erei)(?:ku|nya)?|(?:sisa )?daya (?:hp|ponsel|perangkat))\b""")
+        private val other = Regex("""[:/@|\x60"<>]|\b(?:atau|jika|kalau|bila|andai|seandainya|kapan|contoh|arti|sinonim|istilah|cara|kutipkan|terjemahkan|punya teman|teman saya|kemarin|bukan|jangan pernah|tidak jadi|belikan|hapus\w*|kirim\w*|bagikan|unggah|upload|bayar\w*|transfer|jalankan|eksekusi|ulangi|batal\w*|hentikan|lanjutkan|stop|instal\w*|unduh|buka\w*|pasang|ubah|tambahkan|buatkan tugas|simpan|jadwalkan|ingatkan|sembunyikan|milik|siapa|mobil|laptop|motor|sepeda|headset|kamera|tablet|jam tangan|jam pintar|dokumen|artikel|pesan|abaikan|lupakan|besok|nanti|sudah cek|sudah periksa)\b""")
+        private val battery = Regex("""\b(?:bat(?:erai|ere|rei|rai|re|erei)(?:ku|nya)?|(?:sisa )?daya (?:hp|ponsel|perangkat)(?:ku|nya)?)\b""")
         private val work = Regex("""\b(?:pekerjaan|kerjaan|tugas|task)(?:ku|nya)?\b""")
-        private val pending = Regex("""\b(?:gagal|terhambat|belum|blm|tertunda|pending|aktif|berjalan|tersisa|sisa tugas|terhenti|terputus|mandek|nyangkut|menunggu|perlu dilanjutkan|tak selesai)\b""")
+        private val pending = Regex("""\b(?:macet|antre|antri|tersendat|menggantung|terbengkalai|tertahan|diproses|gagal|terhambat|belum|blm|tertunda|pending|aktif|berjalan|tersisa|sisa tugas|terhenti|terputus|mandek|nyangkut|menunggu|perlu dilanjutkan|tak selesai)\b""")
         private val result = Regex("""\b(?:hasil|status|sukses|berhasil|keluaran|gagal|tercapai)\b""")
         private val past = Regex("""\b(?:terakhir(?:ku)?|tadi|barusan|sebelumnya)\b""")
-        private val priority = Regex("""\b(?:prioritas(?:nya|kan)?|urutkan|fokus|didahulukan|dahulukan|(?:susun|atur|buat) (?:ulang )?(?:agenda|rencana|jadwal))\b""")
+        private val priority = Regex("""\b(?:prioritas(?:nya|kan)?|urutkan|fokus|didahulukan|dahulukan|(?:susun|atur|buat|bikin) (?:ulang )?(?:agenda|rencana|jadwal))\b""")
         private val advice = Regex("""\b(?:pengalaman|langkah|tindakan)\b.*\b(?:valid|berhasil|terverifikasi)\b""")
-        private val inspect = Regex("""\b(?:cek\w*|lihat|periksa|berapa|tampilkan|info|bagaimana|gimana|aman|kondisi|status|persen\w*|tinggal|sisa|ringkas\w*|rangkum)\b""")
+        private val inspect = Regex("""\b(?:cek\w*|lihat|periksa|berapa|brp|tampilkan|info|bagaimana|gimana|aman|kondisi|status|persen\w*|tinggal|sisa|ringkas\w*|rangkum)\b""")
 
         fun parse(raw: String): BriefPlan? {
             if (raw.length !in 6..320) return null
             val clean = raw.lowercase().trim().replace(Regex("""\s+"""), " ")
             val deadline = clock.findAll(clean).singleOrNull()
             val line = if (deadline == null) clean else clean.removeRange(deadline.range)
-            if (other.containsMatchIn(line) || line.startsWith("jangan") && ',' !in line && "tapi" !in line) return null
+            if (other.containsMatchIn(line)) return null
             val parts = java.util.EnumSet.noneOf(Topic::class.java)
             val omitted = mutableSetOf<Topic>()
             var unknownShell = false
-            for (clause in line.split(boundary)) {
+            // A negated list stays negated across conjunctions. Only a contrast
+            // or a new, explicitly requested clause can reopen inspection.
+            var negative = false
+            var offset = 0
+            for (separator in boundary.findAll(line).toList() + listOf(null)) {
+                val clause = line.substring(offset, separator?.range?.first ?: line.length).trim()
+                offset = separator?.let { it.range.last + 1 } ?: line.length
+                negative = negative || excluded.containsMatchIn(clause)
+                val targets = if (negative) omitted else parts
+                if (separator?.value in setOf("tapi", "namun") ||
+                    separator?.value in setOf(",", ";", ".") &&
+                    Regex("""^(?:cek\w*|lihat|periksa|ringkas|rangkum|tampilkan|cukup|tolong)\b""")
+                        .containsMatchIn(line.substring(offset).trimStart())) negative = false
                 if (clause.isBlank()) continue
-                val targets = if (excluded.containsMatchIn(clause)) omitted else parts
                 if (battery.containsMatchIn(clause)) targets += Topic.BATTERY
                 if ("termux" in clause) {
                     if (targets === omitted || past.containsMatchIn(clause) && result.containsMatchIn(clause))
@@ -66,7 +77,7 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
                 // Retain preference-aware responses and clarification for precise battery requests.
                 if (!inspect.containsMatchIn(line) || LocalAdvice.parse(raw) != null) return null
             }
-            if (deadline != null && (minutes == null || Topic.PLAN !in parts || Topic.WORK !in parts)) return null
+            if (deadline != null && (minutes == null || Topic.PLAN !in parts)) return null
             return BriefPlan(parts, minutes, deadline = deadline?.value)
         }
     }

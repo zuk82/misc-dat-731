@@ -9,14 +9,14 @@ import com.example.asu.prefs.ChatHistoryScope
 internal class WorkReview {
     private data class Focus(val owner: ChatHistoryScope, val at: Long)
     @Volatile private var focus: Focus? = null
-    fun remember(owner: ChatHistoryScope?) {
+    @Synchronized fun remember(owner: ChatHistoryScope?) {
         focus = owner?.let { Focus(it, SystemClock.elapsedRealtime()) }
     }
 
-    private val reference = Regex("""(?:tolong |coba )?(?:(?:bagaimana dengan|gimana|cek|lihat|periksa) )?yang (?:hasilnya )?(?:masih )?(?:gagal|menggantung|tertunda|belum pasti)(?: tadi| itu)?[?.!]?""")
+    private val reference = Regex("""(?:tolong |coba )?(?:(?:bagaimana dengan|gimana|cek|lihat|periksa|kenapa|mengapa|ada) )?yang (?:hasilnya )?(?:masih )?(?:gagal|menggantung|tertunda|nyangkut|belum berhasil|belum pasti|belum jelas)(?: kenapa)?(?: tadi| itu| sebelumnya| barusan)?(?: ada berapa)?(?: ya)?[?.!]?""")
     private val range = Regex("""\b(\d{1,4})\s*(?:menit|mnt)?\s+atau\s+(\d{1,4})\s*(?:menit|mnt)\b""")
-    private val quote = Regex("""(?:[“”‘’]|\b(?:kutip|kutipan|artinya|terjemahkan|arti kata)\b)""")
-    private val topic = Regex("""\b(?:baterai|termux|tugas|kerjaan|pekerjaan|batre)\b""")
+    private val quote = Regex("""(?:[“”‘’]|\b(?:kutip|kutipan|kutipkan|artinya|terjemahkan|arti kata|arti frasa|sinonim|istilah)\b)""")
+    private val topic = Regex("""\b(?:baterai|termux|tugas|kerjaan|pekerjaan|batre|daya ponsel|task)\b""")
     fun quoted(text: String): Boolean {
         if (text.length > 512 || text.startsWith("/")) return false
         val line = text.lowercase()
@@ -29,7 +29,8 @@ internal class WorkReview {
     fun needsSelection(text: String) = text.length <= 512 && !text.trimStart().startsWith("/") &&
         unresolved.containsMatchIn(text.lowercase())
 
-    fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
+    @Synchronized fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
+        if (owner != focus?.owner) focus = null
         if (text.length !in 6..320 || quoted(text)) return null
         val line = text.lowercase().trim()
         if (reference.matches(line)) {

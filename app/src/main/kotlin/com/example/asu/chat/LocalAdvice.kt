@@ -13,18 +13,31 @@ internal sealed interface LocalAdvice {
             // Resolve again on each turn. Never promote a past success to a grant.
             val recent = memory.listDVerifiedExperiences(
                 action = if (opening) ToolRegistry.OPEN_APP else null, limit = 20
-            ).mapNotNull { row -> ToolRegistry.find(row.action)?.let { row to it } }
-            val (row, tool) = recent.maxByOrNull { it.first.verifiedAt }
+            )
+            return explain(recent, System.currentTimeMillis())
+        }
+
+        internal fun explain(rows: List<com.example.asu.core.DVerifiedExperienceSummary>, now: Long): String {
+            val (row, tool) = rows.asSequence()
+                .filter { it.verifiedAt in 1..now && (!opening || it.action == ToolRegistry.OPEN_APP) }
+                .mapNotNull { row -> ToolRegistry.find(row.action)?.let { row to it } }
+                .maxByOrNull { it.first.verifiedAt }
                 ?: return "Belum ada hasil terverifikasi yang bisa dipakai. Sebutkan aplikasi atau tujuan yang kamu inginkan."
             val caution = when (tool.retrySafety) {
                 RetrySafety.NEVER_AUTO_RETRY -> "Periksa hasil sebelumnya agar tindakan tidak terjadi dua kali."
                 RetrySafety.STATE_DEPENDENT -> "Periksa layar dan tujuan saat ini sebelum mengulangi langkah."
                 RetrySafety.IDEMPOTENT -> "Pastikan tujuan masih sesuai sebelum memberi perintah baru."
             }
+            val at = java.text.SimpleDateFormat("dd MMM yyyy HH:mm z", java.util.Locale("id", "ID"))
+                .format(java.util.Date(row.verifiedAt))
+            val source = " Bukti lokal • $at. Keadaan saat ini belum diperiksa."
+            // History is useful for inspection even when too old to inform the next action.
+            if (now - row.verifiedAt > 30L * 86_400_000)
+                return "Bukti terakhir untuk ${tool.purpose} berusia lebih dari 30 hari.$source Periksa ulang sebelum memilih langkah."
             val pkg = row.targetPackage?.takeIf { opening && it.matches(Regex("""[a-zA-Z0-9_.]{3,120}""")) }
             val detail = pkg?.let { " Paket yang dibuka saat itu $it." }.orEmpty()
             return "Langkah terakhir yang terverifikasi melalui " + tool.surface + " • " + tool.purpose +
-                detail + " " + caution + " Saya belum mengulangi tindakan."
+                detail + source + " " + caution + " Saya belum mengulangi tindakan."
         }
     }
     data class Clarify(val message: String) : LocalAdvice

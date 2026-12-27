@@ -42,7 +42,7 @@ internal object DurationId {
             val hours = unit.value == "jam"
             if (end > 0) {
                 if (correction.containsMatchIn(gap)) result = 0
-                else if (!lastHours || hours || count >= 60 || gap !in listOf("", "dan")) return null
+                else if (!lastHours || hours || count >= 60 || gap !in listOf("", "dan", "lebih")) return null
             }
             result += if (hours) count * 60 else count
             lastHours = hours
