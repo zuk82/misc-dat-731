@@ -3,19 +3,36 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && -c /dev/kvm ]]
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 sudo chown "$(id -u)" /dev/kvm
-image='system-images;android-33;google_apis;x86_64'
+image='system-images;android-33;default;x86_64'
 sdkmanager --install emulator "$image" >/dev/null
 echo no | avdmanager create avd -n asu_ci -k "$image" --device pixel
-emulator @asu_ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
-emu=$!
-trap 'kill "$emu" || true' EXIT
-timeout 240 adb -e wait-for-device
-for attempt in {1..120}; do
-    [[ $(adb -e shell getprop sys.boot_completed | tr -d '\r') == 1 ]] && break
-    sleep 2
-done
-[[ $(adb -e shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
+echo 'disk.dataPartition.size=2048M' >> "$ANDROID_AVD_HOME/asu_ci.avd/config.ini"
+df -h "$ANDROID_AVD_HOME"
+emulator -list-avds
+emulator -accel-check
+adb start-server
+log="$RUNNER_TEMP/emulator.log"
+boot() {
+    emulator -avd asu_ci -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+        -gpu "$1" -memory 2048 -cores 2 -camera-back none -camera-front none >"$log" 2>&1 &
+    emu=$!
+    for attempt in {1..100}; do
+        kill -0 "$emu" 2>/dev/null || break
+        if [[ $(timeout 4 adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; then
+            return 0
+        fi
+        sleep 2
+    done
+    grep -Ei 'error|panic|fatal|space|unsupported|failed|not found' "$log" | tail -20 || true
+    kill "$emu" 2>/dev/null || true
+    wait "$emu" || true
+    return 1
+}
+boot off || boot swiftshader
+trap 'kill "$emu" 2>/dev/null || true' EXIT
 adb -e shell settings put system screen_off_timeout 1800000
 adb -e install app/build/outputs/apk/debug/app-debug.apk
 adb -e install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
