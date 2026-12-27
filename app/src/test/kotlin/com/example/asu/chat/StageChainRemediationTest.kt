@@ -349,7 +349,12 @@ class StageChainRemediationTest {
     }
 
     private suspend fun race(same: Boolean) {
-        val rows = listOf("left", if (same) "left" else "right").map(::attributableCorruptRow)
+        // Two calls to the fixture constructor can straddle a millisecond.
+        // D binds taskId + createdAt. Race identical persisted snapshots, not
+        // two incarnations of the same identifier rejected during setup.
+        val left = attributableCorruptRow("left")
+        val rows = listOf(left, if (same) left.copy() else attributableCorruptRow("right"))
+        assertEquals(if (same) 1 else 2, rows.distinct().size)
         rows.distinct().forEach {
             insertOwned(it)
             dispatchOperation("op-" + it.taskId, it.taskId)
