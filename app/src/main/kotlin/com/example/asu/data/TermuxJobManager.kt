@@ -57,12 +57,27 @@ object TermuxJobManager {
     private data class Recent(val ticket: ExecutionControl.Ticket, val id: String, val token: String)
     @Volatile private var recent: Recent? = null
 
-    private fun remember(context: Context, ticket: ExecutionControl.Ticket, job: TermuxJobEntity) {
+    internal fun visibleToSession(context: Context, job: TermuxJobEntity): Boolean = runCatching {
+        val ticket = ExecutionControl.ticket(context)
+        val prefs = context.getSharedPreferences("recent_shell", 0)
+        val ref = job.jobId + "@" + job.createdAt
+        ticket.owner != null && ExecutionControl.valid(context,ticket) && job.token == "tok_" + job.jobId &&
+            (prefs.getString(ref,null) == ticket.owner ||
+                (prefs.getString("id",null) == job.jobId && prefs.getString("owner",null) == ticket.owner))
+    }.getOrDefault(false)
+
+    @Synchronized private fun remember(context: Context, ticket: ExecutionControl.Ticket, job: TermuxJobEntity) {
         if (ticket.owner == null || !ExecutionControl.valid(context, ticket)) return
         recent = Recent(ticket, job.jobId, job.token)
         // Do not persist caller-provided identifiers or command text.
         if (job.jobId.matches(Regex("job_[0-9]+_[a-f0-9]{6}")) && job.token == "tok_" + job.jobId) runCatching {
-            context.getSharedPreferences("recent_shell", 0).edit()
+            val prefs = context.getSharedPreferences("recent_shell", 0)
+            val ref = job.jobId + "@" + job.createdAt
+            val edit = prefs.edit()
+            val refs = prefs.getString("refs", "").orEmpty().split(',').filter { it.isNotEmpty() && it != ref }
+            refs.drop(63).forEach { edit.remove(it) }
+            edit.putString("refs", (listOf(ref) + refs.take(63)).joinToString(","))
+                .putString(ref, ticket.owner)
                 .putString("owner", ticket.owner).putString("revision", ticket.revision)
                 .putString("id", job.jobId).putString("token", job.token).apply()
         }
@@ -524,7 +539,8 @@ object TermuxJobManager {
         try {
             val dao = AppDatabase.getInstance(appContext).termuxJobDao()
             val job = dao.getJobById(jobId) ?: return@withContext false
-            if (job.isTerminal) return@withContext false
+            if (job.isTerminal || (appContext.applicationContext is android.app.Application &&
+                job.jobId.startsWith("job_") && !visibleToSession(appContext,job))) return@withContext false
             val now = System.currentTimeMillis()
             val rows = dao.updateJobNonTerminal(jobId, TermuxStatus.CANCELLED.name, "$reason. Pemantauan dihentikan. Proses Termux mungkin masih berjalan.", now)
             if (rows > 0) {
@@ -550,7 +566,11 @@ object TermuxJobManager {
      * dan status RUNNING tidak pernah diklaim tanpa bukti runtime aktif.
      */
     internal fun statusLabel(job: TermuxJobEntity): String = when (job.status) {
-            TermuxStatus.SUCCEEDED.name -> "✅ Berhasil"
+            TermuxStatus.SUCCEEDED.name -> when {
+                job.exitCode != 0 -> "Kode keluar tidak konsisten. Periksa hasil."
+                "ASU_CLEANUP_FAILED" in job.stderr -> "Proses keluar 0. Pembersihan gagal."
+                else -> "✅ Berhasil keluar dengan kode 0. Tujuan perlu bukti terpisah."
+            }
             TermuxStatus.FAILED.name -> "❌ Gagal (Kode: ${job.exitCode ?: -1})"
             TermuxStatus.TIMED_OUT.name -> "⏳ Timeout (Perintah mungkin masih berjalan di latar)"
             TermuxStatus.RESULT_UNKNOWN.name -> "❓ Status Tidak Pasti"

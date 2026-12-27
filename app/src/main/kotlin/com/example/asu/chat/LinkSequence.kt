@@ -12,11 +12,12 @@ import java.util.UUID
 /** A short-lived user-authored itinerary. Screen content can prove arrival,
  * never supply a subsequent URL. A process restart discards all future legs. */
 internal class LinkSequence {
-    private class Trip(val owner: ExecutionControl.Ticket, val plans: List<LaunchPlan>) {
+    private class Trip(val owner: ExecutionControl.Ticket, var plans: List<LaunchPlan>) {
         val expires = SystemClock.elapsedRealtime() + 600_000L
         val verified = mutableListOf<String>()
         var pending: ActionApprovalRequest? = null
         var sending = false
+        var held = false
         fun current(ctx: Context) = SystemClock.elapsedRealtime() < expires &&
             ExecutionControl.valid(ctx, owner) && verified.none { AttestationAuthority.isOperationCancelled(ctx, it) }
     }
@@ -36,7 +37,9 @@ internal class LinkSequence {
                     p.pkg.length <= 80 && !Policy.isCoreHardBlocked(p.pkg)
             } }
         }
-        fun matches(line: String) = line.equals("lanjutkan tautan", true) ||
+        private const val CHANGE = "ganti tautan berikutnya "
+        private const val STATUS = "status rangkaian tautan"
+        fun matches(line: String) = line.equals(STATUS, true) || line.startsWith(CHANGE, true) || line.equals("lanjutkan tautan", true) ||
             line.equals("batalkan rangkaian tautan", true) ||
             (line.contains("https://", true) && separator.containsMatchIn(line))
     }
@@ -55,7 +58,30 @@ internal class LinkSequence {
             return "Sisa rangkaian dibatalkan. Tautan yang telah dikirim mungkin tetap terbuka."
         }
         if (ModeStore(ctx).get() == AsuMode.OFF) return "Mode OFF. Tidak ada tautan yang dibuka."
-        if (!line.equals("lanjutkan tautan", true)) {
+        if (line.equals(STATUS, true)) {
+            val trip = active ?: return "Tidak ada rangkaian tautan aktif."
+            val next = when {
+                trip.sending -> "Pemeriksaan sedang berlangsung."
+                trip.held -> "Periksa tujuan terakhir. Ganti tautan berikutnya dengan tujuan berbeda atau batalkan rangkaian tautan."
+                trip.pending != null -> "Persetujuan langkah berikutnya diperlukan."
+                else -> "Ketik lanjutkan tautan untuk meninjau langkah berikutnya."
+            }
+            return "${trip.verified.size} dari ${trip.plans.size} tujuan terverifikasi. $next"
+        }
+        if (line.startsWith(CHANGE, true)) {
+            val trip = active ?: return "Tidak ada rangkaian tautan aktif."
+            if (trip.sending) return "Tunggu hasil pemeriksaan dahulu."
+            val replacement = LaunchPlan.parse("buka " + line.drop(CHANGE.length))
+            if (replacement == null || replacement.action != ToolRegistry.OPEN_URI ||
+                replacement.pkg.length > 80 || Policy.isCoreHardBlocked(replacement.pkg) ||
+                replacement.target.split('/').any { it == "." || it == ".." } ||
+                trip.plans.any { it.target == replacement.target })
+                return "Gunakan tujuan HTTPS baru yang berbeda dan sebutkan aplikasinya."
+            trip.pending?.let { ActionApprovalManager.reject(it.requestId) }
+            trip.pending = null
+            trip.plans = trip.plans.toMutableList().also { it[trip.verified.size] = replacement }
+            trip.held = false
+        } else if (!line.equals("lanjutkan tautan", true)) {
             val plans = parse(line) ?: return "Sebutkan dua atau tiga tautan HTTPS berbeda dan aplikasi masing-masing. Tidak ada tindakan."
             if (active != null) return "Masih ada rangkaian aktif. Lanjutkan atau batalkan rangkaian tautan dahulu."
             val ticket = ExecutionControl.ticket(ctx)
@@ -64,6 +90,7 @@ internal class LinkSequence {
         }
         val trip = active ?: return "Tidak ada rangkaian tautan aktif. Tidak ada tautan yang diulang."
         if (trip.sending) return "Sedang memeriksa tujuan. Tunggu hasilnya."
+        if (trip.held) return turn(ctx, STATUS)
         val index = trip.verified.size
         val plan = trip.plans[index]
         val request = trip.pending ?: synchronized(ActionApprovalManager) {
@@ -107,7 +134,15 @@ internal class LinkSequence {
         } finally {
             synchronized(this) {
                 trip.sending = false
-                if (active === trip && trip.pending != null) active = null
+                if (active === trip && trip.pending != null) {
+                    if (trip.verified.isEmpty() || !trip.current(ctx)) active = null
+                    else {
+                        // No replay of a failed or uncertain leg. Keep the attested prefix
+                        // and accept only a different, explicitly approved destination.
+                        trip.held = true
+                        trip.pending = null
+                    }
+                }
             }
         }
     }

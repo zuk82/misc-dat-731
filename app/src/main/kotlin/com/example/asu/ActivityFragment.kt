@@ -279,16 +279,23 @@ class ActivityFragment : Fragment() {
         reads?.cancel()
         reads = viewLifecycleOwner.lifecycleScope.launch {
             val db = AppDatabase.getInstance(ctx)
+            val ticket = ExecutionControl.ticket(ctx)
             val plannerTasks = withContext(Dispatchers.IO) {
                 try {
-                    db.plannerDao().getAllTasks()
+                    db.plannerDao().getAllTasks().filter { row ->
+                        val ledger = com.example.asu.policy.AttestationAuthority
+                        if (row.stageChainState.isBlank()) ledger.unreserved(ctx,row.taskId)
+                        else ledger.binding(ctx,row)?.profile?.let { profile ->
+                            profile == com.example.asu.prefs.UserPrefs(ctx).recoveryScope()?.profileId
+                        } == true
+                    }
                 } catch (_: Exception) {
                     emptyList()
                 }
             }
             val termuxJobs = withContext(Dispatchers.IO) {
                 try {
-                    db.termuxJobDao().getRecentJobs(50)
+                    db.termuxJobDao().getRecentJobs(50).filter { TermuxJobManager.visibleToSession(ctx,it) }
                 } catch (_: Exception) {
                     emptyList()
                 }
@@ -296,6 +303,7 @@ class ActivityFragment : Fragment() {
 
             if (!isResumed || view == null) return@launch
 
+            if (ExecutionControl.ticket(ctx) != ticket) return@launch
             val unifiedList = mutableListOf<ActivityTaskItem>()
             plannerTasks.forEach { unifiedList.add(ActivityTaskItem.Planner(it)) }
             termuxJobs.forEach { unifiedList.add(ActivityTaskItem.Termux(it)) }
@@ -421,6 +429,10 @@ class ActivityFragment : Fragment() {
     }
 
     private fun showTermuxDetailDialog(job: TermuxJobEntity) {
+        if (!TermuxJobManager.visibleToSession(requireContext(),job)) {
+            refreshTasks()
+            return
+        }
         val ctx = requireContext()
         val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_task_detail, null)
 

@@ -20,6 +20,23 @@ class DurableShellTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private fun job(key: String) = TermuxJobEntity(key, "tok-$key", "pwd", "QUEUED", taskId="task", stepId="one")
 
+    @Test fun journalIsSessionBoundAndExitIsNotObjective() = runBlocking {
+        val prefs = UserPrefs(app)
+        requireNotNull(prefs.currentChatHistoryScope())
+        val row = Jobs.createJob(app,"pwd")
+        check(Jobs.visibleToSession(app,row))
+        check(prefs.rotateChatHistorySession())
+        check(!Jobs.visibleToSession(app,row))
+        check(!Jobs.cancelJob(app,row.jobId))
+        for (code in listOf(0,null)) {
+            val result = ActionResult(ActionStatus.SUCCEEDED, "PRIVATE",action="runTermux",exitCode=code,
+                stderr="ASU_CLEANUP_FAILED")
+            val response = com.example.asu.chat.ChatExecutionFeedback.asyncResult(result,true)
+            check("PRIVATE" !in response && "Sukses" !in response)
+            check(if (code == 0) "Pembersihan gagal" in response else "belum dapat dipastikan" in response)
+        }
+    }
+
     @Test fun atomicStepAcrossConnectionsAndReopen() = runBlocking {
         val a = AppDatabase.create(app, "jobs.db", true)
         val b = AppDatabase.create(app, "jobs.db", true)

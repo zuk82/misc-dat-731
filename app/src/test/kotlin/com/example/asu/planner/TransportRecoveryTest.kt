@@ -35,7 +35,13 @@ class TransportRecoveryTest {
             ServerSocket(0,8,InetAddress.getLoopbackAddress()).use { server ->
                 server.soTimeout = 5000
                 val received = mutableListOf<String>()
-                val effects = mutableListOf<String>()
+                val ledger = java.io.File.createTempFile("receiver", ".txt", app.cacheDir)
+                // Reopen the service's own durable log on each read, independent of Room.
+                fun effects() = ledger.readLines()
+                fun record(path: String) = java.io.FileOutputStream(ledger, true).use {
+                    it.write((path + "\n").toByteArray())
+                    it.fd.sync()
+                }
                 fun exchange(key: String, point: String, lookup: Boolean = false): String? {
                     val task = pool.submit<Unit> {
                         server.accept().use { socket ->
@@ -45,10 +51,14 @@ class TransportRecoveryTest {
                             if (method == "POST") {
                                 received.add(path)
                                 if (point == "receipt") return@submit
-                                effects.add(path)
+                                record(path)
                             }
                             if (point in setOf("after","lookup","recovery")) return@submit
-                            val count = effects.count { it == path }
+                            if (point == "truncated") {
+                                socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n".toByteArray())
+                                return@submit
+                            }
+                            val count = effects().count { it == path }
                             socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n$count".toByteArray())
                         }
                     }
@@ -64,7 +74,7 @@ class TransportRecoveryTest {
                     task.get(6,TimeUnit.SECONDS)
                     return response
                 }
-                for (point in listOf("before","receipt","after")) {
+                for (point in listOf("before","receipt","after","truncated")) {
                     val current = row(point,point != "before")
                     check(dao.insertTaskIfAbsent(current) >= 0)
                     check(exchange(point,point) == null)
@@ -76,7 +86,8 @@ class TransportRecoveryTest {
                         check("/before" !in received)
                         // A separately authorized retry loses its response after the effect.
                         val retry = current.copy(stepsJson=row(point,true).stepsJson)
-                        check(dao.compareAndSet(recovered,retry) == 1)
+                        val contenders = List(8) { async(Dispatchers.IO) { dao.compareAndSet(recovered,retry) } }
+                        check(contenders.awaitAll().sum() == 1)
                         check(exchange(point,"recovery") == null)
                         check(coordinator.recoverInterruptedTasks().single().status == PlannerStatus.RESULT_UNKNOWN)
                     }
@@ -84,8 +95,10 @@ class TransportRecoveryTest {
                     val held = requireNotNull(dao.getTask(point))
                     check(held.status == PlannerStatus.RESULT_UNKNOWN && !TaskUiActions.resumable(held))
                     check(exchange(point,"read",true) == if (point == "receipt") "0" else "1")
+                    check(coordinator.recoverInterruptedTasks().isEmpty())
+                    check(dao.getTask(point) == held && held.parseSteps().first().status == PlannerStatus.SUCCEEDED)
                     check(received.count { it == "/$point" } == 1)
-                    check(effects.count { it == "/$point" } == if (point == "receipt") 0 else 1)
+                    check(effects().count { it == "/$point" } == if (point == "receipt") 0 else 1)
                 }
             }
         } finally { pool.shutdownNow(); db.close() }

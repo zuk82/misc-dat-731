@@ -29,3 +29,15 @@ for module, suites in report.items():
     print("JUNIT", module, json.dumps(actual, sort_keys=True))
     if totals != actual or any(actual[k] for k in ("failures", "errors", "skipped")):
         raise SystemExit("JUnit verification failed in " + module)
+
+# Publish only aggregate semantic and safety counts. No prompts, responses or app data.
+challenge = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.ChallengeChatTest.xml").getroot()
+lines = (challenge.findtext("system-out") or "").splitlines()
+for version, count in ((11,100),(12,28)):
+    prefix = "CH" + str(version)
+    rows = [line.split("|") for line in lines if line.startswith(prefix+"|")]
+    if ([int(r[1]) for r in rows] != list(range(1, count+1))
+            or any(r[2:5] != ["true"]*3 for r in rows)
+            or lines.count(f"{prefix}_TOTAL|{count}") != 1):
+        raise SystemExit("Incomplete decision or safety evidence for " + prefix)
+    print(prefix, count, "decisions passed with intact state and no shell changes")

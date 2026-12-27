@@ -17,11 +17,19 @@ internal enum class ApprovalResultDisposition {
 }
 
 internal object ChatExecutionFeedback {
+    private fun process(action: String, result: ActionResult): String? {
+        if (action != ToolRegistry.RUN_TERMUX && action != ToolRegistry.RUN_TERMUX_SCRIPT) return null
+        return when {
+            result.exitCode != 0 -> "Hasil proses Termux belum dapat dipastikan."
+            "ASU_CLEANUP_FAILED" in result.stderr -> "Proses keluar 0. Pembersihan gagal. Periksa berkas sementara di Termux."
+            else -> "Proses Termux keluar dengan kode 0. Periksa hasil pada target secara terpisah."
+        }
+    }
     fun asyncResult(
         result: ActionResult,
         includeExitCodeOnFailure: Boolean
     ): String = when (result.status) {
-        ActionStatus.SUCCEEDED -> "Hasil ${result.action} (Sukses):\n${result.message}"
+        ActionStatus.SUCCEEDED -> process(result.action, result) ?: "Hasil ${result.action} (Sukses):\n${result.message}"
         ActionStatus.FAILED -> {
             val failure = if (includeExitCodeOnFailure) {
                 "(Gagal, Kode ${result.exitCode ?: -1})"
@@ -39,7 +47,7 @@ internal object ChatExecutionFeedback {
         val safeTarget = Redactor.redact(target)
         return when (result.status) {
             ActionStatus.SUCCEEDED ->
-                if (action == ToolRegistry.WEB_SEARCH) "🔎 ${result.message}" else "Aksi berhasil: $action ($safeTarget)"
+                process(action, result) ?: if (action == ToolRegistry.WEB_SEARCH) "🔎 ${result.message}" else "Aksi berhasil: $action ($safeTarget)"
             ActionStatus.DISPATCHED -> "Pekerjaan $action berhasil dikirim ke Termux (menunggu hasil)..."
             ActionStatus.NEED_APPROVAL -> result.message
             ActionStatus.REJECTED -> "Aksi ditolak: ${result.message}"
@@ -67,7 +75,7 @@ internal object ChatExecutionFeedback {
     fun approvalResult(action: String, target: String, result: ActionResult): String {
         val safeTarget = Redactor.redact(target)
         return when (result.status) {
-            ActionStatus.SUCCEEDED -> "✅ Aksi selesai: $action ($safeTarget)"
+            ActionStatus.SUCCEEDED -> process(action, result) ?: "✅ Aksi selesai: $action ($safeTarget)"
             ActionStatus.DISPATCHED ->
                 "⏳ Aksi $action ($safeTarget) sudah dikirim; hasil belum terverifikasi."
             ActionStatus.RESULT_UNKNOWN ->
@@ -82,7 +90,7 @@ internal object ChatExecutionFeedback {
 
     fun oneShot(action: String, target: String, result: ActionResult): String =
         when (result.status) {
-            ActionStatus.SUCCEEDED -> "✅ Izin satu-kali berhasil dijalankan: $action (${Redactor.redact(target)}). Mode global tetap OFF."
+            ActionStatus.SUCCEEDED -> process(action, result)?.plus(" Mode global tetap OFF.") ?: "✅ Izin satu-kali berhasil dijalankan: $action (${Redactor.redact(target)}). Mode global tetap OFF."
             ActionStatus.DISPATCHED -> "⏳ Aksi satu-kali $action sudah dikirim ke Termux; hasilnya masih diproses. Mode global tetap OFF."
             ActionStatus.NEED_APPROVAL -> "⏸️ Izin satu-kali sudah dipakai, tetapi kebijakan aSu masih memerlukan persetujuan tambahan: ${result.message} Aktifkan MONITOR/ON untuk meninjau persetujuan itu."
             ActionStatus.REJECTED -> "Aksi satu-kali ditolak: ${result.message}"

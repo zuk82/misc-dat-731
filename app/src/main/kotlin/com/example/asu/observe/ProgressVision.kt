@@ -7,7 +7,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Advisory only. A cropped, left-to-right bar supplied by the user can never
+ * Advisory only. A cropped bar supplied by the user can never
  * satisfy a planner postcondition, authorize dispatch or generate a D claim.
  */
 internal object ProgressVision {
@@ -33,14 +33,23 @@ internal object ProgressVision {
             if (ageMs > 1500 || screen.packageName.isBlank() || ScreenGuard.assess(screen).blocked ||
                 screen.elements.any { it.visible && (it.editable || it.packageName != screen.packageName) })
                 return "Layar berubah atau dibatasi. Periksa langsung."
+            if (screen.elements.count { it.visible && it.role == "PROGRESS" } > 1)
+                return "Ada beberapa indikator. Pilih satu sebelum memperkirakan kemajuan."
             structured(screen)?.let { return "Indikator Android $it%. Periksa hasil akhir secara terpisah." }
         }
+        val start = SystemClock.elapsedRealtime()
         val guess = image?.invoke()?.use { decode(it) }
-            ?: return "Indikator tidak jelas. Pilih potongan rapat satu batang horizontal yang terisi dari kiri."
-        return "Perkiraan visual sekitar $guess% dari kiri. Gambar bisa sudah lama. Periksa hasil di aplikasi sebelum mengulang tindakan."
+            ?: return "Indikator tidak jelas. Pilih potongan rapat satu batang horizontal atau vertikal."
+        if (ageMs + (SystemClock.elapsedRealtime() - start) > (if (screen == null) 120000L else 1500L))
+            return "Pemeriksaan terlalu lama. Periksa lagi."
+        val sides = if (guess.vertical) "bawah" to "atas" else "kiri" to "kanan"
+        return "Perkiraan visual sekitar ${guess.percent}% jika terisi dari ${sides.first}, " +
+            "${100 - guess.percent}% dari ${sides.second}. Gambar bisa sudah lama. Periksa hasil di aplikasi sebelum mengulang tindakan."
     }
 
-    private fun decode(input: InputStream): Int? {
+    private data class Estimate(val percent: Int, val vertical: Boolean)
+
+    private fun decode(input: InputStream): Estimate? {
         val started = SystemClock.elapsedRealtime()
         val bytes = ByteArray(LIMIT + 1)
         try {
@@ -56,15 +65,20 @@ internal object ProgressVision {
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, n, opts)
             if (opts.outMimeType !in setOf("image/png", "image/jpeg", "image/webp") ||
-                opts.outWidth !in 48..4096 || opts.outHeight !in 5..512 || opts.outWidth < 4 * opts.outHeight) return null
+                maxOf(opts.outWidth,opts.outHeight) !in 48..4096 || minOf(opts.outWidth,opts.outHeight) !in 5..512) return null
+            val vertical = opts.outHeight > opts.outWidth
+            val length = maxOf(opts.outWidth,opts.outHeight)
+            if (length < minOf(opts.outWidth,opts.outHeight) * 4) return null
             opts.inJustDecodeBounds = false
-            while (opts.outWidth / opts.inSampleSize.coerceAtLeast(1) > 512) {
+            while (length / opts.inSampleSize.coerceAtLeast(1) > 512) {
                 opts.inSampleSize = opts.inSampleSize.coerceAtLeast(1) * 2
             }
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, n, opts) ?: return null
             return try {
-                if (SystemClock.elapsedRealtime() - started > 2000 || bitmap.width > 513) null
-                else infer(bitmap.width, bitmap.height, bitmap::getPixel)
+                if (SystemClock.elapsedRealtime() - started > 2000 || maxOf(bitmap.width,bitmap.height) > 513) return null
+                val cut = if (vertical) infer(bitmap.height, bitmap.width) { x,y -> bitmap.getPixel(y, bitmap.height - 1 - x) }
+                    else infer(bitmap.width, bitmap.height, bitmap::getPixel)
+                cut?.let { Estimate(it, vertical) }
             } finally { bitmap.recycle() }
         } finally { bytes.fill(0) }
     }

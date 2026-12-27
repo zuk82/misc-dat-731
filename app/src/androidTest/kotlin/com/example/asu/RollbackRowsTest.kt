@@ -60,6 +60,47 @@ class RollbackRowsTest {
                 check(db.termuxJobDao().getJobById(key) == job)
             }
         }
+        val states = listOf("RUNNING","READY","SUCCEEDED","FAILED","CANCELLED","RESULT_UNKNOWN","WAITING_RESULT")
+        val originals = states.associateWith { state ->
+            val key = "mixed-$state"
+            val chain = ChainState(key,"kontrol $state",false,1,0,0,"", savedAt=seed,chainId="chain-$key")
+            val first = PlanStep("audit","cek","runTermux","pwd",status="SUCCEEDED",dispatchStarted=true)
+            val next = PlanStep("next","baca","runTermux","uptime",dependencies=listOf("audit"),
+                status=if (state == "READY") "PLANNED" else state, dispatchStarted=state != "READY")
+            PlannerEntity(key,chain.goal,state,PlannerEntity.serializeSteps(listOf(first,next)),
+                currentStepIndex=if (state == "SUCCEEDED") 2 else 1, createdAt=seed,updatedAt=seed+1,
+                stageChainState=StageChainStore.toJson(chain).toString())
+        }
+        for ((state,row) in originals) {
+            val job = TermuxJobEntity(row.taskId,"token-${row.taskId}","pwd","SUCCEEDED",exitCode=0,
+                taskId=row.taskId,stepId="audit",createdAt=seed,updatedAt=seed+1)
+            if (phase == "upgrade") {
+                check(ManagedPlan.publish(db,ctx,row,scope))
+                check(db.termuxJobDao().insertJob(job) >= 0)
+            }
+            check(db.plannerDao().getTask(row.taskId) == row) { "T40 mixed $state changed at $phase" }
+            check(db.termuxJobDao().getJobById(row.taskId) == job)
+            check(AttestationAuthority.binding(ctx,row)?.profile == scope.profileId)
+            check(row.parseSteps().last().dependencies.single() == job.stepId)
+        }
+        if (phase == "measured") {
+            val chat = AsuChatOrchestrator(db,UserPrefs(ctx))
+            chat.recoverInterruptedTasks(ctx)
+            chat.recoverInterruptedTasks(ctx)
+            for ((state,row) in originals) {
+                val actual = requireNotNull(db.plannerDao().getTask(row.taskId))
+                val expected = when (state) {
+                    "RUNNING" -> PlannerRecoveryPolicy.recoverInterruptedTask(row,actual.updatedAt)
+                    "WAITING_RESULT" -> PlannerRecoveryPolicy.recoverWaitingResultTask(row,null,actual.updatedAt)
+                    else -> row
+                }
+                check(actual == expected) { "T40 recovery $state" }
+                check(AttestationAuthority.binding(ctx,actual)?.profile == scope.profileId)
+                check(db.termuxJobDao().latestForStep(row.taskId,"next") == null)
+                // Fence test-owned rows after comparison so no READY fixture can become real work.
+                check(StageChainCheckpointRepository(db.plannerDao()).clear(ctx,"chain-${row.taskId}"))
+            }
+        }
         if (phase != "measured") {
             ExecutionControl.change(ctx,active,paused)
             check(ExecutionControl.state(ctx) == paused)

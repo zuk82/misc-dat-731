@@ -106,7 +106,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (result.resultCode == Activity.RESULT_OK) {
             val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
             if (!spokenText.isNullOrBlank()) {
-                setVoiceState("Memahami perintah: \"$spokenText\"")
+                setVoiceState("Memahami perintah suara.")
                 etMessage.setText(spokenText)
                 sendMessage(spokenText)
             } else {
@@ -235,7 +235,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                 .setItems(arrayOf("Baca dokumen", "Perkirakan progres dari gambar")) { _, which ->
                     if (which == 0) filePickerLauncher.launch("*/*")
                     else AlertDialog.Builder(ctx).setTitle("Indikator tanpa angka")
-                        .setMessage("Jika angka tidak tersedia, pilih potongan rapat satu batang dari kiri, maksimal 2 MB. Hindari data pribadi. Analisis hanya di perangkat, tanpa menyimpan gambar atau jawaban.")
+                        .setMessage("Jika angka tidak tersedia, pilih potongan rapat satu batang horizontal atau vertikal, maksimal 2 MB. Hindari data pribadi. Analisis hanya di perangkat, tanpa menyimpan gambar atau jawaban.")
                         .setNegativeButton("Batal", null)
                         .setPositiveButton("Pilih potongan") { _, _ ->
                             prefs.currentChatHistoryScope()
@@ -344,6 +344,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun setVoiceState(stateText: String) {
         if (isAdded && view != null && ::tvVoiceState.isInitialized) {
+            if (tvVoiceState.text.toString() == stateText) return
+            tvVoiceState.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
             tvVoiceState.text = stateText
         }
     }
@@ -785,7 +787,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                                 val spokenText = matches?.firstOrNull()?.trim()
                                 if (!spokenText.isNullOrBlank()) {
-                                    setVoiceState("Memahami perintah: \"$spokenText\"")
+                                    setVoiceState("Memahami perintah suara.")
                                     etMessage.setText(spokenText)
                                     sendMessage(spokenText)
                                 } else {

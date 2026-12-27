@@ -154,11 +154,25 @@ if [[ "$1" == upgrade ]]; then
             fi
             timeout 90 adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture "$phase" \
               "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
-            echo "PASS T40 $phase 12 tasks and 12 shell journals"
+            echo "PASS T40 $phase 19 tasks and 19 shell journals"
         fi
         adb -e shell am force-stop "$app"
     done
     measure
+    echo "PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch" | tee device-proof/t40-mixed.txt
+    adb -e shell am force-stop "$app"
+    start active-after-recovery
+    window active-recovery homeWordmark
+    printf 'cycle\tpss_kb\n' > device-proof/navigation.tsv
+    for cycle in {1..8}; do
+        adb -e shell input keyevent KEYCODE_HOME
+        sleep 1
+        start "return-$cycle"
+        sleep 2
+        adb -e shell dumpsys meminfo "$app" | tr -d '\r' |
+            awk -v n="$cycle" '/^[ ]*TOTAL[ ]+[0-9]+/ {v=$2} /^[ ]*TOTAL PSS:/ && !v {v=$3} END{if (v) print n "\t" v; else exit 1}' >> device-proof/navigation.tsv
+    done
+    window after-navigation homeWordmark
     adb -e shell am force-stop "$app"
     exit 0
 fi

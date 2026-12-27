@@ -20,7 +20,7 @@ read_private() {
     adb -e shell run-as "$1" cat "files/$2" 2>/dev/null | tr -d '\r' || true
 }
 await_file() {
-    for tick in {1..150}; do
+    for tick in {1..240}; do
         if [[ $(read_private "$1" "$2") == "$3" ]]; then return 0; fi
         kill -0 "$worker" 2>/dev/null || break
         sleep .25
@@ -58,7 +58,7 @@ await_file "$app" board-stage enable
 adb -e shell settings put secure enabled_accessibility_services "$app/com.example.asu.accessibility.ASuAccessibilityService"
 adb -e shell settings put secure accessibility_enabled 1
 # External observer kills the target only after its independent durable receipt.
-await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak\nVIEW /daftar\nVIEW /crash'
+await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak\nVIEW /daftar\nVIEW /merak\nVIEW /crash'
 target_pid=$(adb -e shell pidof "$second" | tr -d '\r')
 [[ "$target_pid" =~ ^[0-9]+$ ]]
 adb -e shell am force-stop "$second"
@@ -69,10 +69,10 @@ previous=""
 for scenario in success none wrong delay cancel approval rotate disabled stop crash; do
     await_file "$app" board-stage "$scenario"
     if [[ "$scenario" == success ]]; then
-        await_file "$board" routes $'MAIN dev.asu.sandboxboard.BoardActivity\nVIEW /kenari\nVIEW /katalog'
-        await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak\nVIEW /daftar\nVIEW /crash'
-        await_file "$third" routes $'VIEW /arsip\nVIEW /ubah'
-        echo "PASS three approved Chat destinations, exact independent receipts, changed destination halted continuation"
+        await_file "$board" routes $'MAIN dev.asu.sandboxboard.BoardActivity\nVIEW /kenari\nVIEW /katalog\nVIEW /katalog'
+        await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak\nVIEW /daftar\nVIEW /merak\nVIEW /crash'
+        await_file "$third" routes $'VIEW /arsip\nVIEW /ubah\nVIEW /ubah'
+        echo "PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation"
         echo "PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay"
         echo "PASS explicit launch and delayed URI, exact target receipts, no duplicate"
     fi

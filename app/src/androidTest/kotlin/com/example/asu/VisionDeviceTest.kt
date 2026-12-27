@@ -22,6 +22,13 @@ class VisionDeviceTest {
             check("40%" in answer && "Perkiraan" in answer)
             (SystemClock.elapsedRealtimeNanos()-start)/1000
         }
+        val vertical = Bitmap.createBitmap(12,200,Bitmap.Config.ARGB_8888)
+        vertical.setPixels(IntArray(2400) { if (it / 12 >= 140) -1 else -16777216 },0,12,0,0,12,200)
+        val output = ByteArrayOutputStream()
+        check(vertical.compress(Bitmap.CompressFormat.PNG,100,output))
+        vertical.recycle()
+        val reading = ProgressVision.inspect(null,0,true) { output.toByteArray().inputStream() }
+        check("30%" in reading && "bawah" in reading && "70%" in reading && "atas" in reading)
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         ctx.openFileOutput("vision-us.txt",0).bufferedWriter().use { it.write(times.joinToString("\n")) }
     }
