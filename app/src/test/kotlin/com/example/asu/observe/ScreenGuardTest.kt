@@ -132,6 +132,16 @@ class ScreenGuardTest {
         assertTrue(text.contains("Aplikasi di depan: com.bank"))
     }
 
+    @Test fun foregroundOutputExcludesForeignAndEditorContent() {
+        val screen = ScreenDigest("com.front", listOf("[com.front] Berkas", "[com.other] PRIVATE_MARKER"))
+        assertFalse(screen.render().contains("PRIVATE_MARKER"))
+        assertTrue(screen.render().contains("Berkas"))
+        val editor = UiElementSnapshot("field","com.front","EDIT_TEXT","EditText", text="PRIVATE_MARKER",
+            left=0,top=0,right=200,bottom=50,editable=true)
+        assertFalse(screen.copy(elements=listOf(editor)).render().contains("PRIVATE_MARKER"))
+        assertFalse(screen.copy(lines=listOf("[com.android.permissioncontroller] PRIVATE_MARKER")).render().contains("PRIVATE_MARKER"))
+    }
+
     private val ctx: Context = object : ContextWrapper(null) {}
 
     private fun executor(mode: AsuMode) =

@@ -89,6 +89,11 @@ for scenario in success none wrong delay cancel approval rotate disabled stop cr
     previous=$scenario
 done
 await_file "$board" receipt "crash 1 pending"
+# Cut connectivity only after durable receipt and before client observation.
+adb -e shell cmd connectivity airplane-mode enable
+trap 'adb -e shell cmd connectivity airplane-mode disable' EXIT
+[[ $(adb -e shell settings get global airplane_mode_on | tr -d '\r') == 1 ]]
+echo "F04 airplane mode on after receipt"
 old=$(read_private "$app" board-ticket | head -1)
 [[ "$old" =~ ^[0-9]+$ ]]
 adb -e shell am force-stop "$app"
@@ -99,6 +104,9 @@ for tick in {1..60}; do
     sleep .5
 done
 [[ $(read_private "$board" receipt) == "crash 1 done" ]]
+adb -e shell cmd connectivity airplane-mode disable
+trap - EXIT
+[[ $(adb -e shell settings get global airplane_mode_on | tr -d '\r') == 0 ]]
 instrument reopen | tee /dev/stderr | grep -F 'OK (1 test)'
 [[ $(read_private "$board" receipt) == "crash 1 done" ]]
 echo "PASS external crash pid=$old pending before kill, independently completed once, recovered unknown"

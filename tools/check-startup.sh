@@ -99,6 +99,12 @@ if [[ "$1" == upgrade ]]; then
         start "$phase"
         capture "$phase"
         preference
+        if [[ "$phase" != rollback ]]; then
+            adb -e install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture "$phase" \
+              "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
+            echo "PASS T40 $phase 12 tasks and 12 shell journals"
+        fi
         adb -e shell am force-stop "$app"
     done
     measure updated

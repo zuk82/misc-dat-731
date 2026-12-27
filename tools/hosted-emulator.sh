@@ -51,6 +51,7 @@ stage() {
 }
 if [[ "$AVD_API" == 29 ]]; then stage upgrade tools/check-startup.sh upgrade; fi
 stage navigation tools/check-startup.sh navigation
+if [[ "$AVD_API" == 29 ]]; then stage provider tools/check-provider.sh; fi
 if [[ "$AVD_API" == 33 ]]; then
     adb -e shell settings put system user_rotation 0
     adb -e shell settings put system font_scale 1.0
@@ -64,5 +65,6 @@ if [[ "$AVD_API" == 33 ]]; then
     adb -e shell am force-stop com.example.asu.qxpdjj
     adb -e shell settings delete secure enabled_accessibility_services
     stage storage tools/check-seal-restart.sh storage
+    stage reboot tools/check-seal-restart.sh reboot
 fi
 exit "$failed"

@@ -222,6 +222,7 @@ class ActionExecutor(
 
     /** Alat observeScreen untuk AI: hanya membaca dan mengikuti ModeGate. */
     fun executeObserveScreen(context: Context, expectedPackage: String? = null): ActionResult {
+        val admission = com.example.asu.ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.OBSERVE_SCREEN, "")?.let { return it }
         val digest = observeScreen()
             ?: return ActionResult(ActionStatus.FAILED, "Layar tidak dapat dibaca (layanan aksesibilitas tidak aktif atau layar kosong).", action = ToolRegistry.OBSERVE_SCREEN, target = "")
@@ -238,6 +239,8 @@ class ActionExecutor(
             Log.w(TAG, "MUSIC_SESSION_CHECK_FAILED", error)
             MusicPlaybackEvidence.PlaybackState.Unavailable
         }
+        if (!com.example.asu.ExecutionControl.valid(context, admission))
+            return ActionResult(ActionStatus.REJECTED, "Sesi observasi berubah.", ToolRegistry.OBSERVE_SCREEN)
         val observation = digest.render() +
             "\n" + MusicPlaybackEvidence.renderEvidence(playbackState)
         return ActionResult(

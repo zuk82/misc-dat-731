@@ -1559,7 +1559,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        DeviceRoutes.matches(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        DeviceRoutes.matches(text) || ShellInspection.parse(text) != null || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1612,6 +1612,20 @@ class AsuChatOrchestrator(
             withContext(Dispatchers.Main) {
                 listener.onUserMessageAdded(text)
                 listener.onAiMessageAdded(if (prefs.recoveryScope() == identity) reply else "Sesi berubah. Periksa kembali.")
+            }
+            return
+        }
+        ShellInspection.parse(text)?.let { request ->
+            val ticket = ExecutionControl.ticket(context)
+            val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                withCancellationSafeFallback(fallback = "Pemeriksaan Termux belum dapat dipastikan.") {
+                    if (identity == null) "Periksa sesi terlebih dahulu."
+                    else ShellInspection.inspect(context, request, actionExecutor)
+                }
+            }
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded(if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket))
+                    reply else "Kontrol atau sesi berubah. Hasil tidak digunakan.")
             }
             return
         }

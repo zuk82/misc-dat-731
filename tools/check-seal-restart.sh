@@ -8,6 +8,7 @@ run_phase() {
 }
 points=(bound before intent between sealed committed)
 if [[ ${1:-} == storage ]]; then points=(storage); fi
+if [[ ${1:-} == reboot ]]; then points=(between); fi
 for point in "${points[@]}"; do
     id=seal-$point-$(date +%s)-$$
     adb -e shell input keyevent KEYCODE_WAKEUP
@@ -22,8 +23,24 @@ for point in "${points[@]}"; do
         sleep 1
     done
     [[ "$old" =~ ^[0-9]+$ ]]
-    adb -e shell am force-stop "$pkg"
-    wait "$writer" || true
+    if [[ ${1:-} == reboot ]]; then
+        boot=$(adb -e shell cat /proc/sys/kernel/random/boot_id)
+        adb -e reboot
+        wait "$writer" || true
+        timeout 150 adb -e wait-for-device
+        for tick in {1..90}; do
+            if [[ $(adb -e shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; then break; fi
+            sleep 2
+        done
+        new=$(adb -e shell cat /proc/sys/kernel/random/boot_id)
+        [[ -n "$boot" && -n "$new" && "$boot" != "$new" ]]
+        adb -e shell input keyevent KEYCODE_WAKEUP
+        adb -e shell wm dismiss-keyguard
+        echo 'F05 Android boot identity changed while revoking'
+    else
+        adb -e shell am force-stop "$pkg"
+        wait "$writer" || true
+    fi
     run_phase read | tee /dev/stderr | grep -F 'OK (1 test)'
     echo "PASS restart $point pid=$old"
 done

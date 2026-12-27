@@ -16,8 +16,12 @@ internal class WorkReview {
     private val reference = Regex("""(?:tolong |coba )?(?:(?:bagaimana dengan|gimana|cek|lihat|periksa) )?yang (?:hasilnya )?(?:masih )?(?:gagal|menggantung|tertunda|belum pasti)(?: tadi| itu)?[?.!]?""")
     private val range = Regex("""\b(\d{1,4})\s*(?:menit|mnt)?\s+atau\s+(\d{1,4})\s*(?:menit|mnt)\b""")
     private val quote = Regex("""(?:[“”‘’]|\b(?:kutip|kutipan|artinya|terjemahkan|arti kata)\b)""")
-    fun quoted(text: String) = text.length <= 512 && quote.containsMatchIn(text.lowercase()) &&
-        Regex("""\b(?:baterai|termux|tugas|kerjaan|pekerjaan|batre)\b""").containsMatchIn(text.lowercase())
+    private val topic = Regex("""\b(?:baterai|termux|tugas|kerjaan|pekerjaan|batre)\b""")
+    fun quoted(text: String): Boolean {
+        if (text.length > 512 || text.startsWith("/")) return false
+        val line = text.lowercase()
+        return quote.containsMatchIn(line) && topic.containsMatchIn(line)
+    }
 
     fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
         if (text.length !in 6..320 || quoted(text)) return null

@@ -16,7 +16,7 @@
     
     <!-- Accessibility Labels -->
     <string name="asu_accessibility_label">aSu accessibility observer</string>
-    <string name="asu_accessibility_description">Observes visible UI only when explicitly enabled by the user. It does not perform automatic actions.</string>
+    <string name="asu_accessibility_description">Saat diaktifkan, aSu dapat membaca layar, mengetuk kontrol dan mengisi teks sesuai mode dan izin. Gunakan Stop darurat di Aktivitas untuk menahan tindakan baru.</string>
     <string name="asu_notification_listener_label">aSu notification observer</string>
     <string name="asu_notification_listener_description">Reads notification titles and text only while aSu is ON or a MONITOR session is active. Recent summaries stay temporarily in memory and are never written to storage or logs.</string>
     <string name="dispatch_pause">Jeda</string>
