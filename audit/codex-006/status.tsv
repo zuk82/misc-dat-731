@@ -14,3 +14,8 @@ CP12.ui	PARTIAL	device-proof-29 17950512968 and device-proof-33 17950578524	empt
 CP12.regression	VERIFIED_CI	a8610b9 run 52046124264	2426 app + 293 discovery, no failures or skips
 physical	NOT_EXECUTED	no physical device	isolated emulator only
 release	BLOCKED	owner directive	no merge or release
+CP09.parity	VERIFIED_CI	ModeReasoningTest run 52048902689	four local replies in OFF, MONITOR and ON
+CP10.policy	VERIFIED_CI	Rev7CoreVerificationTest and PolicyHistoryTest run 52048902689	#23 had one failure, fixed in 938f1d7
+CP12.candidate	VERIFIED_CI	938f1d7 run 52048902689	2429 app + 293 discovery, 239 classes, 0 failures, errors or skipped
+CP12.device	VERIFIED_EMULATOR	160934998271 and 160934998666	API 29 upgrade and API 33 restart, 33 restored screenshot still landscape
+CP12.local	VERIFIED_LOCALLY	validation.json and SHA256SUMS.txt	debug v2, release Kotlin, 304 warnings, 0 lint errors

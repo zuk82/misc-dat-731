@@ -31,3 +31,23 @@ Untuk melanjutkan, uji klaim D sebelum peluncuran Intent dan URI serta proyeksi 
 Pada d2ef9ce kedua job emulator #23 sukses. Satu uji Rev7CoreVerificationTest gagal pada build dan lokal. Pemeriksaan nilai sesudah commit memakai contains yang tidak disediakan simulasi SharedPreferences tersebut. 938f1d7 membaca nilai string ID izin langsung untuk memastikan penghapusan. Tidak ada asersi yang dihapus. Uji terarah terpisah menjalankan empat kasus Rev7 dan satu ModeReasoningTest. Semua lulus. Uji yang baru membandingkan empat respons chat produksi di tiga mode, tanpa riwayat tertulis atau tugas baru.
 
 Lingkungan lokal memakai Temurin 17.0.19, Gradle 8.7, SDK 34, Robolectric dan JAR instrumentasi Android 10, 13, 14, 15 yang diverifikasi SHA-256. Cache awal tidak memuat org.json 20240303 dan JAR API 29. Percobaan terarah awal juga membaca kompilasi sebelum PolicyHistory tersedia. Gunakan satu proses Gradle per direktori keluaran dan jalankan ulang setelah semua sumber siap. Daftar nama untuk 116 kasus terarah WO-005 tidak tersedia. Bukti yang dapat dicocokkan adalah seluruh suite dan AuditIndependentTestR2A.boundaryGrid dengan enam titik perubahan dikalikan dua belas kondisi, dihitung sebagai satu kasus JUnit.
+
+## Hasil akhir WO-006
+
+[Ringkasan mesin dan retensi](validation.json) · [Bukti penerima dan restart](emulator.txt) · [API 29](https://github.com/zuk82/misc-dat-731/actions/runs/52048902689/job/160934998666) · [API 33](https://github.com/zuk82/misc-dat-731/actions/runs/52048902689/job/160934998271) · [Build](https://github.com/zuk82/misc-dat-731/actions/runs/52048902689/job/160934998648).
+
+#24 memuat 2.429 kasus aplikasi dan 293 discovery, 239 kelas. Tambahan 20 kasus terhadap #21, termasuk empat kasus WO-005 pasca-CI. Semua kelas #21 dipertahankan. Register mempertahankan ruang lingkup bukti #22. Pengulangan #24 mencakup keenam restart, MAIN, VIEW dan sepuluh skenario target. Kontrol, rekomendasi dan draf masih memiliki batas yang dijelaskan di atas.
+
+| CP-12 | Hasil pada #24 | Batas |
+|---|---|---|
+| API 29 | Pembukaan dingin 4345 ms sebelum upgrade, 2409 ms sesudahnya. Kembali ke aplikasi 493 ms | Kunci sama untuk dua build di runner, marker privat bertahan |
+| API 33 | Instalasi baru, pembukaan dingin 2138 ms, kembali 329 ms | Satu sampel emulator, bukan uji ANR atau beban |
+| UI | Dashboard potret, rotasi lanskap, tema gelap API 33 | API 29 tetap terang. Gambar restored API 33 masih 1920×1080. Geser tidak membuktikan perpindahan halaman. Belum TalkBack |
+| Penyimpanan | RoomMigration16Test dan rangkaian migrasi lama | Tidak ada migrasi baru. Upgrade data pengguna nyata tidak diuji |
+| Isolasi | compileReleaseKotlin, tidak ada kelas BoardFixture di keluaran release. LaunchBoundary dan RemediationFaults tanpa injeksi di bytecode release | Tidak menandatangani atau menerbitkan release |
+
+Bukti lengkap diserahkan sebagai ASU-WO-CODEX-006-EVIDENCE.zip di workspace beserta APK debug lokal dan SHA256SUMS.txt. Bukti ringkas GitHub tetap tersedia setelah artefak Actions kedaluwarsa. Simpan arsip lengkap sebelum workspace berakhir. Gunakan git diff --exit-code 938f1d7 HEAD -- . ':!audit/codex-006' ':!docs/NEXT_ACTION.md' untuk mengecek kesetaraan sumber.
+
+Hasil lokal 938f1d7 cocok byte demi byte dengan ringkasan kelas #24. Gradle memakai kembali hasil 293 discovery sesudah pengujian ulang API 29. CI menguji kedua modul dari checkout runner. Tidak ada gagal, error, atau skip JUnit. Lint lokal 0 error dan 304 peringatan dibanding 309 yang dilaporkan WO-005 dan 317 pada WO-004. Angka tepat 309 tidak diukur ulang di checkout lama. Tiga run dipakai. #22 sukses, #23 gagal pada satu kasus, #24 sukses pada ketiga job.
+
+APK lokal aSu-WO-006-debug.apk 32.347.184 byte lulus apksigner v2, zipalign dan pemeriksaan arsip. [APK CI](https://github.com/zuk82/misc-dat-731/actions/runs/52048902689/artifacts/17952037726) diunduh dan diverifikasi terpisah. SHA-256 APK di dalam ZIP CI adalah 1ec0ab181d612c29a22cc270e4b612b84a3e9580818dd2f172c9ea0841e6e512. Seluruh digest ZIP #24 cocok dengan GitHub. Bukti emulator dan ringkasan uji disimpan dalam paket bukti. APK CI kedaluwarsa 30 Desember 2026, bukti emulator 3 Januari 2027 UTC. Kunci debug bukan kunci rilis.

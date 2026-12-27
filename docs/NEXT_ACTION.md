@@ -2,7 +2,7 @@
 
 ## WO-ASU-CODEX-006
 
-[Lanjutkan pekerjaan dan verifikasi dari sini](../audit/codex-006/README.md). WO-005 dipulihkan dari riwayat Git.
+[Lanjutkan pekerjaan dan verifikasi dari sini](../audit/codex-006/README.md). Sumber 938f1d7, [validasi #24](https://github.com/zuk82/misc-dat-731/actions/runs/52048902689). Uji berikutnya mengikat Intent dan URI ke bukti D serta E1 sesudah proses terhenti.
 
 ## WO-ASU-CODEX-004
 
