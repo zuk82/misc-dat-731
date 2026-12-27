@@ -1459,7 +1459,7 @@ class AsuChatOrchestrator(
 
     /** Isolated route before history, follow-up expansion, memory and remote routing. */
     private suspend fun consultLocal(turn: com.example.asu.specialist.DraftConversation.Turn,
-                                     identity: com.example.asu.prefs.ChatHistoryScope?, context: Context, listener: ChatOrchestratorListener) {
+                                     context: Context, listener: ChatOrchestratorListener) {
         val job = requireNotNull(kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job])
         if (!consulting.compareAndSet(false, true)) {
             withContext(Dispatchers.Main) { listener.onAiMessageAdded("Konsultasi masih berjalan. Tunggu atau batalkan dahulu.") }
@@ -1474,21 +1474,13 @@ class AsuChatOrchestrator(
                 withContext(Dispatchers.Main) { listener.onAiMessageUpdated("Konsultasi ditahan. Periksa Aktivitas.") }
                 return
             }
-            val result = try {
-                kotlinx.coroutines.withTimeoutOrNull(4000L) {
-                    turn.reply + turn.commands.mapIndexed { index, command ->
-                        val label = if (turn.commands.size == 1) "" else if (index == 0) "Prioritas\n" else "Jumlah tugas\n"
-                        label + twoBrainRouter.routeAndExecute(command, context).content
-                    }.joinToString("\n\n")
-                } ?: "Batas waktu konsultasi tercapai. Coba lagi."
-            } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { "Konsultasi gagal. Periksa format lalu coba lagi." }
+            val result = drafts.evaluate(turn) { command ->
+                val reply = twoBrainRouter.routeAndExecute(command, context)
+                com.example.asu.core.SpecialistAnswer(reply.content, reply.specialistAccepted)
+            }
             withContext(Dispatchers.Main) {
-                listener.onAiMessageUpdated(if (identity == prefs.recoveryScope()) {
-                    drafts.commit(identity, turn)
-                    result
-                }
-                    else "Profil atau sesi berubah. Hasil dibuang. Kirim ulang jika masih diperlukan.")
+                val completed = drafts.finish(prefs.recoveryScope(), turn, result)
+                listener.onAiMessageUpdated(completed.text)
             }
         } finally {
             try {
@@ -1506,7 +1498,7 @@ class AsuChatOrchestrator(
         val identity = scope ?: prefs.recoveryScope()
         val turn = drafts.interpret(text, identity)
         if (turn != null) {
-            kotlinx.coroutines.coroutineScope { consultLocal(turn, identity, context, listener) }
+            kotlinx.coroutines.coroutineScope { consultLocal(turn, context, listener) }
             return
         }
         withContext(historyScopeLocal.asContextElement(scope)) {

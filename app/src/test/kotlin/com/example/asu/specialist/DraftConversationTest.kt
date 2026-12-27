@@ -9,7 +9,7 @@ class DraftConversationTest {
     private val chat = DraftConversation { clock }
     private val scope = ChatHistoryScope("p", "session", 1)
     private fun say(message: String) = requireNotNull(chat.interpret(message, scope)) { message }
-        .also { chat.commit(scope, it) }
+        .also { chat.finish(scope, it, DraftConversation.Result(it.outcome, it.reply)) }
 
     @Test fun reviseAndCompare() {
         val first = say("Waktuku satu jam. Ada rapat wajib 20 menit, laporan penting 40 menit, sama email 20 menit. Bantu susun prioritas.")

@@ -1,6 +1,7 @@
 package com.example.asu.specialist
 
 import com.example.asu.core.LlmProvider
+import com.example.asu.core.SpecialistAnswer
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.flow
@@ -46,26 +47,29 @@ internal object Agenda {
         }
     }
 
-    suspend fun plan(message: String, consult: suspend (List<Consultation>) -> List<Advice>): String {
-        if (message.length > 4096) return HELP
+    suspend fun plan(message: String, consult: suspend (List<Consultation>) -> List<Advice>): String = evaluate(message, consult).text
+
+    suspend fun evaluate(message: String, consult: suspend (List<Consultation>) -> List<Advice>): SpecialistAnswer {
+        fun invalid(reason: String) = SpecialistAnswer(reason, false)
+        if (message.length > 4096) return invalid(HELP)
         val parts = message.split(';', '\n').map(String::trim)
         val header = Regex("/agenda\\s+([0-9]{1,4})(?:\\s+(jumlah|prioritas))?", RegexOption.IGNORE_CASE)
-            .matchEntire(parts.first()) ?: return HELP
-        val budget = header.groupValues[1].toInt().takeIf { it in 1..1440 } ?: return HELP
+            .matchEntire(parts.first()) ?: return invalid(HELP)
+        val budget = header.groupValues[1].toInt().takeIf { it in 1..1440 } ?: return invalid(HELP)
         val many = header.groupValues[2].equals("jumlah", true)
-        if (parts.size !in 2..25) return HELP
+        if (parts.size !in 2..25) return invalid(HELP)
         val items = parts.drop(1).map {
             val fields = it.split('|').map(String::trim)
-            if (fields.size != 3) return HELP
+            if (fields.size != 3) return invalid(HELP)
             val name = fields[0].removePrefix("!").trim()
-            if (name.length !in 1..80 || name.any(Char::isISOControl)) return HELP
-            Item(name, fields[1].toIntOrNull()?.takeIf { n -> n in 1..1440 } ?: return HELP,
-                fields[2].toIntOrNull()?.takeIf { n -> n in 1..5 } ?: return HELP, fields[0].startsWith("!"))
+            if (name.length !in 1..80 || name.any(Char::isISOControl)) return invalid(HELP)
+            Item(name, fields[1].toIntOrNull()?.takeIf { n -> n in 1..1440 } ?: return invalid(HELP),
+                fields[2].toIntOrNull()?.takeIf { n -> n in 1..5 } ?: return invalid(HELP), fields[0].startsWith("!"))
         }
-        if (items.distinctBy { it.name.lowercase() }.size != items.size) return "Nama tugas berulang. Beri nama berbeda agar tidak dihitung dua kali."
+        if (items.distinctBy { it.name.lowercase() }.size != items.size) return invalid("Nama tugas berulang. Beri nama berbeda agar tidak dihitung dua kali.")
         val (required, rest) = items.partition { it.required }
         val free = budget - required.sumOf { it.minutes }
-        if (free < 0) return "Tugas wajib melebihi waktu sebesar ${-free} menit. Tambah waktu atau ubah tugas wajib."
+        if (free < 0) return invalid("Tugas wajib melebihi waktu sebesar ${-free} menit. Tambah waktu atau ubah tugas wajib.")
         val options = rest.filter { it.minutes <= free }
         var note = "Perhitungan langsung"
         val selected = if (options.sumOf { it.minutes } <= free) options else {
@@ -82,7 +86,7 @@ internal object Agenda {
                 Pick(mask, chosen.sumOf { it.weight }, chosen.size, chosen.sumOf { it.minutes }).takeIf { it.time <= free }
             }
             val winner = picks.maxWithOrNull(compareBy<Pick> { score(it, many) }.thenBy { -it.time })
-                ?: return "Usulan belum dapat diverifikasi. Coba lagi atau kurangi jumlah tugas."
+                ?: return invalid("Usulan belum dapat diverifikasi. Coba lagi atau kurangi jumlah tugas.")
             note = when {
                 picks.size < 2 -> "Hanya satu usulan lokal valid. Tinjau kembali pilihan ini"
                 picks.first().mask == picks.last().mask -> "Kedua spesialis lokal sepakat"
@@ -94,7 +98,7 @@ internal object Agenda {
         val chosen = required + selected.sortedByDescending { it.weight }
         val deferred = items - chosen.toSet()
         var elapsed = 0
-        return buildString {
+        return SpecialistAnswer(buildString {
             appendLine("Draf agenda • $note")
             for (item in chosen) {
                 appendLine("Menit $elapsed–${elapsed + item.minutes}  ${item.name}")
@@ -103,6 +107,6 @@ internal object Agenda {
             appendLine("Terpakai $elapsed dari $budget menit. Sisa ${budget - elapsed} menit.")
             if (deferred.isNotEmpty()) appendLine("Ditunda: " + deferred.joinToString { it.name })
             append("Belum ada acara kalender yang dibuat.")
-        }
+        }, true)
     }
 }

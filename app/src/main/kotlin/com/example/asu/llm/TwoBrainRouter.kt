@@ -24,7 +24,8 @@ data class BrainResponse(
     val singleActionJson: String? = null,
     val planJson: String? = null,
     val routingReason: String = "",
-    val providerInvocations: Int = 0
+    val providerInvocations: Int = 0,
+    val specialistAccepted: Boolean = false
 )
 
 /**
@@ -77,12 +78,12 @@ class TwoBrainRouter(
                 )
             }
             val handler = factory(context.applicationContext ?: context)
-            val reply = try { handler.respond(safePrompt) } finally { handler.close() }
+            val reply = try { handler.assess(safePrompt) } finally { handler.close() }
             if (reply != null) {
                 return@withContext BrainResponse(
                     source = BrainSource.LOCAL,
                     providerName = "Spesialis lokal (F)",
-                    content = reply,
+                    content = reply.text, specialistAccepted = reply.valid,
                     routingReason = "Konsultasi batch on-device melalui SpecialistRuntime",
                     providerInvocations = 0
                 )
