@@ -69,9 +69,10 @@ previous=""
 for scenario in success none wrong delay cancel approval rotate disabled stop crash; do
     await_file "$app" board-stage "$scenario"
     if [[ "$scenario" == success ]]; then
-        await_file "$board" routes $'MAIN dev.asu.sandboxboard.BoardActivity\nVIEW /kenari\nVIEW /katalog\nVIEW /katalog'
+        await_file "$board" routes $'MAIN dev.asu.sandboxboard.BoardActivity\nVIEW /kenari\nVIEW /katalog\nVIEW /katalog\nVIEW /katalog'
         await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak\nVIEW /daftar\nVIEW /merak\nVIEW /crash'
         await_file "$third" routes $'VIEW /arsip\nVIEW /ubah\nVIEW /ubah'
+        echo "PASS approved substitute after rejection, one extra exact /katalog receipt, D and E1 revoked"
         echo "PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation"
         echo "PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay"
         echo "PASS explicit launch and delayed URI, exact target receipts, no duplicate"

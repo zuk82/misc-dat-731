@@ -6,10 +6,10 @@ import com.example.asu.discovery.Capability
 import com.example.asu.executor.ToolRegistry
 import com.example.asu.policy.Policy
 
-/** At most one foreground goal. Only exact user-supplied names are considered
+/** One foreground goal at a time. Only exact user-supplied names are considered
  * before dispatch. Unknown or ambiguous handlers never trigger a second send. */
 internal data class DeviceRequest(
-    val names: List<String>, val readPower: Boolean, val threshold: Int? = null
+    val names: List<String>, val readPower: Boolean, val threshold: Int? = null, val next: String? = null
 ) {
     companion object {
 
@@ -17,6 +17,8 @@ internal data class DeviceRequest(
         private const val OPEN = "(?:tolong |coba )?buka(?:kan|in)? (?:aplikasi )?$LABEL"
         private const val POWER = "(?:cek|periksa|lihat) (?:baterai|batre|daya)(?: ponsel)?"
         private val alternative = Regex("(?i)$OPEN,? (?:jika|kalau|bila) (?:tidak|belum) (?:terpasang|tersedia|ada) (?:buka|gunakan|pakai) $LABEL")
+        private val chain = Regex("(?i)$OPEN,? (?:lalu|kemudian|setelah itu) $OPEN")
+        private val redirect = Regex("(?i)batal(?:kan)? $LABEL saja,? (?:tetap|lanjut) $OPEN[.!]?")
         private val condition = Regex("(?i)$OPEN (?:hanya )?(?:jika|kalau) (?:baterai|daya) (?:di atas|lebih dari) ([0-9]{1,3})(?: persen|%)(?:,? (?:kalau|jika) tidak laporkan (?:dayanya|baterai))?")
         private val readFirst = Regex("(?i)$POWER (?:dan|lalu|kemudian|sambil) $OPEN")
         private val readAlso = Regex("(?i)$OPEN(?:,? gagal pun tetap| dan(?: secara paralel)?| sambil|,? sekaligus) $POWER")
@@ -24,6 +26,13 @@ internal data class DeviceRequest(
         private val casual = Regex("(?i)(?:tolong |coba )?bukain $LABEL (?:bentar|sebentar)(?: dong| ya)?")
         private val replacement = Regex("(?i)(?:pakai|gunakan|coba) (?:aplikasi )?$LABEL (?:sebagai gantinya|saja sebagai pengganti)[.!]?")
         private val unsafe = Regex("""(?i)\b(?:dan|atau|jika|tidak|jangan|tapi|saja|kalau|lalu|setelah|buka|kirim|hapus|dulu|sambil|nanti|kecuali|tanpa|hanya)\b""")
+        fun redirect(text: String): Pair<String,String>? {
+            if (text.length > 200) return null
+            val (old,next) = redirect.matchEntire(text.trim())?.destructured ?: return null
+            if (old.equals(next,true) || listOf(old,next).any { it.length > 64 || unsafe.containsMatchIn(it) }) return null
+            return old to next
+        }
+
         fun replacementName(text: String): String? =
             if (text.length > 120) null else replacement.matchEntire(text.trim())?.groupValues?.get(1)
                 ?.takeUnless { unsafe.containsMatchIn(it) }
@@ -32,6 +41,13 @@ internal data class DeviceRequest(
             if (text.length !in 10..220) return null
             val line = text.trim().trimEnd('.','!').replace(Regex("""\s+""")," ")
             if (readiness.matches(line)) return DeviceRequest(emptyList(),true)
+            chain.matchEntire(line)?.let {
+                val (first,second) = it.destructured
+                if (first.equals(second,true) || listOf(first,second).any { name ->
+                        name.length > 64 || unsafe.containsMatchIn(name)
+                    }) return null
+                return DeviceRequest(listOf(first),false,next = second)
+            }
             val choice = alternative.matchEntire(line.removeSuffix(" saja"))
             val guard = condition.matchEntire(line)
             val result = when {

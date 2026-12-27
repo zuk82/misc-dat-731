@@ -249,6 +249,12 @@ class ExternalBoardTest {
                 target,ToolRegistry.OPEN_URI)
             check(sameUri.target == "https://board.invalid/kenari")
             check(approvals.reject(sameUri.requestId))
+            // Exercise an actual approved substitution, including the exact
+            // destination and D/E1, on top of the rejected grant above.
+            val approvedFallback = request("Buka https://board.invalid/katalog via $missing, bila tidak tersedia pakai $second atau $target",
+                target,ToolRegistry.OPEN_URI)
+            check(approvedFallback.target == "https://board.invalid/katalog")
+            verify(approvedFallback, "Halaman Katalog")
             verify(request("Bukakan https://second.invalid/merak via $second",
                 second, ToolRegistry.OPEN_URI), "Halaman Merak")
             val itinerary = "Buka https://board.invalid/katalog via $target lalu " +

@@ -1558,7 +1558,10 @@ class AsuChatOrchestrator(
     private val review = WorkReview()
     internal val readiness = ReadyReminder()
     private val inquiries = LocalInquiry()
-    private data class FailedOpen(val ticket: ExecutionControl.Ticket, val at: Long)
+    // One-turn context only. A dispatch with uncertain effect is never a
+    // substitute request. It requires a fresh independent explicit goal.
+    private data class FailedOpen(val ticket: ExecutionControl.Ticket, val at: Long,
+                                  val unresolved: String? = null, val pkg: String? = null)
     private val failedOpen = java.util.concurrent.atomic.AtomicReference<FailedOpen?>()
     private val opening = kotlinx.coroutines.sync.Mutex()
     private val focus = FocusSession()
@@ -1651,7 +1654,11 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
-        val failed = failedOpen.getAndSet(null)
+        val failed = failedOpen.getAndSet(null)?.takeIf {
+            ExecutionControl.valid(context,it.ticket) &&
+                android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
+        }
+        val redirect = DeviceRequest.redirect(text)
         val replacement = DeviceRequest.replacementName(text)
         val yesterdayPlan = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
         val fileRequest = FileGoal.parse(text)
@@ -1669,19 +1676,28 @@ class AsuChatOrchestrator(
             withContext(Dispatchers.Main) {
                 if (identity == prefs.recoveryScope()) {
                     listener.onUserMessageAdded(text)
-                    listener.onAiMessageAdded(answer)
+                    val prior = if (failed?.unresolved != null && text.trimStart().startsWith("batal",true) &&
+                        ExecutionControl.valid(context,failed.ticket) && ActionApprovalManager.getPendingRequests().isEmpty())
+                        "Peluncuran sebelumnya belum terverifikasi. Tidak ada persetujuan yang menunggu. " else ""
+                    listener.onAiMessageAdded(prior + answer)
                 }
             }
             return
         }
-        if (replacement != null && (failed == null || !ExecutionControl.valid(context,failed.ticket) ||
-                android.os.SystemClock.elapsedRealtime() - failed.at !in 0L..120_000L)) {
+        if (redirect != null && (failed?.unresolved?.equals(redirect.first,true) != true ||
+                failed.pkg == null || ActionApprovalManager.getPendingRequests().isNotEmpty())) {
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded("Saya belum bisa memastikan aksi sebelumnya. Periksa Aktivitas. Tidak ada peluncuran tambahan.")
+            }
+            return
+        }
+        if (replacement != null && (failed == null || failed.unresolved != null)) {
             withContext(Dispatchers.Main) {
                 listener.onAiMessageAdded("Sebutkan tindakan untuk aplikasi pengganti. Hasil sebelumnya tidak saya ulangi.")
             }
             return
         }
-        (replacement?.let { DeviceRequest(listOf(it),false) } ?: DeviceRequest.parse(text))?.let { request ->
+        ((redirect?.second ?: replacement)?.let { DeviceRequest(listOf(it),false) } ?: DeviceRequest.parse(text))?.let { request ->
             val ticket = ExecutionControl.ticket(context)
             fun current() = scope != null && prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context,ticket)
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
@@ -1700,16 +1716,40 @@ class AsuChatOrchestrator(
                     request.threshold != null && (level ?: 0) <= request.threshold -> "Syarat daya tidak terpenuhi. Peluncuran dilewati."
                     ModeStore(context).get() != AsuMode.ON -> "Mode OFF. Peluncuran ditahan."
                     chosen == null -> "Aplikasi tujuan belum terlihat atau belum unik. Periksa nama dan izin."
+                    redirect != null && chosen.pkg == failed?.pkg -> "Target sama. Saya tidak mengulangi peluncuran yang belum pasti."
                     !opening.tryLock() -> "Ada peluncuran lain. Tunggu hasilnya dahulu."
                     else -> try {
-                        if (!current() || request.select(context) != chosen ||
-                            (replacement != null && failed?.ticket != ticket))
+                        val fresh = withCancellationSafeFallback<LaunchPlan?>(null) { request.select(context) }
+                        if (!current() || fresh != chosen ||
+                            ((replacement != null || redirect != null) && failed?.ticket != ticket)) {
                             "Tujuan atau izin berubah. Periksa ulang sebelum membuka."
-                        else "Pilihan tersedia • ${chosen.pkg}\n" +
-                            ChatExecutionFeedback.singleAction(chosen.action,chosen.target,executeLaunch(context,chosen))
+                        } else {
+                            val generation = AuthorizationGeneration.snapshot()
+                            var proof: String? = null
+                            val result = executeLaunch(context,chosen) { proof = it }
+                            val first = "Pilihan tersedia • ${chosen.pkg}\n" +
+                                ChatExecutionFeedback.singleAction(chosen.action,chosen.target,result)
+                            val next = request.next
+                            when {
+                                next == null -> first
+                                proof == null || result.status != ActionStatus.SUCCEEDED || !current() ->
+                                    first + "\nLangkah berikut ditahan sampai tujuan pertama terverifikasi."
+                                else -> {
+                                    val leg = DeviceRequest(listOf(next),false)
+                                    val selected = withCancellationSafeFallback<LaunchPlan?>(null) { leg.select(context) }
+                                    if (selected == null || selected.pkg == chosen.pkg || !current() ||
+                                        generation != AuthorizationGeneration.snapshot() ||
+                                        AttestationAuthority.isOperationCancelled(context,requireNotNull(proof)))
+                                        first + "\nTujuan lanjutan atau bukti berubah. Langkah kedua ditahan."
+                                    else first + "\n" + ChatExecutionFeedback.singleAction(selected.action,selected.target,
+                                        executeLaunch(context,selected))
+                                }
+                            }
+                        }
                     } finally { opening.unlock() }
                 }
-                listOf(power,launchReport).filter(String::isNotBlank).joinToString("\n")
+                val previous = if (redirect != null) "Hasil awal belum pasti. Saya tidak mengulangi atau menarik efek sebelumnya." else ""
+                listOf(previous,power,launchReport).filter(String::isNotBlank).joinToString("\n")
             }
             withContext(Dispatchers.Main) {
                 listener.onUserMessageAdded(text)
@@ -1830,7 +1870,7 @@ class AsuChatOrchestrator(
         }
         if (focus.needsTime(text,scope)) {
             withContext(Dispatchers.Main) {
-                listener.onAiMessageAdded("Pilih satu durasi dalam menit penuh atau satu rentang waktu yang jelas. Draf tetap.")
+                listener.onAiMessageAdded(focus.timeQuestion(text))
             }
             return
         }
@@ -2623,12 +2663,19 @@ class AsuChatOrchestrator(
                 )
                 val actionResult = finalGoalVerdict.result
                 // A substitution turn may follow only a failure to resolve before
-                // dispatch. Never retain a target, grant or uncertain operation.
+                // dispatch. Keep no grant or replayable operation. The separate
+                // UNKNOWN branch remembers only identity for a fresh distinct goal.
                 if (action == ToolRegistry.OPEN_APP && actionResult.status == ActionStatus.FAILED &&
                     actionResult.packageName == null && requestHistoryScope != null &&
                     prefs.currentChatHistoryScope() == requestHistoryScope && launchTargetPackage == null &&
                     actionResult.missingBeforeLaunch) {
                     failedOpen.set(FailedOpen(ExecutionControl.ticket(context),android.os.SystemClock.elapsedRealtime()))
+                }
+                if (action == ToolRegistry.OPEN_APP && actionResult.status == ActionStatus.RESULT_UNKNOWN &&
+                    requestHistoryScope != null && prefs.currentChatHistoryScope() == requestHistoryScope &&
+                    actionResult.packageName != null && target.length in 1..64) {
+                    failedOpen.set(FailedOpen(ExecutionControl.ticket(context),android.os.SystemClock.elapsedRealtime(),
+                        target,actionResult.packageName))
                 }
                 val feedback = if (finalGoalVerdict.verification == GoalOutcomeGate.Verification.ACTION_ONLY) {
                     actionResult.message

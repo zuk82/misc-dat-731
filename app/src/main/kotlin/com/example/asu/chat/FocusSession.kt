@@ -42,7 +42,11 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
 
     // A priority preview can use the observed battery without requiring the
     // user to supply an estimate. Do not consume unrelated edits or commands.
+    // Explicit inspections own their status filters and independent clauses,
+    // even when a following planning clause has ambiguous durations.
+    private val inspection = Regex("""\b(?:periksa|tinjau|rangkum|cek|lihat|rekap|tampilkan)\b""")
     private fun preview(line: String) = priority.containsMatchIn(line) &&
+        (charge.containsMatchIn(line) || !inspection.containsMatchIn(line)) &&
         (charge.containsMatchIn(line) || Regex("""\b(?:waktu\w*|durasi\w*|luang|selama|tersedia|tugas\w*|kerjaan\w*|pekerjaan\w*|agenda|wajib|prioritas\w*)\b""").containsMatchIn(line))
 
     fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
@@ -73,6 +77,13 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
         val slot = TimeBudget.parse(raw) ?: return null
         return BriefPlan(linkedSetOf(BriefPlan.Topic.BATTERY, BriefPlan.Topic.WORK, BriefPlan.Topic.PLAN),
             slot.minutes, focus = true, reported = reported, deadline = slot.label)
+    }
+
+    fun timeQuestion(text: String): String {
+        val options = Regex("""(?i)\b(?:hingga|sampai) (?:jam |pukul )?((?:[01]?\d|2[0-3])[:.][0-5]\d) atau (?:jam |pukul )?((?:[01]?\d|2[0-3])[:.][0-5]\d)\b""")
+            .findAll(text).singleOrNull()
+        if (options != null) return "Pilih waktu selesai • ${options.groupValues[1]} atau ${options.groupValues[2]}? Draf tetap."
+        return "Pilih satu durasi dalam menit penuh atau satu rentang waktu yang jelas. Draf tetap."
     }
 
     fun needsTime(text: String, owner: ChatHistoryScope?): Boolean {
