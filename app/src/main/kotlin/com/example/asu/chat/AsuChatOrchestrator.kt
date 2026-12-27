@@ -173,6 +173,17 @@ class AsuChatOrchestrator(
     ): Pair<PlannerEntity?, String> {
         val first = multiStepPlanner.parsePlan(planJson, goal, context) ?: return Pair(null, planJson)
         val firstSteps = first.parseSteps()
+        // Ground an explicitly requested, single publication against the visible draft.
+        // Do not widen authority, guess a target or skip additional requested steps.
+        val publication = com.example.asu.planner.PublicationIntent.parse(goal)
+        if (publication != null && firstSteps.singleOrNull()?.let {
+                it.action == ToolRegistry.CLICK_TEXT && it.target.equals("Terbitkan", true)
+            } == true) {
+            val screen = actionExecutor.observeScreen() ?: return null to planJson
+            val pinned = firstSteps.single().verifyPackage
+            if (pinned.isNotBlank() && pinned != screen.packageName) return null to planJson
+            return publication.plan(context, multiStepPlanner, screen) to planJson
+        }
         val missing = PlanRefinement.unverified(firstSteps) { multiStepPlanner.isImpactfulUnverified(it) }
         val musicIncomplete = MusicPlanCompletenessPolicy.isMissingInteraction(goal, firstSteps)
         // A staged plan may observe first; only a FINAL plan must already contain the

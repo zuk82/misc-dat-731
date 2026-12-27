@@ -84,6 +84,6 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build target and test APKs
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :testboard:assembleDebug --no-daemon --stacktrace
       - name: Terminate at durable boundaries and verify fresh processes
         run: tools/hosted-emulator.sh

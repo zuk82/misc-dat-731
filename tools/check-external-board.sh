@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Only for a fresh, disposable hosted AVD. Never attach to a user device.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && $(adb -e shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]]
+app=com.example.asu.qxpdjj
+board=dev.asu.sandboxboard
+log="$RUNNER_TEMP/board-instrumentation.txt"
+adb -e install testboard/build/outputs/apk/debug/testboard-debug.apk
+adb -e shell input keyevent KEYCODE_WAKEUP
+adb -e shell wm dismiss-keyguard
+instrument() {
+    adb -e shell am instrument -w -e class com.example.asu.ExternalBoardTest \
+        -e phase "$1" "$app.test/androidx.test.runner.AndroidJUnitRunner"
+}
+read_private() {
+    adb -e shell run-as "$1" cat "files/$2" 2>/dev/null | tr -d '\r' || true
+}
+await_file() {
+    for tick in {1..150}; do
+        if [[ $(read_private "$1" "$2") == "$3" ]]; then return 0; fi
+        kill -0 "$worker" 2>/dev/null || break
+        sleep .25
+    done
+    echo "Missing $3"
+    tail -50 "$log"
+    return 1
+}
+instrument external >"$log" 2>&1 &
+worker=$!
+await_file "$app" board-stage enable
+# Test-device permission is granted outside the app and removed with the AVD.
+adb -e shell settings put secure enabled_accessibility_services "$app/com.example.asu.accessibility.ASuAccessibilityService"
+adb -e shell settings put secure accessibility_enabled 1
+previous=""
+for scenario in success none wrong delay cancel approval rotate disabled stop crash; do
+    await_file "$app" board-stage "$scenario"
+    if [[ -n "$previous" ]]; then
+        case "$previous" in
+            none) expected="1 unchanged" ;;
+            wrong) expected="1 wrong" ;;
+            cancel|approval|stop) expected="0 ready" ;;
+            *) expected="1 done" ;;
+        esac
+        await_file "$board" receipt "$previous $expected"
+        echo "PASS external $previous receipt=$expected"
+    fi
+    adb -e shell am start -W -S -n "$board/.BoardActivity" --es scenario "$scenario"
+    previous=$scenario
+done
+await_file "$board" receipt "crash 1 pending"
+old=$(read_private "$app" board-ticket | head -1)
+[[ "$old" =~ ^[0-9]+$ ]]
+adb -e shell am force-stop "$app"
+wait "$worker" || true
+[[ $(read_private "$board" receipt) == "crash 1 pending" ]]
+for tick in {1..60}; do
+    if [[ $(read_private "$board" receipt) == "crash 1 done" ]]; then break; fi
+    sleep .5
+done
+[[ $(read_private "$board" receipt) == "crash 1 done" ]]
+instrument reopen | tee /dev/stderr | grep -F 'OK (1 test)'
+[[ $(read_private "$board" receipt) == "crash 1 done" ]]
+echo "PASS external crash pid=$old pending before kill, independently completed once, recovered unknown"

@@ -39,3 +39,4 @@ adb -e install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 tools/check-seal-restart.sh
 adb -e shell am instrument -w -e class com.example.asu.BoardDeviceTest \
   com.example.asu.qxpdjj.test/androidx.test.runner.AndroidJUnitRunner | tee /dev/stderr | grep -F 'OK (1 test)'
+tools/check-external-board.sh

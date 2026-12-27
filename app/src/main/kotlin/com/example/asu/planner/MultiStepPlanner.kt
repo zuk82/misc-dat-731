@@ -792,6 +792,19 @@ class MultiStepPlanner(
             val preActionDigest = if (finalAction == ToolRegistry.CLICK_TEXT || finalAction == ToolRegistry.TAP_AT) {
                 try { actionExecutor.observeScreen() } catch (_: Exception) { null }
             } else null
+            if (step.stepId == "article-publication") {
+                val publication = PublicationIntent.parse(currentTask.userGoal)
+                if (publication == null || preActionDigest == null || step.verifyPackage != preActionDigest.packageName ||
+                    !publication.matches(preActionDigest) || step.verifyText != publication.expected ||
+                    step.target != "Terbitkan" || step.action != ToolRegistry.CLICK_TEXT) {
+                    step.status = PlannerStatus.BLOCKED
+                    step.result = "Draf atau aplikasi berubah. Tinjau ulang sebelum menerbitkan."
+                    val held = currentTask.copy(status = step.status, checkpoint = step.result,
+                        stepsJson = PlannerEntity.serializeSteps(steps))
+                    checkpoint(held)
+                    return@withContext resultFromPersistedState(task.taskId, held.checkpoint, null)
+                }
+            }
             // Keep the exact foreground element geometry used to ground a coordinate tap.
             val preActionSnapshot = if (finalAction == ToolRegistry.TAP_AT) ScreenObservationStore.latest() else null
             val recordUncertainCoordinateTapBounds: () -> Unit = {

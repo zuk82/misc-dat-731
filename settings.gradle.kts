@@ -16,3 +16,4 @@ rootProject.name = "aSu"
 include(":app")
 
 include(":discovery")
+include(":testboard")
