@@ -1,5 +1,9 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-ASU-CODEX-002
+
+Lanjutkan dari [status, hasil uji dan langkah emulator](../audit/codex-002/README.md) di cabang `codex/asu-takeover-001`. Pertahankan Draft PR #1. Bagian di bawah adalah riwayat.
+
 ## WO-ASU-CODEX-TAKEOVER-001 · CP-08D-OR1-R1
 
 Mulai dari [handoff kandidat](../audit/codex-takeover-001/20_CODEX_HANDOFF.md) pada `codex/asu-takeover-001`. Baca [arahan pemilik di main](https://github.com/zuk82/misc-dat-731/blob/main/AGENTS.md) dan periksa [run kandidat](https://github.com/zuk82/misc-dat-731/actions/workflows/android-build.yml?query=branch%3Acodex%2Fasu-takeover-001). Bagian berikutnya merupakan riwayat sebelum rescue.
