@@ -271,6 +271,8 @@ class ExternalBoardTest {
             val first = request(broken, target, ToolRegistry.OPEN_URI)
             check(say("setuju " + first.requestId).startsWith("✅ Aksi selesai"))
             visible(target, "Halaman Katalog")
+            check(memory.listDVerifiedExperiences(action=ToolRegistry.OPEN_URI,targetPackage=target).size == 1)
+            val priorGeneration = com.example.asu.policy.AuthorizationGeneration.snapshot()
             val redirect = request("lanjutkan tautan", third, ToolRegistry.OPEN_URI)
             check("tidak dapat dipastikan" in say("setuju " + redirect.requestId))
             check("1 dari 3" in say("status rangkaian tautan"))
@@ -279,7 +281,11 @@ class ExternalBoardTest {
             check(say("setuju " + substitute.requestId).startsWith("✅ Aksi selesai"))
             visible(second, "Halaman Merak")
             check("2 dari 3" in say("status rangkaian tautan"))
-            check(memory.listDVerifiedExperiences(action=ToolRegistry.OPEN_URI,targetPackage=target).size == 1)
+            // Approving the replacement advances authorization. Progress remains,
+            // but a previous approval's memory must not be reusable in this generation.
+            check(com.example.asu.policy.AuthorizationGeneration.snapshot() != priorGeneration)
+            check(memory.listDVerifiedExperiences(action=ToolRegistry.OPEN_URI,targetPackage=target).isEmpty())
+            check(memory.listDVerifiedExperiences(action=ToolRegistry.OPEN_URI).single().targetPackage == second)
             val remaining = request("lanjutkan tautan", third, ToolRegistry.OPEN_URI)
             check("dibatalkan" in say("batalkan rangkaian tautan"))
             check(remaining.status == ApprovalRequestStatus.REJECTED)
