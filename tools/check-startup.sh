@@ -27,14 +27,41 @@ start() {
         tee -a device-proof/startup.txt | grep -F 'Status: ok'
 }
 measure() {
-    for sample in 1 2 3; do
+    local variant sample apkfile output focus phase pss
+    printf 'sample\tversion\tphase\ttotal_ms\tpss_kb\n' > device-proof/balanced.tsv
+    sample=0
+    # Same populated Room data and UI preference. Reinstall both sides for
+    # each cold sample. The final candidate remains installed.
+    for variant in prior updated updated prior updated prior prior updated; do
+        sample=$((sample + 1))
+        apkfile=$apk
+        if [[ $variant == prior ]]; then apkfile="previous/$apk"; fi
         adb -e shell am force-stop "$app"
-        start "$1-$sample"
-        sleep 2
-        adb -e shell dumpsys meminfo "$app" | tr -d '\r' |
-            awk -v label="$1-$sample" '/^[ ]*TOTAL[ ]+[0-9]+/ {print "PSS_KB",label,$2; found=1}
-               /^[ ]*TOTAL PSS:/ && !found {print "PSS_KB",label,$3}' | tee -a device-proof/startup.txt
+        adb -e install -r -d "$apkfile"
+        preference
+        adb -e shell am force-stop "$app"
+        output=$(adb -e shell am start -W -n "$app/com.example.asu.MainActivity" | tr -d '\r')
+        echo "$output"
+        if ! grep -Eq '^LaunchState: COLD$' <<< "$output" ||
+           ! grep -Fxq "Activity: $app/com.example.asu.MainActivity" <<< "$output"; then
+            echo "Dropped non-cold or foreign sample $sample"
+            continue
+        fi
+        local ms
+        ms=$(awk '/^TotalTime:/{print $2}' <<< "$output")
+        [[ $ms =~ ^[0-9]+$ ]] || continue
+        for phase in start settled; do
+            if [[ $phase == settled ]]; then sleep 5; fi
+            focus=$(adb -e shell dumpsys window | grep 'mCurrentFocus=' || true)
+            [[ $focus == *"$app/com.example.asu.MainActivity"* ]] || continue
+            pss=$(adb -e shell dumpsys meminfo "$app" | tr -d '\r' |
+                awk '/^[ ]*TOTAL[ ]+[0-9]+/ {v=$2} /^[ ]*TOTAL PSS:/ && !v {v=$3} END{print v}')
+            [[ $pss =~ ^[0-9]+$ ]] || continue
+            printf '%s\t%s\t%s\t%s\t%s\n' "$sample" "$variant" "$phase" "$ms" "$pss" | tee -a device-proof/balanced.tsv
+        done
     done
+    adb -e shell am instrument -w -e class com.example.asu.RollbackRowsTest -e fixture reupgrade \
+        "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
 }
 window() {
     local position focus
@@ -85,7 +112,6 @@ if [[ "$1" == upgrade ]]; then
     start baseline
     capture baseline
     theme Terang
-    measure prior
     adb -e shell am force-stop "$app"
     adb -e shell run-as "$app" mkdir -p files
     adb -e shell run-as "$app" touch files/upgrade-marker
@@ -107,7 +133,7 @@ if [[ "$1" == upgrade ]]; then
         fi
         adb -e shell am force-stop "$app"
     done
-    measure updated
+    measure
     adb -e shell am force-stop "$app"
     exit 0
 fi
