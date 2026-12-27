@@ -177,7 +177,8 @@ class SettingsActivity : AppCompatActivity() {
             ExecutionControl.State.PAUSED -> "Dijeda di Aktivitas"
             ExecutionControl.State.STOPPED -> "Stop darurat di Aktivitas"
         }
-        bindRow(R.id.catMode, R.drawable.ic_set_mode, "Mode Operasi", "${modeStore.get().name} · $admission")
+        bindRow(R.id.catMode, R.drawable.ic_set_mode, "Mode Operasi", "Tersimpan: ${modeStore.get().name}")
+        bindRow(R.id.catPermissions, R.drawable.ic_set_permission, "Izin Android", admission)
     }
 
     // 3. Kategori AI & Kecerdasan

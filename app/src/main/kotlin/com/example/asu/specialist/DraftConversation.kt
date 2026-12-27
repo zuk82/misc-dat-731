@@ -234,9 +234,9 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             focus = changed.singleOrNull()?.takeIf { label -> tasks.any { it.label == label } })
         fun answer(value: String) = Turn(value, next = draft, outcome = Outcome.CLARIFY)
         if (tasks.isEmpty()) return answer("Apa saja tugas dan durasinya?" + if (budget == null) " Berapa menit waktu yang tersedia?" else "")
-        if (draft.ranking) return answer("Urutan prioritas tanpa jadwal (wajib dahulu, lalu bobot tertinggi)\n" +
+        if (draft.ranking) return Turn("Urutan prioritas tanpa jadwal (wajib dahulu, lalu bobot tertinggi)\n" +
             tasks.sortedWith(compareByDescending<Task> { it.required }.thenByDescending { it.weight })
-                .joinToString("\n") { it.label + if (it.required) " • wajib" else " • " + it.weight + "/5" })
+                .joinToString("\n") { it.label + if (it.required) " • wajib" else " • " + it.weight + "/5" }, next = draft)
         if (budget == null) return answer("Berapa menit waktu yang tersedia?")
         tasks.firstOrNull { it.minutes == null }?.let { return answer("Berapa menit untuk " + it.label + "?") }
         if (draft.deadline != null || tasks.any { it.fixed != null }) return DraftReasoning.timetable(draft)

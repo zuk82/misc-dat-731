@@ -1,6 +1,7 @@
 package com.example.asu.executor
 
 import android.content.Context
+import com.example.asu.ExecutionControl
 import com.example.asu.policy.Redactor
 import com.example.asu.web.WebPageContent
 import com.example.asu.web.WebPageReader
@@ -13,8 +14,8 @@ import com.example.asu.web.WebSearchHit
  */
 internal class WebActionExecutor(
     private val modeGateResult: (Context, String, String, Boolean) -> ActionResult?,
-    private val readPage: (String) -> WebPageContent = { url -> WebPageReader.read(url) },
-    private val searchWeb: (String) -> List<WebSearchHit> = { query -> WebSearchClient.search(query) },
+    private val readPage: ((String) -> WebPageContent)? = null,
+    private val searchWeb: ((String) -> List<WebSearchHit>)? = null,
     private val formatSearchResults: (String, List<WebSearchHit>) -> String = { query, hits ->
         WebSearchClient.format(query, hits)
     }
@@ -25,9 +26,13 @@ internal class WebActionExecutor(
         if (safeUrl.isBlank()) {
             return ActionResult(ActionStatus.REJECTED, "URL kosong.", action = ToolRegistry.WEB_OPEN, target = url)
         }
+        val ticket = ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.WEB_OPEN, safeUrl, true)?.let { return it }
         return try {
-            val page = readPage(safeUrl)
+            val live = { ExecutionControl.valid(context, ticket) }
+            check(live()) { "Permintaan web ditahan." }
+            val page = readPage?.invoke(safeUrl) ?: WebPageReader.read(safeUrl, admit = live)
+            check(live()) { "Hasil web dibuang karena sesi berubah." }
             val text = buildString {
                 append("Judul: ").append(page.title).append("\\n")
                 append("URL: ").append(page.url).append("\\n")
@@ -62,9 +67,13 @@ internal class WebActionExecutor(
                 target = query
             )
         }
+        val ticket = ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.WEB_SEARCH, safeQuery, false)?.let { return it }
         return try {
-            val hits = searchWeb(safeQuery)
+            val live = { ExecutionControl.valid(context, ticket) }
+            check(live()) { "Permintaan web ditahan." }
+            val hits = searchWeb?.invoke(safeQuery) ?: WebSearchClient.search(safeQuery, admit = live)
+            check(live()) { "Hasil web dibuang karena sesi berubah." }
             if (hits.isEmpty()) {
                 ActionResult(
                     ActionStatus.FAILED,

@@ -24,7 +24,8 @@ internal object Agenda {
 
     fun install(registry: AgentRegistry) {
         for (skill in skills) {
-            val agent = Agent(skill, skill, "Pilih tugas sesuai waktu", "local-dp-v1", Location.LOCAL, complexity = 3)
+            val agent = Agent(skill, skill, "Pilih tugas sesuai waktu", "local-dp-v1", Location.LOCAL, complexity = 3,
+                support = ModelSupport(estimateMicros = 0L))
             registry.register(agent, object : LlmProvider {
                 override suspend fun generateResponse(prompt: String, systemInstruction: String?): String {
                     val data = prompt.split(";")
@@ -81,7 +82,11 @@ internal object Agenda {
         var note = "Perhitungan langsung"
         val selected = if (options.sumOf { it.minutes } <= free) options else {
             val prompt = free.toString() + options.joinToString("", transform = { ";${it.minutes},${it.weight}" })
-            val tasks = skills.map { Consultation(it, it, prompt, complexity = 3, online = false) }
+            val primary = if (many) "quantity" else "priority"
+            val tasks = skills.sortedByDescending { it == primary }.map {
+                Consultation(it, it, prompt, complexity = 3, online = false,
+                    preferred = it, economy = true, maxMicros = 0L)
+            }
             val replies = consult(tasks)
             currentCoroutineContext().ensureActive()
             // Never trust totals, labels or action instructions from a provider.

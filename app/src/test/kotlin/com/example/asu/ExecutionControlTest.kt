@@ -17,6 +17,35 @@ import org.robolectric.annotation.Config
 class ExecutionControlTest {
     private val app = RuntimeEnvironment.getApplication()
     private val control = ExecutionControl
+    @Test fun stoppedSearchCannotSendQueryToBackupEvenAfterUnlock() {
+        val web = com.example.asu.web.WebSearchClient
+        val original = web.fetcher
+        var calls = 0
+        try {
+            web.fetcher = {
+                calls++
+                control.change(app, State.ACTIVE, State.STOPPED)
+                control.change(app, State.STOPPED, State.ACTIVE)
+                "<html></html>"
+            }
+            val result = WebActionExecutor({ _, _, _, _ -> null }).executeWebSearch("arsip", app)
+            assertFalse(result.isSuccess)
+            assertEquals(1, calls)
+        } finally { web.fetcher = original }
+    }
+
+    @Test fun discardPageAfterProfileRotation() {
+        val prefs = UserPrefs(app)
+        requireNotNull(prefs.currentChatHistoryScope())
+        val executor = WebActionExecutor({ _, _, _, _ -> null }, readPage = {
+            check(prefs.rotateChatHistorySession())
+            com.example.asu.web.WebPageContent("private", it, "late-private-body")
+        })
+        val result = executor.executeWebOpen("https://example.org", app)
+        assertFalse(result.isSuccess)
+        assertFalse(result.message.contains("late-private-body"))
+    }
+
     @Test fun pauseAndRotationRequireNewIntent() {
         val prefs = UserPrefs(app)
         requireNotNull(prefs.currentChatHistoryScope())

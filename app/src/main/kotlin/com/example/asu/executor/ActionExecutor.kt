@@ -606,6 +606,7 @@ class ActionExecutor(
         risk: String = text, active: () -> Boolean
     ): ActionResult {
         val action = ToolRegistry.OPEN_APP
+        val admission = com.example.asu.ExecutionControl.ticket(context)
         fun refused() = ActionResult(ActionStatus.REJECTED, "Ditolak. Izin atau tujuan berubah.", action, target)
         if (target.isBlank()) return ActionResult(ActionStatus.FAILED, "Nama aplikasi tidak boleh kosong.", action, target)
         modeGateResult(context, action, target)?.let { return it }
@@ -617,7 +618,7 @@ class ActionExecutor(
             val service = serviceProvider()
             val mode = modeProvider(context)
             val live = {
-                active() && !Thread.currentThread().isInterrupted && serviceProvider() === service &&
+                com.example.asu.ExecutionControl.valid(context, admission) && active() && !Thread.currentThread().isInterrupted && serviceProvider() === service &&
                     modeProvider(context) == mode && modeGateResult(context, action, target) == null
             }
             val direct = pinned ?: target.takeIf { legacy && Policy.isValidPackageName(it) }
@@ -643,7 +644,8 @@ class ActionExecutor(
                 active() && !Thread.currentThread().isInterrupted &&
                     modeProvider(context) == mode && modeGateResult(context, action, target) == null &&
                     (OpenClaim.snapshot() == claimRevision || finalCheck(id)) &&
-                    (approved?.let { ActionApprovalManager.claimStillValid(it, handler) } ?: true)
+                    (approved?.let { ActionApprovalManager.claimStillValid(it, handler) } ?: true) &&
+                    com.example.asu.ExecutionControl.valid(context, admission)
             }
             var claimGranted = false
             val claim: (Handler) -> Boolean = { handler ->

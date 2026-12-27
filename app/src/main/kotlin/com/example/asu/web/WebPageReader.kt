@@ -34,6 +34,7 @@ object WebPageReader {
                 override fun lookup(hostname: String): List<InetAddress> =
                     resolvePublicAddresses(hostname)
             })
+            .retryOnConnectionFailure(false)
             .followRedirects(false)
             .followSslRedirects(false)
             .connectTimeout(8, TimeUnit.SECONDS)
@@ -42,7 +43,7 @@ object WebPageReader {
             .build()
     }
 
-    fun read(url: String, maxChars: Int = 12_000): WebPageContent {
+    fun read(url: String, maxChars: Int = 12_000, admit: () -> Boolean = { true }): WebPageContent {
         var current = validatePublicHttpsUrl(url)
             ?: throw IllegalArgumentException("URL ditolak: hanya HTTPS menuju host publik yang diizinkan.")
         for (redirect in 0..MAX_REDIRECTS) {
@@ -53,6 +54,7 @@ object WebPageReader {
                 .header("Accept", "text/html,application/xhtml+xml,text/plain;q=0.9")
                 .header("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
                 .build()
+            check(admit()) { "Sesi pembacaan berakhir." }
             httpClient.newCall(request).execute().use { response ->
                 if (response.code in REDIRECT_CODES) {
                     if (redirect >= MAX_REDIRECTS) throw IllegalStateException("Halaman mengalihkan terlalu banyak kali.")

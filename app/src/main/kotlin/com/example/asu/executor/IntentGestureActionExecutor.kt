@@ -249,6 +249,7 @@ internal class IntentGestureActionExecutor(
         stepId: String = "",
         riskContext: String = ""
     ): ActionResult {
+        val admission = com.example.asu.ExecutionControl.ticket(context)
         val safeUri = IntentUriPolicy.normalize(rawUri)
             ?: return ActionResult(
                 ActionStatus.REJECTED,
@@ -369,7 +370,8 @@ internal class IntentGestureActionExecutor(
             if (policyResult != null) {
                 return@runGuardedActionResult policyResult.copy(action = ToolRegistry.OPEN_URI, target = safeUri)
             }
-            if (!com.example.asu.ExecutionControl.allowed(effectiveContext) || !UriTargetGuard.isCurrent(effectiveContext, targetIntent, targetSnapshot)) {
+            if (!UriTargetGuard.isCurrent(effectiveContext, targetIntent, targetSnapshot) ||
+                !com.example.asu.ExecutionControl.valid(effectiveContext, admission)) {
                 return@runGuardedActionResult ActionResult(
                     ActionStatus.FAILED,
                     "Identitas atau izin aplikasi tujuan berubah sebelum dikirim. aSu tidak mengirim URL dan tidak memilih pengganti.",

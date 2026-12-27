@@ -515,8 +515,10 @@ checkChat("Buka Nila 47")
         val mgr=com.example.asu.policy.ActionApprovalManager
         val rules=com.example.asu.policy.PackageRulesStore(app)
         for(point in listOf("before","during","acquire","afterClaim","launch","afterDispatch"))
-        for(change in listOf("allow","off","monitor","block","disconnect","uid","expire","revoke","cancel")) {
+        for(change in listOf("allow","off","monitor","block","disconnect","uid","expire","revoke","cancel","session","profile","emergency")) {
             mgr.clearAll()
+            val identity = com.example.asu.prefs.UserPrefs(app)
+            check(identity.currentChatHistoryScope() != null)
             ModeStore(app).set(AsuMode.ON)
             install("Nila 47")
             rules.setTier(pkg,com.example.asu.policy.PackageRulesStore.Tier.SOFT_BLOCK)
@@ -539,6 +541,16 @@ checkChat("Buka Nila 47")
                     "disconnect" -> connected=false
                     "expire" -> req.javaClass.getDeclaredField("expiresAtMs").apply { isAccessible=true }.setLong(req,1L)
                     "revoke" -> mgr.reject(req.requestId)
+                    "session" -> check(identity.rotateChatHistorySession())
+                    "profile" -> check(identity.selectChatHistoryProfile(java.util.UUID.randomUUID().toString()))
+                    "emergency" -> {
+                        val control = com.example.asu.ExecutionControl
+                        val active = com.example.asu.ExecutionControl.State.ACTIVE
+                        val stopped = com.example.asu.ExecutionControl.State.STOPPED
+                        control.change(app, active, stopped)
+                        control.change(app, stopped, active)
+                        check(ModeStore(app).set(AsuMode.ON))
+                    }
                     "cancel" -> Thread.currentThread().interrupt()
                 }
             }
@@ -562,6 +574,9 @@ checkChat("Buka Nila 47")
             val again=generateSequence{shadowOf(app).nextStartedActivity}.map{it.component}.toList()
             println("GRID|$point|$change|$fired|${result.status}|$sent|${req.status}|${retry.status}|$again")
             check(fired && sent.size+again.size<=1)
+            if (change in setOf("session","profile","emergency")) {
+                check(again.isEmpty() && sent.size == if (point == "afterDispatch") 1 else 0) { "$point $change" }
+            }
             if(change=="allow")check(fired && sent.size==1 && again.isEmpty())
         }
     }

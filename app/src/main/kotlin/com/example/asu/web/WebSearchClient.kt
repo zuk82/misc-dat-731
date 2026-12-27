@@ -26,9 +26,10 @@ object WebSearchClient {
     @Volatile
     var fetcher: (String) -> String = ::httpGet
 
-    fun search(query: String, maxResults: Int = 6): List<WebSearchHit> {
+    fun search(query: String, maxResults: Int = 6, admit: () -> Boolean = { true }): List<WebSearchHit> {
         val encoded = URLEncoder.encode(query, "UTF-8")
         val primaryUrl = ENDPOINT + "?q=" + encoded + "&kl=id-id"
+        check(admit()) { "Sesi pencarian berakhir." }
         var primaryFailure: Exception? = null
         try {
             val primary = parseResults(fetcher(primaryUrl), maxResults)
@@ -38,6 +39,7 @@ object WebSearchClient {
         }
 
         // Provider cadangan hanya dipanggil bila DDG gagal atau tidak mengembalikan hasil.
+        check(admit()) { "Sesi pencarian berakhir." }
         val backupUrl = BACKUP_ENDPOINT + "?q=" + encoded + "&setlang=id"
         try {
             val backup = parseBingResults(fetcher(backupUrl), maxResults)
@@ -58,6 +60,7 @@ object WebSearchClient {
     private fun httpGet(url: String): String {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
+            conn.instanceFollowRedirects = false
             conn.requestMethod = "GET"
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000

@@ -88,6 +88,7 @@ class AgendaTest {
     @Test fun invalidOrUnavailableAdviceCannotFabricateAPlan() = runBlocking {
         val result = Agenda.plan(command) { requests ->
             assertEquals(2, requests.size)
+            assertTrue(requests.all { it.maxMicros == 0L && it.preferred == it.capability && it.economy })
             assertTrue(requests.all { it.prompt == "40;40,5;20,2;20,1" && !it.online && it.requestedTools.isEmpty() })
             listOf(Advice("priority", Status.ANSWERED, emptyList(), "7"),
                 Advice("quantity", Status.UNAVAILABLE, emptyList()))
