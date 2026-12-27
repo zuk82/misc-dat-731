@@ -36,7 +36,7 @@ object TermuxJobManager {
     // Never substitute the newest device-wide job. Only persist opaque identifiers.
     // Split create/dispatch retains a short-lived admission in this process only.
     // A Room row alone is never a mandate to run a shell command after restart.
-    private data class Admission(val ticket: ExecutionControl.Ticket, val row: TermuxJobEntity, val at: Long)
+    private data class Admission(val ticket: ExecutionControl.Ticket, val row: TermuxJobEntity, val masked: Boolean, val at: Long)
     private val admissions = object : LinkedHashMap<String, Admission>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Admission>?) = size > 64
     }
@@ -130,9 +130,9 @@ object TermuxJobManager {
         try {
             if (AppDatabase.getInstance(appContext).termuxJobDao().insertJob(jobEntity) == -1L)
                 return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Identitas sudah digunakan.")
-            if (redactedCommand == command.trim() && ExecutionControl.valid(appContext, owner)) {
+            if (ExecutionControl.valid(appContext, owner)) {
                 synchronized(admissions) {
-                    admissions[jobId] = Admission(owner, jobEntity, System.nanoTime())
+                    admissions[jobId] = Admission(owner, jobEntity, redactedCommand != command.trim(), System.nanoTime())
                 }
             }
             remember(appContext, owner, jobEntity)
@@ -150,6 +150,12 @@ object TermuxJobManager {
         context: Context,
         jobId: String,
         onResult: ((TermuxJobEntity) -> Unit)? = null
+    ): TermuxJobEntity = dispatchRecorded(context, jobId, null, onResult)
+
+    // The combined request can validate the original command without saving it.
+    // Dispatch by ID has no such payload and must reject a masked journal entry.
+    private suspend fun dispatchRecorded(
+        context: Context, jobId: String, original: String?, onResult: ((TermuxJobEntity) -> Unit)?
     ): TermuxJobEntity = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext ?: context
         val dao = AppDatabase.getInstance(appContext).termuxJobDao()
@@ -171,7 +177,8 @@ object TermuxJobManager {
         }
 
         val admission = synchronized(admissions) { admissions[jobId] }
-        if (admission == null || admission.row != job ||
+        if (admission == null || admission.row != job || (admission.masked && original == null) ||
+            (original != null && Redactor.redact(original.trim()) != job.command) ||
             System.nanoTime() - admission.at !in 0L..120_000_000_000L ||
             !ExecutionControl.valid(appContext, admission.ticket)) {
             dao.updateCreatedToDispatched(jobId, TermuxStatus.REJECTED.name,
@@ -185,7 +192,7 @@ object TermuxJobManager {
 
         synchronized(admissions) { admissions.remove(jobId) }
         val dispatchResult = ExecutionControl.bound(admission.ticket) {
-            TermuxBridge.execute(appContext, job.command, job.token) { result: TermuxResult ->
+            TermuxBridge.execute(appContext, original ?: job.command, job.token) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
                         val updated = handleExecutionCallback(appContext, job.token, result)
@@ -319,7 +326,7 @@ object TermuxJobManager {
         onResult: ((TermuxJobEntity) -> Unit)? = null
     ): TermuxJobEntity = withContext(Dispatchers.IO) {
         val job = createJob(context, command)
-        if (job.isTerminal) job.also { onResult?.invoke(it) } else dispatchJob(context, job.jobId, onResult)
+        if (job.isTerminal) job.also { onResult?.invoke(it) } else dispatchRecorded(context, job.jobId, command, onResult)
     }
 
     /**
