@@ -1,0 +1,73 @@
+package com.example.asu.chat
+
+import android.content.Context
+import com.example.asu.ExecutionControl
+import com.example.asu.executor.ToolRegistry
+import com.example.asu.policy.ActionApprovalRequest
+import com.example.asu.policy.AttestationAuthority
+
+/** Single, explicit destinations only. No nested instructions, inferred handler or fallback. */
+internal data class LaunchPlan(val action: String, val target: String, val pkg: String, val details: String) {
+    companion object {
+        private const val PKG = "[a-zA-Z][a-zA-Z0-9_]*(?:[.][a-zA-Z][a-zA-Z0-9_]*)+"
+        private const val START = "(?i)(?:(?:tolong|coba|mohon) )?(?:buka|bukakan|jalankan) "
+        private val app = Regex(START + "(?:aplikasi|app|paket) ($PKG)[.!]?")
+        private val link = Regex(START + "(?:(?:tautan|alamat|situs|link) )?(https://[a-z0-9.-]+(?:/[a-z0-9_./~-]*)?) (?:via|lewat|dengan|melalui|pakai) (?:aplikasi )?($PKG)[.!]?")
+        fun parse(text: String): LaunchPlan? {
+            if (text.length > 512) return null
+            val line = text.trim().replace(Regex(" +"), " ")
+            app.matchEntire(line)?.let {
+                val pkg = it.groupValues[1]
+                return LaunchPlan(ToolRegistry.OPEN_APP, pkg, pkg, "")
+            }
+            val match = link.matchEntire(line) ?: return null
+            val pkg = match.groupValues[2]
+            return LaunchPlan(ToolRegistry.OPEN_URI, match.groupValues[1], pkg, "preferredApp=$pkg")
+        }
+
+        fun approved(request: ActionApprovalRequest): LaunchPlan? {
+            val line = when (request.action) {
+                ToolRegistry.OPEN_APP -> "Buka aplikasi " + request.target
+                ToolRegistry.OPEN_URI -> "Buka " + request.target + " via " + request.packageName
+                else -> return null
+            }
+            return parse(line)?.takeIf { it.pkg == request.packageName && it.target == request.target &&
+                it.details == request.details && request.taskId.isBlank() && request.stepId.isBlank() }
+        }
+    }
+}
+
+/** A scoped pointer to D. No URL, raw screen or re-dispatchable payload on disk. */
+internal object LaunchHistory {
+    private fun store(ctx: Context) = ctx.getSharedPreferences("launch_pointer", 0)
+    @Synchronized fun reserve(ctx: Context, ticket: ExecutionControl.Ticket, id: String): Boolean =
+        ticket.owner != null && ExecutionControl.valid(ctx, ticket) &&
+            store(ctx).edit().putString("id", id).putString("owner", ticket.owner)
+                .putString("revision", ticket.revision).putString("state", "unknown").commit()
+
+    @Synchronized fun finish(ctx: Context, id: String, state: String) {
+        if (store(ctx).getString("id", null) == id) store(ctx).edit().putString("state", state).commit()
+    }
+
+    @Synchronized fun read(ctx: Context, revoke: Boolean): String {
+        val saved = store(ctx).all
+        val ticket = ExecutionControl.ticket(ctx)
+        if (ticket.owner == null || saved["owner"] != ticket.owner || saved["revision"] != ticket.revision ||
+            !ExecutionControl.valid(ctx, ticket) || saved["id"] !is String)
+            return "Belum ada peluncuran yang terkait dengan sesi ini."
+        if (revoke) {
+            val id = saved.getValue("id") as String
+            AttestationAuthority.revoke(ctx, id, "user revocation")
+            if (AttestationAuthority.isOperationClosed(ctx, id) != true)
+                return "Pencabutan belum dapat dikonfirmasi."
+            finish(ctx, id, "revoked")
+            return "Bukti peluncuran dicabut. Aplikasi tujuan tidak diubah."
+        }
+        return when (saved["state"]) {
+            "verified" -> "Tujuan terlihat saat pemeriksaan terakhir. Tidak ada tindakan baru."
+            "revoked" -> "Bukti peluncuran sudah dicabut."
+            "blocked" -> "Peluncuran ditahan. Periksa izin atau aplikasi tujuan."
+            else -> "Hasil peluncuran belum pasti. Periksa tujuan. Tidak ada pengiriman ulang."
+        }
+    }
+}

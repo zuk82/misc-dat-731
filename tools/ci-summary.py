@@ -15,3 +15,17 @@ for module in ("app", "discovery"):
 Path("test-summary.json").write_text(json.dumps(report, indent=2))
 if not all(any(s["tests"] for s in suites) for suites in report.values()):
     raise SystemExit("Missing test results")
+
+# Cross-check suite counters against individual test cases, without logging payloads.
+for module, suites in report.items():
+    totals = {k: sum(s[k] for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+    actual = dict.fromkeys(totals, 0)
+    for path in Path(module, "build/test-results/testDebugUnitTest").glob("TEST-*.xml"):
+        for case in ET.parse(path).getroot().findall("testcase"):
+            actual["tests"] += 1
+            for k in ("failure", "error", "skipped"):
+                if case.find(k) is not None:
+                    actual["skipped" if k == "skipped" else k + "s"] += 1
+    print("JUNIT", module, json.dumps(actual, sort_keys=True))
+    if totals != actual or any(actual[k] for k in ("failures", "errors", "skipped")):
+        raise SystemExit("JUnit verification failed in " + module)

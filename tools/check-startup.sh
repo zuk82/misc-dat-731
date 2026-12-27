@@ -20,8 +20,13 @@ capture() {
         sleep 1
         if adb -e shell uiautomator dump /sdcard/asu-ui.xml >/dev/null &&
             adb -e exec-out cat /sdcard/asu-ui.xml | grep -F "package=\"$app\"" >/dev/null; then
+            case "$1" in
+                swipe|night-landscape|restored)
+                    adb -e exec-out cat /sdcard/asu-ui.xml | grep -F ':id/etMessage"' >/dev/null || continue ;;
+            esac
             adb -e exec-out screencap -p > "device-proof/$1.png"
             [[ -s "device-proof/$1.png" ]]
+            python3 tools/ui-proof.py "$1" || continue
             return
         fi
     done
@@ -47,13 +52,33 @@ adb -e shell input keyevent KEYCODE_HOME
 sleep 1
 start return
 [[ -n "$pid" && "$pid" == "$(adb -e shell pidof "$app")" ]]
-adb -e shell input swipe 920 980 110 980 360
+size=$(adb -e shell wm size | tr -d '\r' | awk 'END{print $NF}')
+w=${size%x*}
+h=${size#*x}
+adb -e shell input swipe "$((w*82/100))" "$((h/2))" "$((w*15/100))" "$((h/2))" 380
 capture swipe
 adb -e shell settings put system accelerometer_rotation 0
 adb -e shell settings put system user_rotation 1
 adb -e shell cmd uimode night yes
+adb -e shell settings put secure ui_night_mode 2
+sleep 2
 capture night-landscape
 adb -e shell settings put system user_rotation 0
 adb -e shell cmd uimode night no
+adb -e shell settings put secure ui_night_mode 1
+sleep 2
 capture restored
 adb -e shell am force-stop "$app"
+if [[ "$api" == 29 ]]; then
+    adb -e install -r -d "previous/$apk"
+    adb -e shell run-as "$app" ls files/upgrade-marker
+    start rollback
+    capture rollback
+    adb -e shell am force-stop "$app"
+    adb -e install -r "$apk"
+    adb -e shell run-as "$app" ls files/upgrade-marker
+    start reupgrade
+    capture reupgrade
+    adb -e shell am force-stop "$app"
+fi
+cat device-proof/startup.txt

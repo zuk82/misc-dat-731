@@ -34,7 +34,9 @@ internal class ChatApprovalCommandHandler(
     private val latestChainStates: suspend (Context) -> List<ChainState>,
     private val launchChain: (ChainState, String, Context, ChatOrchestratorListener, GoalExecutionState?) -> Unit,
     private val removeActiveInitialChainReservation: (String) -> Unit,
-    private val inspectExpiredTask: suspend (PlannerEntity, Context, ChatOrchestratorListener, ChainState?) -> Unit
+    private val inspectExpiredTask: suspend (PlannerEntity, Context, ChatOrchestratorListener, ChainState?) -> Unit,
+    private val verifiedLaunch: (suspend (Context, LaunchPlan, com.example.asu.policy.ActionApprovalRequest) ->
+        com.example.asu.executor.ActionResult)? = null
 ) {
     suspend fun handleApprovalCommand(
         trimmed: String,
@@ -286,7 +288,11 @@ internal class ChatApprovalCommandHandler(
         }
 
         // Aksi standalone yang eksplisit tetap berjalan langsung.
-        val result = if (targetReq.action == "openApp") actionExecutor.resumeOpen(context, targetReq)
+        val launch = LaunchPlan.approved(targetReq)
+        val result = if (launch != null && verifiedLaunch != null &&
+            com.example.asu.prefs.UserPrefs(context).currentChatHistoryScope() != null)
+            verifiedLaunch.invoke(context, launch, targetReq)
+        else if (targetReq.action == "openApp") actionExecutor.resumeOpen(context, targetReq)
         else actionExecutor.executeAction(
             action = targetReq.action,
             target = targetReq.target,

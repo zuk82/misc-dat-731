@@ -55,6 +55,13 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug :app:compileReleaseKotlin :app:compileDebugAndroidTestKotlin :app:lintDebug --no-daemon --stacktrace
 
+      - name: Verify signed debug identity
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verified using v2|certificate SHA-256'
+          sha256sum "$apk"
+          stat --format='APK bytes %s' "$apk"
+          tail -1 app/build/reports/lint-results-debug.txt
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -102,7 +109,9 @@ jobs:
           cp debug.keystore previous/debug.keystore
           ./gradlew -p previous :app:assembleDebug --no-daemon --stacktrace
       - name: Build target and test APKs
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :testboard:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :testboard:assembleDebug :secondboard:assembleDebug --no-daemon --stacktrace
+      - name: Prepare isolated screenshot checks
+        run: python3 -c "import PIL" || python3 -m pip install Pillow
       - name: Check startup, upgrade on API 29, and restart and external routes on API 33
         run: tools/hosted-emulator.sh
       - name: Save disposable emulator screenshots and startup timings

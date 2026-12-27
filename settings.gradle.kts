@@ -17,3 +17,4 @@ include(":app")
 
 include(":discovery")
 include(":testboard")
+include(":secondboard")

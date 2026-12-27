@@ -21,14 +21,28 @@ class ExternalBoardTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private val prefs = UserPrefs(ctx)
     private val target = "dev.asu.sandboxboard"
+    private val second = "dev.asu.sandboxsecond"
+    private lateinit var chat: AsuChatOrchestrator
+    private suspend fun say(input: String): String {
+        var reply = ""
+        chat.handleMessage(input, ctx, object : ChatOrchestratorListener {
+            override fun onUserMessageAdded(text: String) {}
+            override fun onAiMessageAdded(text: String) { reply = text }
+            override fun onAiMessageUpdated(text: String) { reply = text }
+            override fun onProcessingStateChanged(isProcessing: Boolean) {}
+            override fun onSpeechRequested(text: String) {}
+        })
+        return reply
+    }
     private val stage = File(ctx.filesDir, "board-stage")
     private val ticket = File(ctx.filesDir, "board-ticket")
     private val executor = ActionExecutor()
 
     @Test fun exercise() = runBlocking {
         val phase = InstrumentationRegistry.getArguments().getString("phase")
-        check(phase in listOf("external", "reopen"))
+        check(phase in listOf("external", "reopen", "loading"))
         val db = AppDatabase.create(ctx, "external-board.db")
+        chat = AsuChatOrchestrator(db, prefs, executor)
         val dao = db.plannerDao()
         val memory = ActiveMemoryManager.fromDatabase(db, { prefs.activeMemoryEnabled }, { prefs.currentChatHistoryScope() })
         val planner = MultiStepPlanner(dao, memory, executor)
@@ -53,10 +67,15 @@ class ExternalBoardTest {
             check(ASuAccessibilityService.instance == null && executor.observeScreen() == null)
             val absent = executor.executeActionAfterScreenGuard(ToolRegistry.CLICK_TEXT, "Terbitkan", ctx)
             check(!absent.isSuccess)
-            stage.writeText("enable")
+            if (phase == "external") {
+                check(ticket.readText().toInt() != Process.myPid())
+                repeat(2) { check("belum pasti" in say("status peluncuran")) }
+                check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI).isEmpty())
+            }
+            stage.writeText(if (phase == "loading") "enable-slow" else "enable")
             withTimeout(30000) { while (ASuAccessibilityService.instance?.isConnected() != true) delay(100) }
 
-            launchRoutes(memory)
+            launchRoutes(memory, phase == "loading")
             for (scenario in listOf("success", "none", "wrong", "delay", "cancel", "approval", "rotate", "disabled", "stop", "crash")) {
                 stage.writeText(scenario)
                 val goal = "Terbitkan artikel Kenari"
@@ -138,43 +157,33 @@ class ExternalBoardTest {
 
     /** Real Android resolver, approval, dispatcher and live observation. The host
      * checks the other APK's append-only receipt for exact order and duplicates. */
-    private suspend fun launchRoutes(memory: ActiveMemoryManager) {
-        suspend fun verify(grant: ActionApprovalRequest, label: String, dispatch: () -> com.example.asu.core.ActionResult) {
+    private suspend fun launchRoutes(memory: ActiveMemoryManager, loading: Boolean) {
+        suspend fun request(input: String, pkg: String, action: String): ActionApprovalRequest {
+            val answer = say(input)
+            check("Aksi berhasil" !in answer)
+            return requireNotNull(ActionApprovalManager.getPendingRequests().singleOrNull {
+                it.packageName == pkg && it.action == action
+            }) { "No pending request for $pkg $action, reply $answer" }
+        }
+        suspend fun verify(grant: ActionApprovalRequest, label: String) {
             val scope = requireNotNull(prefs.currentChatHistoryScope())
-            val id = java.util.UUID.randomUUID().toString()
-            val step = GoalOutcomeGate.SINGLE_ACTION_STEP_ID
-            val generation = AuthorizationGeneration.snapshot()
-            val goal = "Buka " + grant.target
-            val consent = requireNotNull(memory.captureMemoryConsentGeneration())
-            val attempt = requireNotNull(AttestationAuthority.beginAttempt(ctx, AttemptRequest(id, id, step,
-                grant.action, grant.target, target, grant.requestId, generation,
-                scope.profileId, scope.sessionId, scope.generation)))
-            check(memory.registerDExperienceConsentSnapshot(attempt.attemptId, consent))
-            val result = dispatch()
-            check(grant.status == ApprovalRequestStatus.CONSUMED && result.packageName == target) { result.toString() }
-            val screen = withTimeout(10000) {
-                var seen = executor.observeScreen()
-                while (seen == null || seen.packageName != target || seen.lines.none { it.endsWith(label) } ||
-                    (grant.action == ToolRegistry.OPEN_URI && !GoalOutcomeGate.destinationVisible(seen, target, grant.target))) {
-                    delay(120)
-                    seen = executor.observeScreen()
-                }
-                seen
+            val reply = say("setuju " + grant.requestId)
+            check(grant.status == ApprovalRequestStatus.CONSUMED && reply.startsWith("✅ Aksi selesai")) { reply }
+            withTimeout(10000) {
+                while (executor.observeScreen()?.let { screen ->
+                    screen.packageName == grant.packageName && screen.lines.any { it.endsWith(label) } &&
+                        (grant.action != ToolRegistry.OPEN_URI ||
+                            GoalOutcomeGate.destinationVisible(screen, grant.packageName, grant.target))
+                } != true) delay(120)
             }
             check(prefs.currentChatHistoryScope() == scope)
-            val verdict = GoalOutcomeGate.assessSingleAction(goal, grant.action, grant.target, grant.details, result, screen)
-            check(verdict.goalVerified) { verdict.toString() }
-            val proof = requireNotNull(GoalOutcomeGate.verifiedSingleActionProof(goal, grant.action, grant.target,
-                target, attempt.attemptId, id, verdict))
-            val issued = requireNotNull(AttestationAuthority.issue(ctx, attempt, proof, goal))
-            check(AttestationAuthority.issue(ctx, attempt, proof, goal) == null)
-            check(memory.persistDVerifiedExperience(ctx, com.example.asu.core.DVerifiedExperienceRequest(
-                issued.handle, id, id, step, grant.action, grant.target, target, grant.requestId, generation,
-                scope.profileId, scope.sessionId, scope.generation)))
-            check(memory.listDVerifiedExperiences(action = grant.action).single().targetPackage == target)
-            check(LocalAdvice.Experience(false).recommend(memory).contains("terverifikasi melalui"))
-            AttestationAuthority.revoke(ctx, id, "fixture")
+            check("Aksi selesai" !in say("setuju " + grant.requestId))
+            check(memory.listDVerifiedExperiences(action = grant.action).single().targetPackage == grant.packageName)
+            val advice = "Langkah apa yang terakhir berhasil?"
+            check("terverifikasi melalui" in say(advice))
+            check("dicabut" in say("cabut bukti peluncuran terakhir"))
             check(memory.listDVerifiedExperiences(action = grant.action).isEmpty())
+            check("terverifikasi melalui" !in say(advice))
         }
 
         suspend fun visible(pkg: String, label: String) = withTimeout(10000) {
@@ -196,10 +205,16 @@ class ExternalBoardTest {
                 it.packageName == target && it.action == action
             }
             check(open("KendaraanNila").status == ActionStatus.FAILED)
-            check(open(target).status == ActionStatus.NEED_APPROVAL)
-            val grant = pending(ToolRegistry.OPEN_APP)
-            check(approvals.approve(grant.requestId))
-            verify(grant, "Papan normal") { open(target) }
+            if (loading) {
+                ticket.writeText(Process.myPid().toString())
+                val slow = request("Buka tautan https://second.invalid/slow lewat $second", second, ToolRegistry.OPEN_URI)
+                val reply = say("setuju " + slow.requestId)
+                check("Aksi selesai" !in reply)
+                delay(20000)
+                error("Host did not interrupt load")
+            }
+            verify(request("Tolong buka aplikasi $target", target, ToolRegistry.OPEN_APP), "Papan normal")
+            check(view("kenari", second).status == ActionStatus.FAILED)
             check(view("kenari", missing).status == ActionStatus.FAILED)
             check(view("unsupported").status == ActionStatus.FAILED)
             check(view("private").status == ActionStatus.FAILED)
@@ -209,10 +224,12 @@ class ExternalBoardTest {
             val old = pending(ToolRegistry.OPEN_URI)
             check(prefs.rotateChatHistorySession())
             check(!approvals.approve(old.requestId))
-            check(view("kenari").status == ActionStatus.NEED_APPROVAL)
-            val fresh = pending(ToolRegistry.OPEN_URI)
-            check(approvals.approve(fresh.requestId))
-            verify(fresh, "Halaman Kenari") { view("kenari") }
+            verify(request("Buka tautan https://board.invalid/kenari melalui $target",
+                target, ToolRegistry.OPEN_URI), "Halaman Kenari")
+            verify(request("Bukakan https://second.invalid/merak via $second",
+                second, ToolRegistry.OPEN_URI), "Halaman Merak")
+            check(memory.clearMemoriesForScope(requireNotNull(prefs.currentChatHistoryScope())) != null)
+            check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI).isEmpty())
             check(view("kenari").status == ActionStatus.NEED_APPROVAL)
             check(approvals.reject(pending(ToolRegistry.OPEN_URI).requestId))
         } finally {

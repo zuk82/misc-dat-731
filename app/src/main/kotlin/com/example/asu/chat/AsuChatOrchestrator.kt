@@ -348,6 +348,49 @@ class AsuChatOrchestrator(
         return verdict
     }
 
+    private suspend fun executeLaunch(ctx: Context, plan: LaunchPlan,
+        approval: com.example.asu.policy.ActionApprovalRequest? = null): ActionResult {
+        val ticket = ExecutionControl.ticket(ctx)
+        val owner = prefs.currentChatHistoryScope()
+        val id = UUID.randomUUID().toString()
+        val step = GoalOutcomeGate.SINGLE_ACTION_STEP_ID
+        val goal = "Buka " + plan.target
+        val generation = AuthorizationGeneration.snapshot()
+        val grant = approval?.requestId
+        fun held() = ActionResult(ActionStatus.REJECTED, "Sesi atau pencatatan peluncuran tidak tersedia.",
+            plan.action, plan.target, plan.pkg)
+        fun uncertain() = held().copy(status = ActionStatus.RESULT_UNKNOWN,
+            message = "Hasil peluncuran belum pasti. Periksa tujuan sebelum mencoba lagi.")
+        if (owner == null || !ExecutionControl.valid(ctx, ticket)) return held()
+        val consent = memoryManager.captureMemoryConsentGeneration()
+        val attempt = AttestationAuthority.beginAttempt(ctx, AttemptRequest(id, id, step, plan.action,
+            plan.target, plan.pkg, grant, generation, owner.profileId, owner.sessionId, owner.generation)) ?: return held()
+        if (consent != null) memoryManager.registerDExperienceConsentSnapshot(attempt.attemptId, consent)
+        fun current() = ExecutionControl.valid(ctx, ticket) && prefs.currentChatHistoryScope() == owner &&
+            generation == AuthorizationGeneration.snapshot()
+        if (!current() || !LaunchHistory.reserve(ctx, ticket, id)) return held()
+        val result = if (approval != null && plan.action == ToolRegistry.OPEN_APP)
+            actionExecutor.resumeOpen(ctx, approval)
+        else actionExecutor.executeActionWithRiskContext(plan.action, plan.target, ctx, plan.details,
+            riskContext = goal, preResolvedPackage = plan.pkg)
+        if (result.status != ActionStatus.SUCCEEDED) {
+            if (result.status in setOf(ActionStatus.REJECTED, ActionStatus.NEED_APPROVAL, ActionStatus.FAILED))
+                LaunchHistory.finish(ctx, id, "blocked")
+            return result
+        }
+        if (!current() || result.packageName != plan.pkg || result.target != plan.target) return uncertain()
+        val screen = if (plan.action == ToolRegistry.OPEN_URI) awaitUriDestination(plan.pkg, plan.target) else null
+        if (!current()) return uncertain()
+        val verdict = GoalOutcomeGate.assessSingleAction(goal, plan.action, plan.target, plan.details, result, screen)
+        val proof = GoalOutcomeGate.verifiedSingleActionProof(goal, plan.action, plan.target, plan.pkg,
+            attempt.attemptId, id, verdict) ?: return uncertain()
+        val final = attestSingleActionOutcome(ctx, goal, plan.action, plan.target, verdict, proof, attempt,
+            id, id, step, plan.pkg, grant, generation, owner, AtomicReference(null))
+        if (!current() || !final.goalVerified) return uncertain()
+        LaunchHistory.finish(ctx, id, "verified")
+        return final.result
+    }
+
     private val stageChainJobs = StageChainJobRegistry()
     private val initialRequestOrder = AtomicLong(0L)
     private val initialRequestLock = Any()
@@ -367,6 +410,7 @@ class AsuChatOrchestrator(
                 activeInitialChains.remove(chainId)
                 Unit
             },
+            verifiedLaunch = ::executeLaunch,
             inspectExpiredTask = { task, ctx, listener, previousChain ->
                 inspectExpiredTask(task, ctx, listener, previousChain)
             }
@@ -1674,6 +1718,21 @@ class AsuChatOrchestrator(
         // 2. Perintah Penolakan (Reject)
         if (isRejectCmd) {
             chatApprovalCommandHandler.handleRejectCommand(trimmed, context, listener)
+            return@withContext
+        }
+
+        val launch = LaunchPlan.parse(trimmed)
+        if (requestHistoryScope != null && (launch != null ||
+                lower in setOf("status peluncuran", "cabut bukti peluncuran terakhir"))) {
+            if (prefs.currentChatHistoryScope() != requestHistoryScope) return@withContext
+            val reply = if (launch == null) LaunchHistory.read(context, lower.startsWith("cabut"))
+                else ChatExecutionFeedback.singleAction(launch.action, launch.target, executeLaunch(context, launch))
+            withContext(Dispatchers.Main) {
+                if (prefs.currentChatHistoryScope() == requestHistoryScope) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(reply)
+                }
+            }
             return@withContext
         }
 

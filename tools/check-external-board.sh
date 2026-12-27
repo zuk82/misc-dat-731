@@ -5,6 +5,8 @@ set -euo pipefail
 app=com.example.asu.qxpdjj
 board=dev.asu.sandboxboard
 log="$RUNNER_TEMP/board-instrumentation.txt"
+second=dev.asu.sandboxsecond
+adb -e install secondboard/build/outputs/apk/debug/secondboard-debug.apk
 adb -e install testboard/build/outputs/apk/debug/testboard-debug.apk
 adb -e shell input keyevent KEYCODE_WAKEUP
 adb -e shell wm dismiss-keyguard
@@ -25,6 +27,22 @@ await_file() {
     tail -50 "$log"
     return 1
 }
+instrument loading >"$log" 2>&1 &
+worker=$!
+await_file "$app" board-stage enable-slow
+adb -e shell settings put secure enabled_accessibility_services "$app/com.example.asu.accessibility.ASuAccessibilityService"
+adb -e shell settings put secure accessibility_enabled 1
+await_file "$second" routes "VIEW /slow"
+adb -e shell am force-stop "$app"
+wait "$worker" || true
+adb -e shell settings delete secure enabled_accessibility_services
+[[ $(read_private "$second" routes) == 'VIEW /slow' ]]
+for tick in {1..40}; do
+    if [[ $(read_private "$second" routes) == $'VIEW /slow\nloaded' ]]; then break; fi
+    sleep .5
+done
+[[ $(read_private "$second" routes) == $'VIEW /slow\nloaded' ]]
+echo "PASS URI still loading at caller death, receiver completed"
 instrument external >"$log" 2>&1 &
 worker=$!
 await_file "$app" board-stage enable
@@ -36,6 +54,8 @@ for scenario in success none wrong delay cancel approval rotate disabled stop cr
     await_file "$app" board-stage "$scenario"
     if [[ "$scenario" == success ]]; then
         await_file "$board" routes $'MAIN dev.asu.sandboxboard.BoardActivity\nVIEW /kenari'
+        await_file "$second" routes $'VIEW /slow\nloaded\nVIEW /merak'
+        echo "PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay"
         echo "PASS explicit launch and delayed URI, exact target receipts, no duplicate"
     fi
     if [[ -n "$previous" ]]; then

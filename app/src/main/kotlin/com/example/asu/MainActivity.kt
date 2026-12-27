@@ -136,6 +136,9 @@ class MainActivity : AppCompatActivity() {
             val activeColor = ContextCompat.getColor(this, R.color.asu_nav_active_text)
             val inactiveColor = ContextCompat.getColor(this, R.color.asu_nav_inactive_text)
 
+            navTabActivity.isSelected = position == 0
+            navTabHome.isSelected = position == 1
+            navTabChat.isSelected = position == 2
             navTabActivity.background = if (position == 0) activeBg else inactiveBg
             navTabActivity.setTextColor(if (position == 0) activeColor else inactiveColor)
 
@@ -172,17 +175,18 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Set default page to Page 1 (Beranda / Home)
-        viewPager.setCurrentItem(1, false)
-        updateTabs(1)
-        viewPager.post {
-            viewPager.setCurrentItem(1, false)
-            updateTabs(1)
-        }
+        val initialPage = savedInstanceState?.getInt("activePage", 1)?.coerceIn(0, 2) ?: 1
+        viewPager.setCurrentItem(initialPage, false)
+        updateTabs(initialPage)
 
         scanScope.launch(Dispatchers.IO) {
             com.example.asu.data.TermuxJobManager.reconcileDanglingJobs(applicationContext)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("activePage", viewPager.currentItem)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
