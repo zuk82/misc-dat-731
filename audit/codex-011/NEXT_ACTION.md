@@ -5,3 +5,7 @@ Basis 0ac68c3e8b0e4a162fb151c4a0d9033c1332f79a di codex/asu-takeover-001, Draft 
 ## Integrasi b716071af4b551851215a948dd4706f102380daf
 
 Chat 49/100 → 93/100 sesuai penanda beku. Uji terarah lolos termasuk dua koneksi Room, loopback, decoding, kontrol tautan dan kompilasi instrumentasi. Skenario 31, 37, 42, 60, 69, 75, 77 perlu ditinjau tanpa mengubah oracle. Hasil perangkat belum diketahui. Periksa `gh run view 52096324274`, JUnit lokal, lint serta bukti tiga aplikasi, H09, T40 dan PSS sebelum menarik kesimpulan. CI #36 berjalan, sisa dua dispatch khusus perbaikan.
+
+## Perbaikan 8fb569e
+
+CI #36 build gagal saat pembuatan fixture FieldChatTest karena ID field-* dipakai juga oleh ChallengeChatTest di ledger D satu proses. API 33 lolos termasuk tiga aplikasi, kematian proses dan reboot. API 29 masih berjalan. Setelah memisahkan ID, uji gabungan lolos. Tiga kasus pembacaan tanpa maksud diperbaiki setelah melihat holdout, retest 96/100. Prioritas dan FIFO saat startup, batas kontrol, pemeriksaan duplikasi URL dan segmen relatif ditambahkan. Regresi penuh sedang berjalan. Tunggu bukti job 161086692005 sebelum dispatch kedua. Dua dispatch tersisa.
