@@ -1,0 +1,75 @@
+package com.example.asu.chat
+
+import android.content.Context
+import com.example.asu.ExecutionControl
+import com.example.asu.TaskUiActions
+import com.example.asu.core.AsuMode
+import com.example.asu.monitor.ModeStore
+import com.example.asu.planner.*
+import com.example.asu.prefs.UserPrefs
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+
+/** Broad continuation is deliberately smaller than per-task approval. Only
+ * replay-free checks on a managed plan can run without a specific selection. */
+internal object YesterdayWork {
+    fun period(zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)) =
+        today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() until
+            today.atStartOfDay(zone).toInstant().toEpochMilli()
+
+    private val read = Regex("""(?:test -e|sha256sum) ~/asu-[a-zA-Z0-9_-]{1,48}[.]txt""")
+    fun eligible(row: PlannerEntity, now: Long): Boolean {
+        if (row.status != PlannerStatus.READY || !TaskUiActions.resumable(row) ||
+            now-row.updatedAt !in 0L..ResumePolicy.TERMUX_MAX_AGE_MS) return false
+        val steps = row.parseStepsStrict() ?: return false
+        val done = mutableSetOf<String>()
+        for ((i,step) in steps.withIndex()) {
+            if (!done.containsAll(step.dependencies)) return false
+            if (i < row.currentStepIndex) {
+                if (step.status != PlannerStatus.SUCCEEDED) return false
+            } else if (step.action != "runTermux" || !read.matches(step.target) ||
+                step.details.isNotBlank() || step.verifyText.isNotBlank() || step.dispatchStarted != false ||
+                step.retryCount != 0 || step.status !in setOf(PlannerStatus.PLANNED,PlannerStatus.READY)) return false
+            done.add(step.stepId)
+        }
+        return true
+    }
+
+    suspend fun continueChecks(ctx: Context, dao: PlannerDao, planner: MultiStepPlanner,
+                               cancelled: (String) -> Boolean): String {
+        val prefs = UserPrefs(ctx)
+        val owner = prefs.currentChatHistoryScope() ?: return "Konteks sesi tidak aktif."
+        val ticket = ExecutionControl.ticket(ctx)
+        fun active() = ExecutionControl.valid(ctx,ticket) && prefs.currentChatHistoryScope() == owner &&
+            ModeStore(ctx).get() == AsuMode.ON && prefs.termuxSafeMode &&
+            ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val range = period()
+        val rows = dao.reviewCandidates(range.first,range.last).filter { ManagedPlan.admitted(ctx,it) }
+        val available = rows.filter { eligible(it,System.currentTimeMillis()) }
+            .sortedWith(compareByDescending<PlannerEntity> { it.priority }.thenBy { it.queuedAt })
+        if (available.isEmpty()) return "Tidak ada langkah baca siap yang aman dilanjutkan. Pilih tugas di Aktivitas untuk meninjau izin atau metode lain."
+        if (!active()) return "Pemeriksaan tertunda. Periksa mode ON, Safe Mode, sesi dan izin Termux."
+        val reports = mutableListOf<String>()
+        for (row in available.take(3)) {
+            val id = row.taskId
+            fun stop() = !active() || cancelled(id) || !eligible(row,System.currentTimeMillis())
+            if (stop() || !TaskUiActions.acquire(id)) continue
+            try {
+                val result = planner.resumeSnapshot(row,ctx,::stop)
+                val after = dao.getTask(id)
+                reports += when {
+                    after == null || !active() -> "Periksa ulang status di Aktivitas."
+                    result.goalVerified && result.status == PlannerStatus.SUCCEEDED && after.status == result.status ->
+                        "Tujuan pemeriksaan terverifikasi oleh perencana."
+                    after.status == PlannerStatus.WAITING_APPROVAL -> "Menunggu izin di Aktivitas."
+                    after.status == PlannerStatus.FAILED -> "Pemeriksaan gagal. Periksa akses atau keberadaan berkas."
+                    else -> "Hasil belum terverifikasi. Periksa jurnal sebelum melanjutkan."
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { reports += "Hasil belum diketahui. Jangan ulangi otomatis." }
+            finally { TaskUiActions.release(id) }
+        }
+        return (reports + "Diperiksa ${reports.size} dari ${available.size} tugas baca siap. Sisanya tetap di Aktivitas.").joinToString("\n")
+    }
+}

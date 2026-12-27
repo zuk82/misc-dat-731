@@ -1588,7 +1588,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        OpeningContext.reply(text) != null || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
+        OpeningContext.reply(text) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
@@ -1637,6 +1637,7 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
+        val yesterdayPlan = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
         val fileRequest = FileGoal.parse(text)
         if (fileRequest == null) fileEffects.clearPreview()
         OpeningContext.reply(text)?.let { answer ->
@@ -1679,19 +1680,32 @@ class AsuChatOrchestrator(
             }
             return
         }
+        if (yesterdayPlan != null) {
+            val ticket = ExecutionControl.ticket(context)
+            val answer = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                val reviewText = brief(yesterdayPlan,context,identity)
+                val recovery = if (yesterdayPlan.continueReads && scope != null &&
+                    prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context,ticket))
+                    "\n" + YesterdayWork.continueChecks(context,plannerDao,multiStepPlanner) { isTaskStopRequested(context,it) }
+                    else ""
+                val files = if (fileRequest != null && scope != null && prefs.currentChatHistoryScope() == scope &&
+                    ExecutionControl.valid(context,ticket)) withCancellationSafeFallback("\nHasil berkas belum pasti.") {
+                    "\nPemeriksaan berkas Termux · " + fileEffects.handle(context,fileRequest)
+                } else ""
+                reviewText + recovery + files
+            }
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded(if (identity == prefs.recoveryScope() && ExecutionControl.valid(context,ticket))
+                    answer else "Kontrol atau sesi berubah. Periksa Aktivitas.")
+            }
+            return
+        }
         fileRequest?.let { request ->
             val ticket = ExecutionControl.ticket(context)
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
                 withCancellationSafeFallback(fallback = "Efek berkas belum pasti. Jangan ulangi otomatis.") {
                     if (identity == null || prefs.recoveryScope() != identity) "Periksa sesi terlebih dahulu."
-                    else {
-                        val result = fileEffects.handle(context, request)
-                        // A general recovery request can have both Room tasks and
-                        // pending file observations. Neither branch replays a write.
-                        val general = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
-                        if (general == null) result else brief(general, context, identity) +
-                            "\n\nPemeriksaan berkas Termux · " + result
-                    }
+                    else fileEffects.handle(context,request)
                 }
             }
             withContext(Dispatchers.Main) {
@@ -1741,6 +1755,12 @@ class AsuChatOrchestrator(
         if (review.needsSelection(text)) {
             withContext(Dispatchers.Main) {
                 listener.onAiMessageAdded("Pilih tugas tertentu di Aktivitas dan periksa statusnya. Tidak ada tugas yang diubah.")
+            }
+            return
+        }
+        if (focus.needsTime(text,scope)) {
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded("Pilih satu durasi dalam menit penuh atau satu rentang waktu yang jelas. Draf tetap.")
             }
             return
         }

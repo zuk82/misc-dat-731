@@ -81,10 +81,7 @@ internal class WorkReview {
 
     suspend fun inspect(context: Context, dao: PlannerDao, filters: Set<WorkFilter> = setOf(WorkFilter.ALL),
                         yesterday: Boolean = false): String {
-        val zone = java.time.ZoneId.systemDefault()
-        val today = java.time.LocalDate.now(zone)
-        val period = today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() until
-            today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val period = YesterdayWork.period()
         // Select the date before LIMIT. A busy morning must not hide yesterday's work.
         val candidates = if (yesterday) dao.reviewCandidates(period.first, period.last) else dao.reviewCandidates()
         val rows = candidates.filter { ManagedPlan.admitted(context, it) }

@@ -6,7 +6,7 @@ import kotlinx.coroutines.*
 internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unclearBudget: Boolean = false,
                               val needsSubject: Boolean = false, val deadline: String? = null,
                               val filters: Set<WorkFilter> = setOf(WorkFilter.ALL), val yesterday: Boolean = false,
-                              val recoverYesterday: Boolean = false, val focus: Boolean = false, val reported: Int? = null) {
+                              val recoverYesterday: Boolean = false, val continueReads: Boolean = false, val focus: Boolean = false, val reported: Int? = null) {
     enum class Topic(val title: String) {
         BATTERY("Baterai"), WORK("Pekerjaan"), SHELL("Termux"), PLAN("Prioritas"), EXPERIENCE("Pengalaman")
     }
@@ -96,7 +96,7 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
                 if (advice.containsMatchIn(clause) && past.containsMatchIn(clause)) targets += Topic.EXPERIENCE
             }
             if (unknownShell || parts.any { it in omitted } || parts.isEmpty()) return null
-            val minutes = (DurationId.parse(line) ?: return null).minutes
+            val minutes = (DurationId.parse(TimeBudget.normalized(line) ?: return null) ?: return null).minutes
             if (minutes != null && Topic.PLAN !in parts) return null
             if (parts == setOf(Topic.PLAN) || parts == setOf(Topic.EXPERIENCE)) return null
             if (parts == setOf(Topic.BATTERY)) {

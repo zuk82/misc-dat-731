@@ -2234,6 +2234,16 @@ class MultiStepPlanner(
     /**
      * Melanjutkan tugas rencana dari checkpoint terakhir yang belum selesai.
      */
+    /** Use the exact reviewed version. executeOwned compares it to Room under the
+     * queue lock and claims it with CAS before running the remaining steps. */
+    internal suspend fun resumeSnapshot(row: PlannerEntity, context: Context, stopped: () -> Boolean) =
+        withContext(ExecutionControl.element(context)) {
+            queueExecutionMutex.withLock {
+                if (stopped()) ownerBlocked(row)
+                else executeOwned(row,context,null,null,null,stopped)
+            }
+        }
+
     suspend fun resumeTask(
         taskId: String,
         context: Context,

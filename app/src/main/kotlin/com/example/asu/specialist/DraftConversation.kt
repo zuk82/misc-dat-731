@@ -156,7 +156,7 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             Regex("""\b(?:wajib|harus)\b""").containsMatchIn(text) &&
             Regex("""\b(?:tunda|pindahkan|geser|undur) (?:yang lain|(?:tugas )?sisanya|selebihnya|yang opsional)\b""").containsMatchIn(text)) {
             val plan = previous ?: return clarify("Draf mana yang perlu disesuaikan?")
-            val budget = com.example.asu.chat.DurationId.parse(text)?.minutes
+            val budget = com.example.asu.chat.TimeBudget.parse(text.removeSuffix(" besok"))?.minutes
                 ?: return clarify("Berapa menit yang masih tersedia?")
             val instruction = text.replace(Regex("""jangan (?:ubah|sentuh) (?:tugas )?yang (?:sudah|telah) (?:selesai|beres)"""), "")
             if (plan.day == "besok" || plan.tasks.any { it.fixed != null || it.minutes == null } ||
