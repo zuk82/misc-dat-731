@@ -35,6 +35,16 @@ class ExternalBoardTest {
         return reply
     }
     private val stage = File(ctx.filesDir, "board-stage")
+    private val ack = File(ctx.filesDir, "board-ack")
+    private val progress = File(ctx.filesDir, "board-progress")
+    private suspend fun barrier(key: String) {
+        progress.writeText("waiting for host $key")
+        check(withTimeoutOrNull(15000) {
+            while (!ack.exists() || ack.readText().trim() != key) delay(80)
+            true
+        } == true) { "Host did not acknowledge $key" }
+        progress.writeText("host confirmed $key")
+    }
     private val ticket = File(ctx.filesDir, "board-ticket")
     private val executor = ActionExecutor()
 
@@ -76,19 +86,25 @@ class ExternalBoardTest {
             withTimeout(30000) { while (ASuAccessibilityService.instance?.isConnected() != true) delay(100) }
 
             launchRoutes(memory, phase == "loading")
+            barrier("stopped")
             for (scenario in listOf("success", "none", "wrong", "delay", "cancel", "approval", "rotate", "disabled", "stop", "crash")) {
                 stage.writeText(scenario)
+                barrier(scenario)
                 val goal = "Terbitkan artikel Kenari"
                 val intent = requireNotNull(PublicationIntent.parse(goal))
-                val screen = withTimeout(25000) {
+                val screen = withTimeoutOrNull(25000) {
                     var digest = executor.observeScreen()
                     while (digest == null || digest.packageName != target ||
                         digest.lines.none { it.endsWith("Papan " + scenario) } || !intent.matches(digest)) {
+                        progress.writeText("waiting $scenario target=${digest?.packageName == target} " +
+                            "label=${digest?.lines?.any { it.endsWith("Papan $scenario") }} " +
+                            "nodes=${digest?.elements?.size}")
                         delay(150)
                         digest = executor.observeScreen()
                     }
                     digest
-                }
+                } ?: error(progress.readText())
+                progress.writeText("observed $scenario")
                 val scope = requireNotNull(prefs.currentChatHistoryScope())
                 val plan = requireNotNull(intent.plan(ctx, planner, screen))
                 val chain = ChainState(plan.taskId, goal, false, 1, 0, 0, "")
@@ -239,6 +255,7 @@ class ExternalBoardTest {
             check(approvals.reject(pending(ToolRegistry.OPEN_URI).requestId))
         } finally {
             instrumentation.runOnMainSync { source.finish() }
+            instrumentation.waitForIdleSync()
         }
     }
 }

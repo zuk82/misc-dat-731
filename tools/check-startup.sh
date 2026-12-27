@@ -7,6 +7,10 @@ api=$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')
 app=com.example.asu.qxpdjj
 apk=app/build/outputs/apk/debug/app-debug.apk
 mkdir -p device-proof
+exec > >(tee -a "device-proof/$1.log") 2>&1
+for key in window_animation_scale transition_animation_scale animator_duration_scale; do
+    adb -e shell settings put global "$key" 0
+done
 adb -e shell input keyevent KEYCODE_WAKEUP
 adb -e shell wm dismiss-keyguard
 # Android Q UiModeManagerService ignores night changes until USER_SETUP_COMPLETE.
@@ -32,37 +36,76 @@ measure() {
                /^[ ]*TOTAL PSS:/ && !found {print "PSS_KB",label,$3}' | tee -a device-proof/startup.txt
     done
 }
-capture() {
+window() {
+    local position focus
     for tick in {1..5}; do
-        sleep 1
-        if adb -e shell uiautomator dump /sdcard/asu-ui.xml >/dev/null &&
-            adb -e exec-out cat /sdcard/asu-ui.xml | grep -F "package=\"$app\"" >/dev/null; then
-            case "$1" in
-                swipe|night-landscape|restored|font130)
-                    adb -e exec-out cat /sdcard/asu-ui.xml | grep -F ':id/etMessage"' >/dev/null || continue ;;
-            esac
-            adb -e exec-out screencap -p > "device-proof/$1.png"
-            [[ -s "device-proof/$1.png" ]]
-            python3 tools/ui-proof.py "$1" || continue
+        sleep .6
+        focus=$(adb -e shell dumpsys window | grep 'mCurrentFocus=' || true)
+        if [[ "$focus" != *"$app"* ]]; then
+            echo "$1 waiting for foreground" >&2
+            continue
+        fi
+        adb -e shell rm -f /sdcard/asu-ui.xml
+        if timeout 12 adb -e shell uiautomator dump /sdcard/asu-ui.xml >/dev/null &&
+            position=$(adb -e exec-out cat /sdcard/asu-ui.xml | python3 tools/window-proof.py "$1" "$2"); then
+            echo "$position"
             return
         fi
     done
-    echo "Missing app window: $1"
+    adb -e exec-out screencap -p > "device-proof/$1-failed.png"
     return 1
 }
-if [[ "$api" == 29 ]]; then
+capture() {
+    window "$1" "${2:-homeWordmark}" >/dev/null
+    adb -e exec-out screencap -p > "device-proof/$1.png"
+    python3 tools/ui-proof.py "$1"
+}
+tap() {
+    local pos
+    pos=$(window tap "$1")
+    adb -e shell input tap $pos
+}
+theme() {
+    tap btnActionSettings
+    tap catGeneral
+    tap "$1"
+    window selected "$1"
+    adb -e shell input keyevent BACK
+    window settings catGeneral
+    adb -e shell input keyevent BACK
+    window home homeWordmark
+}
+preference() {
+    adb -e shell run-as "$app" cat shared_prefs/asu_ui.xml | grep -F 'name="theme_mode" value="1"' >/dev/null
+    echo "PASS persisted light setting"
+}
+if [[ "$1" == upgrade ]]; then
+    [[ "$api" == 29 ]]
     adb -e install "previous/$apk"
     start baseline
     capture baseline
+    theme Terang
     measure prior
     adb -e shell am force-stop "$app"
     adb -e shell run-as "$app" mkdir -p files
     adb -e shell run-as "$app" touch files/upgrade-marker
-    adb -e install -r "$apk"
-    adb -e shell run-as "$app" ls files/upgrade-marker
-else
-    adb -e install "$apk"
+    for phase in upgrade rollback reupgrade; do
+        if [[ "$phase" == rollback ]]; then
+            adb -e install -r -d "previous/$apk"
+        else
+            adb -e install -r "$apk"
+        fi
+        adb -e shell run-as "$app" ls files/upgrade-marker
+        start "$phase"
+        capture "$phase"
+        preference
+        adb -e shell am force-stop "$app"
+    done
+    measure updated
+    adb -e shell am force-stop "$app"
+    exit 0
 fi
+adb -e install -r "$apk"
 start candidate
 capture home
 pid=$(adb -e shell pidof "$app")
@@ -73,35 +116,38 @@ start return
 size=$(adb -e shell wm size | tr -d '\r' | awk 'END{print $NF}')
 w=${size%x*}
 h=${size#*x}
-adb -e shell input swipe "$((w*82/100))" "$((h/2))" "$((w*15/100))" "$((h/2))" 380
-capture swipe
+swipe() {
+    window before-swipe homeWordmark
+    adb -e shell input swipe "$((w*86/100))" "$((h*45/100))" "$((w*10/100))" "$((h*45/100))" 360
+    capture "$1" etMessage
+}
+swipe swipe
 adb -e shell settings put system accelerometer_rotation 0
+if [[ "$api" == 29 ]]; then
+    adb -e shell input keyevent BACK
+    theme Gelap
+    swipe dark
+else
+    adb -e shell cmd uimode night yes
+    capture dark etMessage
+fi
 adb -e shell settings put system user_rotation 1
-adb -e shell cmd uimode night yes
-adb -e shell cmd uimode night
 sleep 2
-capture night-landscape
+capture night-landscape etMessage
 adb -e shell settings put system user_rotation 0
-adb -e shell cmd uimode night no
-adb -e shell cmd uimode night
 sleep 2
-capture restored
+capture dark-return etMessage
+if [[ "$api" == 29 ]]; then
+    adb -e shell input keyevent BACK
+    theme Terang
+    swipe restored
+else
+    adb -e shell cmd uimode night no
+    capture restored etMessage
+fi
 adb -e shell settings put system font_scale 1.30
 sleep 2
-capture font130
+capture font130 etMessage
 adb -e shell settings put system font_scale 1.0
 adb -e shell am force-stop "$app"
-if [[ "$api" == 29 ]]; then
-    adb -e install -r -d "previous/$apk"
-    adb -e shell run-as "$app" ls files/upgrade-marker
-    start rollback
-    capture rollback
-    adb -e shell am force-stop "$app"
-    adb -e install -r "$apk"
-    adb -e shell run-as "$app" ls files/upgrade-marker
-    start reupgrade
-    capture reupgrade
-    measure updated
-    adb -e shell am force-stop "$app"
-fi
 cat device-proof/startup.txt

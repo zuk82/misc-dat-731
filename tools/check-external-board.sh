@@ -23,10 +23,15 @@ await_file() {
         kill -0 "$worker" 2>/dev/null || break
         sleep .25
     done
-    echo "Missing $3"
+    echo "Missing $3 at $(read_private "$app" board-stage)"
+    read_private "$app" board-progress
     if [[ "$2" == routes ]]; then read_private "$1" routes; fi
     tail -50 "$log"
     return 1
+}
+trap 'adb -e shell settings delete secure enabled_accessibility_services >/dev/null' EXIT
+acknowledge() {
+    adb -e shell "run-as $app sh -c 'echo $1 > files/board-ack'"
 }
 instrument loading >"$log" 2>&1 &
 worker=$!
@@ -57,6 +62,7 @@ target_pid=$(adb -e shell pidof "$second" | tr -d '\r')
 adb -e shell am force-stop "$second"
 [[ -z "$(adb -e shell pidof "$second" || true)" ]]
 echo "PASS receiver force-stop pid=$target_pid after URI receipt"
+acknowledge stopped
 previous=""
 for scenario in success none wrong delay cancel approval rotate disabled stop crash; do
     await_file "$app" board-stage "$scenario"
@@ -77,6 +83,9 @@ for scenario in success none wrong delay cancel approval rotate disabled stop cr
         echo "PASS external $previous receipt=$expected"
     fi
     adb -e shell am start -W -S -n "$board/.BoardActivity" --es scenario "$scenario"
+    await_file "$board" receipt "$scenario 0 ready"
+    acknowledge "$scenario"
+    echo "PASS foreground handshake $scenario"
     previous=$scenario
 done
 await_file "$board" receipt "crash 1 pending"
