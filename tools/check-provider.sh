@@ -76,7 +76,11 @@ diagnose() {
 }
 effects() {
     instrument workflow
+    adb -e shell pm revoke "$app" "$perm"
+    instrument without-grant
+    adb -e shell pm grant "$app" "$perm"
     instrument evidence
+    echo 'PASS E1 hidden across restart without RUN_COMMAND, exact identities verified after regrant' | tee device-proof/consent.txt
     local boot new
     boot=$(adb -e shell cat /proc/sys/kernel/random/boot_id)
     adb -e reboot

@@ -747,7 +747,7 @@ object AttestationAuthority {
  * the app's Room store: attestation durability must not depend on a schema migration of
  * unrelated user data.
  */
-internal class AttestationLedger(context: Context) :
+internal class AttestationLedger(private val context: Context) :
     SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
     private fun createRecoveryBindings(db: SQLiteDatabase) {
@@ -776,6 +776,16 @@ internal class AttestationLedger(context: Context) :
                 AttestationAuthority.EXPERIENCE_MEMORY_CONSUMER_ID)).use { cursor ->
             while (cursor.moveToNext()) {
                 val claim = readClaims(db, cursor.getString(0)) ?: continue
+                // A process-local generation can recur after restart. Revalidate
+                // the live OS grant and installed provider before exposing file experience.
+                if (claim.providerPackage == "com.termux" && claim.target.startsWith("file-")) {
+                    if (context.checkSelfPermission("com.termux.permission.RUN_COMMAND") !=
+                        PackageManager.PERMISSION_GRANTED) continue
+                    val installed = AttestationAuthority.providerIdentityFor(context,claim.providerPackage)
+                    if (installed.installTime == null || installed.installTime != claim.providerInstallTime ||
+                        installed.version != claim.providerVersion ||
+                        !context.packageManager.getApplicationInfo("com.termux",0).enabled) continue
+                }
                 fun hash(value: String) = java.security.MessageDigest.getInstance("SHA-256")
                     .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
                 val scope = hash("$profile:${claim.profileSessionId}:${claim.profileGeneration}").take(24)

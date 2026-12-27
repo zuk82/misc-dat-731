@@ -20,7 +20,7 @@ class ProviderDeviceTest {
         val phase = InstrumentationRegistry.getArguments().getString("phase").orEmpty()
         // Every independent reader starts from the same policy state. The previous
         // diagnostic left ON set, unlike the workflow and evidence phases.
-        if (phase in setOf("workflow", "evidence", "withdrawn")) {
+        if (phase in setOf("workflow", "evidence", "withdrawn", "without-grant")) {
             check(ModeStore(ctx).set(AsuMode.OFF))
             check(ModeStore(ctx).get() == AsuMode.OFF)
         }
@@ -222,6 +222,14 @@ class ProviderDeviceTest {
             if (initial) identities.writeText(ids.joinToString("\n"))
             else check(ids == identities.readLines()) { "Experience identity mismatch. $diagnostic" }
         }
+        if (phase == "without-grant") {
+            check(ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") ==
+                android.content.pm.PackageManager.PERMISSION_DENIED)
+            check(identities.readLines().size == 4 && writes().size == 4)
+            check(learned().isEmpty())
+            check(ModeStore(ctx).set(AsuMode.OFF))
+            return@runBlocking
+        }
         if (phase == "evidence" || phase == "withdrawn") {
             val before = writes()
             check(before.size == 4)
@@ -307,6 +315,12 @@ class ProviderDeviceTest {
             check(group.map { it.stepId }.sorted() == (1..count.toInt()).map { "copy-$it" })
             if (choice == "pertama") check(group.none { "asu-other" in it.command })
         }
+        val gated = "Bandingkan berkas $path dan ~/asu-copy.txt di Termux. Jika cocok, periksa ~/asu-other.txt"
+        check("ketiga berbeda" in say(gated))
+        check("ketiga tidak dibaca" in say(gated.replace("asu-copy","asu-other").substringBefore("periksa") + "periksa ~/asu-copy.txt"))
+        val groups = jobs.getRecentJobs(40).filter { it.stepId.startsWith("conditional-") }.groupBy { it.taskId }.values
+        check(groups.map { it.size }.sorted() == listOf(4,8))
+        check(groups.single { it.size == 4 }.none { "asu-copy" in it.command })
         check(!TermuxBridge.validateCommand(ctx, "touch ~/unexpected").first)
         check(com.example.asu.data.TermuxJobManager.latestStatus(ctx).contains("Kode keluar 0"))
         check("tepat satu efek" in say("Uji tanda terima jaringan lokal"))

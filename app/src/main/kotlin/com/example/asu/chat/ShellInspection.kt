@@ -15,9 +15,16 @@ internal object ShellInspection {
     private const val FILE = "(~/[a-z0-9][a-z0-9_.-]{0,99})"
     private val pair = Regex("""(?i)(?:tolong |coba )?bandingkan (?:berkas|file) $FILE (?:dan|dengan) $FILE di termux[?]?""")
     private val backup = Regex("""(?i)(?:tolong |coba )?(?:pilih|cari|temukan) (?:salinan|cadangan) (?:yang )?cocok (?:untuk|dengan) $FILE (?:antara|dari) $FILE (?:dan|atau) $FILE di termux[?]?""")
-    data class Request(val path: String, val expected: String, val other: String? = null, val fallback: String? = null)
+    private val chain = Regex("""(?i)(?:tolong |coba )?(?:bandingkan|cocokkan) (?:berkas|file) $FILE (?:dan|dengan) $FILE di termux[.,]? (?:jika|kalau|bila) (?:hasilnya )?(?:sama|cocok|sesuai),? (?:lanjutkan )?(?:bandingkan|cocokkan|cek|periksa) (?:juga |dengan )?(?:berkas |file )?$FILE[?.]?""")
+    data class Request(val path: String, val expected: String, val other: String? = null, val fallback: String? = null, val thenCompare: String? = null)
     fun parse(text: String): Request? {
         if (text.length > 420) return null
+        chain.matchEntire(text.trim())?.let {
+            val paths = it.groupValues.drop(1)
+            return Request(paths[0],"",paths[1],thenCompare=paths[2]).takeIf {
+                paths.distinct().size == 3 && paths.all { p -> ReadPathPolicy.validateProbePath(p).valid }
+            }
+        }
         backup.matchEntire(text.trim())?.let {
             val paths = it.groupValues.drop(1)
             return Request(paths[0], "", paths[1], paths[2]).takeIf {
@@ -38,7 +45,7 @@ internal object ShellInspection {
         val ticket = ExecutionControl.ticket(ctx)
         val id = "probe-" + UUID.randomUUID()
         val unknown = "Hasil pemeriksaan Termux belum pasti. Tidak ada pengulangan otomatis."
-        if (listOfNotNull(request.path, request.other, request.fallback).any {
+        if (listOfNotNull(request.path, request.other, request.fallback, request.thenCompare).any {
                 !Regex("(?i)$FILE").matches(it) || !ReadPathPolicy.validateProbePath(it).valid
             })
             return "Jalur tidak dapat diperiksa. Gunakan berkas kerja biasa di home Termux."
@@ -56,6 +63,7 @@ internal object ShellInspection {
             val result = if (initial.isDispatched) withTimeoutOrNull(15000) { reply.await() } else initial
             return result?.takeIf { live() && permitted() }
         }
+        request.thenCompare?.let { return conditional(request.path,requireNotNull(request.other),it,::run) }
         request.fallback?.let { return chooseCopy(request.path, requireNotNull(request.other), it, ::run) }
         request.other?.let { return comparePair(request.path, it, ::run) }
         val exists = run("test -e " + request.path, "exists") ?: return unknown
@@ -114,6 +122,22 @@ internal object ShellInspection {
         }
         return if (hashes[first] == hashes[second]) "SHA-256 kedua berkas cocok pada dua pemeriksaan."
             else "SHA-256 kedua berkas berbeda pada dua pemeriksaan. Periksa versi sebelum mengganti berkas."
+    }
+
+    /** The dependency is a matched pair of stable values, never the wording of a previous response. */
+    internal suspend fun conditional(a: String, b: String, c: String,
+            run: suspend (String,String) -> ActionResult?): String {
+        val seen = mutableMapOf<String,String>()
+        for ((i,path) in listOf(a,b,a,b,c,a,c,b).withIndex()) {
+            if (i == 4 && seen[a] != seen[b]) return "Dua berkas awal berbeda. Berkas ketiga tidak dibaca."
+            val result = run("sha256sum $path","conditional-${i+1}")
+            val digest = result?.let { receipt(path,it) }
+                ?: return "$i pemeriksaan valid. Perbandingan belum pasti. Periksa izin dan jalur."
+            if (seen.put(path,digest)?.let { it != digest } == true)
+                return "Isi berubah selama pemeriksaan. Hasil belum pasti."
+        }
+        return if (seen[a] == seen[c]) "SHA-256 ketiga berkas cocok pada pemeriksaan berulang."
+            else "Dua berkas awal cocok, berkas ketiga berbeda. Tidak ada perubahan."
     }
 
     private fun receipt(file: String, result: ActionResult): String? {
