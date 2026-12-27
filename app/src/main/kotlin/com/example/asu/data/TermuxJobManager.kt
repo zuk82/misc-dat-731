@@ -50,9 +50,13 @@ object TermuxJobManager {
     // Never substitute the newest device-wide job. Only persist opaque identifiers.
     // Split create/dispatch retains a short-lived admission in this process only.
     // A Room row alone is never a mandate to run a shell command after restart.
-    private data class Admission(val ticket: ExecutionControl.Ticket, val row: TermuxJobEntity, val masked: Boolean, val at: Long)
+    private data class Admission(val ticket: ExecutionControl.Ticket, val row: TermuxJobEntity, val masked: Boolean, val at: Long, val lease: java.io.Closeable)
     private val admissions = object : LinkedHashMap<String, Admission>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Admission>?) = size > 64
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Admission>?): Boolean {
+            if (size <= 64) return false
+            eldest?.value?.lease?.close()
+            return true
+        }
     }
     private data class Recent(val ticket: ExecutionControl.Ticket, val id: String, val token: String)
     @Volatile private var recent: Recent? = null
@@ -169,18 +173,30 @@ object TermuxJobManager {
 
         if (!inFlight.add(token)) return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name,
             summary = "Identitas sedang digunakan.")
+        val lease = JobLease.acquire(appContext, token)
+        var retained = false
         try {
+            if (lease == null) return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name,
+                summary = "Identitas sedang digunakan.")
             if (AppDatabase.getInstance(appContext).termuxJobDao().insertJob(jobEntity) == -1L)
                 return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Identitas sudah digunakan.")
             if (ExecutionControl.valid(appContext, owner)) {
                 synchronized(admissions) {
-                    admissions[jobId] = Admission(owner, jobEntity, redactedCommand != command.trim(), System.nanoTime())
+                    val admission = Admission(owner, jobEntity, redactedCommand != command.trim(), System.nanoTime(), lease)
+                    admissions.put(jobId, admission)?.lease?.close()
+                    retained = true
+                    scope.launch {
+                        kotlinx.coroutines.delay(120_000)
+                        synchronized(admissions) {
+                            if (admissions[jobId] === admission) admissions.remove(jobId)?.lease?.close()
+                        }
+                    }
                 }
             }
             remember(appContext, owner, jobEntity)
         } catch (e: Exception) {
             return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name, summary = "Gagal mencatat pekerjaan.")
-        } finally { inFlight.remove(token) }
+        } finally { inFlight.remove(token); if (!retained) lease?.close() }
         jobEntity
     }
 
@@ -218,32 +234,39 @@ object TermuxJobManager {
             return@withContext job
         }
 
-        val admission = synchronized(admissions) { admissions[jobId] }
-        if (admission == null || admission.row != job || (admission.masked && original == null) ||
-            (original != null && Redactor.redact(original.trim()) != job.command) ||
-            System.nanoTime() - admission.at !in 0L..120_000_000_000L ||
-            !ExecutionControl.valid(appContext, admission.ticket)) {
-            dao.updateCreatedToDispatched(jobId, TermuxStatus.REJECTED.name,
-                "Perintah atau izin tidak dapat dikonfirmasi. Buat permintaan baru.", System.currentTimeMillis())
-            return@withContext requireNotNull(dao.getJobById(jobId))
+        val admission = synchronized(admissions) {
+            if (!inFlight.add(job.token)) return@withContext job
+            admissions.remove(jobId)
         }
-        // Claim before IPC. A crash here leaves an uncertain job, never a retryable CREATED row.
-        if (!inFlight.add(job.token)) return@withContext requireNotNull(dao.getJobById(jobId))
+        val lease = admission?.lease ?: JobLease.acquire(appContext, job.token)
+        if (lease == null) {
+            inFlight.remove(job.token)
+            return@withContext job
+        }
         var claimed = false
         try {
+            if (admission == null || admission.row != job || (admission.masked && original == null) ||
+                (original != null && Redactor.redact(original.trim()) != job.command) ||
+                System.nanoTime() - admission.at !in 0L..120_000_000_000L ||
+                !ExecutionControl.valid(appContext, admission.ticket)) {
+                dao.updateCreatedToDispatched(jobId, TermuxStatus.REJECTED.name,
+                    "Perintah atau izin tidak dapat dikonfirmasi. Buat permintaan baru.", System.currentTimeMillis())
+                return@withContext requireNotNull(dao.getJobById(jobId))
+            }
+        // Claim before IPC. A crash here leaves an uncertain job, never a retryable CREATED row.
             claimed = dao.updateCreatedToDispatched(jobId, TermuxStatus.QUEUED.name,
                 "Pengiriman dimulai, menunggu konfirmasi.", System.currentTimeMillis()) == 1
             if (!claimed) return@withContext requireNotNull(dao.getJobById(jobId))
         } finally {
-            if (!claimed) inFlight.remove(job.token)
+            if (!claimed) { inFlight.remove(job.token); lease.close() }
         }
-        synchronized(admissions) { admissions.remove(jobId) }
+        requireNotNull(admission)
         val dispatchResult = ExecutionControl.bound(admission.ticket) {
             TermuxBridge.executeGuarded(appContext, original ?: job.command, job.token, null,
-                { job.token in inFlight }) { result: TermuxResult ->
+                { job.token in inFlight && System.nanoTime() - admission.at in 0L..120_000_000_000L }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
-                        val updated = finish(appContext, job, admission.ticket, result)
+                        val updated = finish(appContext, job, admission.ticket, result, lease)
                         if (updated != null) {
                             onResult?.invoke(updated)
                         } else {
@@ -313,7 +336,13 @@ object TermuxJobManager {
         )
 
         val owner = ExecutionControl.ticket(appContext)
-        inFlight.add(token)
+        val lease = JobLease.acquire(appContext, token)
+            ?: return initialJob.copy(status = TermuxStatus.DISPATCH_FAILED.name,
+                summary = "Identitas atau pemantauan tidak tersedia.")
+        if (!inFlight.add(token)) {
+            lease.close()
+            return initialJob.copy(status = TermuxStatus.DISPATCH_FAILED.name)
+        }
         val recorded = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
             try {
                 ExecutionControl.valid(appContext, owner) &&
@@ -325,6 +354,7 @@ object TermuxJobManager {
         }
         if (!recorded) {
             inFlight.remove(token)
+            lease.close()
             return initialJob.copy(status = TermuxStatus.RESULT_UNKNOWN.name,
                 summary = "Langkah sudah tercatat atau izin tidak dapat dikonfirmasi. Tidak dikirim ulang. Periksa target.")
                 .also { onResult?.invoke(it) }
@@ -336,7 +366,7 @@ object TermuxJobManager {
                 { token in inFlight }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
-                        val updated = finish(appContext, initialJob, owner, result)
+                        val updated = finish(appContext, initialJob, owner, result, lease)
                         if (updated != null) {
                             onResult?.invoke(updated)
                         } else {
@@ -462,10 +492,10 @@ object TermuxJobManager {
     }
 
     private suspend fun finish(ctx: Context, row: TermuxJobEntity, ticket: ExecutionControl.Ticket,
-                               result: TermuxResult): TermuxJobEntity? = try {
+                               result: TermuxResult, lease: java.io.Closeable): TermuxJobEntity? = try {
         val saved = handleExecutionCallback(ctx, row.token, result, ticket, row)
         saved?.takeIf { ExecutionControl.valid(ctx, ticket) }
-    } finally { inFlight.remove(row.token) }
+    } finally { inFlight.remove(row.token); lease.close() }
 
     suspend fun getRecentJobs(context: Context, limit: Int = 20): List<TermuxJobEntity> =
         withContext(Dispatchers.IO) {
@@ -526,16 +556,20 @@ object TermuxJobManager {
                             System.nanoTime() - local.at !in 0L..120_000_000_000L)
                     }
             }.forEach { dangling ->
-                val rowsUpdated = dao.markJobUnknownIfPending(
-                    jobId = dangling.jobId,
-                    newStatus = TermuxStatus.RESULT_UNKNOWN.name,
-                    summary = "Aplikasi dimulai ulang; proses Termux tidak lagi dipantau.",
-                    updatedAt = now
-                )
-                if (rowsUpdated > 0) {
-                    Log.i(TAG, "Rekonsiliasi pekerjaan Termux menggantung dari proses sebelumnya: ${dangling.jobId} -> RESULT_UNKNOWN")
-                } else {
-                    Log.d(TAG, "Pekerjaan ${dangling.jobId} sudah mencapai status terminal secara bersamaan; tidak ditimpa.")
+                val lease = JobLease.acquire(context, dangling.token) ?: return@forEach
+                lease.use {
+                    if (dao.getJobById(dangling.jobId)?.token != dangling.token) return@forEach
+                    val rowsUpdated = dao.markJobUnknownIfPending(
+                        jobId = dangling.jobId,
+                        newStatus = TermuxStatus.RESULT_UNKNOWN.name,
+                        summary = "Aplikasi dimulai ulang; proses Termux tidak lagi dipantau.",
+                        updatedAt = now
+                    )
+                    if (rowsUpdated > 0) {
+                        Log.i(TAG, "Rekonsiliasi pekerjaan Termux menggantung dari proses sebelumnya: ${dangling.jobId} -> RESULT_UNKNOWN")
+                    } else {
+                        Log.d(TAG, "Pekerjaan ${dangling.jobId} sudah mencapai status terminal secara bersamaan; tidak ditimpa.")
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -559,7 +593,7 @@ object TermuxJobManager {
             val rows = dao.updateJobNonTerminal(jobId, TermuxStatus.CANCELLED.name, "$reason. Pemantauan dihentikan. Proses Termux mungkin masih berjalan.", now)
             if (rows > 0) {
                 inFlight.remove(job.token)
-                synchronized(admissions) { admissions.remove(jobId) }
+                synchronized(admissions) { admissions.remove(jobId)?.lease?.close() }
                 TermuxBridge.cancelCommand(appContext, job.token)
             }
             rows > 0

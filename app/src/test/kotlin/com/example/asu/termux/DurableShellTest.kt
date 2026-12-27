@@ -19,6 +19,34 @@ import org.robolectric.annotation.Config
 class DurableShellTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private fun job(key: String) = TermuxJobEntity(key, "tok-$key", "pwd", "QUEUED", taskId="task", stepId="one")
+    @Test fun foreignProcessOwnerSurvivesReconciliation() = runBlocking {
+        val db = AppDatabase.create(app, "foreign.db", true)
+        AppDatabase.setInstanceForTest(db)
+        val row = job("foreign")
+        val file = java.io.File(app.noBackupFilesDir, "termux-leases")
+        val child = ProcessBuilder("python3", "-c", """
+            import fcntl,sys
+            f=open(sys.argv[1],"a+")
+            fcntl.lockf(f,fcntl.LOCK_EX)
+            print("held",flush=True)
+            input()
+        """.trimIndent(), file.absolutePath).start()
+        try {
+            check(child.inputStream.bufferedReader().readLine() == "held")
+            check(Jobs.claim(db, row))
+            Jobs.reconcileDanglingJobs(app, true)
+            check(Jobs.getJobById(app, row.jobId) == row)
+            child.outputStream.use { it.write(10) }
+            check(child.waitFor() == 0)
+            Jobs.reconcileDanglingJobs(app, true)
+            check(Jobs.getJobById(app, row.jobId)?.status == "RESULT_UNKNOWN")
+        } finally {
+            child.destroy()
+            AppDatabase.setInstanceForTest(null)
+            db.close()
+        }
+    }
+
 
     @Test fun journalIsSessionBoundAndExitIsNotObjective() = runBlocking {
         val prefs = UserPrefs(app)

@@ -655,6 +655,25 @@ class OutcomeEvidencePolicyTest {
         assertTrue(evidence.reason, evidence.reason.contains("Budi") || evidence.reason.contains("tidak dapat ditentukan"))
     }
 
+    @Test fun termuxCaseSensitiveTarget() {
+        val step = termuxStep()
+        val state = termuxState(step, snap(true, 0), snap(false, 1))
+        assertFalse(termuxEvidence(step, state.copy(targetIdentity = state.targetIdentity.uppercase())).valid)
+    }
+
+    @Test fun termuxExpiredPrecondition() {
+        val step = termuxStep()
+        assertFalse(termuxEvidence(step, termuxState(step, snap(true, 0, at = actionAt - 121000L), snap(false, 1))).valid)
+    }
+
+    @Test fun termuxUnchangedHashIsNotANewEffect() {
+        val step = PlanStep("write", "Tulis file catatan", ToolRegistry.WRITE_FILE,
+            "~/asu-workspace/proj/a.txt", details = "hello")
+        val same = snap(true, 0, "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824")
+        val state = termuxState(step, same, same, kind = TermuxOutcomeObservationPolicy.Kind.WRITE_FILE)
+        assertFalse(termuxEvidence(step, state, "Tulis file hello ke a.txt").valid)
+    }
+
     private fun termuxStep(
         command: String = "rm /storage/emulated/0/big.bin",
         verify: String = "big.bin terhapus"

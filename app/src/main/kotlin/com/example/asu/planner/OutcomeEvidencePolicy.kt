@@ -493,7 +493,7 @@ internal object OutcomeEvidencePolicy {
         if (state.stepId.isBlank() || state.stepId != base.stepId) {
             return base.copy(reason = "observasi target Termux berasal dari step lain atau tanpa step ID")
         }
-        if (normalize(state.targetIdentity) != normalize(plan.targetIdentity)) {
+        if (state.targetIdentity != plan.targetIdentity) {
             return base.copy(reason = "identitas target observasi tidak cocok dengan target aksi")
         }
         if (state.probeKind != plan.kind.name) {
@@ -508,6 +508,9 @@ internal object OutcomeEvidencePolicy {
             ?: return base.copy(reason = "state target setelah aksi tidak tersedia; output perintah bukan bukti")
         if (before.observedAt <= 0L || after.observedAt <= 0L || after.observedAt < before.observedAt) {
             return base.copy(reason = "waktu observasi target tidak sah")
+        }
+        if (base.actionAt - before.observedAt > MAX_ACTION_TO_OBSERVATION_MS) {
+            return base.copy(reason = "observasi awal Termux kedaluwarsa")
         }
         if (before.observedAt > base.actionAt + 5_000L) {
             return base.copy(reason = "observasi target sebelum aksi dilakukan setelah aksi dimulai")
@@ -524,7 +527,10 @@ internal object OutcomeEvidencePolicy {
                     after.exists == false && after.exitCode == 1
             TermuxOutcomeObservationPolicy.Kind.WRITE_FILE ->
                 after.exists == true && after.exitCode == 0 &&
-                    after.value.isNotBlank() && after.value == plan.expectedHash
+                    after.value.isNotBlank() && after.value == plan.expectedHash &&
+                    ((before.exists == false && before.exitCode == 1) ||
+                        (before.exists == true && before.exitCode == 0 && before.value.isNotBlank() &&
+                            !before.value.equals(after.value, ignoreCase = true)))
             TermuxOutcomeObservationPolicy.Kind.GIT_COMMIT ->
                 before.exists == true && after.exists == true &&
                     before.exitCode == 0 && after.exitCode == 0 &&
