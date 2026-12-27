@@ -13,6 +13,15 @@ internal object DraftReasoning {
     private val reviewOnly = Regex("""(?i)\b(?:(?:belum|tidak|nggak|gak|jangan)(?: mau)? (?:jalan|eksekusi|laku|kirim)|(?:lihat|tampilkan|jelaskan|buat) (?:dulu )?(?:rencana|langkah|risiko)|rencana saja|tanpa eksekusi)""")
     fun preview(text: String): String? {
         if (!reviewOnly.containsMatchIn(text)) return null
+        val line = text.lowercase()
+        if (Regex("""\b(?:arsip|salin|cadangkan)\b""").containsMatchIn(line) &&
+            Regex("""\b(?:sha256|hash|checksum)\b""").containsMatchIn(line) && "hapus" in line)
+            return "Pratinjau saja. Salin sumber ke tujuan baru tanpa menimpa. Bandingkan SHA-256 sumber dan salinan, periksa ulang keduanya. Jika berbeda atau belum pasti, berhenti. Hapus sumber hanya setelah bukti cocok dan ada izin penghapusan terpisah."
+        val sequence = Regex("""(?i)(?:buat|bikin|susun) rencana (?:saja|tanpa eksekusi) (?:untuk )?buka ([\p{L} ]+?) (?:lalu|kemudian) (?:buka )?([\p{L} ]+?) (?:jika|kalau) (?:yang pertama|\1) berhasil[.!]?""").matchEntire(text)
+        if (sequence != null) {
+            val (first,second) = sequence.destructured
+            return "Pratinjau saja. Buka $first, periksa apakah aplikasi itu benar-benar terlihat di depan. Hanya jika berhasil, buka $second dan verifikasi layarnya. Hentikan jika hasil belum pasti."
+        }
         val steps = text.split(sequences, 8).map { it.substringAfter(':').trim() }.filter { it.isNotBlank() }
         val lines = steps.mapNotNull { clause ->
             val intent = RequestIntentClassifier.classify(clause)

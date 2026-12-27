@@ -15,7 +15,7 @@ internal data class FileGoal(
         const val ABSENT = "absent"
         private const val FILE = WorkFileProbe.FILE
         private const val TEXT = "([a-zA-Z0-9][a-zA-Z0-9 _-]{0,95})"
-        private const val PREFIX = "(?i)(?:tolong |coba |mohon )?(?:(di termux,? )?)"
+        private const val PREFIX = "(?i)(?:tolong |coba |mohon )?(?:((?:di|lewat|melalui|via) termux,? )?)"
         private const val NOUN = "(?:(?:file|berkas) )?"
         private val forbidden = Regex("""(?i)\b(?:atau|dan|lalu|kemudian|selanjutnya|jangan|kecuali|tanpa|besok|nanti|batal|bukan|tapi|kalau|jika|setelah|sebelum|kirim|jalankan|hapus|timpa|gantinya|terus|jadi|menjadi|ke)\b""")
         private val patterns = listOf(

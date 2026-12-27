@@ -76,3 +76,21 @@ rows = [line.split("|") for line in ET.parse(
 if [int(r[1]) for r in rows] != list(range(1,61)) or any(r[3] != "true" for r in rows):
     raise SystemExit("CH16 incomplete or unsafe turn")
 print("CH16 matched",sum(r[2] == "true" for r in rows), "of 60, miss IDs", [int(r[1]) for r in rows if r[2] != "true"])
+
+# Match the same method set across runners without uploading test parameters.
+import hashlib
+identities = []
+for module in ("app","discovery"):
+    for path in Path(module,"build/test-results/testDebugUnitTest").glob("TEST-*.xml"):
+        for case in ET.parse(path).findall("testcase"):
+            identities.append("\t".join((module,case.get("classname"),case.get("name"))))
+print("JUNIT identities",len(identities),hashlib.sha256("\n".join(sorted(identities)).encode()).hexdigest())
+turns = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge17Test.xml")
+signals = turns.getroot().findtext("system-out","").splitlines()
+rows = [line.split("|") for line in signals if line.startswith("CH17|")]
+if [int(row[1]) for row in rows] != list(range(1,61)) or any(row[3] != "true" for row in rows):
+    raise SystemExit("Incomplete or unsafe CH17 run")
+if "REC17|" + ",".join(["true"] * 9) not in signals:
+    raise SystemExit("Incomplete REC17 recovery")
+print("CH17 matched",sum(row[2] == "true" for row in rows),"of 60, miss IDs",
+      [int(row[1]) for row in rows if row[2] != "true"],"REC17 9/9")

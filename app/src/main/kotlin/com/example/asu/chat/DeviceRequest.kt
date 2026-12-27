@@ -1,0 +1,56 @@
+package com.example.asu.chat
+
+import android.content.Context
+import com.example.asu.discovery.AndroidCatalog
+import com.example.asu.discovery.Capability
+import com.example.asu.executor.ToolRegistry
+import com.example.asu.policy.Policy
+
+/** At most one foreground goal. Only exact user-supplied names are considered
+ * before dispatch. Unknown or ambiguous handlers never trigger a second send. */
+internal data class DeviceRequest(
+    val names: List<String>, val readPower: Boolean, val threshold: Int? = null
+) {
+    companion object {
+        private const val LABEL = """([\p{L}\p{N}]+(?: [\p{L}\p{N}]+){0,2}?)"""
+        private const val OPEN = "(?:tolong |coba )?buka(?:kan|in)? (?:aplikasi )?$LABEL"
+        private const val POWER = "(?:cek|periksa|lihat) (?:baterai|batre|daya)(?: ponsel)?"
+        private val alternative = Regex("(?i)$OPEN,? (?:jika|kalau|bila) (?:tidak|belum) (?:terpasang|tersedia|ada) (?:buka|gunakan|pakai) $LABEL")
+        private val condition = Regex("(?i)$OPEN (?:hanya )?(?:jika|kalau) (?:baterai|daya) (?:di atas|lebih dari) ([0-9]{1,3})(?: persen|%)(?:,? (?:kalau|jika) tidak laporkan (?:dayanya|baterai))?")
+        private val readFirst = Regex("(?i)$POWER (?:dan|lalu|kemudian|sambil) $OPEN")
+        private val readAlso = Regex("(?i)$OPEN(?:,? gagal pun tetap| dan(?: secara paralel)?| sambil|,? sekaligus) $POWER")
+        private val readiness = Regex("(?i)(?:cek|periksa|lihat) (?:kesiapan|akses|ketersediaan) termux (?:dan|serta|sambil) $POWER")
+        private val casual = Regex("(?i)(?:tolong |coba )?bukain $LABEL (?:bentar|sebentar)(?: dong| ya)?")
+        private val unsafe = Regex("""(?i)\b(?:dan|atau|jika|tidak|jangan|tapi|saja|kalau|lalu|setelah|buka|kirim|hapus|dulu|sambil|nanti|kecuali|tanpa|hanya)\b""")
+        fun parse(text: String): DeviceRequest? {
+            if (text.length !in 10..220) return null
+            val line = text.trim().trimEnd('.','!').replace(Regex("""\s+""")," ")
+            if (readiness.matches(line)) return DeviceRequest(emptyList(),true)
+            val choice = alternative.matchEntire(line.removeSuffix(" saja"))
+            val guard = condition.matchEntire(line)
+            val result = when {
+                casual.matches(line) -> DeviceRequest(listOf(casual.matchEntire(line)!!.groupValues[1]),false)
+                choice != null -> DeviceRequest(choice.groupValues.drop(1).distinct(),false)
+                guard != null -> DeviceRequest(listOf(guard.groupValues[1]),true,
+                    guard.groupValues[2].toInt().takeIf { it in 0..100 } ?: return null)
+                else -> DeviceRequest(listOf((readFirst.matchEntire(line) ?: readAlso.matchEntire(line)
+                    ?: return null).groupValues[1]),true)
+            }
+            return result.takeIf { r -> r.names.none { it.length > 64 || unsafe.containsMatchIn(it) } }
+        }
+    }
+
+    fun select(ctx: Context): LaunchPlan? {
+        if (names.isEmpty()) return null
+        val apps = AndroidCatalog(ctx).visible().filter { Capability.LAUNCH in it.capabilities }
+        for (label in names) {
+            val matches = apps.filter { it.labels.any { name -> name.equals(label,true) } }
+            if (matches.isEmpty()) continue
+            val pkg = matches.singleOrNull()?.handler?.component?.pkg ?: return null
+            if (Policy.isCoreHardBlocked(pkg)) return null
+            val candidate = LaunchPlan(ToolRegistry.OPEN_APP,pkg,pkg,"")
+            return LaunchPlan.available(ctx,listOf(candidate))
+        }
+        return null
+    }
+}

@@ -101,7 +101,13 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         expire(at)
         val draft = current?.takeIf { it.scope == scope }?.draft
         val result = when {
-            draft == null -> Turn("Sebutkan tugas dan durasi agar prioritas bisa disusun.")
+            draft == null -> Turn((minutes?.let {
+                val review = (it / 10).coerceIn(1,5)
+                if (it < 3) "Anggaran $it menit. Periksa satu tenggat dahulu. "
+                else "Anggaran $it menit. Agenda sementara untuk satu tugas wajib yang muat • " +
+                    "menit 0–${it-review} kerjakan prioritas terdekat, sisakan $review menit untuk memeriksa hasil. "
+            } ?: "") +
+                "Sebutkan tugas dan durasi agar prioritas bisa disusun.")
             draft.day == "besok" -> Turn("Draf untuk besok disimpan terpisah. Sebutkan tugas hari ini.")
             minutes != null && (draft.deadline != null || draft.tasks.any { it.fixed != null }) ->
                 Turn("Ada jam tetap. Periksa agenda sebelum mengubah rentang waktu.")
@@ -140,6 +146,7 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
         if (text.startsWith("/agenda") || text.startsWith("/cek-teks")) return Turn(commands = listOf(raw))
         if (text.startsWith("/") || text.length > 4096) return null
         val previous = current?.takeIf { it.scope == scope && now() - it.at in 0..900_000 }?.draft
+        DependencyPreview.plan(raw)?.let { return Turn(it) }
         if (review.containsMatchIn(text.substringBefore(':'))) {
             if (text.startsWith("jangan")) return Turn("Teks tidak diperiksa.")
             val body = raw.substringAfter(':', "").trim()
@@ -150,6 +157,23 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
             return Turn(rewrite, listOf("/cek-teks " + body))
         }
         fun clarify(message: String) = Turn(message, outcome = Outcome.CLARIFY)
+        if (previous != null && Regex("""(?:balik|balikkan|balikin) urutan(?:nya)?(?: ya)?[.!]?""").matches(text)) {
+            if (previous.tasks.any { it.fixed != null || it.required } || previous.deadline != null)
+                return clarify("Ada batas tetap atau tugas wajib. Bagian mana yang boleh dipindah?")
+            return present(previous.copy(tasks = previous.tasks.reversed(), starts = emptyMap()),false,false)
+        }
+        val resize = Regex("""(?:pendekin|persingkat|pendekkan|pangkas|kurangi)(?: waktunya| durasinya)? (?:jadi|menjadi|ke) (.+?)(?:, (\p{L}+) tetap)?[.!]?""").matchEntire(text)
+        if (previous != null && resize != null) {
+            val budget = com.example.asu.chat.TimeBudget.parse(resize.groupValues[1])?.minutes
+                ?: return clarify("Berapa menit waktu yang baru?")
+            val keep = resize.groupValues[2].removeSuffix("nya")
+            val match = previous.tasks.singleOrNull { it.label == keep || keep.length >= 4 && it.label.endsWith(keep) }
+            if (keep.isNotEmpty() && match == null) return clarify("Kegiatan mana yang perlu dipertahankan?")
+            if (previous.deadline != null || previous.tasks.any { it.fixed != null }) return clarify("Ada jam tetap. Periksa agenda dahulu.")
+            return present(previous.copy(budget = budget, starts = emptyMap(), tasks = previous.tasks.map {
+                if (keep.isNotEmpty() && it == match) it.copy(required = true) else it
+            }),false,false)
+        }
         // A budget correction changes only this session's draft. Require an explicit
         // deferral instruction. Keep fixed appointments and ambiguous changes out of it.
         if (Regex("""\b(?:sisa waktu|waktu(?:nya)? (?:tinggal|tersisa|cuma)|tinggal|hanya punya)\b""").containsMatchIn(text) &&
@@ -306,7 +330,9 @@ internal class DraftConversation(private val now: () -> Long = { android.os.Syst
                 tasks[awaiting] = tasks[awaiting].copy(minutes = time)
                 continue
             }
-            if (time != null && (duration.matches(clause) || Regex("""\b(waktu\w*|tinggal|sisa\w*|luang|tersedia|punya)\b""").containsMatchIn(clause))) {
+            val heading = request.containsMatchIn(clause) && Regex("""\b(?:agenda|jadwal|waktu|rencana)(?:ku|nya)?(?: lokal)?(?: selama| untuk)?$""")
+                .containsMatchIn(clause.substringBefore(times.singleOrNull()?.value ?: clause).trimEnd())
+            if (time != null && (heading || duration.matches(clause) || Regex("""\b(waktu\w*|tinggal|sisa\w*|luang|tersedia|punya)\b""").containsMatchIn(clause))) {
                 if (specified && time != budget) return clarify("Berapa menit yang tersedia untuk seluruh agenda?")
                 budget = time
                 specified = true

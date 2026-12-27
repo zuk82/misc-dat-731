@@ -105,6 +105,7 @@ class Challenge17Test {
     }
     @Test fun independentRecovery() = runBlocking {
         val ctx = RuntimeEnvironment.getApplication()
+        requireNotNull(UserPrefs(ctx).currentChatHistoryScope())
         val timer = ReadyReminder { 100L }
         val net = "Beri tahu saya saat internet tersedia dalam 10 menit"
         val power = "Ingatkan aku ketika ponsel dicas selama 45 menit"
@@ -163,6 +164,7 @@ class Challenge17Test {
                 choice.target == if ("https" in input) "https://example.org/day" else "org.beta.app")
         }
         println("REC17|" + scores.joinToString(","))
+        check(scores.size == 9 && scores.all { it })
         Unit
     }
 }

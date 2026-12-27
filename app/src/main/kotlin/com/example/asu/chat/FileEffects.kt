@@ -50,7 +50,7 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
     private suspend fun process(ctx: Context, request: FileGoal): String {
         val previous = pending.getAndSet(null)
         if (request.kind == Kind.HOLD)
-            return "Ditahan. Pilih satu berkas ~/asu-nama.txt dan satu perubahan. Untuk ubah atau hapus, sebutkan isi lama."
+            return "Ditahan. Pilih satu berkas ~/asu-nama.txt dan satu perubahan. Buat atau salin sudah mencakup pemeriksaan hash hasil. Pisahkan permintaan tambahan. Periksa pemasangan, akses Termux dan Safe Mode. Untuk ubah atau hapus, sebutkan isi lama."
         val owner = prefs.currentChatHistoryScope() ?: return "Perlu sesi dengan riwayat aktif untuk bukti berkas."
         val ticket = ExecutionControl.ticket(ctx)
         val generation = AuthorizationGeneration.snapshot()

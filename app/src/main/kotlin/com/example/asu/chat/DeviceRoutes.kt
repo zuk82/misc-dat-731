@@ -12,7 +12,8 @@ import com.example.asu.termux.TermuxReadiness
  * of installed apps, generated grants or claims about remote availability. */
 internal object DeviceRoutes {
     private val inquiry = Regex("""(?i)(?:/kemampuan|(?:cek|periksa|lihat|tampilkan) (?:kesiapan|kemampuan|akses) (?:aplikasi|perangkat|asu)|apa (?:saja )?yang bisa (?:dilakukan|dikerjakan) (?:secara )?offline)[?.!]?""")
-    fun matches(text: String) = text.length < 128 && inquiry.matches(text.trim())
+    private val offline = Regex("""(?i)(?:(?:internet|jaringan) (?:mati|putus|hilang),? )?(?:jangan (?:coba|pakai) web(?: lagi)?,? )?(?:sebutkan kemampuan|apa saja kemampuan|bisa (?:apa|ngapain)(?: saja| aja)?)(?: pas| saat| ketika)? (?:offline|luring|(?:nggak|tidak|gak) ada (?:sinyal|internet))(?: perangkat| asu)?[?.!]?""")
+    fun matches(text: String) = text.length < 180 && (inquiry.matches(text.trim()) || offline.matches(text.trim()))
 
     fun inspect(ctx: Context): String {
         fun advertised(intent: Intent): String = try {

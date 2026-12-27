@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import android.content.Context
+import kotlinx.coroutines.async
 import android.util.Log
 import com.example.asu.AsuApplication
 import com.example.asu.executor.ActionExecutor
@@ -461,12 +462,20 @@ class AsuChatOrchestrator(
 
     /** Menunggu tugas asinkron (Termux) selesai; batas 15 menit lalu dianggap tidak pasti. */
     private suspend fun awaitTaskFinish(taskId: String, shouldStop: () -> Boolean = { false }): String? {
-        val deadline = System.currentTimeMillis() + 15 * 60_000L
-        while (System.currentTimeMillis() < deadline) {
+        val started = android.os.SystemClock.elapsedRealtime()
+        var nextRead = 0L
+        while (true) {
             if (shouldStop()) return null
-            val status = plannerDao.getTask(taskId)?.status ?: return PlannerStatus.RESULT_UNKNOWN
-            if (StageFollowUp.isFinished(status)) return status
-            kotlinx.coroutines.delay(2_000L)
+            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            if (elapsed !in 0 until 15 * 60_000L) break
+            if (elapsed >= nextRead) {
+                val status = plannerDao.getTask(taskId)?.status ?: return PlannerStatus.RESULT_UNKNOWN
+                if (StageFollowUp.isFinished(status)) return status
+                nextRead = elapsed + 2_000L
+            }
+            // Stop monitoring promptly without increasing Room polling or
+            // implying the provider process was terminated.
+            kotlinx.coroutines.delay(200L)
         }
         return PlannerStatus.RESULT_UNKNOWN
     }
@@ -1406,7 +1415,7 @@ class AsuChatOrchestrator(
             System.currentTimeMillis() - task.updatedAt < 0L ->
                 "Waktu checkpoint tidak valid. aSu tidak akan mengulangi aksi tanpa pemeriksaan."
             expiredUi ->
-                "Checkpoint UI berumur lebih dari 10 menit. Aksi UI tidak diulang; aSu akan mengamati layar dahulu."
+                "Checkpoint UI berumur 10 menit atau lebih. Aksi UI tidak diulang; aSu akan mengamati layar dahulu."
             else ->
                 "Checkpoint Termux/developer/baca berumur lebih dari 24 jam. Perintah tidak dilanjutkan otomatis; aSu akan memeriksa keadaan dahulu."
         }
@@ -1548,6 +1557,7 @@ class AsuChatOrchestrator(
 
     private val review = WorkReview()
     internal val readiness = ReadyReminder()
+    private val inquiries = LocalInquiry()
     private val focus = FocusSession()
 
     private suspend fun brief(plan: BriefPlan, context: Context,
@@ -1589,7 +1599,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        readiness.matches(text) || OpeningContext.reply(text) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
+        readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
@@ -1650,12 +1660,42 @@ class AsuChatOrchestrator(
             }
             return
         }
-        OpeningContext.reply(text)?.let { answer ->
+        inquiries.answer(text,scope,true)?.let { answer ->
             withContext(Dispatchers.Main) {
                 if (identity == prefs.recoveryScope()) {
                     listener.onUserMessageAdded(text)
                     listener.onAiMessageAdded(answer)
                 }
+            }
+            return
+        }
+        DeviceRequest.parse(text)?.let { request ->
+            val ticket = ExecutionControl.ticket(context)
+            fun current() = scope != null && prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context,ticket)
+            val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                if (!current()) return@withContext "Periksa sesi dan kontrol sebelum melanjutkan."
+                // Catalog lookup and battery observation are independent. Only a
+                // selected target may enter the existing foreground admission path.
+                val candidate = async { withCancellationSafeFallback<LaunchPlan?>(null) { request.select(context) } }
+                val power = if (request.readPower)
+                    brief(BriefPlan(setOf(BriefPlan.Topic.BATTERY),null),context,identity) else ""
+                val level = Regex("""(\d{1,3})%""").find(power)?.groupValues?.get(1)?.toIntOrNull()
+                val chosen = candidate.await()
+                val launchReport = when {
+                    !current() -> "Sesi berubah."
+                    request.names.isEmpty() -> com.example.asu.termux.TermuxReadiness.inspect(context)
+                    request.threshold != null && level == null -> "Daya belum pasti. Peluncuran ditahan."
+                    request.threshold != null && level!! <= request.threshold -> "Syarat daya tidak terpenuhi. Peluncuran dilewati."
+                    ModeStore(context).get() != AsuMode.ON -> "Mode OFF. Peluncuran ditahan."
+                    chosen == null -> "Aplikasi tujuan belum terlihat atau belum unik. Periksa nama dan izin."
+                    else -> "Pilihan tersedia • ${chosen.pkg}\n" +
+                        ChatExecutionFeedback.singleAction(chosen.action,chosen.target,executeLaunch(context,chosen))
+                }
+                listOf(power,launchReport).filter(String::isNotBlank).joinToString("\n")
+            }
+            withContext(Dispatchers.Main) {
+                listener.onUserMessageAdded(text)
+                listener.onAiMessageAdded(if (current()) reply else "Periksa sesi dan kontrol.")
             }
             return
         }
