@@ -41,3 +41,13 @@ for version, count in ((11,100),(12,28)):
             or lines.count(f"{prefix}_TOTAL|{count}") != 1):
         raise SystemExit("Incomplete decision or safety evidence for " + prefix)
     print(prefix, count, "decisions passed with intact state and no shell changes")
+
+effects = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.FileChatTest.xml").getroot()
+rows = [line.split("|") for line in (effects.findtext("system-out") or "").splitlines() if line.startswith("CH13|")]
+expected = [row.split("\t")[0] for row in Path("app/src/test/resources/challenge13.tsv").read_text().splitlines()]
+if (len(expected) != 28 or [r[2] for r in rows] != expected or
+        [int(r[1]) for r in rows] != list(range(1,29)) or
+        [int(r[3]) for r in rows] != [1]*11 + [0]*17 or
+        any(int(r[4]) for r in rows[14:])):
+    raise SystemExit("CH13 incomplete or unexpected dispatch")
+print("CH13 28 decisions, 11 single effects, zero unrequested writes")

@@ -1579,7 +1579,7 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        LinkSequence.matches(text.trim()) || review.boundary(text) != null || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1627,6 +1627,16 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
+        val fileRequest = FileGoal.parse(text)
+        if (fileRequest == null) fileEffects.clearPreview()
+        if (LocalReceipt.matches(text)) {
+            val ticket = ExecutionControl.ticket(context)
+            val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) { LocalReceipt.run(context, text) }
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded(if (ExecutionControl.valid(context, ticket)) reply else "Kontrol atau sesi berubah.")
+            }
+            return
+        }
         if (DeviceRoutes.matches(text)) {
             val reply = withContext(Dispatchers.IO) { DeviceRoutes.inspect(context) }
             withContext(Dispatchers.Main) {
@@ -1635,7 +1645,7 @@ class AsuChatOrchestrator(
             }
             return
         }
-        FileGoal.parse(text)?.let { request ->
+        fileRequest?.let { request ->
             val ticket = ExecutionControl.ticket(context)
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
                 withCancellationSafeFallback(fallback = "Efek berkas belum pasti. Jangan ulangi otomatis.") {

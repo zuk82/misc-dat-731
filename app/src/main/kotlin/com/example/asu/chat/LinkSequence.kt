@@ -15,11 +15,14 @@ internal class LinkSequence {
     private class Trip(val owner: ExecutionControl.Ticket, var plans: List<LaunchPlan>) {
         val expires = SystemClock.elapsedRealtime() + 600_000L
         val verified = mutableListOf<String>()
+        val providers = mutableListOf<AttestationAuthority.ProviderIdentity>()
         var pending: ActionApprovalRequest? = null
         var sending = false
         var held = false
         fun current(ctx: Context) = SystemClock.elapsedRealtime() < expires &&
-            ExecutionControl.valid(ctx, owner) && verified.none { AttestationAuthority.isOperationCancelled(ctx, it) }
+            ExecutionControl.valid(ctx, owner) && providers.all {
+                it == AttestationAuthority.providerIdentityFor(ctx, it.packageName)
+            } && verified.none { AttestationAuthority.isOperationCancelled(ctx, it) }
     }
     private var active: Trip? = null
 
@@ -27,15 +30,35 @@ internal class LinkSequence {
         const val TAG = ";linkSequence="
         private val separator = Regex("""(?i),?\s+(?:lalu|kemudian|setelah itu)\s+""")
         fun parse(line: String): List<LaunchPlan>? {
+            if (fallback.containsMatchIn(line)) return null
+            return resolve(line) { false }
+        }
+        private val fallback = Regex("(?i),? (?:jika|kalau|bila) (?:aplikasi )?(?:tidak tersedia|tidak ada|belum terpasang) (?:pakai|gunakan) ")
+        // Only an explicitly supplied fallback. Never substitute a handler after dispatch.
+        internal fun resolve(line: String, available: (LaunchPlan) -> Boolean): List<LaunchPlan>? {
             if (line.length > 1536) return null
             val parts = line.split(separator)
             if (parts.size !in 2..3) return null
-            val plans = parts.map { LaunchPlan.parse(it) ?: return null }
-            return plans.takeIf { it.distinctBy { plan -> plan.target }.size == it.size && it.all { p ->
-                p.action == ToolRegistry.OPEN_URI &&
-                    p.target.split('/').none { it == "." || it == ".." } &&
-                    p.pkg.length <= 80 && !Policy.isCoreHardBlocked(p.pkg)
-            } }
+            val urls = mutableSetOf<String>()
+            return parts.map { leg ->
+                val pair = leg.split(fallback)
+                if (pair.size !in 1..2) return null
+                val options = pair.mapIndexed { n, raw ->
+                    val plan = LaunchPlan.parse(if (n == 0) raw else "buka " + raw) ?: return null
+                    if (plan.action != ToolRegistry.OPEN_URI || plan.pkg.length > 80 ||
+                        Policy.isCoreHardBlocked(plan.pkg) || plan.target.split('/').any { it == "." || it == ".." } ||
+                        !urls.add(plan.target)) return null
+                    plan
+                }
+                if (pair.size == 1) options.first() else options.firstOrNull(available) ?: return null
+            }
+        }
+        private fun compatible(ctx: Context, p: LaunchPlan): Boolean {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(p.target))
+                .setPackage(p.pkg).addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            val info = ctx.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo ?: return false
+            return info.packageName == p.pkg && info.enabled && info.exported && info.applicationInfo.enabled
         }
         private const val CHANGE = "ganti tautan berikutnya "
         private const val STATUS = "status rangkaian tautan"
@@ -82,7 +105,7 @@ internal class LinkSequence {
             trip.plans = trip.plans.toMutableList().also { it[trip.verified.size] = replacement }
             trip.held = false
         } else if (!line.equals("lanjutkan tautan", true)) {
-            val plans = parse(line) ?: return "Sebutkan dua atau tiga tautan HTTPS berbeda dan aplikasi masing-masing. Tidak ada tindakan."
+            val plans = runCatching { resolve(line) { compatible(ctx, it) } }.getOrNull() ?: return "Sebutkan dua atau tiga tautan HTTPS berbeda dan aplikasi masing-masing. Tidak ada tindakan."
             if (active != null) return "Masih ada rangkaian aktif. Lanjutkan atau batalkan rangkaian tautan dahulu."
             val ticket = ExecutionControl.ticket(ctx)
             if (ticket.owner == null || !ExecutionControl.valid(ctx, ticket)) return "Periksa kontrol dan sesi dahulu."
@@ -122,9 +145,12 @@ internal class LinkSequence {
         }
         var proof: String? = null
         try {
+            val provider = AttestationAuthority.providerIdentityFor(ctx, req.packageName)
             val result = send(trip.plans[trip.verified.size].copy(details = req.details)) { proof = it }
             synchronized(this) {
-                if (active === trip && result.isSuccess && proof != null && trip.current(ctx)) {
+                if (active === trip && result.isSuccess && proof != null && trip.current(ctx) &&
+                    provider == AttestationAuthority.providerIdentityFor(ctx, req.packageName)) {
+                    trip.providers.add(provider)
                     trip.verified.add(requireNotNull(proof))
                     trip.pending = null
                     if (trip.verified.size == trip.plans.size) active = null

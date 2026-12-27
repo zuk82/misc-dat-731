@@ -8,6 +8,13 @@ class LinkSequenceTest {
     private val b = "bukakan https://example.invalid/B dengan dev.two"
     private val c = "buka https://example.invalid/C via dev.three"
 
+    @Test fun missingAppOnlyUsesNamedVisibleFallback() {
+        val plan = "$a, jika tidak tersedia pakai https://example.invalid/D via dev.four lalu $b"
+        assertEquals("dev.four", LinkSequence.resolve(plan) { it.pkg == "dev.four" }!!.first().pkg)
+        assertEquals("dev.one", LinkSequence.resolve(plan) { true }!!.first().pkg)
+        assertNull(LinkSequence.resolve(plan) { false })
+        assertNull(LinkSequence.resolve(plan.replace("/D", "/B")) { true })
+    }
     @Test fun orderAndCasePreserved() {
         val plan = requireNotNull(LinkSequence.parse("$a, kemudian $b setelah itu $c"))
         assertEquals(listOf("dev.one", "dev.two", "dev.three"), plan.map { it.pkg })

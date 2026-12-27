@@ -19,6 +19,27 @@ internal object ProgressVision {
         return ((value - min) / (max - min) * 100).roundToInt()
     }
 
+    /** Surface conflicts to the planner without copying labels or inferring completion. */
+    fun structureHints(screen: ScreenDigest): String {
+        val nodes = screen.elements.filter { it.visible }
+        if (nodes.isEmpty() || screen.packageName.isBlank() || ScreenGuard.assess(screen).blocked ||
+            nodes.any { it.editable }) return ""
+        if (nodes.any { it.packageName != screen.packageName })
+            return "Beberapa jendela terlihat. Periksa ulang fokus aplikasi.\n"
+        val controls = nodes.filter { it.actionable && it.contentComplete && it.right > it.left && it.bottom > it.top }
+        val repeated = controls.groupBy { it.text.ifBlank { it.contentDescription }.trim().lowercase() }
+            .any { (label, group) -> label.isNotEmpty() && group.map { it.id }.distinct().size > 1 }
+        return buildString {
+            if (nodes.count { it.role == "PROGRESS" } > 1) appendLine("Beberapa indikator aktif. Pilih sasaran.")
+            if (repeated) appendLine("Label kontrol berulang. Pastikan ID dan posisi sebelum memilih.")
+            if (controls.any { it.checkable }) {
+                val checks = controls.filter { it.checkable }
+                appendLine("Kontrol pilihan aktif yang ditandai ${checks.count { it.checked }} dari ${checks.size}.")
+            }
+            if (nodes.any { it.clickable && !it.enabled }) appendLine("Ada kontrol nonaktif. Periksa prasyarat.")
+        }
+    }
+
     fun structured(screen: ScreenDigest): Int? {
         if (screen.packageName.isBlank() || ScreenGuard.assess(screen).blocked ||
             screen.elements.any { it.visible && (it.editable || it.packageName != screen.packageName) }) return null

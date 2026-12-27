@@ -81,12 +81,15 @@ class ProviderDeviceTest {
         if (phase == "evidence" || phase == "withdrawn") {
             val before = writes()
             check(before.size == 4)
+            check("tepat satu efek" in say("Cek pemulihan jaringan lokal"))
             if (phase == "evidence") {
                 check(say("Lihat bukti berkas Termux terakhir").contains("D terverifikasi"))
                 prefs.termuxSafeMode = false
                 try {
                     val checkNow = say("Periksa ulang hasil Termux tadi")
                     check(checkNow.contains("sekarang cocok")) { checkNow }
+                    val next = say("Cek lagi hasil Termux tadi, jika cocok pilih cadangan yang cocok untuk ~/asu-proof.txt antara ~/asu-missing.txt dan ~/asu-copy.txt di Termux")
+                    check("pertama tidak terbaca" in next && "Salinan kedua cocok" in next) { next }
                     check(learned().size == 4)
                     val revoke = say("Cabut bukti berkas Termux terakhir")
                     check(revoke.contains("dicabut")) { revoke }
@@ -151,6 +154,7 @@ class ProviderDeviceTest {
         }
         check(!TermuxBridge.validateCommand(ctx, "touch ~/unexpected").first)
         check(com.example.asu.data.TermuxJobManager.latestStatus(ctx).contains("Kode keluar 0"))
+        check("tepat satu efek" in say("Uji tanda terima jaringan lokal"))
         val create = "Buat berkas ~/asu-catatan.txt di Termux berisi Kenari"
         check(say(create).contains("Ditahan"))
         check(chat.memoryManager.setMemoryEnabled(true))

@@ -292,6 +292,12 @@ class ExternalBoardTest {
             check("dicabut" in say("cabut bukti peluncuran terakhir"))
             check(memory.clearMemoriesForScope(requireNotNull(prefs.currentChatHistoryScope())) != null)
             progress.writeText("verified replacement after changed destination, no prefix replay")
+            val optional = itinerary.replace("Buka https://board.invalid/katalog via $target",
+                "Buka https://unavailable.invalid/page via dev.fixture.absent, bila tidak tersedia gunakan https://board.invalid/katalog via $target")
+            val alternative = request(optional, target, ToolRegistry.OPEN_URI)
+            check(alternative.target == "https://board.invalid/katalog")
+            check("dibatalkan" in say("batalkan rangkaian tautan"))
+            check(alternative.status == ApprovalRequestStatus.REJECTED)
             val cancelled = request(itinerary, target, ToolRegistry.OPEN_URI)
             check("dibatalkan" in say("batalkan rangkaian tautan"))
             check(cancelled.status == ApprovalRequestStatus.REJECTED)

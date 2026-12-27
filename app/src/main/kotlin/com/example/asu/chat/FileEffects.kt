@@ -23,7 +23,8 @@ import java.util.UUID
 internal class FileEffects(private val prefs: UserPrefs, private val executor: ActionExecutor,
                            private val memory: ActiveMemoryManager) {
     private data class Preview(val goal: FileGoal, val code: String, val binding: String, val at: Long)
-    private var pending: Preview? = null
+    private val pending = java.util.concurrent.atomic.AtomicReference<Preview?>()
+    fun clearPreview() { pending.set(null) }
     private companion object {
         val mutex = Mutex()
         const val PKG = "com.termux"
@@ -45,8 +46,7 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
     }
 
     private suspend fun process(ctx: Context, request: FileGoal): String {
-        val previous = pending
-        pending = null
+        val previous = pending.getAndSet(null)
         if (request.kind == Kind.HOLD)
             return "Ditahan. Pilih satu berkas ~/asu-nama.txt dan satu perubahan. Untuk ubah atau hapus, sebutkan isi lama."
         val owner = prefs.currentChatHistoryScope() ?: return "Perlu sesi dengan riwayat aktif untuk bukti berkas."
@@ -107,7 +107,7 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
             }
             else -> {
                 val code = id.replace("-", "").take(12)
-                pending = Preview(request, code, binding, now)
+                pending.set(Preview(request, code, binding, now))
                 val effect = when (request.kind) {
                     Kind.COPY -> "Salin ${request.source} tanpa menimpa"
                     Kind.CREATE -> "Buat baru"
@@ -144,7 +144,11 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
             observe(path, "file-confirm") == expected && fresh()
         if (recheck) {
             if (!matches()) return "Kondisi belum cocok atau akses tidak pasti. Tidak ada perubahan."
-            return "Kondisi sekarang cocok pada dua pemeriksaan Termux. Asal perubahan tidak disimpulkan. Tidak ada pengulangan."
+            val report = "Kondisi sekarang cocok pada dua pemeriksaan Termux. Asal perubahan tidak disimpulkan. Tidak ada pengulangan."
+            val next = request.next ?: return report
+            // The new instruction can authorize inspection only. Never reconstruct an old write.
+            val result = ShellInspection.inspect(ctx, next, executor, ::fresh)
+            return "$report\nLangkah berikutnya · $result"
         }
         val before = observe(path, "file-before") ?: return "Kondisi awal tidak pasti. Perubahan ditahan."
         if (before == expected) return if (matches()) "Kondisi sudah sesuai. Tidak ada perubahan."

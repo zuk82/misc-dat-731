@@ -5,7 +5,8 @@ import java.security.MessageDigest
 /** No shell fragments or unbounded paths from a model. Preserve path and payload case. */
 internal data class FileGoal(
     val kind: Kind, val path: String = "", val source: String = "",
-    val old: String = "", val content: String = "", val code: String = ""
+    val old: String = "", val content: String = "", val code: String = "",
+    val next: ShellInspection.Request? = null
 ) {
     enum class Kind { CREATE, UPDATE, COPY, DELETE, STATUS, RECHECK, REVOKE, HOLD, APPROVE }
     companion object {
@@ -22,6 +23,7 @@ internal data class FileGoal(
             Kind.COPY to Regex("$PREFIX(?:salin(?:kan)?|kopi|copy) $NOUN$FILE (?:ke|menjadi) $NOUN$FILE( di termux)?")
         )
         private val follow = Regex("""(?i)(?:tolong )?(periksa|cek|pastikan|lihat|tampilkan|cabut|lupakan)(?: ulang| lagi)? (?:hasil|efek|bukti)(?: berkas| perubahan| pekerjaan)? termux(?: tadi| terakhir| sebelumnya)?[?]?""")
+        private val conditional = Regex("""(?i)[,.]? (?:kalau|jika|bila) (?:sudah |hasilnya )?(?:sesuai|cocok|berhasil|benar),? (?:lanjut(?:kan)? )?""")
         private val approve = Regex("(?i)setujui berkas ([a-f0-9]{12})")
         private val unsafe = Regex("""(?i)\b(?:buat(?:kan)?|bikin|perbarui|perbaharui|ubah|ganti|salin(?:kan)?|kopi|copy|hapus|buang)\b""")
         fun parse(raw: String): FileGoal? {
@@ -30,7 +32,13 @@ internal data class FileGoal(
                 FileGoal(Kind.APPROVE, code = it.groupValues[1].lowercase())
             } ?: FileGoal(Kind.HOLD)
             if (!s.contains("termux", true)) return null
-            follow.matchEntire(s)?.let {
+            val clauses = if (s.length <= 600) conditional.split(s, 2) else listOf(s)
+            follow.matchEntire(clauses.first())?.let {
+                if (clauses.size == 2) {
+                    if (it.groupValues[1].lowercase() !in setOf("cek", "periksa", "pastikan")) return FileGoal(Kind.HOLD)
+                    val check = ShellInspection.parse(clauses.last()) ?: return FileGoal(Kind.HOLD)
+                    return FileGoal(Kind.RECHECK, next = check)
+                }
                 return FileGoal(when (it.groupValues[1].lowercase()) {
                     "lihat", "tampilkan" -> Kind.STATUS
                     "cabut", "lupakan" -> Kind.REVOKE

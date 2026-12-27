@@ -180,7 +180,7 @@ data class ScreenDigest(
         val safeLimit = maxChars.coerceIn(512, 8000)
         val mapJson = structuredJson(maxChars = (safeLimit * 2 / 3).coerceAtLeast(512))
         val progress = ProgressVision.structured(this)?.let { "Indikator $it%. Hasil akhir perlu diverifikasi.\n" }.orEmpty()
-        val header = progress + "Aplikasi di depan: " + packageName.ifBlank { "(tidak diketahui)" } + "\n" +
+        val header = progress + ProgressVision.structureHints(this) + "Aplikasi di depan: " + packageName.ifBlank { "(tidak diketahui)" } + "\n" +
             "PETA_UI_JSON (hanya elemen package foreground yang boleh menjadi target aksi):\n" +
             mapJson + "\nTeks terlihat: "
         val remaining = (safeLimit - header.length).coerceAtLeast(0)

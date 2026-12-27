@@ -14,6 +14,15 @@ class ProgressVisionTest {
         left=0,top=0,right=160,bottom=10,progressPercent=65)
     private val screen = ScreenDigest("safe",emptyList(),listOf(bar))
 
+    @Test fun ambiguousVisibleControlsAreNotProofOfCompletion() {
+        val toggle = bar.copy(role="CHECKBOX", text="Pilih", clickable=true, checkable=true, checked=true)
+        val both = screen.copy(elements=listOf(toggle, toggle.copy(id="e2", checked=false, top=20, bottom=30)))
+        check("berulang" in both.render() && "1 dari 2" in both.render())
+        check("Pilih" !in ProgressVision.structureHints(both))
+        check("nonaktif" in screen.copy(elements=listOf(toggle.copy(enabled=false))).render())
+        check("jendela" in ProgressVision.structureHints(both.copy(elements=both.elements+bar.copy(packageName="overlay"))))
+        check(ProgressVision.structureHints(screen.copy(elements=listOf(toggle.copy(editable=true)))).isEmpty())
+    }
     @Test fun structureWinsAndIsReportedToPlanner() {
         check(ProgressVision.percent(10f,110f,75f) == 65)
         check(ProgressVision.percent(0f,0f,0f) == null)

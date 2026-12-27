@@ -111,6 +111,11 @@ class FileChatTest {
                     check("belum pasti" in execute(test) && file("extra").readText() == "Uji")
                     check("sekarang cocok" in send("Periksa ulang hasil Termux tadi"))
                     check("sudah sesuai" in execute(test) && writes == 13)
+                    val chained = "Pastikan hasil Termux tadi. Kalau sesuai periksa berkas ~/asu-catatan.txt di Termux"
+                    file("extra").writeText("Berubah")
+                    val before = calls.size
+                    check("belum cocok" in send(chained) && calls.size == before + 1)
+                    check("Ditahan" in send(chained.substringBefore("periksa") + test))
                     val confirm = send(test).substringAfter("Ketik ")
                     check(prefs.rotateChatHistorySession())
                     check("tidak berlaku" in send(confirm))

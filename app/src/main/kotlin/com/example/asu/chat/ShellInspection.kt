@@ -73,23 +73,29 @@ internal object ShellInspection {
     internal suspend fun chooseCopy(source: String, first: String, second: String,
                                     run: suspend (String, String) -> ActionResult?): String {
         var completed = 0
+        var attempted = 0
+        var unreadable = false
         suspend fun read(file: String): String? {
-            val result = run("sha256sum $file", "copy-${completed + 1}") ?: return null
+            val result = run("sha256sum $file", "copy-${++attempted}") ?: return null
+            if (file == first && result.status == ActionStatus.FAILED && result.exitCode == 1 &&
+                result.stdout.isBlank()) unreadable = true
             return receipt(file, result)?.also { completed++ }
         }
         fun held() = "$completed pemeriksaan valid. Pilihan belum pasti. Periksa perubahan, izin dan akses. Tidak ada berkas disalin."
         val reference = read(source) ?: return held()
-        val preferred = read(first) ?: return held()
+        val preferred = read(first)
+        if (preferred == null && !unreadable) return held()
         val alternate = if (preferred == reference) null else read(second) ?: return held()
         if (read(source) != reference) return held()
         val choice = when {
             preferred == reference && read(first) == reference -> "pertama"
             alternate == reference && read(second) == reference -> "kedua"
-            alternate != null && alternate != reference && read(first) == preferred && read(second) == alternate ->
+            preferred != null && alternate != null && alternate != reference && read(first) == preferred && read(second) == alternate ->
                 return "Tidak ada salinan yang cocok pada dua pemeriksaan SHA-256. Cek versi sumber."
             else -> return held()
         }
-        return "Salinan $choice cocok dengan sumber pada dua pemeriksaan SHA-256. Tidak ada berkas disalin."
+        val explanation = if (unreadable) "Salinan pertama tidak terbaca. " else ""
+        return explanation + "Salinan $choice cocok dengan sumber pada dua pemeriksaan SHA-256. Tidak ada berkas disalin."
     }
 
     // A and B are observed twice. Never turn a changing source into an equality claim.
