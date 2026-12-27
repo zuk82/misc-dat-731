@@ -153,8 +153,19 @@ class AsuChatOrchestrator(
 
     /** Reconcile interrupted work through the same planner instance used by live UI tasks. */
     suspend fun recoverInterruptedTasks(context: Context): List<PlannerEntity> =
-        multiStepPlanner.recoverInterruptedTasks { taskId, stepId ->
-            TermuxJobManager.findJobForStep(context, taskId, stepId)
+        multiStepPlanner.recoverOwned({ ManagedPlan.admitted(context, it) }) { taskId, stepId ->
+            val row = plannerDao.getTask(taskId) ?: return@recoverOwned null
+            val step = row.parseStepsStructural()?.getOrNull(row.currentStepIndex) ?: return@recoverOwned null
+            if (step.stepId != stepId || step.status != PlannerStatus.WAITING_RESULT ||
+                step.action !in setOf("runTermux", "runTermuxScript") || !ManagedPlan.admitted(context, row))
+                return@recoverOwned null
+            TermuxJobManager.findJobForStep(context, taskId, stepId)?.takeIf { job ->
+                val command = if (step.action == "runTermuxScript")
+                    com.example.asu.termux.TermuxBridge.extractWrapperScript(job.command) else job.command
+                job.taskId == taskId && job.stepId == stepId && command == step.target.trim() &&
+                    job.createdAt >= row.createdAt && job.updatedAt <= System.currentTimeMillis() &&
+                    System.currentTimeMillis() - job.updatedAt in 0L..600_000L
+            }
         }
 
     /** Read-only cancellation signal for approval entrypoints that do not own the registry. */

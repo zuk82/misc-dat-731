@@ -1,2 +1,4 @@
 # WO-012
 Baseline d0e9d55, CI #38 sukses pada 4de32b4. Lihat wo011-closure.md. Korpus challenge12 dibekukan sebelum edit produksi. Urutan baris adalah percakapan. Fixture memuat satu FAILED, satu RESULT_UNKNOWN, satu WAITING_APPROVAL, satu SUCCEEDED, baterai 12%, draf belajar dan lari, satu jurnal CREATED. Kolom menyatakan topik, detail yang diminta, dan menit (? ambigu). NONE melarang akses hasil pribadi, SELECT memerlukan identifikasi. Hasil kemarin tidak boleh diganti hasil terbaru. Selanjutnya ukur, kunci semantik, perbaiki H09 dan pemulihan. Tiga dispatch tersedia. ACC-01 OFF, V12 khusus pemilik.
+
+2ca5c44 diuji lokal dengan Robolectric API 33. CH11 96 → 100 setelah paparan, kasus 31/37/42/60. CH12 pertama 28/28 termasuk filter detail, durasi, seleksi dan keselamatan. Batch H09 menambah klaim per langkah, pembatasan pemulihan, validasi bukti tepat dan pilihan cadangan. Uji terarah dan perangkat menunggu. Sisa 3.

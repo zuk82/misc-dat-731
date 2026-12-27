@@ -54,9 +54,9 @@ data class TermuxResult(
 /**
  * Jembatan eksekusi Termux aman:
  * - Request Code dan Action ID unik per eksekusi untuk mencegah tabrakan hasil.
- * - Timeout 30 detik untuk membersihkan receiver bila Termux tidak merespons.
+ * - Batas waktu per perintah untuk membersihkan receiver bila Termux tidak merespons.
  * - Pencegahan shell injection ketat (regex karakter aman, menolak operator kendali shell).
- * - Pembersihan Receiver dijamin melalui mekanisme deliverOnce dan try-finally.
+ * - Pembersihan Receiver dijamin melalui mekanisme deliver dan pembatalan pemantauan.
  * - Menggunakan applicationContext agar tidak menyebabkan Activity leak.
  * - Status eksekusi akurat: REJECTED, DISPATCH_FAILED, DISPATCHED, SUCCEEDED, FAILED, TIMED_OUT, RESULT_UNKNOWN.
  */
@@ -533,7 +533,8 @@ object TermuxBridge {
                 // Handler uses uptime. A sleeping device can deliver a queued broadcast
                 // before its timeout runnable even though the elapsed deadline has passed.
                 val parsedResult = when {
-                    !com.example.asu.ExecutionControl.valid(appContext, admission) ->
+                    !com.example.asu.ExecutionControl.valid(appContext, admission) ||
+                        !permissionCurrent(appContext) ->
                         TermuxResult(TermuxStatus.RESULT_UNKNOWN, token = token,
                             message = "Sesi atau kontrol berubah. Hasil tidak digunakan.")
                     android.os.SystemClock.elapsedRealtime() - started !in 0L until timeoutMs ->
@@ -592,7 +593,8 @@ object TermuxBridge {
         }
 
         return try {
-            val admitted = com.example.asu.ExecutionControl.valid(appContext, admission)
+            val admitted = com.example.asu.ExecutionControl.valid(appContext, admission) &&
+                permissionCurrent(appContext) && activeCommands[token] === execution
             val component = if (admitted)
                 appContext.startService(intent) else null
             if (component == null) {
@@ -668,6 +670,11 @@ object TermuxBridge {
         return dispatchResult.status == TermuxStatus.DISPATCHED
     }
 
+    internal fun permissionCurrent(ctx: Context) =
+        ctx.applicationContext !is android.app.Application ||
+            ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    // Timeout consumes the one-shot monitor. A later broadcast cannot reopen it.
     private fun deliver(appContext: Context, token: String, execution: ActiveExecution, result: TermuxResult) {
         if (!activeCommands.remove(token, execution)) return
         mainHandler.removeCallbacks(execution.timeoutRunnable)

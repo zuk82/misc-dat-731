@@ -1,6 +1,7 @@
 package com.example.asu.data
 
 import android.content.Context
+import androidx.room.withTransaction
 import android.util.Log
 import com.example.asu.memory.AppDatabase
 import com.example.asu.termux.TermuxBridge
@@ -31,6 +32,19 @@ object TermuxJobManager {
     private const val TAG = "TermuxJobManager"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingCallbacks = java.util.concurrent.atomic.AtomicInteger()
+    // Cover both gaps around the dynamic receiver, from Room admission through final CAS.
+    private val inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    internal suspend fun claim(db: AppDatabase, row: TermuxJobEntity): Boolean {
+        val dao = db.termuxJobDao()
+        if (row.taskId.isBlank() || row.stepId.isBlank()) return dao.insertJob(row) != -1L
+        return db.withTransaction {
+            val previous = dao.latestForStep(row.taskId, row.stepId)
+            // Only a definitive pre-delivery rejection can be superseded by a new admission.
+            (previous == null || previous.status == "REJECTED") && dao.insertJob(row) != -1L
+        }
+    }
+
     private val processStartupReconciled = java.util.concurrent.atomic.AtomicBoolean(false)
 
     // Never substitute the newest device-wide job. Only persist opaque identifiers.
@@ -75,9 +89,12 @@ object TermuxJobManager {
             else -> "Tidak ada perintah yang diulang."
         }
         val cleanup = if ("ASU_CLEANUP_FAILED" in job.stderr) " Pembersihan berkas sementara gagal." else ""
+        val checkpoint = if (job.taskId.startsWith("probe-") && job.stepId.matches(Regex("(copy|digest)-[1-6]")))
+            " Pemeriksaan ke-${job.stepId.substringAfter('-')}. Kode proses saja tidak membuktikan kecocokan. Minta perbandingan baru bila terputus."
+            else ""
         val title = if (job.status == "SUCCEEDED") "Proses selesai" else statusLabel(job)
         return if (ExecutionControl.valid(context, ref.ticket) && (recent == null || recent == ref))
-            "Termux • $title. $detail$cleanup" else missing
+            "Termux • $title. $detail$cleanup$checkpoint" else missing
     }
 
     internal fun resetProcessReconciliationForTest() {
@@ -199,11 +216,12 @@ object TermuxJobManager {
             return@withContext requireNotNull(dao.getJobById(jobId))
 
         synchronized(admissions) { admissions.remove(jobId) }
+        inFlight.add(job.token)
         val dispatchResult = ExecutionControl.bound(admission.ticket) {
             TermuxBridge.execute(appContext, original ?: job.command, job.token) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
-                        val updated = handleExecutionCallback(appContext, job.token, result)
+                        val updated = finish(appContext, job, admission.ticket, result)
                         if (updated != null) {
                             onResult?.invoke(updated)
                         } else {
@@ -272,24 +290,29 @@ object TermuxJobManager {
         )
 
         val owner = ExecutionControl.ticket(appContext)
+        inFlight.add(token)
         val recorded = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
             try {
-                AppDatabase.getInstance(appContext).termuxJobDao()
-                    .insertJob(initialJob.copy(status = TermuxStatus.QUEUED.name)) != -1L
+                ExecutionControl.valid(appContext, owner) &&
+                    claim(AppDatabase.getInstance(appContext), initialJob.copy(status = TermuxStatus.QUEUED.name))
             } catch (e: Exception) {
                 Log.e(TAG, "Gagal mencatat pekerjaan sebelum pengiriman", e)
                 false
             }
         }
-        if (!recorded) return initialJob.copy(status = TermuxStatus.DISPATCH_FAILED.name,
-            summary = "Pekerjaan tidak tercatat. Perintah tidak dikirim.").also { onResult?.invoke(it) }
+        if (!recorded) {
+            inFlight.remove(token)
+            return initialJob.copy(status = TermuxStatus.RESULT_UNKNOWN.name,
+                summary = "Langkah sudah tercatat atau izin tidak dapat dikonfirmasi. Tidak dikirim ulang. Periksa target.")
+                .also { onResult?.invoke(it) }
+        }
 
         remember(appContext, owner, initialJob)
         val dispatchResult = ExecutionControl.bound(owner) {
             TermuxBridge.executeWithTimeout(appContext, command, token, timeoutOverrideMs) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
-                        val updated = handleExecutionCallback(appContext, token, result)
+                        val updated = finish(appContext, initialJob, owner, result)
                         if (updated != null) {
                             onResult?.invoke(updated)
                         } else {
@@ -340,14 +363,16 @@ object TermuxJobManager {
     /**
      * Memproses callback hasil eksekusi dari Termux secara atomik dan aman:
      * - Status terminal (SUCCEEDED, FAILED, REJECTED, DISPATCH_FAILED) tidak akan tertimpa atau regresi.
-     * - Callback terlambat dapat memperbarui TIMED_OUT atau RESULT_UNKNOWN menjadi SUCCEEDED/FAILED jika token cocok.
+     * - Timeout menutup receiver. Hanya bukti akhir terkait dapat merekonsiliasi TIMED_OUT. RESULT_UNKNOWN tetap terkunci.
      * - Callback duplikat tidak merusak atau menduplikasi data di database.
      * - Stdout dan stderr disanitasi menggunakan Redactor sebelum disimpan.
      */
-    suspend fun handleExecutionCallback(
+    internal suspend fun handleExecutionCallback(
         context: Context,
         token: String,
-        result: TermuxResult
+        result: TermuxResult,
+        admission: ExecutionControl.Ticket? = null,
+        expected: TermuxJobEntity? = null
     ): TermuxJobEntity? = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext ?: context
         try {
@@ -364,30 +389,40 @@ object TermuxJobManager {
             }
 
             // Jika status sudah terminal, jangan timpa atau meregresikan status!
-            if (result.token.isNotEmpty() && result.token != token) return@withContext null
+            if (token.isBlank() || result.token != token) return@withContext null
+            if (expected != null && (existing.jobId != expected.jobId || existing.command != expected.command ||
+                existing.taskId != expected.taskId || existing.stepId != expected.stepId ||
+                existing.createdAt != expected.createdAt)) return@withContext null
+            if (existing.status == "RESULT_UNKNOWN") return@withContext existing
             if (existing.isTerminal) {
                 Log.i(TAG, "Pekerjaan $token sudah berada di status terminal (${existing.status}); callback duplikat diabaikan.")
                 return@withContext existing
             }
 
             val now = System.currentTimeMillis()
-            val safeStdout = Redactor.redactLarge(result.stdout)
-            val safeStderr = Redactor.redactLarge(result.stderr)
+            val definitive = result.status in setOf(TermuxStatus.SUCCEEDED, TermuxStatus.FAILED)
+            val invalid = admission != null && (!ExecutionControl.valid(appContext, admission) ||
+                definitive && !TermuxBridge.permissionCurrent(appContext))
+            if (invalid || (definitive && (existing.status == "CREATED" || result.exitCode == null ||
+                (result.status == TermuxStatus.SUCCEEDED) != (result.exitCode == 0)))) {
+                dao.markJobUnknownIfPending(existing.jobId, "RESULT_UNKNOWN",
+                    "Bukti proses tidak konsisten atau izin berubah. Periksa target.", now)
+                return@withContext dao.getJobByToken(token)
+            }
+            if (!definitive && result.status !in setOf(TermuxStatus.REJECTED, TermuxStatus.DISPATCH_FAILED,
+                    TermuxStatus.RESULT_UNKNOWN, TermuxStatus.TIMED_OUT)) return@withContext existing
+            val safeStdout = if (definitive) Redactor.redactLarge(result.stdout) else ""
+            val safeStderr = if (definitive) Redactor.redactLarge(result.stderr) else ""
             val safeSummary = Redactor.redactLarge(result.message)
 
             if (result.status == TermuxStatus.TIMED_OUT) {
                 dao.markTimedOutIfPending(token, safeSummary, now)
             } else {
-                val targetStatus = when {
-                    result.status == TermuxStatus.SUCCEEDED && result.exitCode == 0 -> TermuxStatus.SUCCEEDED.name
-                    result.status == TermuxStatus.SUCCEEDED && result.exitCode == null -> TermuxStatus.RESULT_UNKNOWN.name
-                    result.exitCode != null && result.exitCode != 0 -> TermuxStatus.FAILED.name
-                    else -> result.status.name
-                }
+                val targetStatus = result.status.name
                 dao.updateTerminalResult(
                     token = token,
                     status = targetStatus,
-                    exitCode = result.exitCode,
+                    exitCode = result.exitCode.takeIf { definitive },
                     stdout = safeStdout,
                     stderr = safeStderr,
                     summary = safeSummary,
@@ -401,6 +436,12 @@ object TermuxJobManager {
             null
         }
     }
+
+    private suspend fun finish(ctx: Context, row: TermuxJobEntity, ticket: ExecutionControl.Ticket,
+                               result: TermuxResult): TermuxJobEntity? = try {
+        val saved = handleExecutionCallback(ctx, row.token, result, ticket, row)
+        saved?.takeIf { ExecutionControl.valid(ctx, ticket) }
+    } finally { inFlight.remove(row.token) }
 
     suspend fun getRecentJobs(context: Context, limit: Int = 20): List<TermuxJobEntity> =
         withContext(Dispatchers.IO) {
@@ -454,7 +495,7 @@ object TermuxJobManager {
 
             jobs.filter { job ->
                 (job.status == TermuxStatus.QUEUED.name || job.status == TermuxStatus.DISPATCHED.name || job.status == TermuxStatus.CREATED.name || job.status == "RUNNING") &&
-                !activelyMonitoredTokens.contains(job.token)
+                !activelyMonitoredTokens.contains(job.token) && job.token !in inFlight
             }.forEach { dangling ->
                 val rowsUpdated = dao.markJobUnknownIfPending(
                     jobId = dangling.jobId,
@@ -485,8 +526,12 @@ object TermuxJobManager {
             val job = dao.getJobById(jobId) ?: return@withContext false
             if (job.isTerminal) return@withContext false
             val now = System.currentTimeMillis()
-            TermuxBridge.cancelCommand(appContext, job.token)
             val rows = dao.updateJobNonTerminal(jobId, TermuxStatus.CANCELLED.name, "$reason. Pemantauan dihentikan. Proses Termux mungkin masih berjalan.", now)
+            if (rows > 0) {
+                inFlight.remove(job.token)
+                synchronized(admissions) { admissions.remove(jobId) }
+                TermuxBridge.cancelCommand(appContext, job.token)
+            }
             rows > 0
         } catch (e: Exception) {
             Log.e(TAG, "Gagal membatalkan job Termux $jobId", e)

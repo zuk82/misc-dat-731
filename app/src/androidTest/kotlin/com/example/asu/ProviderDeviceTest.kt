@@ -109,6 +109,18 @@ class ProviderDeviceTest {
         check(steps.map { it.taskId }.distinct().size == 1)
         check(steps.map { it.stepId }.sorted() == (1..4).map { "digest-$it" })
         check(steps.all { it.exitCode == 0 && it.status == "SUCCEEDED" })
+        for ((first, second, choice, count) in listOf(
+            listOf("copy", "other", "pertama", "4"), listOf("other", "copy", "kedua", "5"))) {
+            messages.clear()
+            chat.handleMessage("Pilih cadangan yang cocok untuk $path antara ~/asu-$first.txt dan ~/asu-$second.txt di Termux", ctx, listener)
+            check(messages.single().contains("Salinan $choice cocok")) { messages.single() }
+            val journal = AppDatabase.getInstance(ctx).termuxJobDao().getRecentJobs(50)
+            val group = journal.filter { it.stepId.startsWith("copy-") }.groupBy { it.taskId }.values
+                .single { it.size == count.toInt() }
+            check(group.all { it.status == "SUCCEEDED" && it.exitCode == 0 })
+            check(group.map { it.stepId }.sorted() == (1..count.toInt()).map { "copy-$it" })
+            if (choice == "pertama") check(group.none { "asu-other" in it.command })
+        }
         check(!TermuxBridge.validateCommand(ctx, "touch ~/unexpected").first)
         check(com.example.asu.data.TermuxJobManager.latestStatus(ctx).contains("Kode keluar 0"))
         check(TermuxBridge.getActiveCount() == 0)

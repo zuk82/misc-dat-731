@@ -39,6 +39,7 @@ terminal 'echo%s>>%s.termux/termux.properties'
 terminal 'echo%sallow-external-apps=true%s>>%s.termux/termux.properties'
 terminal 'echo%skenari%s>%sasu-proof.txt'
 terminal 'cp%sasu-proof.txt%sasu-copy.txt'
+terminal 'echo%sberbeda%s>%sasu-other.txt'
 terminal 'mkfifo%sasu-fifo'
 adb -e shell am force-stop com.termux
 adb -e shell am start -W -n com.termux/.app.TermuxActivity
@@ -71,13 +72,13 @@ interrupt() {
     fi
     if [[ $1 == revoke ]]; then
         adb -e shell pm revoke "$app" "$perm"
-    else
+    elif [[ $1 == provider ]]; then
         adb -e shell am force-stop com.termux
     fi
     adb -e shell am force-stop "$app"
     wait "$runner" || true # instrumentation is deliberately killed
     [[ -z $(adb -e shell pidof "$app" || true) ]]
-    if [[ $1 == revoke ]]; then
+    if [[ $1 != provider ]]; then
         [[ $(fifo_child) == "$pid" ]]
         adb -e shell am start -W -n com.termux/.app.TermuxActivity
         terminal 'echo%skenari%s>%sasu-fifo'
@@ -93,6 +94,7 @@ interrupt() {
     [[ -z $(fifo_child) ]]
     echo "PASS H09 $step child observed, restart RESULT_UNKNOWN, no replay" | tee -a device-proof/h09-interrupt.txt
 }
+interrupt appdeath
 interrupt revoke
 adb -e shell pm grant "$app" "$perm"
 interrupt provider
@@ -102,4 +104,4 @@ trap - EXIT
 # after revocation, then verify the denial reaches Chat without a new job.
 adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 -e phase revoked \
   "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
-echo 'PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, permission revoked and no new job' | tee device-proof/h09.txt
+echo 'PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job' | tee device-proof/h09.txt

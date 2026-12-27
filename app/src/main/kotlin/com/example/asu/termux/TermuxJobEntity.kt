@@ -13,7 +13,7 @@ import androidx.room.PrimaryKey
  * - RUNNING: Eksekusi terkonfirmasi sedang aktif berjalan di Termux (hanya jika ada bukti runtime).
  * - SUCCEEDED: Eksekusi selesai dengan sukses (exit code 0 terkonfirmasi).
  * - FAILED: Eksekusi gagal (exit code nonzero terkonfirmasi atau kegagalan eksekusi).
- * - TIMED_OUT: Batas waktu tunggu callback habis (30 detik). Proses Termux mungkin masih berjalan.
+ * - TIMED_OUT: Batas waktu tunggu callback habis (sesuai batas perintah). Proses Termux mungkin masih berjalan.
  * - RESULT_UNKNOWN: Status tidak dapat dipastikan (misal proses aSu mati/restart saat pekerjaan berjalan).
  * - REJECTED: Perintah ditolak oleh Policy, Safe Mode, atau pengguna sebelum dikirim.
  * - DISPATCH_FAILED: Pengiriman Intent ke Termux gagal (misal Termux tidak terpasang).
@@ -64,7 +64,7 @@ data class TermuxJobEntity(
     /**
      * Memeriksa apakah transisi status ke newStatus sah:
      * - Status terminal (SUCCEEDED, FAILED, REJECTED, DISPATCH_FAILED) tidak pernah dapat ditimpa/berubah.
-     * - Status TIMED_OUT dan RESULT_UNKNOWN hanya dapat diperbarui oleh callback terminal sah (SUCCEEDED/FAILED).
+     * - Status TIMED_OUT hanya dapat diperbarui oleh callback terminal sah (SUCCEEDED/FAILED).
      * - DISPATCHED/RUNNING dapat bertransisi ke SUCCEEDED, FAILED, TIMED_OUT, atau RESULT_UNKNOWN.
      */
     fun canTransitionTo(newStatus: TermuxStatus): Boolean {
@@ -75,7 +75,9 @@ data class TermuxJobEntity(
         }
         if (isTerminal) return false
         return when (current) {
-            TermuxStatus.CREATED -> newStatus in setOf(
+            TermuxStatus.CREATED -> newStatus in setOf(TermuxStatus.QUEUED, TermuxStatus.REJECTED,
+                TermuxStatus.CANCELLED, TermuxStatus.RESULT_UNKNOWN)
+            TermuxStatus.QUEUED -> newStatus in setOf(
                 TermuxStatus.DISPATCHED,
                 TermuxStatus.REJECTED,
                 TermuxStatus.DISPATCH_FAILED,
@@ -97,7 +99,8 @@ data class TermuxJobEntity(
                 TermuxStatus.TIMED_OUT,
                 TermuxStatus.RESULT_UNKNOWN
             )
-            TermuxStatus.TIMED_OUT, TermuxStatus.RESULT_UNKNOWN -> newStatus in setOf(
+            TermuxStatus.RESULT_UNKNOWN -> false
+            TermuxStatus.TIMED_OUT -> newStatus in setOf(
                 TermuxStatus.SUCCEEDED,
                 TermuxStatus.FAILED
             )

@@ -40,6 +40,8 @@ object PendingWorkResumer {
                 val db = AppDatabase.getInstance(appContext)
                 val orchestrator = (appContext.applicationContext as? AsuApplication)?.chatOrchestrator
                     ?: AsuChatOrchestrator(db, UserPrefs(appContext))
+                com.example.asu.data.TermuxJobManager.reconcileDanglingJobs(appContext)
+                if (!com.example.asu.ExecutionControl.valid(appContext, ticket)) return@launch
                 val recovered = orchestrator.recoverInterruptedTasks(appContext)
                 if (recovered.isNotEmpty()) Log.w(TAG, "Pemulihan planner: ${recovered.size} tugas dipulihkan")
                 // Reuse the chat-time outbox path so a D-verified experience that was

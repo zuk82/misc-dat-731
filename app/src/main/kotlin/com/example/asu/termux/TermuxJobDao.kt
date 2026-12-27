@@ -53,9 +53,14 @@ interface TermuxJobDao {
     /**
      * Pembaruan hasil akhir eksekusi (SUCCEEDED atau FAILED) secara atomik dan bersyarat.
      * Hanya memperbarui jika status saat ini BUKAN status terminal yang telah final.
-     * Dapat memperbarui pekerjaan berstatus CREATED, DISPATCHED, RUNNING, TIMED_OUT, atau RESULT_UNKNOWN.
+     * RESULT_UNKNOWN dikunci. Hanya hasil proses definitif dapat menyelesaikan TIMED_OUT.
      */
-    @Query("UPDATE termux_jobs SET status = :status, exit_code = :exitCode, stdout = :stdout, stderr = :stderr, summary = :summary, updated_at = :updatedAt WHERE token = :token AND status NOT IN ('SUCCEEDED', 'FAILED', 'REJECTED', 'DISPATCH_FAILED', 'CANCELLED')")
+    @Query("""UPDATE termux_jobs SET status = :status, exit_code = :exitCode, stdout = :stdout, stderr = :stderr, summary = :summary, updated_at = :updatedAt WHERE token = :token AND (
+      (status IN ('QUEUED','DISPATCHED','RUNNING') AND :status IN ('SUCCEEDED','FAILED','REJECTED','DISPATCH_FAILED','RESULT_UNKNOWN'))
+      OR (status = 'CREATED' AND :status = 'RESULT_UNKNOWN')
+      OR (status = 'TIMED_OUT' AND :status IN ('SUCCEEDED','FAILED')))
+      AND (:status != 'SUCCEEDED' OR :exitCode = 0)
+      AND (:status != 'FAILED' OR :exitCode != 0)""")
     suspend fun updateTerminalResult(
         token: String,
         status: String,

@@ -15,14 +15,15 @@ internal class PlannerTaskRecoveryCoordinator(
     private val pruneOldHistory: suspend () -> Int
 ) {
     suspend fun recoverInterruptedTasks(
-        termuxJobLookup: (suspend (taskId: String, stepId: String) -> TermuxJobEntity?)? = null
+        termuxJobLookup: (suspend (taskId: String, stepId: String) -> TermuxJobEntity?)? = null,
+        admitted: (PlannerEntity) -> Boolean = { true }
     ): List<PlannerEntity> = withContext(Dispatchers.IO) {
         val recovered = mutableListOf<PlannerEntity>()
         val activeTasks = plannerDao.getActiveTasks()
         for (task in activeTasks) {
-            if (PlannerOwnership.active(task.taskId)) continue
+            if (!admitted(task) || PlannerOwnership.active(task.taskId)) continue
             if (task.status == PlannerStatus.WAITING_RESULT) {
-                recoverWaitingResultTask(task, termuxJobLookup)?.let { recovered.add(it) }
+                recoverWaitingResultTask(task, termuxJobLookup, admitted)?.let { recovered.add(it) }
                 continue
             }
             if (task.status != PlannerStatus.RUNNING) continue
@@ -33,7 +34,7 @@ internal class PlannerTaskRecoveryCoordinator(
             // (WO#6) The database write boundary is the only place a stale snapshot can be
             // rejected: a concurrent cancel, progress write or stage-chain clear must win.
             val next = updated.honorStop(task)
-            if (plannerDao.compareAndSet(task, next) == 1) recovered.add(next)
+            if (admitted(task) && !PlannerOwnership.active(task.taskId) && plannerDao.compareAndSet(task, next) == 1) recovered.add(next)
         }
         pruneOldHistory()
         recovered
@@ -41,7 +42,8 @@ internal class PlannerTaskRecoveryCoordinator(
 
     private suspend fun recoverWaitingResultTask(
         task: PlannerEntity,
-        termuxJobLookup: (suspend (taskId: String, stepId: String) -> TermuxJobEntity?)?
+        termuxJobLookup: (suspend (taskId: String, stepId: String) -> TermuxJobEntity?)?,
+        admitted: (PlannerEntity) -> Boolean
     ): PlannerEntity? {
         // (WO#5) Batas integritas struktural harus berjalan SEBELUM pemindaian permisif.
         // Rencana yang tidak ter-decode PENUH tidak boleh membuat fungsi ini berhenti lebih
@@ -56,7 +58,7 @@ internal class PlannerTaskRecoveryCoordinator(
                 job = null,
                 now = System.currentTimeMillis()
             ) ?: return null
-            return persistRecoveryIfUnchanged(task, failed)
+            return persistRecoveryIfUnchanged(admitted, task, failed)
         }
         val step = structuralSteps.singleOrNull { it.status == PlannerStatus.WAITING_RESULT }
         if (step == null) {
@@ -67,7 +69,7 @@ internal class PlannerTaskRecoveryCoordinator(
                     candidate.copy(status = PlannerStatus.RESULT_UNKNOWN, result = message, dispatchStarted = null)
                 else candidate
             }
-            return persistRecoveryIfUnchanged(task, task.copy(
+            return persistRecoveryIfUnchanged(admitted, task, task.copy(
                 status = PlannerStatus.RESULT_UNKNOWN,
                 stepsJson = PlannerEntity.serializeSteps(uncertain),
                 checkpoint = message, updatedAt = System.currentTimeMillis()
@@ -86,11 +88,11 @@ internal class PlannerTaskRecoveryCoordinator(
             job = job,
             now = System.currentTimeMillis()
         ) ?: return null
-        return persistRecoveryIfUnchanged(task, updated)
+        return persistRecoveryIfUnchanged(admitted, task, updated)
     }
 
-    private suspend fun persistRecoveryIfUnchanged(observed: PlannerEntity, result: PlannerEntity): PlannerEntity? {
+    private suspend fun persistRecoveryIfUnchanged(admitted: (PlannerEntity) -> Boolean, observed: PlannerEntity, result: PlannerEntity): PlannerEntity? {
         val next = result.honorStop(observed)
-        return next.takeIf { plannerDao.compareAndSet(observed, next) == 1 }
+        return next.takeIf { admitted(observed) && !PlannerOwnership.active(observed.taskId) && plannerDao.compareAndSet(observed, next) == 1 }
     }
 }

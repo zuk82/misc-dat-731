@@ -2674,6 +2674,10 @@ class MultiStepPlanner(
     ): List<PlannerEntity> = taskRecoveryCoordinator.recoverInterruptedTasks(termuxJobLookup)
 
 
+    internal suspend fun recoverOwned(admitted: (PlannerEntity) -> Boolean,
+        lookup: suspend (String, String) -> TermuxJobEntity?) =
+        taskRecoveryCoordinator.recoverInterruptedTasks(lookup, admitted)
+
     suspend fun pruneOldHistory(keep: Int = HISTORY_RETENTION): Int =
         queueCoordinator.pruneOldHistory(keep)
 

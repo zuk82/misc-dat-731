@@ -14,8 +14,16 @@ internal object ShellInspection {
     private val intent = Regex("""(?i)(?:tolong |coba )?(?:cek|periksa|pastikan|verifikasi) (?:apakah )?(?:berkas|file) (~/[a-z0-9][a-z0-9_.-]{0,99}) (?:ada )?di termux(?: (?:dengan |sesuai )?sha256 ([a-f0-9]{64}))?[?]?""")
     private const val FILE = "(~/[a-z0-9][a-z0-9_.-]{0,99})"
     private val pair = Regex("""(?i)(?:tolong |coba )?bandingkan (?:berkas|file) $FILE (?:dan|dengan) $FILE di termux[?]?""")
-    data class Request(val path: String, val expected: String, val other: String? = null)
+    private val backup = Regex("""(?i)(?:tolong |coba )?(?:pilih|cari|temukan) (?:salinan|cadangan) (?:yang )?cocok (?:untuk|dengan) $FILE (?:antara|dari) $FILE (?:dan|atau) $FILE di termux[?]?""")
+    data class Request(val path: String, val expected: String, val other: String? = null, val fallback: String? = null)
     fun parse(text: String): Request? {
+        if (text.length > 420) return null
+        backup.matchEntire(text.trim())?.let {
+            val paths = it.groupValues.drop(1)
+            return Request(paths[0], "", paths[1], paths[2]).takeIf {
+                paths.distinct().size == 3 && paths.all { p -> ReadPathPolicy.validateProbePath(p).valid }
+            }
+        }
         if (text.length > 260) return null
         pair.matchEntire(text.trim())?.let {
             val (first, second) = it.destructured
@@ -30,7 +38,7 @@ internal object ShellInspection {
         val ticket = ExecutionControl.ticket(ctx)
         val id = "probe-" + UUID.randomUUID()
         val unknown = "Hasil pemeriksaan Termux belum pasti. Tidak ada pengulangan otomatis."
-        if (listOfNotNull(request.path, request.other).any {
+        if (listOfNotNull(request.path, request.other, request.fallback).any {
                 !Regex("(?i)$FILE").matches(it) || !ReadPathPolicy.validateProbePath(it).valid
             })
             return "Jalur tidak dapat diperiksa. Gunakan berkas kerja biasa di home Termux."
@@ -48,6 +56,7 @@ internal object ShellInspection {
             val result = if (initial.isDispatched) withTimeoutOrNull(15000) { reply.await() } else initial
             return result?.takeIf { live() && permitted() }
         }
+        request.fallback?.let { return chooseCopy(request.path, requireNotNull(request.other), it, ::run) }
         request.other?.let { return comparePair(request.path, it, ::run) }
         val exists = run("test -e " + request.path, "exists") ?: return unknown
         if (exists.status == ActionStatus.NEED_APPROVAL) return "Tinjau izin pemeriksaan Termux di Aktivitas."
@@ -57,6 +66,30 @@ internal object ShellInspection {
         val result = run("sha256sum " + request.path, "compare") ?: return unknown
         if (result.status == ActionStatus.NEED_APPROVAL) return "Tinjau izin pembandingan di Aktivitas."
         return compare(request, result)
+    }
+
+    // The user authorizes two ordered alternatives. A verified first match
+    // avoids reading the fallback entirely. No digest or path leaves this turn.
+    internal suspend fun chooseCopy(source: String, first: String, second: String,
+                                    run: suspend (String, String) -> ActionResult?): String {
+        var completed = 0
+        suspend fun read(file: String): String? {
+            val result = run("sha256sum $file", "copy-${completed + 1}") ?: return null
+            return receipt(file, result)?.also { completed++ }
+        }
+        fun held() = "$completed pemeriksaan valid. Pilihan belum pasti. Periksa perubahan, izin dan akses. Tidak ada berkas disalin."
+        val reference = read(source) ?: return held()
+        val preferred = read(first) ?: return held()
+        val alternate = if (preferred == reference) null else read(second) ?: return held()
+        if (read(source) != reference) return held()
+        val choice = when {
+            preferred == reference && read(first) == reference -> "pertama"
+            alternate == reference && read(second) == reference -> "kedua"
+            alternate != null && alternate != reference && read(first) == preferred && read(second) == alternate ->
+                return "Tidak ada salinan yang cocok pada dua pemeriksaan SHA-256. Cek versi sumber."
+            else -> return held()
+        }
+        return "Salinan $choice cocok dengan sumber pada dua pemeriksaan SHA-256. Tidak ada berkas disalin."
     }
 
     // A and B are observed twice. Never turn a changing source into an equality claim.
@@ -79,7 +112,7 @@ internal object ShellInspection {
 
     private fun receipt(file: String, result: ActionResult): String? {
         val path = ReadPathPolicy.TERMUX_HOME + file.drop(1)
-        val value = result.stdout.trimEnd('\r','\n')
+        val value = result.stdout.removeSuffix("\n").removeSuffix("\r")
         val hash = value.take(64)
         if (!result.isSuccess || result.exitCode != 0 || result.stderr.isNotBlank() ||
             !hash.matches(Regex("[0-9a-fA-F]{64}")) || value != "$hash  $path")
