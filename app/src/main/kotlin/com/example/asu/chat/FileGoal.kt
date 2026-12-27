@@ -71,7 +71,29 @@ internal data class FileGoal(
             require(filename.matches(path))
             return path.drop(2)
         }
-        private const val HEADER = "set -eu\numask 077\ncd \"\$HOME\"\n[ -d . ] && [ -x . ] && [ -r . ] || exit 41\n"
+        // Keep utility diagnostics (which may contain paths) out of the callback and journal.
+        // EXIT runs on both explicit precondition failures and errexit. Cleanup cannot mask either.
+        private val HEADER = """
+            set -eu
+            umask 077
+            stage=home
+            tmp=
+            finish() {
+              rc=${'$'}?
+              trap - EXIT
+              if [ -n "${'$'}tmp" ] && ! rm -f -- "${'$'}tmp"; then
+                echo ASU_CLEANUP_FAILED >&3
+                if [ "${'$'}rc" = 0 ]; then stage=cleanup; rc=47; fi
+              fi
+              if [ "${'$'}rc" != 0 ]; then echo "ASU_FILE_${'$'}stage" >&3; fi
+              exit "${'$'}rc"
+            }
+            exec 3>&2 2>/dev/null
+            trap finish EXIT
+            cd "${'$'}HOME"
+            [ -d . ] && [ -x . ] && [ -r . ] || exit 41
+            stage=probe
+        """.trimIndent() + "\n"
         fun probe(path: String): String {
             val file = name(path)
             return HEADER + """
@@ -96,22 +118,28 @@ internal data class FileGoal(
         val file = name(path)
         fun same(f: String, hash: String): String {
             require(hash.matches(Regex("[0-9a-f]{64}")))
-            return "[ ! -L $f ] && [ -f $f ] && [ \"\$(sha256sum $f)\" = '$hash  $f' ] || exit 44\n"
+            return "stage=precondition\n[ ! -L $f ] && [ -f $f ] || exit 44\n" +
+                "sum=\$(sha256sum $f)\n[ \"\$sum\" = '$hash  $f' ] || exit 44\n"
         }
-        if (kind == Kind.DELETE) return HEADER + same(file, old) + "unlink $file"
+        if (kind == Kind.DELETE) return HEADER + same(file, old) + "stage=delete\nunlink $file"
         require(kind in listOf(Kind.CREATE, Kind.UPDATE, Kind.COPY))
+        require(expected.matches(Regex("[0-9a-f]{64}")))
         val fill = if (kind == Kind.COPY) {
             val src = name(source)
-            same(src, expected) + "cat $src"
+            same(src, expected) + "stage=copy\ncat $src"
         } else {
             require(content.matches(Regex(TEXT)))
-            "printf '%s' '$content'"
+            "stage=prepare\nprintf '%s' '$content'"
         }
-        // Only publish a complete, verified private temporary file. ln -T never replaces a destination.
-        val publish = if (kind == Kind.UPDATE) same(file, old) + "mv -T \"\$tmp\" $file"
-            else "ln -T \"\$tmp\" $file"
-        require(expected.matches(Regex("[0-9a-f]{64}")))
-        return HEADER + "tmp=\$(mktemp .asu.XXXXXXXX)\ntrap 'rm -f \"\$tmp\"' EXIT\n" +
-            "$fill > \"\$tmp\"\n[ \"\$(sha256sum \"\$tmp\")\" = \"$expected  \$tmp\" ] || exit 45\n$publish"
+        // Android can forbid hard links in app-private storage. Move within HOME only.
+        // -T never follows a directory target. -n may silently skip an existing target,
+        // so require consumption of our temporary file before accepting publication.
+        val publish = if (kind == Kind.UPDATE) same(file, old) + "stage=replace\nmv -T \"\$tmp\" $file"
+            else (if (kind == Kind.COPY) same(name(source), expected) else "") +
+                "stage=publish\nmv -nT \"\$tmp\" $file"
+        return HEADER + "stage=temporary\ntmp=\$(mktemp .asu.XXXXXXXX)\n" +
+            "$fill > \"\$tmp\"\nstage=digest\nsum=\$(sha256sum \"\$tmp\")\n" +
+            "[ \"\$sum\" = \"$expected  \$tmp\" ] || exit 45\n$publish\n" +
+            "[ ! -e \"\$tmp\" ] && [ ! -L \"\$tmp\" ] || exit 46\ntmp="
     }
 }

@@ -26,6 +26,39 @@ class FileGoalTest {
             FileGoal.parse(line.substringAfter('\t'))?.kind?.name)
     }
 
+    @Test fun publicationFailuresArePrivateAndNeverCountAsWrites() {
+        val home = Files.createTempDirectory("goal14").toFile()
+        val goal = FileGoal.parse("Buat berkas ~/asu-catatan.txt di Termux berisi Kenari")!!
+        val create = goal.script(FileGoal.digest("Kenari"))
+        val file = File(home,"asu-catatan.txt")
+        fun fail(script: String, stage: String, code: Int? = null, cleanup: Boolean = false) {
+            val proc = ProcessBuilder("bash","-c",script).apply { environment()["HOME"] = home.path }.start()
+            val exit = proc.waitFor()
+            assertTrue(exit != 0)
+            if (code != null) assertEquals(code, exit)
+            assertEquals("", proc.inputStream.bufferedReader().readText())
+            assertEquals((if (cleanup) "ASU_CLEANUP_FAILED\n" else "") + "ASU_FILE_$stage\n",
+                proc.errorStream.bufferedReader().readText())
+        }
+        try {
+            fail("mktemp(){ return 17; }\n$create", "temporary", 17)
+            fail("sha256sum(){ echo secret >&2; return 19; }\n$create", "digest", 19)
+            fail(goal.script(FileGoal.digest("lain")), "digest", 45)
+            fail("mv(){ return 1; }\n$create", "publish", 1)
+            fail("mv(){ return 0; }\n$create", "publish", 46)
+            assertFalse(file.exists())
+            file.writeText("Rahasia")
+            fail(create, "publish")
+            assertEquals("Rahasia", file.readText())
+            val copy = FileGoal(FileGoal.Kind.COPY, "~/asu-b.txt", goal.path)
+            val changed = "cat(){ command cat \"\$@\"; printf baru > asu-catatan.txt; }\n"
+            fail(changed + copy.script(FileGoal.digest("Rahasia")), "precondition", 44)
+            assertFalse(File(home, "asu-b.txt").exists())
+            assertFalse(home.listFiles()!!.any { it.name.startsWith(".asu.") })
+            fail("mv(){ return 53; }\nrm(){ return 7; }\n$create", "publish", 53, true)
+        } finally { home.deleteRecursively() }
+    }
+
     @Test fun realBashEffectsInPrivateHome() {
         val home = Files.createTempDirectory("file-goal").toFile()
         fun run(script: String, expected: Boolean = true): String {

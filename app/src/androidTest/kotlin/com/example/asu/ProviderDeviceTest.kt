@@ -38,6 +38,64 @@ class ProviderDeviceTest {
             return withTimeout(25000) { reply.await() }
         }
         val phase = InstrumentationRegistry.getArguments().getString("phase").orEmpty()
+        if (phase == "legacy") {
+            // Same utilities, working directory, payload and flags as WO-013. Use a separate
+            // disposable name. Return only a stage and a fixed class of error, never raw stderr.
+            prefs.termuxSafeMode = false
+            val script = """
+                set -eu
+                umask 077
+                export LC_ALL=C
+                stage=home
+                tmp=
+                finish() {
+                  rc=@?
+                  trap - EXIT
+                  if [ -n "@tmp" ]; then rm -f "@tmp" || echo ASU_CLEANUP_FAILED >&3; fi
+                  echo "ASU_FILE_@stage" >&3
+                  exit "@rc"
+                }
+                exec 3>&2 2>/dev/null
+                trap finish EXIT
+                cd "@HOME"
+                [ -d . ] && [ -x . ] && [ -r . ] || exit 41
+                [ ! -e asu-legacy.txt ] && [ ! -L asu-legacy.txt ] || exit 42
+                stage=temporary
+                tmp=@(mktemp .asu.XXXXXXXX)
+                stage=prepare
+                printf '%s' Kenari > "@tmp"
+                stage=digest
+                [ "@(sha256sum "@tmp")" = "${FileGoal.digest("Kenari")}  @tmp" ] || exit 45
+                stage=link
+                if err=@(ln -T "@tmp" asu-legacy.txt 2>&1); then
+                  stage=linked
+                  unlink asu-legacy.txt
+                else
+                  rc=@?
+                  case "@err" in
+                    *"Permission denied"*) stage=link_denied ;;
+                    *"Operation not permitted"*) stage=link_forbidden ;;
+                    *"invalid option"*) stage=link_option ;;
+                  esac
+                  exit "@rc"
+                fi
+            """.trimIndent().replace('@', '$')
+            val reply = CompletableDeferred<ActionResult>()
+            try {
+                val dispatch = executor.executeRunTermuxScript(ctx, script, "Diagnostik publikasi", "h09", phase) {
+                    reply.complete(it)
+                }
+                check(dispatch.isDispatched) { dispatch.status }
+                val result = withTimeout(25000) { reply.await() }
+                val stage = result.stderr.trim().removePrefix("ASU_FILE_")
+                check(stage in setOf("home","temporary","prepare","digest","link","link_denied",
+                    "link_forbidden","link_option","linked"))
+                val line = "WO013 stage=$stage exit=${result.exitCode}"
+                java.io.File(ctx.filesDir, "provider-stage.txt").writeText(line + "\n")
+                check(result.exitCode != null && (stage == "linked") == result.isSuccess) { line }
+            } finally { prefs.termuxSafeMode = true }
+            return@runBlocking
+        }
         if (phase.startsWith("start-")) {
             // A test-owned named pipe blocks the real child until the host intervenes.
             // The runner is intentionally terminated externally while awaiting the result.
@@ -186,7 +244,7 @@ class ProviderDeviceTest {
                 val agree = preview.substringAfter("Ketik ")
                 val outcome = say(agree)
                 check(expected in outcome) {
-                    "Effect: $outcome " + jobs.getRecentJobs(6).map { it.stepId to (it.status to it.exitCode) }
+                    "Effect: $outcome " + jobs.getRecentJobs(6).map { Triple(it.stepId, it.status to it.exitCode, it.stderr.takeIf { e -> e.trim().matches(Regex("ASU_FILE_[a-z]+")) }) }
                 }
                 check(say(agree).contains("tidak berlaku"))
             }

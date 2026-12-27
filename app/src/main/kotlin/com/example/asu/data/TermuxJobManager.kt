@@ -108,12 +108,15 @@ object TermuxJobManager {
             else -> "Tidak ada perintah yang diulang."
         }
         val cleanup = if ("ASU_CLEANUP_FAILED" in job.stderr) " Pembersihan berkas sementara gagal." else ""
+        val failureStage = job.stderr.lineSequence().firstOrNull {
+            it.matches(Regex("ASU_FILE_(home|probe|temporary|prepare|copy|digest|precondition|publish|replace|delete|cleanup)"))
+        }?.let { " Tahap gagal · " + it.removePrefix("ASU_FILE_") + "." }.orEmpty()
         val checkpoint = if (job.taskId.startsWith("probe-") && job.stepId.matches(Regex("(copy|digest)-[1-6]")))
             " Pemeriksaan ke-${job.stepId.substringAfter('-')}. Kode proses saja tidak membuktikan kecocokan. Minta perbandingan baru bila terputus."
             else ""
         val title = if (job.status == "SUCCEEDED") "Proses selesai" else statusLabel(job)
         return if (ExecutionControl.valid(context, ref.ticket) && (recent == null || recent == ref))
-            "Termux • $title. $detail$cleanup$checkpoint" else missing
+            "Termux • $title. $detail$cleanup$failureStage$checkpoint" else missing
     }
 
     internal fun resetProcessReconciliationForTest() {

@@ -46,13 +46,55 @@ adb -e shell am start -W -n com.termux/.app.TermuxActivity
 sleep 4
 adb -e shell pm grant "$app" "$perm"
 trap 'adb -e shell pm revoke "$app" "$perm" || true' EXIT
-adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 \
-  "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
-for phase in evidence withdrawn; do
+# Run independent cases with errexit active inside each subshell. A function
+# used directly in an "if" would silently disable its internal set -e checks.
+failed=0
+scenario() {
+    local label="$1" status
+    shift
+    set +e
+    ( set -e; "$@" )
+    status=$?
+    set -e
+    if ((status)); then
+        echo "FAIL $label rc=$status" | tee -a device-proof/provider.txt
+        failed=1
+    else
+        echo "PASS $label" | tee -a device-proof/provider.txt
+    fi
+}
+instrument() {
     adb -e shell am force-stop "$app"
-    adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 -e phase "$phase" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F "OK (1 test)"
-done
-echo "PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained" | tee device-proof/effects.txt
+    timeout 170 adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest \
+        -e fixture h09 -e phase "$1" "$app.test/androidx.test.runner.AndroidJUnitRunner" |
+        tee /dev/stderr | grep -F "OK (1 test)"
+}
+diagnose() {
+    instrument legacy
+    adb -e shell run-as "$app" cat files/provider-stage.txt | tr -d '\r' |
+        grep -Ex 'WO013 stage=[a-z_]+ exit=[0-9]+' | tee device-proof/provider-stage.txt
+}
+effects() {
+    instrument workflow
+    instrument evidence
+    local boot new
+    boot=$(adb -e shell cat /proc/sys/kernel/random/boot_id)
+    adb -e reboot
+    sleep 4
+    timeout 150 adb -e wait-for-device
+    for tick in {1..90}; do
+        [[ $(adb -e shell getprop sys.boot_completed | tr -d '\r') == 1 ]] && break
+        sleep 2
+    done
+    new=$(adb -e shell cat /proc/sys/kernel/random/boot_id)
+    [[ -n "$new" && -n "$boot" && "$new" != "$boot" ]]
+    adb -e shell input keyevent KEYCODE_WAKEUP
+    adb -e shell wm dismiss-keyguard
+    instrument withdrawn
+    echo "PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot" | tee device-proof/effects.txt
+}
+scenario legacy diagnose
+scenario workflow effects
 # Observe the actual direct-exec child before interrupting either process.
 # A queued Room row alone is not evidence of external process start.
 fifo_child() {
@@ -99,15 +141,18 @@ interrupt() {
     [[ -z $(fifo_child) ]]
     echo "PASS H09 $step child observed, restart RESULT_UNKNOWN, no replay" | tee -a device-proof/h09-interrupt.txt
 }
-interrupt appdeath
-interrupt late
-interrupt revoke
-adb -e shell pm grant "$app" "$perm"
-interrupt provider
+interruption() {
+    adb -e shell am force-stop "$app"
+    adb -e shell pm grant "$app" "$perm"
+    adb -e shell am start -W -n com.termux/.app.TermuxActivity
+    sleep 2
+    interrupt "$1"
+}
+for item in appdeath late revoke provider; do
+    scenario "$item" interruption "$item"
+done
 adb -e shell pm revoke "$app" "$perm"
 trap - EXIT
-# Some versions omit denied permissions from dumpsys. Check the actual app UID
-# after revocation, then verify the denial reaches Chat without a new job.
-adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest -e fixture h09 -e phase revoked \
-  "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /dev/stderr | grep -F 'OK (1 test)'
+scenario revoked instrument revoked
+(( failed == 0 )) || exit 1
 echo 'PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job' | tee device-proof/h09.txt
