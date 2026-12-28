@@ -1,5 +1,8 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-022 · [Handoff](../audit/codex-022/HANDOFF.md) · [Bukti](../audit/codex-022/README.md) · [Langkah berikut](../audit/codex-022/NEXT_ACTION.md)
+
+
 ## WO-020 · PARTIAL · CI #60 lulus
 
 [Sumber c518bc9](https://github.com/zuk82/misc-dat-731/commit/c518bc98f58ee76e089fba3d3f25e0fed4393104) · [CI #60](https://github.com/zuk82/misc-dat-731/actions/runs/52238728858) · [Handoff](../audit/codex-020/HANDOFF.md) · [Tindakan berikut](../audit/codex-020/NEXT_ACTION.md)

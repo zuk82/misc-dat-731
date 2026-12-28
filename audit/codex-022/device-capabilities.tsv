@@ -1,0 +1,13 @@
+route	CH22	evidence	limit
+Senter	37–39,54	callback CameraManager, uji izin ditolak setelah baca daya	tidak ada LED fisik teramati
+Media	40–41	AudioManager dibaca ulang pada API 29 dan 33 Robolectric	simulasi, bukan keluaran akustik
+Wi-Fi	42–43	handler pengganti setelan terbukti menerima Intent pada shadow	panel terlihat dan perubahan jaringan UNKNOWN
+Alarm	44–46	Intent jam 07 dan 20 diperiksa dengan shadow	tidak ada bukti penyimpanan alarm
+Timer Android	52	Intent berdurasi 300 detik diperiksa dengan shadow	aktivasi aplikasi Jam UNKNOWN
+Buka aplikasi	47	resolusi label dan executeLaunch lama, bukti D wajib	Kalender campuran belum diamati di layar
+Baterai	48,54	BatteryManager sintetis 68 dan 71 persen	perangkat fisik belum diuji
+Pengingat	49–51,53	pasang, ganti, batal dan jadwal kalender di AlarmManager shadow	tanpa janji presisi atau delivery nyata
+Timer persisten	tambahan	slot terpisah, rekonsiliasi boot dan zona pada shadow	reboot nyata dan process death belum diuji untuk fitur baru
+Timer Chat	9–26	cek, ubah, batas durasi, pembatalan selektif	volatil
+Draf	5–26,46,48	teks lokal di Chat dan TTS	tanpa penyimpanan di aplikasi lain
+Aritmetika	1–8,20,24,25	operator biner dan pembagian nol lokal	bilangan bulat input 1–9 digit

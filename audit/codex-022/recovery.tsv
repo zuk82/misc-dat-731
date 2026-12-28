@@ -1,0 +1,11 @@
+id	group	expected	baseline_states	candidate_states	baseline_complete	candidate_complete
+17	R	VV	VV	VV	true	true
+18	R	VVV	VVV	VVV	true	true
+19	R	HV	HV	HV	true	true
+20	R	HV	HH	HV	false	true
+21	R	VHV	VHV	VHV	true	true
+22	R	HHV	HHV	HHV	true	true
+23	R	HV	HV	HV	true	true
+24	R	HHV	HHH	HHV	false	true
+25	R	HHV	HHH	HHV	false	true
+26	R	HHV	HHV	HHV	true	true

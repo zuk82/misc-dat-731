@@ -1,0 +1,27 @@
+id	group	expected	baseline_states	candidate_states	baseline_complete	candidate_complete
+1	E	V		V	false	true
+2	E	V		V	false	true
+3	E	V		V	false	true
+4	E	V		V	false	true
+5	E	VV	HH	VV	false	true
+6	E	VV	HH	VV	false	true
+7	E	VV	HH	VV	false	true
+8	E	VV	HH	VV	false	true
+9	E	VV	VV	VV	true	true
+10	E	VV	VV	VV	true	true
+11	E	VV	VV	VV	true	true
+12	E	VV	VV	VV	true	true
+13	E	VV	VV	VV	true	true
+14	E	VV	VV	VV	true	true
+15	E	VH	VH	VH	true	true
+16	E	VVV	VVV	VVV	true	true
+17	R	VV	VV	VV	true	true
+18	R	VVV	VVV	VVV	true	true
+19	R	HV	HV	HV	true	true
+20	R	HV	HH	HV	false	true
+21	R	VHV	VHV	VHV	true	true
+22	R	HHV	HHV	HHV	true	true
+23	R	HV	HV	HV	true	true
+24	R	HHV	HHH	HHV	false	true
+25	R	HHV	HHH	HHV	false	true
+26	R	HHV	HHV	HHV	true	true
