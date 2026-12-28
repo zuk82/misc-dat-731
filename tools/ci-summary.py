@@ -173,7 +173,8 @@ new24 = {"app\tcom.example.asu.chat.Adaptive24Test\t"+method+suffix
 new24.update("app\tcom.example.asu.chat.ReadStrategyTest\t"+method for method in
              ("permissionAndCapabilityBoundaries","cancellationAndRevocation","correctionBelongsToItsObject"))
 new24.update("app\tcom.example.asu.chat.Challenge24Test\t"+method for method in ("contracts","mutationGuards"))
-new25 = {"app\tcom.example.asu.chat.Challenge25Test\tpaired",
+new25 = {"app\tcom.example.asu.chat.Mixed25Test\twiderStatus",
+         "app\tcom.example.asu.chat.Challenge25Test\tpaired",
          "app\tcom.example.asu.chat.Android25Test\tcomposedChat"}
 new25.update("app\tcom.example.asu.chat.Contract25Test\t"+name for name in
              ("bindingAndMutationControls","unknownAndCancellation","memoryAndExpiry","syntheticBodies"))

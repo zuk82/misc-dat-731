@@ -91,9 +91,14 @@ object TermuxJobManager {
             it.matches(Regex("ASU_FILE_(home|probe|temporary|prepare|copy|digest|precondition|publish|replace|delete|cleanup)"))
         }?.let { " Tahap gagal · " + it.removePrefix("ASU_FILE_") + "." }.orEmpty()
 
-    internal suspend fun latestStatus(context: Context): String {
-        val missing by lazy { "Belum ada pekerjaan Termux yang dapat dikaitkan dengan sesi ini. " +
-            com.example.asu.termux.TermuxReadiness.inspect(context) }
+    internal data class JobReport(val observed: Boolean, val text: String, val uncertain: Boolean = false)
+
+    internal suspend fun latestStatus(context: Context): String = latestReport(context).text
+
+    /** An observed job state is not evidence that the target effect succeeded. */
+    internal suspend fun latestReport(context: Context): JobReport {
+        val missing by lazy { JobReport(false,"Belum ada pekerjaan Termux yang dapat dikaitkan dengan sesi ini. " +
+            com.example.asu.termux.TermuxReadiness.inspect(context)) }
         val ref = recent ?: runCatching {
             val prefs = context.getSharedPreferences("recent_shell", 0).all
             val ticket = ExecutionControl.Ticket(prefs["revision"] as String, prefs["owner"] as String)
@@ -103,7 +108,7 @@ object TermuxJobManager {
         val job = getJobById(context, ref.id) ?: return missing
         if (job.token != ref.token || (recent != null && recent != ref) || !ExecutionControl.valid(context, ref.ticket)) return missing
         val detail = when (job.status) {
-            "SUCCEEDED" -> if (job.exitCode != 0) return "Kode keluar belum dapat diverifikasi."
+            "SUCCEEDED" -> if (job.exitCode != 0) return JobReport(false,"Kode keluar belum dapat diverifikasi.")
                 else "Kode keluar 0. Perubahan pada target perlu bukti terpisah."
             "DISPATCH_FAILED" -> com.example.asu.termux.TermuxReadiness.inspect(context)
             "REJECTED" -> "Periksa persetujuan, sesi dan aturan Safe Mode. Perintah tidak diulang."
@@ -118,7 +123,8 @@ object TermuxJobManager {
             else ""
         val title = if (job.status == "SUCCEEDED") "Proses selesai" else statusLabel(job)
         return if (ExecutionControl.valid(context, ref.ticket) && (recent == null || recent == ref))
-            "Termux • $title. $detail$cleanup$failureStage$checkpoint" else missing
+            JobReport(true,"Termux • $title. $detail$cleanup$failureStage$checkpoint",
+                job.status in setOf("TIMED_OUT","RESULT_UNKNOWN","CANCELLED")) else missing
     }
 
     internal fun resetProcessReconciliationForTest() {

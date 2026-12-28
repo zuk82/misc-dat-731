@@ -25,6 +25,16 @@ class Contract25Test {
         check(held.last().state==HELD)
         val ambiguous = timer.run(owner,GoalFrame.parse("Hitung 8 + 3 dan hitung 7 + 2 dan catat hasil hitungan")) { true }
         check(ambiguous.last().state==HELD && ambiguous.last().text.count { it=='?' }==1)
+        check(timer.run(owner,GoalFrame.parse("Catat hasilnya")) { true }.single().state==HELD)
+        val restricted = timer.execute(owner,GoalFrame.parse("Cek tugas aktif. Gunakan aplikasi Komet"),{true}) {
+            error("substitution")
+        }
+        check(restricted.size==2 && restricted.all { it.state==HELD })
+        val partial = timer.execute(owner,GoalFrame.parse("Cek baterai dan cetak tiket"),{true}) {
+            check(it.op==GoalFrame.Op.POWER)
+            Countdown.Outcome(VERIFIED,"56%",true,"56%")
+        }
+        check(partial.map { it.state }==listOf(VERIFIED,HELD))
         val first = timer.run(owner,GoalFrame.parse("Pasang timer 11 menit")) { true }.single().receipt!!
         val old = first.identity
         val revised = timer.run(owner,GoalFrame.parse("Ralat timer jadi 8 menit")) { true }.single()

@@ -79,6 +79,8 @@ class Android25Test {
                     say("Cek pekerjaan tertunda dan cek baterai dan naikkan volume media","pekerjaan profil","68%","mode ON")
                     check(writes==0 && audio.getStreamVolume(music)==4)
                     check(ModeStore(app).set(AsuMode.ON))
+                    say("Periksa tugas gagal dan hitung 6 kali 9","0 gagal","= 54")
+                    say("Status pekerjaan Termux terakhir dan hitung 6 kali 9","Termux","= 54")
                     say("Pasang timer 9 menit dan cek pekerjaan tertunda","sisa 9 menit","pekerjaan profil")
                     say("Hitung 12 kali 3 dan cek baterai dan catat hasil hitungan","= 36","68%","• 36")
                     say("Ralat timer jadi 7 menit","sisa 7 menit")

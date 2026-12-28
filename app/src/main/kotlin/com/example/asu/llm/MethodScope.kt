@@ -12,7 +12,7 @@ internal data class MethodScope(
 
     fun blocks(task: Task): Boolean {
         if (task.op == Op.OTHER) return false
-        if (choice == Choice.PRIVACY) return task.op !in setOf(Op.POWER,Op.MEDIA_LEVEL,Op.CALC,Op.NOTE,Op.READ)
+        if (choice == Choice.PRIVACY) return task.op !in setOf(Op.POWER,Op.WORK,Op.SHELL_STATUS,Op.MEDIA_LEVEL,Op.CALC,Op.NOTE,Op.READ)
         if (choice == Choice.ALTERNATIVE && task.op == Op.START && !persistent) return false
         if (choice == Choice.REQUIRED && target == "timer chat" && task.op == Op.START && !persistent) return false
         // Pure computation can proceed alongside a restriction specifically on

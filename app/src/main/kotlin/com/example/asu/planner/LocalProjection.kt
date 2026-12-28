@@ -9,7 +9,7 @@ internal class LocalProjection(private val frame: GoalFrame) {
     data class Receipt(val identity: Identity, val operation: String, val observation: String,
                        val effect: String?, val verified: Boolean)
     data class Entry(val node: GoalFrame.Node, val step: PlanStep) {
-        val writes = node.task.op !in setOf(Op.CALC,Op.NOTE,Op.READ,Op.WORK,Op.POWER,Op.MEDIA_LEVEL,
+        val writes = node.task.op !in setOf(Op.CALC,Op.NOTE,Op.READ,Op.WORK,Op.SHELL_STATUS,Op.POWER,Op.MEDIA_LEVEL,
             Op.CHECK_SCHEDULE,Op.OTHER,Op.CHOICE,Op.ONLINE)
         val resource = when (node.task.op) {
             Op.START,Op.EXTEND,Op.READ,Op.REPLACE,Op.STOP -> "clock"
@@ -38,7 +38,7 @@ internal class LocalProjection(private val frame: GoalFrame) {
     fun record(entry: Entry, identity: Identity, verified: Boolean, attempted: Boolean): Receipt {
         val id = entry.step.stepId
         val proof = Receipt(identity,id,java.util.UUID.randomUUID().toString(),
-            id.takeIf { attempted && entry.writes },verified)
+            "effect/$id".takeIf { attempted && entry.writes },verified)
         check(receipts.put(id,proof) == null)
         entry.step.status = when {
             verified -> PlannerStatus.SUCCEEDED

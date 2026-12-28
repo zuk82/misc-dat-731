@@ -76,8 +76,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             if (entry.resource == "clock" && entry.node.task.op != Op.START)
                 read(owner,now())?.let { return it.identity }
             val target = when (entry.resource) {
-                "media","POWER","WORK","persistent","reminder" -> entry.resource
-                else -> step.stepId
+                "media","POWER","WORK","SHELL_STATUS","persistent","reminder" -> entry.resource
+                else -> "object/${step.stepId}"
             }
             return Identity(frame.turn.id,step.stepId,target,1)
         }
@@ -96,7 +96,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             if (value.state==State.UNKNOWN) uncertain += entry.resource
             return value.copy(receipt=receipt).also { trace(entry,actual,Phase.EVIDENCE,it) }
         }
-        for (entry in plan.entries) {
+        if (observer != null) for (entry in plan.entries) {
             val id = identity(entry)
             trace(entry,id,Phase.PARSER)
             trace(entry,id,Phase.GOAL)
@@ -166,6 +166,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 Op.CANCEL_REMINDER -> "batalkan jadwal"
                 Op.RESCHEDULE -> "ubah jadwal"
                 Op.CALC -> "hitung"
+                Op.SHELL_STATUS -> "periksa status Termux"
                 Op.WORK -> "periksa pekerjaan"
                 Op.POWER -> "cek baterai"
                 Op.MEDIA_LEVEL -> "cek volume media"
@@ -235,7 +236,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 task.op == Op.REPLACE && results.getOrNull(index-1)?.state != State.VERIFIED ->
                     held("Ralat ditahan karena timer belum terverifikasi.")
                 task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
-                task.op in setOf(Op.STOP,Op.EXTEND) && expected != null &&
+                task.op in setOf(Op.STOP,Op.EXTEND) &&
                     frame.tasks.take(index).none { it.op in setOf(Op.START,Op.STOP,Op.EXTEND,Op.REPLACE) } &&
                     expected != read(owner,now())?.identity ->
                     held("Versi timer berubah. Cek timer terlebih dahulu.",Hold.DEPENDENCY)

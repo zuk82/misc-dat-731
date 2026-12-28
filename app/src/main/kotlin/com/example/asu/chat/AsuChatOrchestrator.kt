@@ -1734,17 +1734,31 @@ class AsuChatOrchestrator(
             job.ensureActive()
             fun permitted(task: GoalFrame.Task): Boolean {
                 job.ensureActive()
-                return task.op in setOf(GoalFrame.Op.WORK,GoalFrame.Op.POWER,GoalFrame.Op.CALC,GoalFrame.Op.NOTE) ||
+                return task.op in setOf(GoalFrame.Op.WORK,GoalFrame.Op.SHELL_STATUS,GoalFrame.Op.POWER,GoalFrame.Op.CALC,GoalFrame.Op.NOTE) ||
                     ModeStore(context).get() == AsuMode.ON
             }
             val outcomes = withContext(Dispatchers.IO + ExecutionControl.element(entryTicket)) {
                 val strategy = if (frame.payload.memory) countdown.strategy else ReadStrategy()
                 countdown.execute(entryTicket,frame,::current,timerAtEntry,::permitted) { task ->
                     fun allowed() = current() && permitted(task)
-                    if (task.op == GoalFrame.Op.WORK) {
+                    if (task.op == GoalFrame.Op.SHELL_STATUS) {
+                        val held = Countdown.Outcome(Countdown.State.HELD,"Status pekerjaan Termux belum tersedia.")
+                        if (identity == null || !allowed()) held else withCancellationSafeFallback(held) {
+                            val report = com.example.asu.data.TermuxJobManager.latestReport(context)
+                            when {
+                                !allowed() -> held
+                                !report.observed -> held.copy(text=report.text)
+                                report.uncertain -> Countdown.Outcome(Countdown.State.UNKNOWN,report.text)
+                                else -> Countdown.Outcome(Countdown.State.VERIFIED,report.text)
+                            }
+                        }
+                    } else if (task.op == GoalFrame.Op.WORK) {
                         val held = Countdown.Outcome(Countdown.State.HELD,"Pekerjaan profil belum dapat diperiksa.")
                         if (identity == null || !allowed()) held else withCancellationSafeFallback(held) {
-                            val result = review.inspect(context,plannerDao)
+                            val filters = if (task.qualifier.isEmpty()) setOf(WorkFilter.ALL)
+                                else WorkFilter.matches(task.qualifier)
+                            if (filters.isEmpty()) return@withCancellationSafeFallback held
+                            val result = review.inspect(context,plannerDao,filters)
                             if (!allowed()) held else {
                                 review.remember(scope)
                                 Countdown.Outcome(Countdown.State.VERIFIED,result)

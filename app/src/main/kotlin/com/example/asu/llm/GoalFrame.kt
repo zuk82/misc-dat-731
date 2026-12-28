@@ -15,7 +15,7 @@ internal data class GoalFrame(
 ) {
     // Copies used to narrow authority share the same single-use effect claims.
     class Turn {
-        val id = java.util.UUID.randomUUID().toString()
+        val id by lazy { java.util.UUID.randomUUID().toString() }
         private val claimed = mutableSetOf<Int>()
         private val outstanding = mutableSetOf<String>()
         @Synchronized fun claim(node: Int, resource: String): Boolean {
@@ -32,7 +32,7 @@ internal data class GoalFrame(
         READ("sisa waktu terbaca"), NOTE("draf tampil di Chat"), OPEN("aplikasi tujuan terverifikasi"),
         ALARM("waktu alarm terbaca"), TORCH("status senter terbaca"), VOLUME("volume terbaca"),
         ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
-        WORK("pekerjaan profil diperiksa"), CALC("hasil lokal"), POWER("persentase teramati"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
+        SHELL_STATUS("status pekerjaan Termux terbaca"), WORK("pekerjaan profil diperiksa"), CALC("hasil lokal"), POWER("persentase teramati"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
         REMIND("jadwal tercatat"), AT("jadwal kalender tercatat"), RESCHEDULE("jadwal berubah"),
         CHECK_SCHEDULE("jadwal terbaca"), CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
     }
@@ -55,6 +55,7 @@ internal data class GoalFrame(
             val timer = op == Op.SYSTEM_TIMER || op == Op.REMIND && qualifier == "persistent"
             val same = op == other.op || timer && other.op == Op.START
             if (!same || other.value.isNotBlank() && !value.equals(other.value,true)) return false
+            if (op == Op.WORK && qualifier.isBlank()) return true
             return other.qualifier.isBlank() || qualifier == other.qualifier ||
                 timer && other.qualifier == "minutes" || op == Op.VOLUME && other.qualifier == "default"
         }
@@ -96,7 +97,7 @@ internal data class GoalFrame(
         fun parse(text: String): GoalFrame {
             val scope = PayloadScope.of(text)
             val spans = mutableListOf<IntRange>()
-            val plan = GoalClauses.parse(text,spans)
+            val plan = GoalClauses.parse(text,scope,spans)
             return GoalFrame(text,scope,TurnPolicy.allowed(scope),plan.first,plan.second,spans.take(plan.first.size))
         }
     }
@@ -120,7 +121,7 @@ private object GoalClauses {
     private val empty = emptyList<GoalFrame.Task>() to false
     private val remaining = Regex("""(?i)(?:cek |berapa )?sisa (?:waktu )?timer(?: tadi)?(?: berapa)?|timer(?: tadi)? (?:tinggal|sisa) berapa(?: menit)?|cek timer""")
 
-    fun parse(raw: String, spans: MutableList<IntRange>): Pair<List<GoalFrame.Task>,Boolean> {
+    fun parse(raw: String, scope: PayloadScope, spans: MutableList<IntRange>): Pair<List<GoalFrame.Task>,Boolean> {
         if (raw.length !in 3..1600 || raw.trim().startsWith('/')) return empty
         // Maintain original UTF-16 coordinates through whitespace normalization.
         val offsets = mutableListOf<Int>()
@@ -162,15 +163,16 @@ private object GoalClauses {
                 "hasil volume media" -> Op.MEDIA_LEVEL
                 else -> null
             } else null
+            val adjacent = noteInput && parsed.value.lowercase() in setOf("hasil","hasilnya","hasil tadi")
             val data = when {
                 named != null -> tasks.indices.singleOrNull { tasks[it].op == named && !tasks[it].denied }?.plus(1)
-                noteInput && parsed.value.lowercase() in setOf("hasil","hasilnya","hasil tadi") ->
+                adjacent ->
                     tasks.size.takeIf { it > 0 }
                 else -> null
             }
             tasks += parsed.copy(dependency=data ?: dependency, after=dependency,
                 denied=parsed.denied || coordinatedDenial,
-                missing=if (named != null && data == null) "sumber hasil" else parsed.missing,
+                missing=if ((named != null || adjacent) && data == null) "sumber hasil" else parsed.missing,
                 reference=if (data != null) "result" else parsed.reference)
             dependency = null
         }
@@ -199,18 +201,25 @@ private object GoalClauses {
         // Inside a larger request it must not hijack an agenda or work budget.
         val single = tasks.singleOrNull()?.op
         // Leave agenda, dated reviews and compound advice on their richer surfaces.
-        val work = tasks.any { it.op == Op.WORK } && tasks.none { it.op == Op.OTHER } &&
-            !raw.trim().equals("status tugas",true)
-        val device = work || single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
+        val work = tasks.any { it.op == Op.WORK || it.op == Op.SHELL_STATUS } &&
+            tasks.none { it.op == Op.OTHER } && !raw.trim().equals("status tugas",true)
+        // A well-bounded external sibling cannot consume a recognized read.
+        // Keep explicit method restrictions visible even for otherwise simple reads.
+        val scopedRead = tasks.any { it.op in setOf(Op.WORK,Op.POWER,Op.SHELL_STATUS) } &&
+            tasks.withIndex().any { (index,task) ->
+                task.op == Op.OTHER && MethodScope.resolve(index,task)?.choice in
+                    setOf(null,MethodScope.Choice.REQUIRED)
+            }
+        val device = work || scopedRead || single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
             tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
             Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
-        val partialRead = PayloadScope.of(raw).local && tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
+        val partialRead = scope.local && tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
             tasks.any { it.op == Op.OTHER } && tasks.none { it.op == Op.OPEN }
         if (!partialRead && !device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
         if (!partialRead && !device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
         // No execution from a broken quote, ambiguous alternative or unresolved guard.
         val unsafe = QuotedContent.segments(text).any { !it.closed } ||
-            ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.WORK,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
+            ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.WORK,Op.SHELL_STATUS,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
             tasks.any { it.op == Op.CHOICE } ||
             tasks.any { it.condition.isNotBlank() && it.dependency == null } &&
                 Regex("""(?i)\b(?:dan|serta)\b""").containsMatchIn(masked.substringBefore('.'))
@@ -271,12 +280,7 @@ private object GoalClauses {
         expression.matchEntire(line)?.destructured?.let { (a,op,b) ->
             return GoalFrame.Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b")
         }
-        if (Regex("""(?:cek|lihat|periksa) (?:sisa )?(?:baterai|batre|daya)""").matches(line)) return GoalFrame.Task(Op.POWER)
-        if (Regex("""(?:berapa (?:persen )?(?:sisa )?|status )(?:baterai|batre)(?:ku|nya)?(?: sekarang)?""").matches(line))
-            return GoalFrame.Task(Op.POWER)
-        if (Regex("""(?:(?:cek|lihat|periksa|tampilkan) (?:status )?|status )(?:tugas|pekerjaan|kerjaan)(?:ku| saya)?(?: yang)? (?:tertunda|belum selesai|pending)""").matches(line) ||
-            line in setOf("status pekerjaan","cek status pekerjaan","periksa status tugas","cek status tugas","status tugas"))
-            return GoalFrame.Task(Op.WORK)
+        StatusClauses.parse(line)?.let { return it }
         if (line in setOf("cek volume media","lihat volume media","periksa volume media","berapa volume media"))
             return GoalFrame.Task(Op.MEDIA_LEVEL)
         if (line == "cek pengingat") return GoalFrame.Task(Op.CHECK_SCHEDULE)
@@ -339,5 +343,25 @@ private object GoalClauses {
             else -> return null
         }
         return GoalFrame.Task(op,goal.value,goal.qualifier,reference=if (op==Op.EXTEND) "timer" else "")
+    }
+}
+
+/** Closed status phrases shared by local advice and the clause parser. */
+internal object StatusClauses {
+    private val shell = Regex("""(?:tolong )?(?:cek |lihat |periksa |bagaimana )?status (?:pekerjaan |perintah |job )?termux (?:terakhir(?:ku)?|tadi|sebelumnya)""")
+    private val work = Regex("""(?:(?:cek|lihat|periksa|tampilkan) (?:status )?|status )(?:tugas|pekerjaan|kerjaan)(?:ku| saya)?(?: yang)? (tertunda|belum selesai|pending|aktif|gagal|terhambat|berjalan|menunggu izin|belum pasti)""")
+    private val battery = Regex("""(?:(?:cek|lihat|periksa) (?:sisa )?|berapa (?:persen )?(?:sisa )?|status )(?:baterai|batre|daya)(?:ku|nya)?(?: saya| hp| ponsel)?(?: sekarang)?""")
+    fun isShell(line: String) = shell.matches(line)
+    fun parse(line: String): GoalFrame.Task? {
+        if (battery.matches(line)) return GoalFrame.Task(Op.POWER)
+        if (isShell(line)) return GoalFrame.Task(Op.SHELL_STATUS)
+        if (line in setOf("status pekerjaan","cek status pekerjaan","periksa status tugas","cek status tugas","status tugas"))
+            return GoalFrame.Task(Op.WORK)
+        val status = work.matchEntire(line)?.groupValues?.get(1) ?: return null
+        val qualifier = when (status) {
+            "aktif","tertunda","belum selesai","pending" -> ""
+            else -> status
+        }
+        return GoalFrame.Task(Op.WORK,qualifier=qualifier)
     }
 }

@@ -50,7 +50,7 @@ internal sealed interface LocalAdvice {
         fun parse(input: String): LocalAdvice? {
             if (input.length > 240) return null
             val text = input.lowercase().trim().trimEnd('?', '.', '!').replace(Regex("""[,\s]+"""), " ")
-            if (Regex("""(?:tolong )?(?:cek |lihat |periksa |bagaimana )?status (?:pekerjaan |perintah |job )?termux (?:terakhir(?:ku)?|tadi|sebelumnya)""").matches(text))
+            if (com.example.asu.llm.StatusClauses.isShell(text))
                 return TermuxStatus
             if (Regex("""(?:lihat|tinjau|tampilkan) (?:strategi|aplikasi|langkah) (?:terverifikasi )?sebelumnya""").matches(text))
                 return Experience("aplikasi" in text,previous = true)
