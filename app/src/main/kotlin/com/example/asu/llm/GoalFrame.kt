@@ -51,9 +51,14 @@ internal data class GoalFrame(
 
     // IDs are stable within the original turn, including held and corrected nodes.
     // A subsequent turn never inherits permission from this graph.
-    data class Node(val id: Int, val task: Task, val independent: Boolean)
+    data class Node(val id: Int, val task: Task, val constraints: List<MethodScope>) {
+        val independent get() = task.dependency == null && constraints.isEmpty()
+        val dataSource get() = task.dependency.takeIf { task.reference == "result" }
+        val effectSource get() = task.dependency.takeUnless { task.reference == "result" }
+    }
+    val methods by lazy { tasks.mapIndexedNotNull(MethodScope::resolve) }
     val graph by lazy {
-        tasks.mapIndexed { index, task -> Node(index+1,task,task.dependency == null) }
+        tasks.mapIndexed { index, task -> Node(index+1,task,methods.filter { it.blocks(task) }) }
     }
 
     val intent by lazy { RequestIntentClassifier.classify(objective) }
@@ -166,6 +171,9 @@ private object GoalClauses {
         if (exception) line = line.drop(8)
         var guard = ""
         val masked = QuotedContent.mask(line)
+        // Preserve the full constraint if there is no action to bind the guard to.
+        if (condition.containsMatchIn(masked) && !command.containsMatchIn(masked) &&
+            !clock.containsMatchIn(masked) && !negative.containsMatchIn(masked)) return unknown(input)
         condition.find(masked)?.let { marker ->
             if (marker.range.first == 0) {
                 val next = command.find(masked,marker.range.last+1) ?: return unknown(input)

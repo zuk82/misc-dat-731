@@ -84,7 +84,6 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         }
         val timeConflict = replacement.isNotEmpty() && correction == null || starts.size > 1
         val preview = frame.planOnly
-        val unresolved = frame.tasks.filter { it.op == Op.OTHER }
         for (node in frame.graph) {
             val index = node.id - 1
             val original = node.task
@@ -137,8 +136,12 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 preview || timeConflict && task.op in setOf(Op.START,Op.REPLACE,Op.EXTEND,Op.STOP) -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.")
                 dependency != null && results.getOrNull(dependency-1)?.state != State.VERIFIED ->
                     held("$step ditahan sampai langkah $dependency terverifikasi.")
-                unresolved.isNotEmpty() && !safeAlongsideUnknown(task,unresolved) ->
-                    held("Langkah ${node.id} ditahan sampai batas instruksi jelas.")
+                node.constraints.isNotEmpty() -> {
+                    val source = node.constraints.first().origin
+                    held("Langkah ${node.id} ditahan. Alat atau syarat di langkah $source belum terpenuhi. " +
+                        if (task.op == Op.START) "Boleh memakai timer Chat tanpa notifikasi dan tanpa penyimpanan?"
+                        else "Bisa perjelas alat dan syaratnya?")
+                }
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
                 task.op == Op.CALC -> calculate(task.value)
@@ -169,16 +172,6 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             referent = read(owner,now())
         return results
     }
-
-    // Unknown text cannot grant external effects, change an existing timer or
-    // reinterpret a prohibition. Pure reads and drafts can still finish.
-    private val caution = Regex("""(?i)\b(?:jangan|nggak|tidak|bukan|batal\w*|tunda|kecuali|gagal|misal\w*|contoh|andaikan|anggap|simulasi|jika|kalau|bila|hanya|atau|timer|waktu|ralat|koreksi|tunggu)\b""")
-    private fun safeAlongsideUnknown(task: GoalFrame.Task, others: List<GoalFrame.Task>): Boolean =
-        when (task.op) {
-            Op.CALC,Op.NOTE,Op.READ,Op.POWER,Op.MEDIA_LEVEL,Op.CHECK_SCHEDULE -> true
-            Op.START -> others.none { it.denied || it.exception || it.condition.isNotBlank() || caution.containsMatchIn(it.value) }
-            else -> false
-        }
 
     private fun calculate(expression: String): Outcome {
         val (left,op,right) = expression.split(" ")
