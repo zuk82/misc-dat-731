@@ -1,6 +1,10 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
-## WO-025-R2 · PARTIAL · [Handoff](../audit/codex-025/HANDOFF.md) · [Validasi](../audit/codex-025/validation.json) · [Prioritas](../audit/codex-025/NEXT_ACTION.md)
+## WO-025-R3 · Verifikasi Termux selesai · [Handoff](../audit/codex-025/r3/HANDOFF.md) · [Validasi](../audit/codex-025/r3/validation.json)
+
+CI #72 lulus 3/3 job wajib, H09 Termux 0.118.3 dan 4/4 interupsi tanpa replay. Kuota tambahan habis. Instalasi baru OFF dan V12 milik pemilik. Tidak ada pekerjaan lanjutan yang dimulai.
+
+## Riwayat WO-025-R2 · PARTIAL · [Handoff](../audit/codex-025/HANDOFF.md) · [Validasi](../audit/codex-025/validation.json) · [Prioritas](../audit/codex-025/NEXT_ACTION.md)
 
 CI #71 lulus build dan API 33. API 29 terhenti saat persiapan Termux. Harness sesudah CI baru diuji lokal. Kuota WO-025 habis.
 

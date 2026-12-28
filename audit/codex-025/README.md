@@ -1,3 +1,11 @@
+# WO-025-R3 · Verifikasi Termux selesai
+
+[CI #72 lulus](https://github.com/zuk82/misc-dat-731/actions/runs/52349563277) · [Handoff R3](r3/HANDOFF.md) · [Audit](r3/AUDIT.md) · [Validasi R3](r3/validation.json) · [Status](r3/NEXT_ACTION.md)
+
+Build, API 29 dan API 33 lulus pada eefd4d7. Termux 0.118.3 berhasil melalui H09 termasuk empat interupsi tanpa replay. Kuota tambahan terpakai 1/1. Tidak ada dispatch tersisa. Dokumen di bawah ini dan validation.json di direktori induk adalah catatan historis R2. Bukti terbaru ada di r3/.
+
+---
+
 # aSu Android · WO-025-R2
 
 [Handoff](HANDOFF.md) · [Akar masalah](ROOT_CAUSE_ANALYSIS.md) · [Keputusan A007](architecture-decisions.md) · [Temuan](findings.tsv) · [Validasi](validation.json) · [Tindak lanjut](NEXT_ACTION.md)
