@@ -1,0 +1,53 @@
+{
+  "work_order": "WO-ASU-CODEX-018",
+  "status": "PARTIAL",
+  "tested": "ccf982f7febd5ada143c3e7c711f3897ad142a74",
+  "base": "e792301d808acfcd1b4839ed3fbc66c936734f0a",
+  "dispatches_used": 2,
+  "dispatches_remaining": 1,
+  "local": {
+    "tests": {
+      "tests": 2860,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suites": 276,
+      "inherited": 2854,
+      "identity_sha256": "248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f"
+    },
+    "lint_errors": 0,
+    "lint_warnings": 266,
+    "debug_apk": true,
+    "compileReleaseKotlin": true,
+    "assembleDebugAndroidTest": true
+  },
+  "ci53": {
+    "run": 52212498352,
+    "build": true,
+    "api29": false,
+    "api33": true,
+    "lint_warnings": 281
+  },
+  "ci54": {
+    "run": 52214513438,
+    "tests": {
+      "tests": 2860,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suites": 276,
+      "inherited": 2854,
+      "identity_sha256": "248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f"
+    },
+    "lint_errors": 0,
+    "lint_warnings": 277,
+    "api29": true,
+    "api33": true,
+    "termux": "0.118.3",
+    "interruptions_unknown_no_replay": "4/4"
+  },
+  "external002": null,
+  "physical24h": null,
+  "real_cloud": null,
+  "verified_full_goal_rate": null
+}

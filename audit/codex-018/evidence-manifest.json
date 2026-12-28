@@ -1,0 +1,20 @@
+{
+  "source": "ccf982f7febd5ada143c3e7c711f3897ad142a74",
+  "branch": "codex/asu-takeover-001",
+  "pull": 1,
+  "CI": [
+    "ci-52212498352.json",
+    "ci-52214513438.json"
+  ],
+  "artifact_retention_days": {"apk": 3, "others": 7},
+  "apk_sha256": {
+    "aSu-WO-018-debug.apk": "db0307bc0b6ae643c8760d6f05f6683ec7a0cdb501159f5e5dcdb524c19da48c",
+    "ci-52214513438.apk": "bd2f3ba316564c2d71e850518eac6a8e0e5a4f191619b394c558a1f7cca1f9a6",
+    "ci-52212498352.apk": "690b87564690c38260f75e6b16bf8ee09d0313b92e63661fd20a5346b76e8b10"
+  },
+  "corpus_sha256": {
+    "goals18.tsv": "467ba24c844356385e637bacceff2f4f5cbe179e46bfdeabb4c58ca73c648cf4",
+    "challenge18.tsv": "a8db1aa8d9fa355265db14b62a038d2383d881ebc885b572f6cde833ff52715e"
+  },
+  "checksums": "SHA256SUMS.txt"
+}

@@ -20,5 +20,5 @@ R1 matched 36 of 36, component recovery 9 of 9
 > Task :app:assembleDebugAndroidTest UP-TO-DATE
 > Task :app:testDebugUnitTest
 > Task :app:lintDebug
-BUILD SUCCESSFUL in 10m
-0 errors, 270 warnings
+BUILD SUCCESSFUL in 9m 58s
+0 errors, 266 warnings
