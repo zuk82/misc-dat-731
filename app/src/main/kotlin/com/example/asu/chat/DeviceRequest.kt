@@ -17,7 +17,8 @@ internal data class DeviceRequest(
         private const val OPEN = "(?:tolong |coba )?buka(?:kan|in)? (?:aplikasi )?$LABEL"
         private const val POWER = "(?:cek|periksa|lihat) (?:baterai|batre|daya)(?: ponsel)?"
         private val alternative = Regex("(?i)$OPEN,? (?:jika|kalau|bila) (?:tidak|belum) (?:terpasang|tersedia|ada) (?:buka|gunakan|pakai) $LABEL")
-        private val chain = Regex("(?i)$OPEN,? (?:lalu|kemudian|setelah itu) $OPEN")
+        private val chain = Regex("(?i)$OPEN,? (?:lalu|kemudian|setelah itu|dan|serta) $OPEN")
+        private val pair = Regex("(?i)$OPEN (?:dan|serta) aplikasi $LABEL")
         private val redirect = Regex("(?i)batal(?:kan)? $LABEL saja,? (?:tetap|lanjut) $OPEN[.!]?")
         private val condition = Regex("(?i)$OPEN (?:hanya )?(?:jika|kalau) (?:baterai|daya) (?:di atas|lebih dari) ([0-9]{1,3})(?: persen|%)(?:,? (?:kalau|jika) tidak laporkan (?:dayanya|baterai))?")
         private val powerPrefix = Regex("(?i)^$POWER,? (?:dan|lalu|kemudian|sambil|serta) ")
@@ -54,7 +55,7 @@ internal data class DeviceRequest(
             val core = powerPrefix.find(line)?.let { line.removeRange(it.range) }
                 ?: powerSuffix.find(line)?.let { line.removeRange(it.range) } ?: line
             val independent = core != line
-            chain.matchEntire(core)?.let {
+            (chain.matchEntire(core) ?: pair.matchEntire(core))?.let {
                 val (first,second) = it.destructured
                 if (first.equals(second,true) || listOf(first,second).any { name ->
                         name.length > 64 || unsafe.containsMatchIn(name)

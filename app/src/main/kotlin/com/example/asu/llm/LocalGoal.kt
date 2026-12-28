@@ -67,8 +67,8 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
             val split = omit.matchEntire(line)
             val excluded = split?.groupValues?.get(1).orEmpty()
             val task = split?.groupValues?.get(2) ?: line
+            if (excluded.isEmpty() && task.equals("kirim",true)) return LocalGoal("missing","penerima dan isi")
             if (forbidden.containsMatchIn(task)) return null
-            if (task.equals("kirim",true)) return LocalGoal("missing","penerima dan isi")
             if (Regex("(?i)^cat[ae]t").containsMatchIn(task)) {
                 val body = task.substringAfter(' ',"")
                 if (Regex("(?i)cat[ae]t(?:in|kan)? .+").matches(task) && body.isNotBlank())

@@ -107,12 +107,24 @@ if any(identities.count(test) != 1 for test in added):
     raise SystemExit("Missing or duplicate WO18 test")
 new19 = {"app\tcom.example.asu.chat.Challenge19Test\tcontrols"}
 new19.update("app\tcom.example.asu.chat.Consent19Test\t"+test for test in
-             ("revokeAtEachAttemptAndPositiveControl","coldFlowCannotOutliveAuthorization","countdownContinuationDoesNotCrossTickets"))
+             ("revokeAtEachAttemptAndPositiveControl","coldFlowCannotOutliveAuthorization","countdownContinuationDoesNotCrossTickets",
+              "independentAndCorrectedGoals","revokeBetweenOpeningStreamAndWritingBody"))
 if any(identities.count(test)!=1 for test in new19):
     raise SystemExit("missing WO19 controls")
 results19 = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge19Test.xml").findtext("system-out","")
-if [line.strip() for line in results19.splitlines() if "WO19|" in line] != [f"WO19|{i}|true" for i in range(1,49)]:
-    raise SystemExit("WO19 acceptance/rejection controls changed")
+def check19(lines):
+    if [line.strip() for line in lines if "WO19|" in line] != [f"WO19|{i}|true" for i in range(1,49)]:
+        raise ValueError("WO19 acceptance/rejection controls changed")
+
+actual19 = results19.splitlines()
+check19(actual19)
+for case in (1,9):  # valid information lost and unsupported claim published
+    try:
+        check19([line.replace(f"WO19|{case}|true",f"WO19|{case}|false") for line in actual19])
+    except ValueError:
+        continue
+    raise SystemExit("WO19 gate accepted a corrupted result")
+print("CH19 negative controls detected false rejection and false acceptance")
 previous = [entry for entry in identities if entry not in new19]
 digest54 = hashlib.sha256("\n".join(sorted(previous)).encode()).hexdigest()
 if len(previous)!=2860 or digest54!="248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f":

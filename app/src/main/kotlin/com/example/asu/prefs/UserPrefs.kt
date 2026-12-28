@@ -29,7 +29,8 @@ open class UserPrefs(
     fun clearProviderLimits() = synchronized(CHAT_HISTORY_LOCK) {
         val owner = recoveryScope()
         prefs.edit().remove("remote.profile.${owner?.profileId}")
-            .remove("remote.session.${owner?.sessionId}").apply()
+            .remove("remote.session.${owner?.sessionId}")
+            .putString("remote.revision", UUID.randomUUID().toString()).apply()
     }
 
     internal fun providerLimit(owner: ChatHistoryScope?): Set<String> {
@@ -43,7 +44,8 @@ open class UserPrefs(
         synchronized(CHAT_HISTORY_LOCK) {
             if (owner != recoveryScope()) return@synchronized false
             val key = if (session) "remote.session.${owner?.sessionId}" else "remote.profile.${owner?.profileId}"
-            prefs.edit().putString(key, limit.joinToString(",")).commit()
+            prefs.edit().putString(key, limit.joinToString(","))
+                .putString("remote.revision", UUID.randomUUID().toString()).commit()
         }
 
     val secureStore by lazy {
@@ -171,6 +173,7 @@ open class UserPrefs(
                 if (old.isNotBlank()) Redactor.unregisterSecret(old)
                 secureStore.removeGeminiApiKey()
             }
+            prefs.edit().putString("remote.revision", UUID.randomUUID().toString()).apply()
             if (prefs.contains("gemini_api_key")) {
                 prefs.edit().remove("gemini_api_key").apply()
             }
@@ -195,6 +198,7 @@ open class UserPrefs(
                 if (old.isNotBlank()) Redactor.unregisterSecret(old)
                 secureStore.removeGroqApiKey()
             }
+            prefs.edit().putString("remote.revision", UUID.randomUUID().toString()).apply()
             if (prefs.contains("groq_api_key")) {
                 prefs.edit().remove("groq_api_key").apply()
             }

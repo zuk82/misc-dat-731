@@ -18,14 +18,17 @@ private fun UserPrefs.requireRemoteConsent() {
 
 // Network flows are cold. Check again when the transport actually opens,
 // including the alternate model. Never follow a redirect with context or keys.
-internal class GuardedTransport(private val verify: () -> Unit) : (java.net.URL) -> java.net.HttpURLConnection {
+internal class GuardedTransport(
+    private val connect: (java.net.URL) -> java.net.HttpURLConnection = { it.openConnection() as java.net.HttpURLConnection },
+    private val verify: () -> Unit
+) : (java.net.URL) -> java.net.HttpURLConnection {
     suspend fun check() {
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         verify()
     }
     override fun invoke(url: java.net.URL): java.net.HttpURLConnection {
         verify()
-        return (url.openConnection() as java.net.HttpURLConnection).apply { instanceFollowRedirects = false }
+        return connect(url).apply { instanceFollowRedirects = false }
     }
 }
 
@@ -122,7 +125,7 @@ class AiBrain(
                         if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
                         else provider.streamResponse(prompt, systemInstruction)
                     }
-                    response.collect { chunk -> emit(chunk) }
+                    response.collect { chunk -> checkAttempt("gemini"); emit(chunk) }
                 }
                     .onEach { chunk ->
                         if (chunk.isNotEmpty()) geminiProducedOutput = true
@@ -157,6 +160,7 @@ class AiBrain(
                     else provider.streamResponse(prompt, systemInstruction)
                 }
                 response.collect { chunk ->
+                    checkAttempt("groq")
                     if (chunk.isNotEmpty()) groqProducedOutput = true
                     emit(chunk)
                 }
@@ -174,7 +178,7 @@ class AiBrain(
                             if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
                             else fallback.streamResponse(prompt, systemInstruction)
                         }
-                        response.collect { emit(it) }
+                        response.collect { checkAttempt("groq"); emit(it) }
                     }.onEach { if (it.isNotEmpty()) groqFallbackProducedOutput = true }
                         .catch { error ->
                             if (error is CancellationException) throw error
@@ -196,7 +200,7 @@ class AiBrain(
                                 if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
                                 else fallback.streamResponse(prompt, systemInstruction)
                             }
-                            response.collect { emit(it) }
+                            response.collect { checkAttempt("gemini"); emit(it) }
                         }.onEach { if (it.isNotEmpty()) geminiFallbackProducedOutput = true }
                             .catch { error ->
                                 if (error is CancellationException) throw error

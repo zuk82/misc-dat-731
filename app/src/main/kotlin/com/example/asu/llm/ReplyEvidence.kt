@@ -3,6 +3,17 @@ package com.example.asu.llm
 /** Provider prose never supplies an execution receipt. Interpret speech acts in
  * both directions: a requested translation is distinct from a personal status. */
 internal object ReplyEvidence {
+    // A status inquiry cannot create a new operation or a receipt.
+    private val subject = setOf("terkirim","transfer","transfernya","pembayaran","pembayarannya","sampai")
+    private val aspect = setOf("belum","sudah","udah","berhasil","gagal")
+    private val vocabulary = subject + aspect + setOf("kok","kenapa","apakah","apa","masuk","pesan","pesannya","uang","uangnya","ya")
+    fun statusInquiry(text: String): Boolean {
+        val words = text.trim().trimEnd('?','.','!').lowercase().split(Regex("""\s+"""))
+        return words.size in 2..8 && words.all { it in vocabulary } &&
+            words.any { it in subject } && words.any { it in aspect } &&
+            ('?' in text || words.first() in setOf("kok","kenapa","apa","apakah") || words.last()=="belum")
+    }
+
     private val teaching = Regex("""(?i)^(?:tolong |coba )?(?:apa (?:itu|arti|makna|maksud|pengertian)|artinya|terjemah\w*|translate|jelaskan (?:arti|makna|beda\w*|perbedaan)|(?:buat\w*|bikin|beri\w*) (?:sebuah )?contoh|contoh|apa bedanya)\b""")
     private val question = Regex("""(?i)^(?:kapan|berapa|mengapa|kenapa|siapa)\b""")
     private val advice = Regex("""(?i)^(?:usul|saran|rekomendasi|tips|ide)(?:kan)?\b""")

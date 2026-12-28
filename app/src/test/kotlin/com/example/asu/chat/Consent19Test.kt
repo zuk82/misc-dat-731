@@ -72,4 +72,38 @@ class Consent19Test {
         check("dihentikan" in run("Batalkan timer Chat"))
         check("Tidak ada" in run("Cek timer"))
     }
+
+    @Test fun revokeBetweenOpeningStreamAndWritingBody() = runBlocking {
+        for (gemini in listOf(true,false)) for (stream in listOf(true,false)) for (revoke in listOf(true,false)) {
+            var permitted = true
+            val body = java.io.ByteArrayOutputStream()
+            val guard = GuardedTransport({ url ->
+                object : java.net.HttpURLConnection(url) {
+                    override fun connect() {}
+                    override fun disconnect() {}
+                    override fun usingProxy() = false
+                    override fun getOutputStream(): java.io.OutputStream {
+                        if (revoke) permitted = false
+                        return body
+                    }
+                    override fun getResponseCode() = 400
+                    override fun getErrorStream() = "synthetic".byteInputStream()
+                }
+            }) { check(permitted) }
+            val provider: LlmProvider = if (gemini) GeminiProvider("synthetic",guard) else GroqProvider("synthetic",guard)
+            runCatching {
+                if (stream) provider.streamResponse("MARKER19",null).collect()
+                else provider.generateResponse("MARKER19",null)
+            }
+            check(if (revoke) !permitted && body.size()==0 else "MARKER19" in body.toString())
+        }
+    }
+    @Test fun independentAndCorrectedGoals() {
+        check(DeviceRequest.parse("Buka Galeri dan aplikasi Musik")?.next == "Musik")
+        check(DeviceRequest.parse("Buka Galeri dan jangan buka Musik") == null)
+        check(LocalGoal.parse("Kirim ya")?.capability == "missing")
+        check(LocalGoal.parse("Catat beli apel")?.value == "beli apel")
+        check(ReplyEvidence.statusInquiry("Pembayaran sudah masuk belum?"))
+        check(!ReplyEvidence.statusInquiry("Apa arti terkirim?"))
+    }
 }

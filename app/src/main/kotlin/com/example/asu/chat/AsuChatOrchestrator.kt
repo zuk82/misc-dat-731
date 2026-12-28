@@ -1618,7 +1618,7 @@ class AsuChatOrchestrator(
     private val drafts = com.example.asu.specialist.DraftConversation()
     private val countdown = Countdown()
     internal fun isLocalConsultation(text: String) =
-        countdown.match(text) != null ||
+        com.example.asu.llm.ReplyEvidence.statusInquiry(text) || countdown.match(text) != null ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.suggestion(text) != null || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
@@ -1673,6 +1673,27 @@ class AsuChatOrchestrator(
         val failed = failedOpen.getAndSet(null)?.takeIf {
             ExecutionControl.valid(context,it.ticket) &&
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
+        }
+        val localGoal = com.example.asu.llm.LocalGoal.parse(text)
+        if (localGoal?.capability in setOf("missing","note","cancel")) {
+            val ticket = ExecutionControl.ticket(context)
+            val answer = when (localGoal?.capability) {
+                "note" -> "Draf di Chat saja • ${localGoal.value}\nBelum disimpan ke aplikasi catatan atau dikirim."
+                "missing" -> "Untuk siapa dan apa isi pesannya? Belum ada yang dikirim."
+                else -> "Permintaan dalam pesan ini tidak saya jalankan. Status tugas sebelumnya tidak berubah oleh pesan ini."
+            }
+            withContext(Dispatchers.Main) {
+                if (ExecutionControl.valid(context,ticket)) listener.onAiMessageAdded(answer)
+            }
+            return
+        }
+        if (com.example.asu.llm.ReplyEvidence.statusInquiry(text)) {
+            val ticket = ExecutionControl.ticket(context)
+            withContext(Dispatchers.Main) {
+                if (ExecutionControl.valid(context,ticket)) listener.onAiMessageAdded(
+                    "Saya belum bisa memastikan hasilnya dari pesan ini. Periksa riwayat transaksi atau status pengiriman di aplikasi tujuan sebelum mencoba lagi.")
+            }
+            return
         }
         countdown.match(text)?.let { goal ->
             val ticket = ExecutionControl.ticket(context)
