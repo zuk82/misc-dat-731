@@ -1,0 +1,24 @@
+CH17 negative controls detected semantic, guard, missing and duplicate failures
+app 262 suites 2567 cases
+discovery 14 suites 293 cases
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2567}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+CH11 100 decisions passed with intact state and no shell changes
+CH12 28 decisions passed with intact state and no shell changes
+CH13 28 decisions, 11 single effects, zero unrequested writes
+CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison
+CH16 matched 60 of 60, miss IDs []
+JUNIT identities 2860 248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f
+CH17 matched 60 of 60, miss IDs [] REC17 9/9
+SUP16 matched 16 of 16
+JUNIT CI52 2854 3515b036195db5d020ff556dd240f700130957e80fae0ddfeba16be959e176f9
+JUNIT inherited 2847 466fb7a5f8826aaf9eb1da6e19802e081ea04f37a21b2b31bde254189d776d23
+R1 matched 36 of 36, component recovery 9 of 9
+> Task :discovery:testDebugUnitTest UP-TO-DATE
+> Task :app:compileReleaseKotlin
+> Task :app:assembleDebug
+> Task :app:assembleDebugAndroidTest UP-TO-DATE
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 10m
+0 errors, 270 warnings

@@ -1,5 +1,7 @@
 # WO-018 · PARTIAL
 
-Sumber kandidat e47fe1341efd9d55f5547513f8f17a76cfdfef89 sama dengan HEAD remote saat pencatatan. Regresi lokal berlangsung. CI 0/3 terpakai. Jangan dispatch sebelum verifikasi kandidat. Pertahankan Draft PR #1, OFF dan V12 khusus pemilik.
+CI #53 menguji dd7d760e84f7c2819c5d44b4efa825c72ffbcf62. Lokal 2860/2860, lint 0/270. CI build dan API 33 lulus. CI lint 0/281. API 29 upgrade dan navigasi lulus. Delapan pemeriksaan fokus Termux gagal sebelum instrumentasi. Artefak dan sertifikat diverifikasi di ci-52212498352.json.
 
-Periksa validasi dan langkah di HANDOFF.md. Verifikasi API 29 Termux 0.118.3, API 33, pergantian izin dan sesi, semua saluran publikasi, pembatasan muatan, penyedia nyata bila diizinkan dan perangkat fisik 24 jam. Jangan menafsirkan hasil parser sebagai efek perangkat.
+CI #54 menguji ccf982f7febd5ada143c3e7c711f3897ad142a74, HEAD remote saat pencatatan. Kandidat memperbaiki sumber fokus jendela dan memindahkan label ke resource. Verifikasi kandidat berjalan. Satu dispatch tersisa. Tunggu hasil build, restart 29 dan restart 33 sebelum mengambil keputusan. Jangan ketik jika fokus atau widget belum terbukti.
+
+Pertahankan Draft PR #1, OFF dan V12 khusus pemilik. Periksa HANDOFF.md untuk reproduksi. Pengujian fisik 24 jam, audit 002 dan penyedia cloud nyata belum dilakukan.

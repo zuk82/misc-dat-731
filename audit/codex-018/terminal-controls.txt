@@ -6,3 +6,11 @@ PASS hidden
 PASS duplicate
 PASS dialog
 PASS corrupt
+PASS focused-component
+PASS owned-session-title
+PASS missing
+PASS wrong-user
+PASS wrong-owner
+PASS different-window
+PASS dialog-focus
+PASS ambiguous
