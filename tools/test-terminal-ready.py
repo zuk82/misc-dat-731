@@ -60,3 +60,14 @@ for mode, body, ok in (
                             text=True, capture_output=True, timeout=3)
     assert result.returncode == int(not ok) and "PRIVATE_FIXTURE" not in result.stdout + result.stderr
     print("PASS", mode, ok)
+
+late = process + "\n57 55 sh\n58 57 sha256sum"
+for reader, body, ok in (("58", late, True), ("59", late, False),
+                         ("58", late.replace("sha256sum", "other"), False),
+                         ("58", late + "\n59 55 bash", False),
+                         ("58", late.replace("56 55 bash", ""), False),
+                         ("58", process + "\n58 55 sha256sum", True)):
+    result = subprocess.run([sys.executable, script, "process", "55", reader],
+                            input=body, text=True, capture_output=True, timeout=3)
+    assert result.returncode == int(not ok)
+    print("PASS", "reader ownership", ok)

@@ -24,9 +24,13 @@ ready() {
     local xml=/sdcard/asu-h09.xml
     local blocked=0
     foreground || blocked=1
-    local host
+    local host reader=""
+    if [[ -n ${fifo_reader:-} ]]; then
+        reader=$(fifo_child) || return 1
+        [[ $reader == "$fifo_reader" ]] || return 1
+    fi
     host=$(timeout 5 adb -e shell pidof com.termux | tr -d '\r') || blocked=1
-    timeout 5 adb -e shell ps -A -o PID,PPID,NAME | python3 tools/terminal-state.py process "$host" || blocked=1
+    timeout 5 adb -e shell ps -A -o PID,PPID,NAME | python3 tools/terminal-state.py process "$host" "$reader" || blocked=1
     timeout 6 adb -e shell dumpsys window policy | python3 tools/terminal-state.py screen || blocked=1
     timeout 5 adb -e shell rm -f "$xml" || return 1
     timeout 15 adb -e shell uiautomator dump "$xml" >/dev/null || { echo 'H09 dump=false'; return 1; }
@@ -130,11 +134,14 @@ scenario yesterday resume_read
 # Observe the actual direct-exec child before interrupting either process.
 # A queued Room row alone is not evidence of external process start.
 fifo_child() {
-    adb -e shell ps -A -w -o PID,ARGS | tr -d '\r' |
+    timeout 6 adb -e shell ps -A -w -o PID,ARGS | tr -d '\r' |
         awk '/sha256sum .*asu-fifo/ {print $1}'
 }
 interrupt() {
     local step="start-$1" runner pid=""
+    local existing
+    existing=$(fifo_child) || return 1
+    [[ -z $existing ]] || { echo "H09 previous FIFO still active"; return 1; }
     timeout 40 adb -e shell am instrument -w -e class com.example.asu.ProviderDeviceTest \
         -e fixture h09 -e phase "$step" "$app.test/androidx.test.runner.AndroidJUnitRunner" \
         >"$RUNNER_TEMP/$step.log" 2>&1 &
@@ -160,6 +167,7 @@ interrupt() {
     if [[ $1 != provider ]]; then
         [[ $(fifo_child) == "$pid" ]]
         adb -e shell am start -W -n com.termux/.app.TermuxActivity
+        local fifo_reader="$pid"
         terminal 'echo%skenari%s>%sasu-fifo'
     fi
     for n in {1..12}; do

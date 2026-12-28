@@ -17,9 +17,18 @@ elif mode == 'top':
 elif mode == 'process':
     rows = [row.split() for row in data.splitlines() if len(row.split()) == 3]
     hosts = [pid for pid, _, name in rows if pid.isdigit() and pid == sys.argv[2]]
-    children = [name for _, parent, name in rows if parent in hosts and name.rsplit('/', 1)[-1].removeprefix('-') in ('bash', 'sh', 'zsh', 'fish')]
-    ok = len(hosts) == 1 and len(children) == 1
-    print('H09 process', len(hosts), 'shell_children', len(children))
+    def base(name):
+        return name.rsplit('/', 1)[-1].removeprefix('-')
+
+    # A background script holds the named pipe open during the late-write
+    # scenario. Exclude only its proven parent, never an arbitrary extra shell.
+    reader = sys.argv[3] if len(sys.argv) > 3 else ""
+    background = {parent for pid, parent, name in rows
+                  if pid == reader and pid.isdigit() and base(name) == 'sha256sum'}
+    children = [pid for pid, parent, name in rows if parent in hosts
+                and base(name) in ('bash', 'sh', 'zsh', 'fish') and pid not in background]
+    ok = len(hosts) == 1 and len(children) == 1 and (not reader or len(background) == 1)
+    print('H09 process', len(hosts), 'interactive_candidates', len(children), 'fifo_parent', len(background))
 elif mode == 'screen':
     locked = bool(re.search(r'(?:mShowingLockscreen|isStatusBarKeyguard|mDreamingLockscreen)=true', data))
     print('H09 lock_indicator', locked)
