@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import android.content.Context
+import com.example.asu.awareness.DeviceObservation.Use
 import kotlinx.coroutines.async
 import android.util.Log
 import com.example.asu.AsuApplication
@@ -1608,9 +1609,10 @@ class AsuChatOrchestrator(
             check(current())
             when (topic) {
                 BriefPlan.Topic.BATTERY -> com.example.asu.awareness.DeviceAwareness(context, memoryManager)
-                    .batteryReply(false, true).let { reading ->
+                    .batteryReport(false, true).let { report ->
+                        val reading = report.text
                         if (!plan.focus) reading else {
-                            val actual = Regex("(\\d{1,3})%").find(reading)?.groupValues?.get(1)?.toInt()
+                            val actual = report.sample.forUse(Use.DECISION)?.percent
                             val low = listOfNotNull(actual, plan.reported).minOrNull()?.let { it <= 20 } == true
                             reading + (plan.reported?.let { " Perkiraanmu $it%." } ?: "") +
                                 if (low) " Dahulukan kegiatan wajib secara luring. Tunda sinkronisasi sampai ada daya." else ""
@@ -1860,10 +1862,11 @@ class AsuChatOrchestrator(
                 // Catalog lookup and battery observation are independent. Only a
                 // selected target may enter the existing foreground admission path.
                 val candidate = async { withCancellationSafeFallback<LaunchPlan?>(null) { request.select(context) } }
-                val power = if (request.readPower)
-                    brief(BriefPlan(setOf(BriefPlan.Topic.BATTERY),null),context,identity) else ""
-                val level = Regex("""(\d{1,3})%""").find(power)?.groupValues?.get(1)?.toIntOrNull()
+                val report = if (request.readPower && current())
+                    com.example.asu.awareness.DeviceAwareness(context,memoryManager).batteryReport(false,true) else null
+                val power = report?.text.orEmpty()
                 val chosen = candidate.await()
+                val level = report?.sample?.forUse(Use.DECISION)?.percent
                 val launchReport = when {
                     !current() -> "Sesi berubah."
                     request.names.isEmpty() -> com.example.asu.termux.TermuxReadiness.inspect(context)

@@ -6,7 +6,8 @@ import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
-import android.os.BatteryManager
+import com.example.asu.awareness.DeviceFacts
+import com.example.asu.awareness.DeviceObservation.Use
 import android.os.Handler
 import android.os.Looper
 import android.provider.AlarmClock
@@ -49,47 +50,42 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
                 Reminders.update(ctx,ticket,task,observer,current)
             }
             Op.POWER -> {
-                val level = strategy.read<Int>(Goal.BATTERY, ticket, current,
-                    setOf(Method.PROPERTY, Method.BROADCAST), { method, status -> observer?.probe(method, status) }
+                val sample = strategy.read(Goal.BATTERY,ticket,current,
+                    setOf(Method.PROPERTY,Method.BROADCAST),{ method,status -> observer?.probe(method,status) }
                 ) { method ->
-                    if (method == Method.PROPERTY) {
-                        observer?.battery("P")
-                        val manager = ctx.getSystemService(BatteryManager::class.java)
-                            ?: return@read Sample(Status.UNAVAILABLE)
-                        val percent = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                        when {
-                            percent == Int.MIN_VALUE -> Sample(Status.UNAVAILABLE)
-                            percent !in 0..100 -> Sample(Status.INVALID)
-                            else -> Sample(Status.VERIFIED, percent)
-                        }
-                    } else {
-                        observer?.battery("B")
-                        PowerRecovery.broadcast(ctx)
-                    }
-                } ?: return held("Baterai belum diketahui. Pembacaan tidak terverifikasi.")
-                Outcome(State.VERIFIED,"Baterai terbaca $level%.",true,"$level%")
+                    val primary = method == Method.PROPERTY
+                    observer?.battery(if (primary) "P" else "B")
+                    val fact = if (primary) DeviceFacts.capacity(ctx) else DeviceFacts.broadcast(ctx)
+                    Sample(fact.status,fact.takeIf { it.status == Status.VERIFIED })
+                }
+                val level = sample?.forUse(Use.DECISION)?.percent
+                    ?: return held("Baterai belum diketahui. Pembacaan tidak terverifikasi.")
+                Outcome(State.VERIFIED,"Baterai terbaca $level%.",true,"$level%",observation=sample)
             }
             Op.MEDIA_LEVEL -> {
                 val audio = ctx.getSystemService(AudioManager::class.java) ?: return held("Audio tidak tersedia.")
-                val level = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                if (max <= 0 || level !in 0..max) return held("Volume belum terbaca.")
-                Outcome(State.VERIFIED,"Volume media terbaca $level/$max.",true,"$level/$max")
+                val sample = DeviceFacts.media(audio)
+                val media = sample.forUse(Use.DECISION) ?: return held("Volume belum terbaca.")
+                val value = "${media.level}/${media.maximum}"
+                Outcome(State.VERIFIED,"Volume media terbaca $value.",true,value,observation=sample)
             }
             Op.VOLUME -> {
-                if (task.qualifier != "media") return held("Sebutkan volume media agar kanalnya jelas.")
+                if (task.qualifier != "media" || task.value !in setOf("up","down"))
+                    return held("Sebutkan arah dan kanal volume media.")
                 val audio = ctx.getSystemService(AudioManager::class.java) ?: return held("Audio tidak tersedia.")
-                val stream = AudioManager.STREAM_MUSIC
-                val before = audio.getStreamVolume(stream)
-                val target = before + if (task.value == "up") 1 else -1
-                if (audio.isVolumeFixed || target !in audio.getStreamMinVolume(stream)..audio.getStreamMaxVolume(stream))
-                    return held("Volume media tetap atau sudah di batas ($before).")
-                if (before != audio.getStreamVolume(stream) || !admit()) return stale
-                audio.setStreamVolume(stream,target,0)
+                val before = DeviceFacts.media(audio).forUse(Use.DECISION) ?: return held("Volume belum terbaca.")
+                val target = before.level + if (task.value == "up") 1 else -1
+                if (audio.isVolumeFixed || target !in before.minimum..before.maximum)
+                    return held("Volume media tetap atau sudah di batas (${before.level}).")
+                if (before != DeviceFacts.media(audio).forUse(Use.DECISION) || !admit()) return stale
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC,target,0)
                 observer?.media(target)
-                val after = audio.getStreamVolume(stream)
-                if (after == target) Outcome(State.VERIFIED,"Volume media terbaca $before → $after.",true)
-                else unknown("Volume media $before → $after. Target $target belum terbukti.")
+                val sample = DeviceFacts.media(audio)
+                val after = sample.forUse(Use.DECISION)
+                if (after == before.copy(level=target))
+                    Outcome(State.VERIFIED,"Volume media terbaca ${before.level} → $target.",true,
+                        "$target/${before.maximum}",observation=sample)
+                else unknown("Volume media belum pasti. Target $target belum terbukti.")
             }
             Op.TORCH -> torch(ctx,task.value == "on",::admit)
             Op.WIFI,Op.ALARM,Op.SYSTEM_TIMER -> {

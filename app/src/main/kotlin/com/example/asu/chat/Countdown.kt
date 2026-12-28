@@ -53,7 +53,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
 
     internal enum class State { HELD, UNKNOWN, VERIFIED }
     internal data class Outcome(val state: State, val text: String, val attempted: Boolean = false, val value: String? = null,
-                                val receipt: LocalProjection.Receipt? = null, val hold: Hold? = null)
+                                val receipt: LocalProjection.Receipt? = null, val hold: Hold? = null,
+                                val observation: com.example.asu.awareness.DeviceObservation<*>? = null)
     private fun held(text: String, reason: Hold = Hold.UNAVAILABLE) = Outcome(State.HELD,text,hold=reason)
     private fun unknown() = Outcome(State.UNKNOWN,"Hasil timer belum pasti. Cek timer sebelum mengulang.",true)
 
