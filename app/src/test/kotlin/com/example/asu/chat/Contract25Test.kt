@@ -83,6 +83,22 @@ class Contract25Test {
         check(first.map { it.state }==listOf(UNKNOWN,HELD,VERIFIED))
         val second = turn()
         check(writes==1 && second.last().receipt!!.observation != first.last().receipt!!.observation)
+        // Sequence is enough for a fresh read. A dependent write still needs proof.
+        val ordered = GoalFrame.parse("Naikkan volume media kemudian cek volume media")
+        val observed = timer.execute(owner,ordered,{true}) {
+            when (it.op) {
+                GoalFrame.Op.VOLUME -> Countdown.Outcome(UNKNOWN,"?",true)
+                GoalFrame.Op.MEDIA_LEVEL -> Countdown.Outcome(VERIFIED,"5/10",true,"5/10")
+                else -> error("unexpected adapter")
+            }
+        }
+        check(observed.map { it.state } == listOf(UNKNOWN, VERIFIED))
+        check(observed.last().receipt!!.observation != observed.first().receipt!!.observation)
+        val partial = timer.execute(owner,GoalFrame.parse("Cek baterai lalu hitung 5 kali 7"),{true}) {
+            check(it.op == GoalFrame.Op.POWER)
+            Countdown.Outcome(HELD,"unavailable")
+        }
+        check(partial.map { it.state } == listOf(HELD, VERIFIED) && "35" in partial.last().text)
         val job = launch(start=CoroutineStart.UNDISPATCHED) {
             timer.execute(owner,GoalFrame.parse("Cek baterai dan naikkan volume media"),{true}) {
                 if (it.op==GoalFrame.Op.POWER) awaitCancellation()

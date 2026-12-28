@@ -51,11 +51,12 @@ class Android25Test {
                     val events = java.util.Collections.synchronizedList(mutableListOf<GoalEvent>())
                     var reply = ""
                     var writes = 0
+                    val speech = mutableListOf<String>()
                     val probe = object : ChatOrchestratorListener, LocalObserver {
                         override fun onUserMessageAdded(text: String) {}
                         override fun onAiMessageAdded(text: String) { reply=text }
                         override fun onAiMessageUpdated(text: String) { reply=text }
-                        override fun onSpeechRequested(text: String) {}
+                        override fun onSpeechRequested(text: String) { speech.add(text) }
                         override fun onProcessingStateChanged(isProcessing: Boolean) {}
                         override fun frame(frame: GoalFrame) {}
                         override fun event(event: GoalEvent) { events.add(event) }
@@ -71,6 +72,11 @@ class Android25Test {
                         chat.handleMessage(input,app,probe)
                         check(parts.all { it in reply }) { "turn misses at event count ${events.size}" }
                     }
+                    say("Tolong periksa pekerjaan berjalan", "0 berjalan")
+                    check(speech.isEmpty())
+                    say("Hitung 17 tambah 4", "= 21")
+                    check(speech.single() == reply)
+                    speech.clear()
                     val awareness = DeviceAwareness(app,chat.memoryManager)
                     check(PowerRecovery.read(app)==null && awareness.batteryReply(false,false)=="Baterai tidak tersedia.")
                     say("Cek baterai dan hitung 8 kali 3","belum diketahui","= 24")
@@ -79,8 +85,10 @@ class Android25Test {
                     say("Cek pekerjaan tertunda dan cek baterai dan naikkan volume media","pekerjaan profil","68%","mode ON")
                     check(writes==0 && audio.getStreamVolume(music)==4)
                     check(ModeStore(app).set(AsuMode.ON))
+                    speech.clear()
                     say("Periksa tugas gagal dan hitung 6 kali 9","0 gagal","= 54")
                     say("Status pekerjaan Termux terakhir dan hitung 6 kali 9","Termux","= 54")
+                    check(speech.isEmpty())
                     say("Pasang timer 9 menit dan cek pekerjaan tertunda","sisa 9 menit","pekerjaan profil")
                     say("Hitung 12 kali 3 dan cek baterai dan catat hasil hitungan","= 36","68%","• 36")
                     say("Ralat timer jadi 7 menit","sisa 7 menit")
