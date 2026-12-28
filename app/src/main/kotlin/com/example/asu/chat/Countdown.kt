@@ -1,6 +1,8 @@
 package com.example.asu.chat
 
 import android.os.SystemClock
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.example.asu.ExecutionControl
@@ -35,7 +37,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
     private fun read(owner: ExecutionControl.Ticket, time: Long) =
         clock?.takeIf { it.owner == owner && time >= it.start && time < it.end }
 
-    private var referent: Clock? = null
+    @Volatile private var referent: Clock? = null
     @Synchronized fun clearReference() { referent = null }
 
     internal enum class State { HELD, UNKNOWN, VERIFIED }
@@ -55,13 +57,28 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         val results = mutableListOf<Outcome>()
         val priorReference = referent
         referent = null
+        // Only an all-read frame can run out of order. Bound fan-out to two
+        // distinct sensors and keep presentation in the original order.
+        if (owner.owner != null && !frame.planOnly && frame.tasks.size == 2 &&
+            frame.tasks.map { it.op }.toSet() == setOf(Op.POWER,Op.MEDIA_LEVEL) &&
+            frame.tasks.all { !it.denied && !it.exception && it.condition.isEmpty() && it.dependency == null }) {
+            return@withLock coroutineScope {
+                frame.tasks.map { task ->
+                    async {
+                        if (!current()) held("Periksa sesi dan mode ON.")
+                        else route(task) ?: held("Pembacaan perangkat belum tersedia.")
+                    }
+                }.map { it.await() }
+            }
+        }
         val replacement = frame.tasks.filter { it.op == Op.REPLACE && !it.denied }
         val starts = frame.tasks.filter { it.op == Op.START && !it.denied }
         val correction = replacement.singleOrNull()?.takeIf {
             starts.size == 1 && it.condition.isEmpty() && it.dependency == null &&
                 frame.tasks.indexOf(it) == frame.tasks.indexOf(starts.first()) + 1
         }
-        val preview = frame.planOnly || replacement.isNotEmpty() && correction == null || starts.size > 1
+        val timeConflict = replacement.isNotEmpty() && correction == null || starts.size > 1
+        val preview = frame.planOnly
         for ((index,original) in frame.tasks.withIndex()) {
             val task = if (original.op == Op.START && !original.denied && correction != null)
                 original.copy(value=correction.value) else original
@@ -79,6 +96,14 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 Op.WIFI -> "Wi-Fi"
                 Op.ONLINE -> "akses daring"
                 Op.ALARM -> "alarm jam"
+                Op.SYSTEM_TIMER -> "timer Android"
+                Op.CHECK_SCHEDULE -> "cek jadwal"
+                Op.AT,Op.REMIND -> "jadwalkan"
+                Op.CANCEL_REMINDER -> "batalkan jadwal"
+                Op.RESCHEDULE -> "ubah jadwal"
+                Op.CALC -> "hitung"
+                Op.POWER -> "cek baterai"
+                Op.MEDIA_LEVEL -> "cek volume media"
                 else -> ""
             } + " " + task.value + when (task.qualifier) {
                 "minutes" -> " menit"
@@ -100,7 +125,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 task.denied -> held("Larangan dipertahankan • ${label.trim()}.")
                 task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.")
                 task.exception || frame.tasks.any(resolved::conflicts) -> held("$step ditahan karena larangan.")
-                preview -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.")
+                preview || timeConflict && task.op in setOf(Op.START,Op.REPLACE,Op.EXTEND,Op.STOP) -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.")
                 dependency != null && results.getOrNull(dependency-1)?.state != State.VERIFIED ->
                     held("$step ditahan sampai langkah $dependency terverifikasi.")
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
@@ -111,7 +136,9 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
                 task.reference == "previous" && (priorReference == null || priorReference !== read(owner,now())) ->
                     held("Objek mana yang ingin dihentikan, timer Chat atau tugas lain?")
-                task.op in setOf(Op.START,Op.STOP,Op.EXTEND) && results.any { it.state == State.UNKNOWN } ->
+                task.op in setOf(Op.START,Op.STOP,Op.EXTEND) && results.indices.any {
+                    frame.tasks[it].op in setOf(Op.START,Op.STOP,Op.EXTEND) && results[it].state == State.UNKNOWN
+                } ->
                     held("Hasil timer sebelumnya belum pasti. Periksa timer sebelum perubahan berikutnya.")
                 task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) ->
                     change(owner,resolved,current)

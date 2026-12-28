@@ -26,7 +26,8 @@ private val effects = java.util.concurrent.locks.ReentrantLock()
 /** Called only from the guarded local frame on IO. Never exposed to provider proposals. */
 internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket, task: GoalFrame.Task,
                                   current: () -> Boolean): Outcome? {
-    if (!effects.tryLock()) return held("Perangkat sedang digunakan. Tidak ada percobaan baru.")
+    val reading = task.op in setOf(Op.POWER,Op.MEDIA_LEVEL)
+    if (!reading && !effects.tryLock()) return held("Perangkat sedang digunakan. Tidak ada percobaan baru.")
     var sent = false
     fun admit(): Boolean {
         if (!current() || ticket.owner == null || !ExecutionControl.valid(ctx,ticket)) return false
@@ -47,6 +48,13 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
                     ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                     ?.takeIf { it in 0..100 } ?: return held("Baterai belum terbaca.")
                 Outcome(State.VERIFIED,"Baterai terbaca $level%.",true)
+            }
+            Op.MEDIA_LEVEL -> {
+                val audio = ctx.getSystemService(AudioManager::class.java) ?: return held("Audio tidak tersedia.")
+                val level = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                if (max <= 0 || level !in 0..max) return held("Volume belum terbaca.")
+                Outcome(State.VERIFIED,"Volume media terbaca $level/$max.",true)
             }
             Op.VOLUME -> {
                 if (task.qualifier != "media") return held("Sebutkan volume media agar kanalnya jelas.")
@@ -93,7 +101,7 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
         throw e
     } catch (_: Exception) {
         return if (sent) uncertain else held("Akses perangkat tidak tersedia. Belum dijalankan.")
-    } finally { effects.unlock() }
+    } finally { if (!reading) effects.unlock() }
 }
 
 internal fun hour24(hour: Int, period: String): Int? = when {

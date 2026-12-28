@@ -142,6 +142,8 @@ new22 = {"app\tcom.example.asu.chat.Challenge22Test\tfrozen"}
 new22.update("app\tcom.example.asu.chat.Device22Test\t"+method+suffix
              for method in ("relativeAndWallSlots","staleDeliveryAndRevocation","ownerAndMode","hardware","intentsAreNotProof")
              for suffix in ("[29]",""))
+new22.add("app\tcom.example.asu.chat.Guard22Test\trestrictions")
+new22.update("app\tcom.example.asu.chat.ChatProbe22Test\teffects"+suffix for suffix in ("[29]",""))
 if any(identities.count(case) != 1 for case in new22):
     raise SystemExit("Missing or duplicate WO22 controls")
 prior62 = [entry for entry in identities if entry not in new22]

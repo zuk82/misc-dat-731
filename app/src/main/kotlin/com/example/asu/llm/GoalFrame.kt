@@ -16,7 +16,7 @@ internal data class GoalFrame(
         READ("sisa waktu terbaca"), NOTE("draf tampil di Chat"), OPEN("aplikasi tujuan terverifikasi"),
         ALARM("waktu alarm terbaca"), TORCH("status senter terbaca"), VOLUME("volume terbaca"),
         ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
-        CALC("hasil lokal"), POWER("persentase teramati"), SYSTEM_TIMER("timer Android teramati"),
+        CALC("hasil lokal"), POWER("persentase teramati"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
         REMIND("jadwal tercatat"), AT("jadwal kalender tercatat"), RESCHEDULE("jadwal berubah"),
         CHECK_SCHEDULE("jadwal terbaca"), CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
     }
@@ -25,9 +25,22 @@ internal data class GoalFrame(
         val denied: Boolean = false, val condition: String = "", val exception: Boolean = false,
         val dependency: Int? = null, val recipient: String = "", val reference: String = "", val missing: String = ""
     ) {
-        fun conflicts(other: Task) = other.denied && op == other.op &&
-            (other.value.isBlank() || value.equals(other.value,true)) &&
-            (other.qualifier.isBlank() || qualifier == other.qualifier)
+        fun conflicts(other: Task): Boolean {
+            if (!other.denied) return false
+            // A prohibition applies to the object even when a different Android
+            // adapter, unit or implicit channel is selected for the positive step.
+            if (other.op == Op.OPEN) {
+                if (op in setOf(Op.ALARM,Op.SYSTEM_TIMER) &&
+                    other.value.lowercase() in setOf("jam","clock","alarm","timer")) return true
+                if (op == Op.WIFI && other.value.lowercase() in setOf("setelan","pengaturan","settings")) return true
+            }
+            if (op == Op.CANCEL_REMINDER && qualifier == "persistent" && other.op == Op.STOP) return true
+            val timer = op == Op.SYSTEM_TIMER || op == Op.REMIND && qualifier == "persistent"
+            val same = op == other.op || timer && other.op == Op.START
+            if (!same || other.value.isNotBlank() && !value.equals(other.value,true)) return false
+            return other.qualifier.isBlank() || qualifier == other.qualifier ||
+                timer && other.qualifier == "minutes" || op == Op.VOLUME && other.qualifier == "default"
+        }
     }
 
     /** History may fill a slot. It cannot expand the original data boundary. */
@@ -80,10 +93,12 @@ private object GoalClauses {
         val tasks = mutableListOf<GoalFrame.Task>()
         var start = plan?.range?.last?.plus(1) ?: 0
         var dependency: Int? = null
+        var coordinatedDenial = false
         fun append(end: Int) {
             val part = text.substring(start,end).trim()
             if (part.isEmpty()) return
-            tasks += parsePart(part).copy(dependency=dependency)
+            val parsed = parsePart(part)
+            tasks += parsed.copy(dependency=dependency, denied=parsed.denied || coordinatedDenial)
             dependency = null
         }
         for (split in join.findAll(masked,start)) {
@@ -94,6 +109,8 @@ private object GoalClauses {
                 if (condition.find(prefix)?.range?.first == 0 && !command.containsMatchIn(prefix)) continue
             }
             append(split.range.first)
+            coordinatedDenial = tasks.lastOrNull()?.denied == true &&
+                split.value.trim().lowercase() in setOf("dan","serta","sambil",", dan")
             if (split.value.trim(' ', ',',';').lowercase() in setOf("lalu","kemudian","terus","setelah itu"))
                 dependency = tasks.size.takeIf { it > 0 }
             start = split.range.last + 1
@@ -102,14 +119,14 @@ private object GoalClauses {
         val known = tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.STOP,Op.READ,Op.NOTE,Op.CHOICE) }
         if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
         val device = tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
-            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC) }
+            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
         if (!device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
         if (!device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
         if (tasks.size == 1 && tasks.first().op == Op.NOTE && plan == null && !tasks.first().denied &&
             tasks.first().condition.isEmpty()) return empty
         // No execution from a broken quote, ambiguous alternative or unresolved guard.
         val unsafe = QuotedContent.segments(text).any { !it.closed } ||
-            tasks.any { it.op == Op.OTHER } || ('?' in masked && tasks.any { it.op != Op.READ }) ||
+            tasks.any { it.op == Op.OTHER } || ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
             tasks.any { it.op == Op.CHOICE } ||
             tasks.any { it.condition.isNotBlank() && it.dependency == null } &&
                 Regex("""(?i)\b(?:dan|serta)\b""").containsMatchIn(masked.substringBefore('.'))
@@ -162,6 +179,8 @@ private object GoalClauses {
             return GoalFrame.Task(Op.CALC,it.groupValues.drop(1).joinToString(" "))
         }
         if (Regex("""(?:cek|lihat|periksa) (?:baterai|batre|daya)""").matches(line)) return GoalFrame.Task(Op.POWER)
+        if (line in setOf("cek volume media","lihat volume media","periksa volume media","berapa volume media"))
+            return GoalFrame.Task(Op.MEDIA_LEVEL)
         if (line == "cek pengingat") return GoalFrame.Task(Op.CHECK_SCHEDULE)
         if (line == "cek timer persisten") return GoalFrame.Task(Op.CHECK_SCHEDULE,qualifier="persistent")
         if (line == "batalkan timer persisten") return GoalFrame.Task(Op.CANCEL_REMINDER,qualifier="persistent")
@@ -181,6 +200,8 @@ private object GoalClauses {
             }
             return GoalFrame.Task(op,it.groupValues[2],"minutes")
         }
+        if (line in setOf("buka setelan wifi","buka pengaturan wifi","buka pengaturan wi-fi","buka setelan wi-fi"))
+            return GoalFrame.Task(Op.WIFI,"settings")
         if (remaining.matches(line)) return GoalFrame.Task(Op.READ,reference="timer")
         stop(body)?.let { return it }
         if (denied) when {
