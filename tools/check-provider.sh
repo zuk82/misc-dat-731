@@ -24,7 +24,9 @@ ready() {
     local xml=/sdcard/asu-h09.xml
     local blocked=0
     foreground || blocked=1
-    timeout 5 adb -e shell ps -A -o PID,PPID,COMM | python3 tools/terminal-state.py process || blocked=1
+    local host
+    host=$(timeout 5 adb -e shell pidof com.termux | tr -d '\r') || blocked=1
+    timeout 5 adb -e shell ps -A -o PID,PPID,NAME | python3 tools/terminal-state.py process "$host" || blocked=1
     timeout 6 adb -e shell dumpsys window policy | python3 tools/terminal-state.py screen || blocked=1
     timeout 5 adb -e shell rm -f "$xml" || return 1
     timeout 15 adb -e shell uiautomator dump "$xml" >/dev/null || { echo 'H09 dump=false'; return 1; }

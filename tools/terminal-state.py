@@ -16,8 +16,8 @@ elif mode == 'top':
     print('H09 top_blocks', len(blocks), 'active', len(active), 'target', ok)
 elif mode == 'process':
     rows = [row.split() for row in data.splitlines() if len(row.split()) == 3]
-    hosts = [pid for pid, _, name in rows if name == 'com.termux']
-    children = [name for _, parent, name in rows if parent in hosts and name in ('bash', 'sh', 'zsh', 'fish', 'login')]
+    hosts = [pid for pid, _, name in rows if pid.isdigit() and pid == sys.argv[2]]
+    children = [name for _, parent, name in rows if parent in hosts and name.rsplit('/', 1)[-1].removeprefix('-') in ('bash', 'sh', 'zsh', 'fish')]
     ok = len(hosts) == 1 and len(children) == 1
     print('H09 process', len(hosts), 'shell_children', len(children))
 elif mode == 'screen':

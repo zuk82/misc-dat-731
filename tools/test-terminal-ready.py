@@ -56,7 +56,7 @@ for mode, body, ok in (
     ("process", process, True), ("process", process.replace("56 55", "56 11"), False),
     ("process", process + "\n57 55 bash", False), ("screen", "mShowingLockscreen=true", False)
 ):
-    result = subprocess.run([sys.executable, script, mode], input=body+"\nPRIVATE_FIXTURE",
+    result = subprocess.run([sys.executable, script, mode, "55"], input=body+"\nPRIVATE_FIXTURE",
                             text=True, capture_output=True, timeout=3)
     assert result.returncode == int(not ok) and "PRIVATE_FIXTURE" not in result.stdout + result.stderr
     print("PASS", mode, ok)

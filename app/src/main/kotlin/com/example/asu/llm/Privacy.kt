@@ -9,15 +9,27 @@ internal data class PayloadScope(
         private val restrict = Regex("""(?i)\b(?:tanpa|jangan|hindari|kecuali|tidak usah|nggak usah|jangan pernah)(?: (?:ikut|ikutkan|pakai|gunakan|kirim|bawa|lampirkan|sertakan|menyertakan|memakai|membawa|mengirim|melihat|akses|membaca|melampirkan|memasukkan|memanfaatkan|isi|data|dari|juga|semua|ke))* ((?:riwayat|obrolan|percakapan|chat|konteks|memori|ingatan|lampiran|dokumen|berkas|file|fallback|cadangan|penyedia lain|layanan lain)\b(?: (?:dan|atau|maupun) (?:riwayat|obrolan|percakapan|chat|konteks|memori|ingatan|lampiran|dokumen|berkas|file)\b)*)""")
         private val onDevice = Regex("""(?i)\b(?:tetap|tinggal|simpan|biarkan|cukup|hanya)\b[^.!?;]{0,45}\bdi (?:hp|ponsel|perangkat|gawai)(?:ku| saya| ini)?\b""")
         private val minimal = Regex("""(?i)\b(?:hanya|cuma) (?:pesan|pertanyaan|permintaan) (?:ini|sekarang)\b""")
+        // Only a single, closed language example can be data. Keep payload
+        // limits on the full text even when provider selection ignores the example.
+        private val language = Regex("""(?:tolong )?(?:(?:pakai|gunakan|lewat) (?:gemini|groq) (?:untuk )?)?(?:apa arti|apa makna|jelaskan|menjelaskan|terjemahkan)(?: kata| istilah| kalimat| frasa)?""")
+        private fun instruction(text: String): String {
+            val sample = com.example.asu.policy.QuotedContent.segments(text).singleOrNull() ?: return text
+            if (!sample.closed || !language.matches(text.take(sample.start).trim())) return text
+            val tail = text.drop(sample.end + 1).trim().trimEnd('.', '?', '!')
+            if (tail.isNotEmpty() && !Regex("""(?:lewat|via|pakai|gunakan) (?:gemini|groq)""").matches(tail)) return text
+            return com.example.asu.policy.QuotedContent.mask(text)
+        }
+
         fun of(raw: String): PayloadScope {
             val text = raw.lowercase().replace(Regex("""\s+""")," ")
             val only = minimal.containsMatchIn(text)
             val limits = restrict.findAll(text).joinToString(" ") { it.groupValues[1] }
             fun permits(terms: String) = !only && !Regex(terms).containsMatchIn(limits)
             val history = permits("riwayat|obrolan|percakapan|chat|konteks")
-            return PayloadScope(restrict.replace(text, " "), history,
+            val command = instruction(text)
+            return PayloadScope(restrict.replace(command, " "), history,
                 history && permits("memori|ingatan"), permits("lampiran|dokumen|berkas|file"),
-                !Regex("fallback|cadangan|lain").containsMatchIn(limits), onDevice.containsMatchIn(text))
+                !Regex("fallback|cadangan|lain").containsMatchIn(limits), onDevice.containsMatchIn(command))
         }
     }
 }

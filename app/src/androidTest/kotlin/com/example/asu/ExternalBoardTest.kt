@@ -80,6 +80,15 @@ class ExternalBoardTest {
             check(!absent.isSuccess)
             if (phase == "external") {
                 check(ticket.readText().toInt() != Process.myPid())
+                val mixed = say("Catat jeruk lalu set timer dua menit")
+                check("jeruk" in mixed && "Belum disimpan" in mixed && "2 menit" in mixed)
+                val before = android.os.SystemClock.elapsedRealtime()
+                delay(1200)
+                val remaining = say("Timer tadi tinggal berapa menit?")
+                val elapsed = android.os.SystemClock.elapsedRealtime() - before
+                check(elapsed >= 1000 && "1 menit" in remaining)
+                check("dihentikan" in say("Hentikan timer Chat"))
+                check("Tidak ada" in say("Cek sisa timer"))
                 repeat(2) { check("belum pasti" in say("status peluncuran")) }
                 check(memory.listDVerifiedExperiences(action = ToolRegistry.OPEN_URI).isEmpty())
             }

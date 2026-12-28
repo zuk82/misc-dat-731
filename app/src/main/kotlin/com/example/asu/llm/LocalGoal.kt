@@ -50,8 +50,8 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
         private val omit = Regex("""(?i)^jangan ([^,.]{1,64})[,.] (.+)$""")
         private val open = Regex("""(?i)(?:boleh(?:in)? (?:aku |saya )?lihat aplikasi|bukain(?: aplikasi)?|buka(?: aplikasi)?) $NAME(?: saja)?""")
         private val alarm = Regex("""(?i)(?:bangun(?:kan|in)(?: aku| gue| saya)?|(?:atur|pasang|setel|buat) alarm) (?:jam|pukul) $N(?: (subuh|pagi|siang|sore|malam))?(?:,? (?:eh )?(?:ganti|ralat|maksudku) (?:jam )?$N)?""")
-        private val duration = Regex("""(?i)(?:atur|setel|pasang|mulai|buat) (?:timer|hitung mundur) $N menit""")
-        private val extend = Regex("""(?i)tambah(?:kan)? $N menit(?: (?:ke |untuk )?(?:timer|yang)(?: tadi)?)?""")
+        private val duration = Regex("""(?i)(?:atur|setel|pasang|mulai|buat|set|bikin) (?:timer|hitung mundur) $N menit""")
+        private val extend = Regex("""(?i)tambah(?:kan|in)? $N menit(?: (?:ke |untuk )?(?:timer|yang)(?: tadi)?)?""")
         fun parse(input: String): LocalGoal? {
             if (input.length !in 4..240) return null
             val line = input.trim().replace(Regex("""\s+"""), " ").trimEnd('.','!','?')

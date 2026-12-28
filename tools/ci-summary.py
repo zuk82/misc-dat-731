@@ -125,7 +125,17 @@ for case in (1,9):  # valid information lost and unsupported claim published
         continue
     raise SystemExit("WO19 gate accepted a corrupted result")
 print("CH19 negative controls detected false rejection and false acceptance")
-previous = [entry for entry in identities if entry not in new19]
+new20 = {"app\tcom.example.asu.chat.Challenge20Test\tmeasure",
+         "app\tcom.example.asu.chat.Boundary20Test\tmixedContinuation",
+         "app\tcom.example.asu.chat.Boundary20Test\tprivacyBoundary"}
+if any(identities.count(case) != 1 for case in new20):
+    raise SystemExit("missing WO20 controls")
+prior = [entry for entry in identities if entry not in new20]
+digest57 = hashlib.sha256("\n".join(sorted(prior)).encode()).hexdigest()
+if len(prior) != 2866 or digest57 != "ec150c52191fa5a36530571e06bc6fd8b505eb75a111b881857316d8c67edb11":
+    raise SystemExit("CI57 identities changed " + digest57)
+print("JUNIT CI57", len(prior), digest57)
+previous = [entry for entry in prior if entry not in new19]
 digest54 = hashlib.sha256("\n".join(sorted(previous)).encode()).hexdigest()
 if len(previous)!=2860 or digest54!="248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f":
     raise SystemExit("CI54 identities changed "+digest54)

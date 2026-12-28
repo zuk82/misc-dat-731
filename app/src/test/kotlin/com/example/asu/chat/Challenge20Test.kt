@@ -30,6 +30,7 @@ class Challenge20Test {
                     val goal = Countdown().match(q) ?: LocalGoal.parse(q)
                     val device = DeviceRequest.parse(q)
                     when {
+                        goal?.capability == "mixed" -> "mixed:" + goal.value + "+" + goal.qualifier
                         goal != null -> goal.capability + ":" + goal.value
                         device?.next != null -> "pair:" + device.names.single() + "+" + device.next
                         device != null -> "device"
