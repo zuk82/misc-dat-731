@@ -1,0 +1,15 @@
+{
+  "inherited": 2919,
+  "sha256_inherited": "5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50",
+  "total": 2926,
+  "sha256": "1b8e866eae12185dbd2e9f1d8d827b9e3e2af2cb68ada9c749454a0892565e90",
+  "additions": [
+    "app\tcom.example.asu.chat.Android25Test\tcomposedChat",
+    "app\tcom.example.asu.chat.Challenge25Test\tpaired",
+    "app\tcom.example.asu.chat.Contract25Test\tunknownAndCancellation",
+    "app\tcom.example.asu.chat.Contract25Test\tsyntheticBodies",
+    "app\tcom.example.asu.chat.Contract25Test\tbindingAndMutationControls",
+    "app\tcom.example.asu.chat.Contract25Test\tmemoryAndExpiry",
+    "app\tcom.example.asu.chat.Mixed25Test\twiderStatus"
+  ]
+}

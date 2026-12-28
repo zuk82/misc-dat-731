@@ -1,0 +1,13 @@
+id	status	symptom	correction	proof
+25-01	VERIFIED_LOCALLY	Klausa independen hilang	GoalFrame dan LocalProjection	CH25-results.tsv, composition.tsv
+25-02	VERIFIED_LOCALLY	Tujuan revisi dan versi tidak konsisten	Objek timer terikat sesi dan versi	Contract25Test, Android25Test
+25-03	VERIFIED_LOCALLY	Klaim terlalu awal dan penulisan setelah UNKNOWN	Klaim di batas efek dan pagar satu giliran	first-run.txt, Contract25Test
+25-04	VERIFIED_LOCALLY	Pengukuran usia dan nilai daya berbeda	DeviceObservation dan ReadStrategy	Android25Test, ReadStrategyTest
+25-05	PARTIAL	Konteks luas dan risiko ekspor saat izin berubah	Batasi pemilihan dan periksa transport berulang	Contract25Test, transport.tsv, memory-relevance.tsv. Socket nyata belum diukur
+25-06	VERIFIED_LOCALLY	Siklus dependensi #69	Validitas pada awareness dan pemetaan di Chat	PackageDependencyArchitectureTest
+25-07	VERIFIED_EMULATOR	Konflik READY H09 #69	Tunggu pemulihan sebelum publikasi fixture	CI #70 API 29, sumber 7568cdc
+25-08	VERIFIED_LOCALLY	Panggilan suara laporan privat #70	Teks untuk laporan privat. Aritmetika tetap bersuara	BriefOutcomeTest, Android25Test
+25-09	VERIFIED_LOCALLY	Koreksi membawa topik tak diminta	Simpan topik sesi dan filter tugas	Contract25Test, Mixed25Test
+25-10	VERIFIED_LOCALLY	Tidak ada bukti file untuk hasil umum	Ringkasan proses terikat sesi dengan batas bukti	FileEffects, Android25Test, Brief 26
+25-11	VERIFIED_LOCALLY	Tanggal hasil tidak diperiksa	Cocokkan waktu catatan sesi sebelum laporan	TermuxJobManager, Android25Test, Brief 28
+25-12	PARTIAL	Biaya JVM semula tercampur build	Uji ulang terisolasi dan bergantian	performance.json. Biaya ponsel belum diukur
