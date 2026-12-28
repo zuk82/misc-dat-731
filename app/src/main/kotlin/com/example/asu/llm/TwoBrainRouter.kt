@@ -70,7 +70,7 @@ class TwoBrainRouter(
             else original.restrictedBy(GoalFrame.parse(userPrompt))
         val turn = aiBrain.authorized(frame,stillCurrent)
         val required = turn.providers
-        val payloadScope = frame.payload
+        val payloadScope = turn.scope
         fun unavailable() = BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
             "Pemrosesan daring dibatasi. Saya belum bisa menjawabnya dengan kemampuan lokal.")
 
@@ -126,10 +126,11 @@ class TwoBrainRouter(
         // 2. Ambil konteks memori aktif yang relevan sebelum penalaran AI Online.
         // The scope captured before the read must still be current when the prompt is
         // assembled, otherwise the retrieved memory belongs to a previous profile.
-        if (frame.localPlan || required.isEmpty() || !turn.current() ||
-            (!payloadScope.documents && safePrompt != safeMandate)) return@withContext unavailable()
+        if (original.localPlan || frame.localPlan || required.isEmpty() || !turn.current() ||
+            (!payloadScope.documents && userPrompt != original.objective)) return@withContext unavailable()
         val memoryScopeBefore = currentScope?.invoke()
         val retrievedMemory = if (payloadScope.memory && required.isNotEmpty()) memoryManager?.retrieveRelevantContext(safePrompt).orEmpty() else ""
+        if (!turn.current() || currentScope?.invoke() != memoryScopeBefore) return@withContext unavailable()
         val activeMemoryContext =
             if (retrievedMemory.isBlank() || currentScope == null) retrievedMemory
             else if (currentScope.invoke() == memoryScopeBefore) retrievedMemory else ""

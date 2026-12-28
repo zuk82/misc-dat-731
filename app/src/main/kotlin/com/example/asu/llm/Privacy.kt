@@ -12,9 +12,9 @@ internal data class PayloadScope(
         // modifiers. A prohibition can precede or follow the channel it limits.
         private val device = setOf("perangkat","hp","gawai","ponsel","telepon","device","handset")
         private val remote = setOf("internet","jaringan","network","server","cloud","daring","online",
-            "web","eksternal","keluar","luar","unggah","upload","bagikan","teruskan","provider","penyedia","dibagikan","disebarkan","sebarkan","diunggah","diteruskan","share","koneksi")
+            "model","llm","bot","chatbot","api","remote","pemroses","mesin","ai","web","eksternal","keluar","luar","unggah","upload","bagikan","teruskan","provider","penyedia","dibagikan","disebarkan","sebarkan","diunggah","diteruskan","share","koneksi")
         private val limit = setOf("jangan","tanpa","dilarang","hindari","larang","stop","blokir","batasi",
-            "tidak","tak","nggak","gak","ga","never","no","without","jgn","usah","enggak","ngga","janganlah")
+            "bukan","jauhi","tolak","menolak","kecuali","cegah","pantang","tidak","tak","nggak","gak","ga","never","no","without","jgn","usah","enggak","ngga","janganlah")
         private val process = setOf("proses","olah","pemrosesan","diproses","diolah","kerjakan","jawab",
             "jalankan","gunakan","pakai","tetap","cukup","sebatas","hanya","khusus","cuma","saja","aja",
             "doang","only","batasi","biarkan","secara","mode","keep")
@@ -24,16 +24,24 @@ internal data class PayloadScope(
             val words = token.findAll(clause).map { it.value.removeSuffix("ku") }.toSet()
             val processing = words.any(process::contains)
             val excluded = words.any(limit::contains)
+            val boundary = words.any(device::contains) &&
+                words.any { it.startsWith("meninggalkan") || it in setOf("keluar","keluarin","lepas","keluarkan","pergi","leave") }
+            val thirdParty = "pihak" in words && words.any { it == "ketiga" || it == "lain" || it == "3" } ||
+                "jarak" in words && "jauh" in words
             val confined = words.any(device::contains) && processing &&
                 words.any { it in setOf("di","ke","pada","dalam","on","ini","sini") }
             val local = words.any { it in setOf("lokal","local","ondevice","offline","luring","locally") }
             confined || "sini" in words && processing && "di" in words ||
                 words.any { it in setOf("rahasiakan","offline","luring") } ||
                 local && (processing || words.size == 1) ||
-                excluded && (words.any(remote::contains) || "ai" in words ||
+                excluded && (words.any(remote::contains) || boundary || thirdParty ||
                     words.any { it.startsWith("kirim") || it.startsWith("mengirim") || it.startsWith("dikirim") } &&
                     words.any { it in setOf("data","pertanyaan","informasi","percakapan","konten","teks","mana","manapun","prompt") })
         }
+        // Detect restrictions before stripping data-class modifiers. A ban on a
+        // destination may share a verb with a ban on a data source.
+        private val unclear = Regex("""\b(?:jangan|tanpa|dilarang|jgn|hindari|tidak boleh|tak boleh|bukan|nggak boleh)\b[^.!?;]*\b(?:kirim\w*|dikirim\w*|ditransfer|transfer|unggah|koneksi|akses|terhubung|bagikan|memakai|pakai|gunakan|melibatkan|libatkan|lewat|melalui|layanan)\b""")
+        private val unrecognizedProvider = Regex("""\b(?:pakai|gunakan|lewat|via|hanya) (?:model|penyedia|provider|ai|llm) (?!gemini\b|groq\b)\w+""")
         private val minimal = Regex("""(?i)\b(?:hanya|cuma) (?:pesan|pertanyaan|permintaan) (?:ini|sekarang)\b""")
         // Only a single, closed language example can be data. Keep payload
         // limits on the full text even when provider selection ignores the example.
@@ -56,7 +64,12 @@ internal data class PayloadScope(
             val stripped = restrict.replace(command, " ")
             // Removing a data restriction must never erase a ban on transmission.
             val transferBan = Regex("""\b(?:jangan|jgn|dilarang|tanpa|tidak boleh|gak usah|nggak usah|hindari)\s+(?:pernah |sampai )?(?:(?:dikirim|kirim|ngirim|mengirim)\w*(?!\w| (?:pesan|sms|email|wa|dulu|ke [a-z]+ (?:via|lewat)))|(?:di)?(?:bagikan|sebar|unggah|upload|share)\w*)\b""")
-            val local = onDevice.containsMatchIn(command) || localInstruction(stripped) ||
+            val ambiguous = boundaries.split(stripped).any { clause ->
+                unclear.containsMatchIn(clause) &&
+                    !Regex("""\b(?:gemini|groq|pesan|sms|wa|email|dulu)\b""").containsMatchIn(clause)
+            }
+            val local = onDevice.containsMatchIn(command) ||
+                localInstruction(stripped) || ambiguous || unrecognizedProvider.containsMatchIn(command) ||
                 transferBan.containsMatchIn(command) ||
                 Regex("""\b(?:jangan|tanpa) (?:mengirim|kirim)(?:kan)? (?:pesan|sms|email) ke (?:server|cloud|internet)\b""").containsMatchIn(command)
             if (local) return PayloadScope(stripped,false,false,false,false,true)

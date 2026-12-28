@@ -62,9 +62,13 @@ class AiBrain(
     internal fun valid(permit: Pair<com.example.asu.prefs.ChatHistoryScope?,String>) = permit == capture()
 
     internal fun mandate(text: String, remember: Boolean): Set<String> {
+        return mandate(GoalFrame.parse(text),remember)
+    }
+
+    internal fun mandate(frame: GoalFrame, remember: Boolean): Set<String> {
         val owner = prefs.recoveryScope()
-        val rule = TurnPolicy.allowed(text)
-        val instruction = PayloadScope.of(text).instruction
+        val rule = frame.providers
+        val instruction = frame.payload.instruction
         val session = Regex("""(?i)\bsesi ini\b""").containsMatchIn(instruction)
         val persist = Regex("""(?i)\b(mulai sekarang|seterusnya|selalu|mulai hari ini)\b""").containsMatchIn(instruction)
         if (remember && (session || persist) && rule != TurnPolicy.providers) {
@@ -78,7 +82,7 @@ class AiBrain(
         val stamp = capture()
         val names = frame.providers intersect TurnPolicy.allowed(frame.payload) intersect
             TurnPolicy.allowed(frame.objective) intersect prefs.providerLimit(stamp.first)
-        return RemoteTurn(names,frame.payload.fallback) {
+        return RemoteTurn(names,frame.payload.fallback,frame.payload) {
             current() && valid(stamp) && (stamp.first == null || prefs.remoteReasoning)
         }
     }
@@ -94,6 +98,7 @@ class AiBrain(
 
     private fun stream(prompt: String, systemInstruction: String?, forceJson: Boolean, meter: ProviderMeter,
                        requiredProvider: String?, turn: RemoteTurn): Flow<String> {
+        if (turn.providers.isEmpty() || !turn.current()) return flow { throw LlmException("Pengiriman dibatasi.") }
         val owner = prefs.recoveryScope()
         val revision = prefs.remoteRevision
         val initialGemini = prefs.geminiApiKey
@@ -258,7 +263,8 @@ class AiBrain(
                                       current: () -> Boolean = { true }): String {
         if (!PayloadScope.of(goal).documents && prompt != goal)
             throw LlmException("Dokumen dibatasi. Tidak mengirim konteks tambahan.")
-        val turn = authorized(GoalFrame.parse(goal),current)
+        val original = GoalFrame.parse(goal)
+        val turn = authorized(original.restrictedBy(GoalFrame.parse(prompt)),current)
         if (turn.providers.isEmpty() || !turn.current()) throw LlmException("Tujuan ini dibatasi ke perangkat.")
         return complete(turn,prompt,systemInstruction,false,ProviderMeter())
     }
@@ -288,7 +294,7 @@ class AiBrain(
 
 
 // Carries the original restriction across cold flows, derived prompts and alternate models.
-internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val current: () -> Boolean) :
+internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val scope: PayloadScope, val current: () -> Boolean) :
     kotlin.coroutines.AbstractCoroutineContextElement(Key) {
     companion object Key : kotlin.coroutines.CoroutineContext.Key<RemoteTurn>
 }

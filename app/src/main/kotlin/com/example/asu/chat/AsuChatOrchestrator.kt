@@ -131,6 +131,7 @@ class AsuChatOrchestrator(
 
     private val fileEffects = FileEffects(prefs, actionExecutor, memoryManager, database)
     private val localAdapter = LocalCapabilityAdapter(memoryManager)
+    private val exportAllowed = ThreadLocal<Boolean>()
     private val historyScopeLocal = ThreadLocal<com.example.asu.prefs.ChatHistoryScope?>()
 
     /** Test and internal entrypoint helper matching the scope installed by handleMessage(). */
@@ -216,7 +217,7 @@ class AsuChatOrchestrator(
                 musicIncomplete -> MusicPlanCompletenessPolicy.buildRefinementPrompt(planJson, goal)
                 else -> PlanRefinement.buildPrompt(planJson, missing)
             }
-            val history = buildConversationContext(goal).second
+            val history = buildConversationContext(GoalFrame.parse(goal),refinementPrompt,current).second
             val brain = twoBrainRouter.routeAndExecute(refinementPrompt, context, history, mandate = goal, stillCurrent = current)
             val revisedJson = brain.planJson
             val revised = if (brain.isPlan && revisedJson != null) multiStepPlanner.parsePlan(revisedJson, goal, context) else null
@@ -497,7 +498,7 @@ class AsuChatOrchestrator(
         if (!prefs.isCurrentChatHistoryScope(scope)) return
         val id = chatDao.insertMessage(
             MessageEntity(role = role, content = content, ownerProfileId = scope.profileId,
-                conversationSessionId = scope.sessionId, promptEligible = eligible)
+                conversationSessionId = scope.sessionId, promptEligible = eligible && exportAllowed.get() == true)
         )
         if (!prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(id)
     }
@@ -745,7 +746,7 @@ class AsuChatOrchestrator(
 
             val brain = followUpBrainOverride?.invoke(prompt)
                 ?: run {
-                val history = buildConversationContext(goal).second
+                val history = buildConversationContext(GoalFrame.parse(goal),prompt,::stageCurrent).second
                 twoBrainRouter.routeAndExecute(prompt, context, history, mandate = goal, stillCurrent = ::stageCurrent)
             }
             if (stageChainJobs.isStopRequested(chainId)) {
@@ -1567,15 +1568,19 @@ class AsuChatOrchestrator(
         persistConversationMessage("ai", msg)
     }
 
-    private suspend fun buildConversationContext(currentText: String): Pair<String, String> {
-        if (com.example.asu.llm.TurnPolicy.allowed(currentText).isEmpty() ||
-            !com.example.asu.llm.PayloadScope.of(currentText).history) return currentText to ""
+    private suspend fun buildConversationContext(original: GoalFrame, prompt: String,
+                                                 current: () -> Boolean): Pair<String, String> {
+        val currentText = original.objective
+        val frame = if (prompt == currentText) original else original.restrictedBy(GoalFrame.parse(prompt))
+        val permit = aiBrain.authorized(frame,current)
+        if (frame.localPlan || permit.providers.isEmpty() || !permit.scope.history ||
+            prompt != currentText && !permit.scope.documents || !permit.current()) return currentText to ""
         val scope = historyScopeLocal.get() ?: return currentText to ""
         if (!prefs.isCurrentChatHistoryScope(scope)) return currentText to ""
         return withCancellationSafeFallback(fallback = currentText to "") {
             countdown.observer?.history()
             val recent = chatDao.getPromptContextMessagesForScope(scope.profileId, scope.sessionId, 10)
-            if (!prefs.isCurrentChatHistoryScope(scope)) return@withCancellationSafeFallback currentText to ""
+            if (!permit.current() || !prefs.isCurrentChatHistoryScope(scope)) return@withCancellationSafeFallback currentText to ""
             val resolvedRequest = ChatHistoryContextBuilder.resolveFollowUp(recent, currentText)
             val history = ChatHistoryContextBuilder.build(recent, currentText)
             if (prefs.isCurrentChatHistoryScope(scope)) resolvedRequest to history else currentText to ""
@@ -1685,12 +1690,13 @@ class AsuChatOrchestrator(
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
         // Only a fresh user turn can establish durable restrictions.
-        val narrowed = aiBrain.mandate(text, remember = true)
+        val parsed = GoalFrame.parse(text)
+        val frame = parsed.copy(providers = aiBrain.mandate(parsed, remember = true))
+        val permit = aiBrain.capture()
         val failed = failedOpen.getAndSet(null)?.takeIf {
             ExecutionControl.valid(context,it.ticket) &&
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
         }
-        val frame = GoalFrame.parse(text)
         countdown.observer?.frame(frame)
         val entryTicket = ExecutionControl.ticket(context)
         if (frame.localPlan) {
@@ -2049,20 +2055,22 @@ class AsuChatOrchestrator(
             }
             return
         }
-        withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket)) {
-            handleMessageInHistoryScope(frame.copy(providers = narrowed), context, listener)
+        withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
+            exportAllowed.asContextElement(frame.exportable)) {
+            handleMessageInHistoryScope(frame, context, listener, permit)
         }
     }
 
     private suspend fun handleMessageInHistoryScope(
         outbound: GoalFrame,
         context: Context,
-        listener: ChatOrchestratorListener
+        listener: ChatOrchestratorListener,
+        initialPermit: Pair<com.example.asu.prefs.ChatHistoryScope?,String>
     ) {
         val text = outbound.objective
         val requestHistoryScope = historyScopeLocal.get()
         val initialOwner = requestHistoryScope ?: prefs.recoveryScope()
-        val initialPermit = aiBrain.capture()
+        if (initialOwner != initialPermit.first) return
         val ticketAtEntry = ExecutionControl.ticket(context)
         // Run privacy/session commands first. Normal turns recover only within the
         // currently active profile/session; D discards projections from stale scopes.
@@ -2238,9 +2246,7 @@ class AsuChatOrchestrator(
             listener.onAiMessageAdded("") // placeholder loading
         }
 
-        val eligible = outbound.providers == com.example.asu.llm.TurnPolicy.providers &&
-            outbound.payload.history && outbound.payload.documents && outbound.payload.memory
-        persistConversationMessage("user", text, eligible)
+        persistConversationMessage("user", text, outbound.exportable)
 
         // Resolve short replies using the immediately preceding clarification before
         // asking either brain to reason. The raw user message remains unchanged in history.
@@ -2255,7 +2261,9 @@ class AsuChatOrchestrator(
         }
         val (effectiveRequestText, conversationHistory) =
             if (outbound.providers.isEmpty() || !outbound.payload.history) text to ""
-            else buildConversationContext(text)
+            else buildConversationContext(outbound,text) {
+                aiBrain.valid(initialPermit) && ExecutionControl.valid(context,ticketAtEntry)
+            }
 
         val activeRequestSequence = requestSequence ?: return@withContext
         val activeChainId = initialChainId ?: return@withContext
@@ -3141,7 +3149,7 @@ class AsuChatOrchestrator(
                 }
             }
             if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit)))
-                persistConversationMessage("ai", fullText,eligible)
+                persistConversationMessage("ai", fullText,outbound.exportable)
 
         } catch (cancelled: CancellationException) {
             throw cancelled

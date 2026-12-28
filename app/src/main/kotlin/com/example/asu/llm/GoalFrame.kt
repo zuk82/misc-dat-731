@@ -57,6 +57,8 @@ internal data class GoalFrame(
     }
 
     val intent by lazy { RequestIntentClassifier.classify(objective) }
+    val exportable get() = providers == TurnPolicy.providers && payload.history &&
+        payload.memory && payload.documents && !payload.local && payload.fallback
     val localPlan get() = tasks.isNotEmpty()
     companion object {
         fun parse(text: String): GoalFrame {
