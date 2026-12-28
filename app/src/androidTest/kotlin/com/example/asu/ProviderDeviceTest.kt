@@ -242,6 +242,9 @@ class ProviderDeviceTest {
             check(ManagedPlan.publish(db,ctx,row,owner))
             check("kemarin" in say("Tinjau tugas kemarin"))
             check(dao.getTask(id) == row && jobs.latestForStep(id,"remaining") == null)
+            val held = say("Periksa daya dulu. Bila di atas 100%, teruskan tugas kemarin")
+            check("Syarat di atas 100%" in held && "ditahan" in held)
+            check(dao.getTask(id) == row && jobs.latestForStep(id, "remaining") == null)
             val reply = say("Lanjutkan tugas kemarin")
             check("Diperiksa 1 dari 1" in reply) { reply }
             // Startup recovery can claim READY between the review and the Chat CAS.
@@ -266,6 +269,8 @@ class ProviderDeviceTest {
                 "read status=${observed.status} plan=${after.status} reason=$reason"
             }
             say("Teruskan tugas kemarin")
+            val guarded = say("Cek baterai dulu. Kalau di atas 0%, lanjutkan pekerjaan kemarin")
+            check("Syarat di atas 0%" in guarded && "ditahan" !in guarded)
             check(jobs.getRecentJobs(60).filter { it.taskId == id } == listOf(observed))
             check(ModeStore(ctx).set(AsuMode.OFF))
             return@runBlocking
