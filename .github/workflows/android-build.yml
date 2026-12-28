@@ -55,7 +55,9 @@ jobs:
         if: always() && hashFiles('candidate.tsv') != ''
         with:
           name: ch24-candidate
-          path: candidate.tsv
+          path: |
+            candidate.tsv
+            adaptive.tsv
           retention-days: 7
       - name: Create temporary debug signing key
         run: |

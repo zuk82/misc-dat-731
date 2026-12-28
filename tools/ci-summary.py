@@ -27,6 +27,21 @@ for module, suites in report.items():
                 if case.find(k) is not None:
                     actual["skipped" if k == "skipped" else k + "s"] += 1
     print("JUNIT", module, json.dumps(actual, sort_keys=True))
+    # Contract IDs and probe status only, even when a later assertion fails.
+    if module == "app" and actual["failures"]:
+        import re
+        for name in ("Challenge24Test", "Adaptive24Test", "Challenge23Test", "Challenge22Test"):
+            path = Path("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat."+name+".xml")
+            if path.exists():
+                for line in ET.parse(path).findtext("system-out","").splitlines():
+                    if re.fullmatch(r"AD24[|][A-Z_0-9,=|]+",line):
+                        print(line)
+                    if line.startswith(("CH24|","CH23|","CH22|")) and re.fullmatch(r"[DH]?[0-9]+", line.split("|")[1]):
+                        fields = line.split("|")
+                        if ((fields[0]=="CH24" and fields[5]!="true") or
+                            (fields[0]=="CH23" and fields[2:7]!=["true","true","true","false","true"]) or
+                            (fields[0]=="CH22" and fields[-1]!="true")):
+                            print("Miss", fields[0], fields[1])
     if totals != actual or any(actual[k] for k in ("failures", "errors", "skipped")):
         raise SystemExit("JUnit verification failed in " + module)
 
@@ -151,7 +166,19 @@ new23.update("app\tcom.example.asu.chat.Scheduler23Test\t"+method+suffix
              for method in ("interruptedClaim","lostAcknowledgement","blockedAndExpired","replacementAndOwner","modeOff")
              for suffix in ("[29]",""))
 new23.update("app\tcom.example.asu.chat.Privacy23Test\t"+method for method in ("scope","boundary"))
-prior64 = [entry for entry in identities if entry not in new23]
+new24 = {"app\tcom.example.asu.chat.Adaptive24Test\t"+method+suffix
+         for method in ("changedValuesAndBoundedRetry","fallbackFailureAndPartialRecovery","scopeAndRevocation",
+                        "explicitToolAndIndependentClauses","wifiLookupNeverRetriesDispatch")
+         for suffix in ("[29]","")}
+new24.update("app\tcom.example.asu.chat.ReadStrategyTest\t"+method for method in
+             ("permissionAndCapabilityBoundaries","cancellationAndRevocation"))
+new24.update("app\tcom.example.asu.chat.Challenge24Test\t"+method for method in ("contracts","mutationGuards"))
+prior65 = [entry for entry in identities if entry not in new24]
+digest65 = hashlib.sha256("\n".join(sorted(prior65)).encode()).hexdigest()
+if any(identities.count(case) != 1 for case in new24) or len(prior65)!=2904 or digest65!="44a3094256ad9bef8924173665efabc1708f319f457eaea78426ab45d9aafcbd":
+    raise SystemExit("WO24 controls or CI65 identities changed " + digest65)
+print("JUNIT CI65",len(prior65),digest65)
+prior64 = [entry for entry in prior65 if entry not in new23]
 digest64 = hashlib.sha256("\n".join(sorted(prior64)).encode()).hexdigest()
 if any(identities.count(case) != 1 for case in new23) or len(prior64)!=2891 or digest64!="9dd1ecad9f054f082c037d812f24aa225a433ed076d4994358e1f473b87e2ec9":
     raise SystemExit("WO23 controls or CI64 identities changed " + digest64)
@@ -230,3 +257,7 @@ if hashlib.sha256(open("app/src/test/resources/challenge23.tsv","rb").read()).he
 if len(rows23)!=60 or any(r[1]!=str(i) or r[2:7]!=["true","true","true","false","true"] for i,r in enumerate(rows23,1)):
     raise SystemExit("CH23 contract failed")
 print("CH23 matched 60 contracts including 12 partial recovery cases")
+
+import subprocess
+import sys
+subprocess.run([sys.executable, "tools/ch24-report.py", "candidate"], check=True)

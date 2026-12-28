@@ -1710,9 +1710,10 @@ class AsuChatOrchestrator(
                 return current() && ModeStore(context).get() == AsuMode.ON
             }
             val outcomes = withContext(Dispatchers.IO + ExecutionControl.element(entryTicket)) {
+                val strategy = if (frame.payload.memory) countdown.strategy else ReadStrategy()
                 countdown.execute(entryTicket,frame,::allowed) { task ->
                     if (task.op != GoalFrame.Op.OPEN) {
-                        DeviceRoutes.perform(context,entryTicket,task,::allowed,countdown.observer)
+                        DeviceRoutes.perform(context,entryTicket,task,::allowed,countdown.observer,strategy)
                     } else if (scope == null || !opening.tryLock()) {
                         Countdown.Outcome(Countdown.State.HELD,"Peluncuran ditahan. Periksa sesi dan tugas aktif.")
                     } else try {

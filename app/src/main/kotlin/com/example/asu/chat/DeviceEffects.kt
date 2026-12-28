@@ -14,6 +14,10 @@ import android.provider.Settings
 import com.example.asu.ExecutionControl
 import com.example.asu.chat.Countdown.Outcome
 import com.example.asu.chat.Countdown.State
+import com.example.asu.chat.ReadStrategy.Goal
+import com.example.asu.chat.ReadStrategy.Method
+import com.example.asu.chat.ReadStrategy.Sample
+import com.example.asu.chat.ReadStrategy.Status
 import com.example.asu.llm.GoalFrame
 import com.example.asu.llm.GoalFrame.Op
 import java.util.concurrent.LinkedBlockingQueue
@@ -25,7 +29,8 @@ private val effects = java.util.concurrent.locks.ReentrantLock()
 
 /** Called only from the guarded local frame on IO. Never exposed to provider proposals. */
 internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket, task: GoalFrame.Task,
-                                  current: () -> Boolean, observer: LocalObserver? = null): Outcome? {
+                                  current: () -> Boolean, observer: LocalObserver? = null,
+                                  strategy: ReadStrategy = ReadStrategy()): Outcome? {
     val reading = task.op in setOf(Op.POWER,Op.MEDIA_LEVEL)
     if (!reading && !effects.tryLock()) return held("Perangkat sedang digunakan. Tidak ada percobaan baru.")
     var sent = false
@@ -44,11 +49,25 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
                 Reminders.update(ctx,ticket,task,observer,current)
             }
             Op.POWER -> {
-                observer?.battery("P")
-                val level = ctx.getSystemService(BatteryManager::class.java)
-                    ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                    ?.takeIf { it in 0..100 } ?: return held("Baterai belum terbaca.")
-                Outcome(State.VERIFIED,"Baterai terbaca $level%.",true)
+                val level = strategy.read<Int>(Goal.BATTERY, ticket, current,
+                    setOf(Method.PROPERTY, Method.BROADCAST), { method, status -> observer?.probe(method, status) }
+                ) { method ->
+                    if (method == Method.PROPERTY) {
+                        observer?.battery("P")
+                        val manager = ctx.getSystemService(BatteryManager::class.java)
+                            ?: return@read Sample(Status.UNAVAILABLE)
+                        val percent = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                        when {
+                            percent == Int.MIN_VALUE -> Sample(Status.UNAVAILABLE)
+                            percent !in 0..100 -> Sample(Status.INVALID)
+                            else -> Sample(Status.VERIFIED, percent)
+                        }
+                    } else {
+                        observer?.battery("B")
+                        PowerRecovery.broadcast(ctx)
+                    }
+                } ?: return held("Baterai belum diketahui. Pembacaan tidak terverifikasi.")
+                Outcome(State.VERIFIED,"Baterai terbaca $level%.",true,"$level%")
             }
             Op.MEDIA_LEVEL -> {
                 val audio = ctx.getSystemService(AudioManager::class.java) ?: return held("Audio tidak tersedia.")
@@ -74,23 +93,25 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
             }
             Op.TORCH -> torch(ctx,task.value == "on",::admit)
             Op.WIFI,Op.ALARM,Op.SYSTEM_TIMER -> {
-                val intents = when (task.op) {
-                    Op.WIFI -> listOf(Intent(Settings.Panel.ACTION_WIFI),Intent(Settings.ACTION_WIFI_SETTINGS))
+                val intent = when (task.op) {
+                    Op.WIFI -> strategy.read<Intent>(Goal.WIFI_HANDLER, ticket, current,
+                        setOf(Method.PANEL, Method.SETTINGS), { method, status -> observer?.probe(method, status) }
+                    ) { method ->
+                        val action = if (method == Method.PANEL) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS
+                        handler(ctx, Intent(action))
+                    }
                     Op.ALARM -> {
                         val hour = hour24(task.value.toInt(),task.qualifier)
                             ?: return held("Perjelas jam alarm pagi atau malam.")
-                        listOf(Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR,hour)
-                            .putExtra(AlarmClock.EXTRA_MINUTES,0))
+                        handler(ctx,Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR,hour)
+                            .putExtra(AlarmClock.EXTRA_MINUTES,0)).value
                     }
-                    else -> listOf(Intent(AlarmClock.ACTION_SET_TIMER)
-                        .putExtra(AlarmClock.EXTRA_LENGTH,task.value.toInt()*60))
+                    else -> handler(ctx,Intent(AlarmClock.ACTION_SET_TIMER)
+                        .putExtra(AlarmClock.EXTRA_LENGTH,task.value.toInt()*60)).value
                 }
-                val intent = intents.firstOrNull {
-                    val handler = ctx.packageManager.resolveActivity(it,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
-                    handler != null && handler.enabled && handler.exported && handler.applicationInfo.enabled &&
-                        handler.packageName != "android" &&
-                        (handler.permission == null || ctx.checkSelfPermission(handler.permission) == PackageManager.PERMISSION_GRANTED)
-                } ?: return held("Rencana ditahan. Handler Android yang sesuai belum tersedia.")
+                    ?: return held("Rencana ditahan. Handler Android yang sesuai belum tersedia.")
+                // Reconcile the same target immediately before the single dispatch.
+                if (handler(ctx,intent).value?.component != intent.component) return stale
                 if (!admit()) return stale
                 ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 if (task.op == Op.WIFI) unknown("Panel Wi-Fi diminta. Tampilan dan perubahan jaringan belum terverifikasi.")
@@ -104,6 +125,19 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
     } catch (_: Exception) {
         return if (sent) uncertain else held("Akses perangkat tidak tersedia. Belum dijalankan.")
     } finally { if (!reading) effects.unlock() }
+}
+
+// Resolve an implicit request every time. Pin the validated component so that
+// a changed default or a second app cannot receive the original dispatch.
+private fun handler(ctx: Context, intent: Intent): Sample<Intent> {
+    val implicit = Intent(intent).setComponent(null)
+    val info = ctx.packageManager.resolveActivity(implicit,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+        ?: return Sample(Status.UNAVAILABLE)
+    if (!info.enabled || !info.applicationInfo.enabled || info.packageName == "android" ||
+        info.packageName.isNullOrBlank() || info.name.isNullOrBlank()) return Sample(Status.UNAVAILABLE)
+    if (!info.exported || info.permission != null && ctx.checkSelfPermission(info.permission) != PackageManager.PERMISSION_GRANTED)
+        return Sample(Status.DENIED)
+    return Sample(Status.VERIFIED, implicit.setClassName(info.packageName,info.name))
 }
 
 internal fun hour24(hour: Int, period: String): Int? = when {

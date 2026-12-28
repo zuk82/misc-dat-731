@@ -113,7 +113,10 @@ private object GoalClauses {
             if (part.isEmpty()) return
             val parsed = parsePart(part)
             val result = parsed.op == Op.NOTE && parsed.value.lowercase() in setOf("hasil","hasilnya","hasil tadi") &&
-                QuotedContent.segments(part).isEmpty() && dependency != null
+                QuotedContent.segments(part).isEmpty() && tasks.isNotEmpty()
+            // A data reference requires the adjacent producer even with "dan".
+            // Never search backward past a failed or ambiguous node for a value.
+            if (result) dependency = tasks.size
             tasks += parsed.copy(dependency=dependency, denied=parsed.denied || coordinatedDenial,
                 reference=if (result) "result" else parsed.reference)
             dependency = null

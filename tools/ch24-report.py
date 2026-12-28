@@ -43,3 +43,11 @@ with open(stage+".tsv","w") as f:
     print("stage id kind understood planned pass authority providers history memory marker trace volume minutes output launched ns".replace(" ","\t"),file=f)
     for r in rows:
         print(stage, *r, sep="\t", file=f)
+
+if stage == "candidate":
+    data = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Adaptive24Test.xml")
+    turns = [x for x in data.findtext("system-out", "").splitlines() if x.startswith("AD24|")]
+    assert all(re.fullmatch(r"AD24[|](29|33)[|][A-Z_0-9,=|]+", line) and line.count("|")==5 for line in turns)
+    assert all(sum(x.startswith("AD24|"+api+"|") for x in turns) == 22 for api in ("29","33"))
+    Path("adaptive.tsv").write_text("api\toperations\ttrace\tprobes\tstates\n"+"".join(
+        x[5:].replace("|","\t")+"\n" for x in turns))

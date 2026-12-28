@@ -13,6 +13,7 @@ import com.example.asu.llm.GoalFrame.Op
 /** One in-chat countdown. No alarm, notification or background polling. */
 internal class Countdown(private val now: () -> Long = { SystemClock.elapsedRealtime() }) {
     private data class Clock(val owner: ExecutionControl.Ticket, val start: Long, val end: Long, val minutes: Int)
+    val strategy = ReadStrategy(now)
     internal var observer: LocalObserver? = null
     private var clock: Clock? = null
         set(value) {
