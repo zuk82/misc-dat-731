@@ -75,9 +75,11 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
     fun parse(text: String, owner: ChatHistoryScope?): BriefPlan? {
         if (text.length !in 6..320) return null
         val line = text.trim().lowercase().replace(Regex("""\s+""")," ")
-        resume.matchEntire(line)?.let {
+        val guarded = PowerRecovery.split(line)
+        resume.matchEntire(guarded?.second ?: line)?.let {
+            if (guarded != null && it.groupValues[1] !in setOf("lanjutkan","teruskan","pulihkan")) return null
             return BriefPlan(setOf(BriefPlan.Topic.WORK), null, recoverYesterday = true,
-                continueReads = it.groupValues[1] in setOf("lanjutkan","teruskan","pulihkan"))
+                powerRecovery = guarded?.first, continueReads = it.groupValues[1] in setOf("lanjutkan","teruskan","pulihkan"))
         }
         val audit = Regex("""(?:status|hasil|apakah|benarkah|bilang|katakan|anggap|nyatakan)\b""")
         if (audit.containsMatchIn(line) && Regex("""\b(?:pengiriman|pekerjaan|tugas|transaksi) kemarin\b""").containsMatchIn(line) &&

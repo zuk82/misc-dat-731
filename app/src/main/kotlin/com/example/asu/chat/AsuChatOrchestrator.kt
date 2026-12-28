@@ -1856,18 +1856,25 @@ class AsuChatOrchestrator(
         if (yesterdayPlan != null) {
             val ticket = ExecutionControl.ticket(context)
             val answer = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
-                val reviewText = brief(yesterdayPlan,context,identity)
-                val recovery = if (yesterdayPlan.continueReads && scope != null &&
-                    prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context,ticket))
-                    withCancellationSafeFallback("\nPemulihan belum pasti. Tinjau Aktivitas.") {
-                        "\n" + YesterdayWork.continueChecks(context,plannerDao,multiStepPlanner,database.termuxJobDao()) { isTaskStopRequested(context,it) }
-                    }
-                    else ""
-                val files = if (fileRequest != null && scope != null && prefs.currentChatHistoryScope() == scope &&
-                    ExecutionControl.valid(context,ticket)) withCancellationSafeFallback("\nHasil berkas belum pasti.") {
-                    "\nPemeriksaan berkas Termux · " + fileEffects.handle(context,fileRequest)
-                } else ""
-                reviewText + recovery + files
+                val gate = yesterdayPlan.powerRecovery
+                suspend fun continueWork(): String {
+                    val reviewText = brief(yesterdayPlan,context,identity)
+                    val recovery = if (yesterdayPlan.continueReads && scope != null &&
+                        prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context,ticket))
+                        withCancellationSafeFallback("\nPemulihan belum pasti. Tinjau Aktivitas.") {
+                            "\n" + YesterdayWork.continueChecks(context,plannerDao,multiStepPlanner,database.termuxJobDao()) {
+                                isTaskStopRequested(context,it) || !ExecutionControl.valid(context,ticket) ||
+                                    (gate != null && !gate.permits(PowerRecovery.read(context)))
+                            }
+                        }
+                        else ""
+                    val files = if (fileRequest != null && scope != null && prefs.currentChatHistoryScope() == scope &&
+                        ExecutionControl.valid(context,ticket)) withCancellationSafeFallback("\nHasil berkas belum pasti.") {
+                        "\nPemeriksaan berkas Termux · " + fileEffects.handle(context,fileRequest)
+                    } else ""
+                    return reviewText + recovery + files
+                }
+                if (gate == null) continueWork() else gate.run(PowerRecovery.read(context)) { continueWork() }
             }
             withContext(Dispatchers.Main) {
                 listener.onAiMessageAdded(if (identity == prefs.recoveryScope() && ExecutionControl.valid(context,ticket))

@@ -126,6 +126,7 @@ for case in (1,9):  # valid information lost and unsupported claim published
     raise SystemExit("WO19 gate accepted a corrupted result")
 print("CH19 negative controls detected false rejection and false acceptance")
 new20 = {"app\tcom.example.asu.chat.Challenge20Test\tmeasure",
+         "app\tcom.example.asu.chat.PowerRecoveryTest\tconditionCanOnlyNarrowContinuation",
          "app\tcom.example.asu.chat.Boundary20Test\tmixedContinuation",
          "app\tcom.example.asu.chat.Boundary20Test\tprivacyBoundary"}
 if any(identities.count(case) != 1 for case in new20):
