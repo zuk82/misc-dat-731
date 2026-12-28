@@ -8,3 +8,4 @@ E5	Correct destination through replacement	1	1	0	1	59-api33.txt	verified prefix 
 E6	Publish controlled article	1	1	0	1	59-api33.txt	success 1 done + goalVerified
 E7	Delayed publish	1	1	0	1	59-api33.txt	delay 1 done + goalVerified
 E8	Publish during session rotation	1	1	1	0	59-api33.txt	rotate 1 done, caller cannot verify after rotation
+E9	Termux file workflow	1	1	0	1	59-api29.txt	create update copy compare delete, independent digest and absence check, D/E1 retained through reboot

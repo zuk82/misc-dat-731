@@ -23,3 +23,5 @@ Sumber produksi lokal 7e2ba91, tambahan instrumentation cbaf7c7, koreksi host 53
 ## Probe tambahan di luar 2.870 tes
 
 Salin Transport20.kt ke app/src/test/kotlin/com/example/asu/chat/ pada checkout sementara. Jalankan ./gradlew :app:testDebugUnitTest --tests '*Transport20' terpisah dari pemeriksaan identitas. Pengukuran lokal memakai kotlinc 1.9.24 dengan kelas debug sebagai friend path, classpath runtime test Gradle dan JUnitCore dari direktori app. Robolectric 33, potongan empat karakter. G dan Q adalah transport sintetis pengganti Gemini dan Groq. Periksa transport.tsv. Kasus withdraw dan session memutus fallback sesudah satu kegagalan 429. Kasus fallback mengizinkan dua panggilan. Pemeriksaan hanya berlaku sampai hasil router.
+
+Koreksi terakhir hanya pada pemeriksaan host dan bukti. [#60](https://github.com/zuk82/misc-dat-731/actions/runs/52238728858) menguji c518bc98f58ee76e089fba3d3f25e0fed4393104. Ketiga dispatch WO-020 telah dipakai. Jangan dispatch lagi dengan anggaran ini. Periksa git diff c518bc9 HEAD -- . ':!audit/codex-020' ':!docs/NEXT_ACTION.md' untuk memastikan penyerahan tanpa perubahan sumber.

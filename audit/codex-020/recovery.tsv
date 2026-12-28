@@ -6,3 +6,7 @@ conditional continuation	local	unknown, low, equality, invalid held; sufficient 
 session rotation	API33	effect once, no success projected	59-api33.txt
 process interrupted	API33	one receiver effect, caller unknown after recovery	59-api33.txt
 changed destination	API33	verified prefix not replayed, corrected destination verified	59-api33.txt
+yesterday	API29	pass #59	guard above 100 blocked without journal mutation, remaining read only once after reboot
+appdeath	API29	pass #59	RESULT_UNKNOWN no replay
+late	API29	failed #59	ambiguous shell held input
+revoke/provider	API29	blocked #59	stale FIFO guard held dispatch
