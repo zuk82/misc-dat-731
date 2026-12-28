@@ -71,3 +71,15 @@ for reader, body, ok in (("58", late, True), ("59", late, False),
                             input=body, text=True, capture_output=True, timeout=3)
     assert result.returncode == int(not ok)
     print("PASS", "reader ownership", ok)
+
+wrapped = process + "\n57 55 bash\n59 57 bash\n58 59 sha256sum"
+for body, ok in ((wrapped, True), (wrapped.replace("57 55 bash", "57 55 sh"), True),
+                 (wrapped.replace("57 55", "57 99"), False),
+                 (wrapped.replace("59 57 bash", "59 57 other"), False),
+                 (wrapped.replace("59 57", "59 59"), False),
+                 (wrapped + "\n61 55 sh", False),
+                 (wrapped.replace("57 55", "57 62") + "\n62 55 bash", False)):
+    result = subprocess.run([sys.executable, script, "process", "55", "58"],
+                            input=body, text=True, capture_output=True, timeout=3)
+    assert result.returncode == int(not ok)
+    print("PASS", "wrapper depth", ok)

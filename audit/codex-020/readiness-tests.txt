@@ -31,3 +31,10 @@ PASS reader ownership False
 PASS reader ownership False
 PASS reader ownership False
 PASS reader ownership True
+PASS wrapper depth True
+PASS wrapper depth True
+PASS wrapper depth False
+PASS wrapper depth False
+PASS wrapper depth False
+PASS wrapper depth False
+PASS wrapper depth False

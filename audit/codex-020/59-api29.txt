@@ -1,0 +1,127 @@
+BUILD SUCCESSFUL in 2m 21s
+BUILD SUCCESSFUL in 2m 29s
+PASS persisted light setting
+PASS T40 upgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 reupgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch
+PASS upgrade
+PASS navigation
+H09 resumed_records 3 target True
+H09 focus is not a base application
+H09 process 1 interactive_candidates 0 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog True
+H09 not ready attempt=1
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+PASS lease
+PASS legacy
+PASS E1 hidden across restart without RUN_COMMAND, exact identities verified after regrant
+PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot
+PASS workflow
+PASS yesterday
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay
+PASS appdeath
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=1
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=2
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=3
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=4
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=5
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=6
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=7
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 2 fifo_parent 1
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 not ready attempt=8
+FAIL late rc=1
+H09 previous FIFO still active
+FAIL revoke rc=1
+H09 previous FIFO still active
+FAIL provider rc=1
+PASS revoked
+FAIL provider

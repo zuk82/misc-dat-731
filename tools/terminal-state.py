@@ -20,15 +20,31 @@ elif mode == 'process':
     def base(name):
         return name.rsplit('/', 1)[-1].removeprefix('-')
 
-    # A background script holds the named pipe open during the late-write
-    # scenario. Exclude only its proven parent, never an arbitrary extra shell.
+    # TermuxBridge.scriptWrapper runs a shell that invokes bash on a
+    # temporary file and waits for it before cleanup. The blocked reader
+    # is therefore a grandchild of the wrapper. Only follow this exact PID
+    # through at most two shells to the provider, never ignore a sibling.
     reader = sys.argv[3] if len(sys.argv) > 3 else ""
-    background = {parent for pid, parent, name in rows
-                  if pid == reader and pid.isdigit() and base(name) == 'sha256sum'}
+    shells = ('bash', 'sh', 'zsh', 'fish')
+    processes = {pid: (parent, base(name)) for pid, parent, name in rows if pid.isdigit()}
+    background = set()
+    bound = not reader
+    if reader and processes.get(reader, (None, None))[1] == 'sha256sum':
+        parent = processes[reader][0]
+        for _ in range(2):
+            if parent in hosts:
+                break
+            ancestor, name = processes.get(parent, (None, None))
+            if name not in ('bash', 'sh') or parent in background:
+                break
+            background.add(parent)
+            parent = ancestor
+        bound = parent in hosts
     children = [pid for pid, parent, name in rows if parent in hosts
-                and base(name) in ('bash', 'sh', 'zsh', 'fish') and pid not in background]
-    ok = len(hosts) == 1 and len(children) == 1 and (not reader or len(background) == 1)
-    print('H09 process', len(hosts), 'interactive_candidates', len(children), 'fifo_parent', len(background))
+                and base(name) in shells and pid not in background]
+    ok = len(hosts) == 1 and len(children) == 1 and bound
+    print('H09 process', len(hosts), 'interactive_candidates', len(children),
+          'fifo_bound', bound, 'wrapper_depth', len(background))
 elif mode == 'screen':
     locked = bool(re.search(r'(?:mShowingLockscreen|isStatusBarKeyguard|mDreamingLockscreen)=true', data))
     print('H09 lock_indicator', locked)
