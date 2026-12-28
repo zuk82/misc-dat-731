@@ -38,3 +38,7 @@ CH17 internal terpisah pada B dan R1 memberi 60/60 dan REC17 9/9. tools/ci-summa
 ## Cakupan
 
 [9 kapabilitas](nine-capabilities.tsv) · [9 rute](route-matrix.tsv) · [142 penerimaan](acceptance.tsv) · [147 pelengkap](blueprint-crosswalk.tsv) · [28 H09](H09.tsv). Kolom historis tetap lengkap. Enam kolom terakhir memberi keterlacakan WO-017. Register tumpang tindih. K07 VERIFIED_LOCALLY terbatas pada pipeline dan pemeriksaan tujuan, cakupan produk lintas penyedia tetap PARTIAL. V12 NOT_EXECUTED khusus Project Owner. Bukti parsial historis tidak memberi persetujuan. Instalasi baru tetap OFF.
+
+## Hasil CI final
+
+**[CI #52 gagal](https://github.com/zuk82/misc-dat-731/actions/runs/52196002227).** Build lulus 2854/2854, lint 0 error dan 277 peringatan. API 33 lulus. API 29 lulus upgrade dan navigasi, kemudian berhenti saat persiapan Termux sebelum instrumentasi penyedia. Verifikasi Termux asli #51 hanya berlaku pada B. [Rincian dan batas bukti](HANDOFF.md) · [log tersaring](ci52.txt) · [daftar suite](suites.tsv).

@@ -53,3 +53,16 @@ Paket com.example.asu.qxpdjj versi 0.2 kode 2, min API 29, target 33. Mode awal 
 
 - APK lokal 6206f79d34df8d876b8b74077bbc4d30e6727a11a3356b43c44fd01392a17300
 - Sertifikat lokal 100f6482d4f6b7df415247b2233286faa798b9933a846b4457f516fa65717960
+- [APK CI #52](https://github.com/zuk82/misc-dat-731/actions/runs/52196002227/artifacts/18009744047) f650113992b1afbfbe2ca0193cd42e025283cdbf0ebb125132f51ebb0bf3ba20
+- Sertifikat CI #52 e7a78f09656a40aed0cbf8ee77f0e704ee805ce50a7006e53d9b241de838a095
+
+Kedua APK lolos apksigner v2, zipalign dan pemeriksaan ZIP. Retensi GitHub APK #52 sampai 31 Desember 2026 pukul 00.49 UTC, bukti lain sampai 4 Januari 2027 UTC sesuai API saat pengunduhan. Seluruh 13 artefak #50–52 diperiksa melalui digest SHA-256 dan CRC ZIP. Lihat [metadata](validation.json) dan [manifest](evidence-manifest.json). Simpan APK serta ZIP bukti yang diserahkan terpisah. Git hanya memuat catatan tersaring.
+
+## Putusan #52 · FAILED 2/3 job lulus
+
+- VERIFIED_CI untuk [build](https://github.com/zuk82/misc-dat-731/actions/runs/52196002227/job/161406501963). [275 suite](suites.tsv) dan 2854 identitas sama dengan lokal. Semua gate CH dan R1 lulus. Lint 0 error dan 277 peringatan. Selisih dari lokal adalah 11 GradleDependency. Dibanding #51 jumlah StaticFieldLeak turun satu.
+- VERIFIED_EMULATOR untuk [API 33](https://github.com/zuk82/misc-dat-731/actions/runs/52196002227/job/161406501905). Pengganti terotorisasi, perubahan tujuan, penerimaan URI, penolakan rangkaian, restart, reboot dan verifikasi negatif. Bukti hanya untuk aplikasi fixture.
+- PARTIAL untuk [API 29](https://github.com/zuk82/misc-dat-731/actions/runs/52196002227/job/161406501642). Upgrade, navigasi dan T40 lulus. BLOCKED saat persiapan penyedia. APK Termux lolos hash dan instalasi. Start dingin berhasil. Tidak muncul baris ResumedActivity Termux atau Termux view count sebelum FAIL provider. Di tools/check-provider.sh fungsi ready menuntut aktivitas aktif sebelum memeriksa widget dan memasukkan perintah. Tidak ada provider.txt atau bukti H09 dari job ini. Gejala sesuai kegagalan pemeriksaan awal foreground. Penyebab spesifik tidak terbukti. Lima kontrol XML lokal untuk tools/terminal-ready.py lulus, tanpa menguji AVD. Workspace lokal tidak memiliki /dev/kvm atau emulator SDK.
+- VERIFIED_REAL_PROVIDER hanya pada versi terdahulu #51 di AVD 29, Termux 0.118.3. Ada bukti perbandingan digest, efek berkas, pencabutan akses, proses terputus, hasil terlambat dan larangan replay. Diagnostik hard link lama melaporkan link_denied, bukan bukti bahwa hard link berhasil. Pada #52 ProviderDeviceTest termasuk usulan implisit dan persetujuan sekali pakai NOT_EXECUTED. VERIFIED_PHYSICAL_DEVICE tidak diklaim. Pengujian 24 jam nyata belum dilakukan.
+
+Lihat [ringkasan log](ci52.txt). Dukungan perangkat pengguna tetap belum dinilai. Seluruh tiga dispatch telah digunakan.

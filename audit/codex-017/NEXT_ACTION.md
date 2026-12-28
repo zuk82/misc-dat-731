@@ -1,4 +1,14 @@
 # WO-017
+
+## WO-017-R1 · PARTIAL · kuota CI habis
+
+[Handoff](./HANDOFF.md) · [Audit](./README.md) · [CI #52](https://github.com/zuk82/misc-dat-731/actions/runs/52196002227)
+
+Sumber uji 291e32e071baeee7c6e74430197fce61d0d9716d. Build dan API 33 lulus. API 29 gagal pada persiapan Termux. Jangan mengirim ulang CI untuk WO-017. Pada mandat berikutnya gunakan AVD 29 sekali pakai. Rekam status foreground dan keberadaan widget tanpa isi terminal pada setiap percobaan ready di tools/check-provider.sh. Jangan mengetik jika aktivitas dan widget belum terverifikasi. Uji ulang H09 termasuk usulan tanpa nama penyedia, persetujuan tunggal dan pencabutan izin.
+
+Pertahankan 6/9 pemulihan asli. Ukur G41 dan G49 terpisah dengan pengamatan foreground nyata, G45 dengan durasi eksplisit. Jangan menimpa oracle asli. Uji fisik dan 24 jam nyata masih terbuka. Fresh install OFF, V12 khusus pemilik.
+
+## Riwayat sebelumnya
 ## WO-017-R1 · checkpoint
 Remote B a7ce20ba2eea15723661590d4d081c0b63081d61 terkonfirmasi. [CI #51](https://github.com/zuk82/misc-dat-731/actions/runs/52188493950) lulus build dan kedua emulator setelah kegagalan #50. Dua dari tiga dispatch terpakai. Satu tersisa untuk kandidat akhir setelah validasi lokal. Cari kembali arsip privat, bekukan penilaian baru, perbaiki gate CH17 dan pemulihan, rekonsiliasi identitas JUnit dan perbarui Draft #1.
 
