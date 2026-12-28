@@ -38,6 +38,7 @@ class Device22Test {
         check(prefs.currentChatHistoryScope() != null)
         check(ModeStore(app).set(AsuMode.ON))
         ticket = ExecutionControl.ticket(app)
+        Settings.Global.putInt(app.contentResolver,Settings.Global.BOOT_COUNT,7)
         notifications.setNotificationsEnabled(true)
     }
 
@@ -56,6 +57,7 @@ class Device22Test {
         check(say("cek timer persisten").single().state == VERIFIED)
         check(say("ingatkan saya jam 08:30").single().state == VERIFIED)
         ReminderReceiver().onReceive(app,Intent(Intent.ACTION_TIMEZONE_CHANGED))
+        Settings.Global.putInt(app.contentResolver,Settings.Global.BOOT_COUNT,8)
         ReminderReceiver().onReceive(app,Intent(Intent.ACTION_BOOT_COMPLETED))
         check(alarms.scheduledAlarms.size == 2)
         check(say("batalkan timer persisten").single().state == VERIFIED)
