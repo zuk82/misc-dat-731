@@ -538,7 +538,7 @@ class SettingsPageActivity : AppCompatActivity() {
                     .setMessage("Kunci Gemini dan Groq akan dihapus. aSu kembali ke mode lokal.")
                     .setPositiveButton("Hapus") { _, _ ->
                         prefs.remoteReasoning = false
-                prefs.geminiApiKey = ""
+                        prefs.geminiApiKey = ""
                         prefs.groqApiKey = ""
                         toast("Semua kunci dihapus")
                         renderPage()

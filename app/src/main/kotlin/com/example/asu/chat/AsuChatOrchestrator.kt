@@ -1665,6 +1665,8 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
+        // Only a fresh user turn can establish durable restrictions.
+        aiBrain.mandate(text, remember = true)
         val failed = failedOpen.getAndSet(null)?.takeIf {
             ExecutionControl.valid(context,it.ticket) &&
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L

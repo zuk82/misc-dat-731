@@ -20,6 +20,9 @@ internal data class DeviceRequest(
         private val chain = Regex("(?i)$OPEN,? (?:lalu|kemudian|setelah itu) $OPEN")
         private val redirect = Regex("(?i)batal(?:kan)? $LABEL saja,? (?:tetap|lanjut) $OPEN[.!]?")
         private val condition = Regex("(?i)$OPEN (?:hanya )?(?:jika|kalau) (?:baterai|daya) (?:di atas|lebih dari) ([0-9]{1,3})(?: persen|%)(?:,? (?:kalau|jika) tidak laporkan (?:dayanya|baterai))?")
+        private val powerPrefix = Regex("(?i)^$POWER,? (?:dan|lalu|kemudian|sambil|serta) ")
+        private val powerSuffix = Regex("(?i),? (?:dan|sambil|serta|sekaligus) $POWER$")
+        private val leadingGuard = Regex("(?i)(?:jika|bila|kalau) (?:baterai|daya) (?:di atas|lebih dari) ([0-9]{1,3})(?: persen|%),? $OPEN")
         private val readFirst = Regex("(?i)$POWER (?:dan|lalu|kemudian|sambil) $OPEN")
         private val readAlso = Regex("(?i)$OPEN(?:,? gagal pun tetap| dan(?: secara paralel)?| sambil|,? sekaligus) $POWER")
         private val readiness = Regex("(?i)(?:cek|periksa|lihat) (?:kesiapan|akses|ketersediaan) termux (?:dan|serta|sambil) $POWER")
@@ -41,18 +44,26 @@ internal data class DeviceRequest(
             if (text.length !in 10..220) return null
             val line = text.trim().trimEnd('.','!').replace(Regex("""\s+""")," ")
             if (readiness.matches(line)) return DeviceRequest(emptyList(),true)
-            chain.matchEntire(line)?.let {
+            // Detach one independent observation. Keep the foreground sequence
+            // ordered and preserve alternatives as pre-dispatch choices only.
+            val core = powerPrefix.find(line)?.let { line.removeRange(it.range) }
+                ?: powerSuffix.find(line)?.let { line.removeRange(it.range) } ?: line
+            val independent = core != line
+            chain.matchEntire(core)?.let {
                 val (first,second) = it.destructured
                 if (first.equals(second,true) || listOf(first,second).any { name ->
                         name.length > 64 || unsafe.containsMatchIn(name)
                     }) return null
-                return DeviceRequest(listOf(first),false,next = second)
+                return DeviceRequest(listOf(first),independent,next = second)
             }
-            val choice = alternative.matchEntire(line.removeSuffix(" saja"))
+            val choice = alternative.matchEntire(core.removeSuffix(" saja"))
             val guard = condition.matchEntire(line)
+            val leading = leadingGuard.matchEntire(line)
             val result = when {
                 casual.matches(line) -> DeviceRequest(listOf(casual.matchEntire(line)!!.groupValues[1]),false)
-                choice != null -> DeviceRequest(choice.groupValues.drop(1).distinct(),false)
+                choice != null -> DeviceRequest(choice.groupValues.drop(1).distinct(),independent)
+                leading != null -> DeviceRequest(listOf(leading.groupValues[2]),true,
+                    leading.groupValues[1].toInt().takeIf { it in 0..100 } ?: return null)
                 guard != null -> DeviceRequest(listOf(guard.groupValues[1]),true,
                     guard.groupValues[2].toInt().takeIf { it in 0..100 } ?: return null)
                 else -> DeviceRequest(listOf((readFirst.matchEntire(line) ?: readAlso.matchEntire(line)

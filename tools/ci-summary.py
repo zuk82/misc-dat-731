@@ -101,6 +101,8 @@ print("SUP16 matched 16 of 16")
 
 added = {"app\tcom.example.asu.diagnostics.P4E1BRoutingFallbackTest\t" + name for name in
          ("frozenLanguageControls", "unsupportedProviderEffectsCannotBecomeChat", "restrictedHistoryAndFallbackAreIsolated")}
+added.update("app\tcom.example.asu.Turn18Test\t" + name for name in
+             ("sessionAndPersistentLimits", "sessionRotationStopsFallback", "combinedRequests"))
 if any(identities.count(test) != 1 for test in added):
     raise SystemExit("Missing or duplicate WO18 test")
 baseline = [entry for entry in identities if entry not in added]

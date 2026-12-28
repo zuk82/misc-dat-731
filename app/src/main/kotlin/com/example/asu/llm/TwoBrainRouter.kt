@@ -59,7 +59,7 @@ class TwoBrainRouter(
         // derived only from the original user mandate carried by the caller.
         val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
 
-        val required = aiBrain.mandate(safeMandate)
+        val required = aiBrain.mandate(safeMandate, remember = false)
 
         // Explicit specialist command uses the primary router, local-only providers and
         // the D-backed runtime. It is never sent to Gemini/Groq or added to chat history.
@@ -191,6 +191,11 @@ class TwoBrainRouter(
         try {
             val onlineResponse = aiBrain.think(safePrompt, systemInstruction, forceJson = true, meter = meter, requiredProvider = required.singleOrNull())
             val clean = extractJson(onlineResponse)
+            if (clean.none { it in "{}[]" } && RequestIntentClassifier.classify(safeMandate).allowsProviderMessage) {
+                return@withContext BrainResponse(BrainSource.ONLINE, "Otak Online", TurnPolicy.display(clean),
+                    routingReason = "Informasi tanpa proposal tindakan",
+                    providerInvocations = meter.usage.attempts, usage = meter.usage)
+            }
             val semanticValidation = SemanticProposalValidator.validate(safeMandate, clean)
             if (!semanticValidation.accepted) {
                 return@withContext BrainResponse(
@@ -285,7 +290,7 @@ class TwoBrainRouter(
                 content = if (safeErr.contains("429") || safeErr.contains("rate limit", ignoreCase = true)) {
                     "Otak Online tidak tersedia saat ini karena batas penggunaan layanan tercapai. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Coba lagi setelah kuota tersedia atau atur provider lain di Pengaturan."
                 } else {
-                    "Otak Online tidak tersedia saat ini. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Periksa koneksi dan kunci API di Pengaturan."
+                    "Otak Online tidak tersedia saat ini. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Periksa izin AI daring, koneksi dan kunci API di Pengaturan."
                 },
                 isPlan = false,
                 routingReason = "Otak Online tidak tersedia dan di luar batas aturan lokal",
