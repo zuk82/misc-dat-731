@@ -141,4 +141,42 @@ class Challenge21Test {
             db.close()
         }
     }
+
+    @Test fun originalAuthoritySurvivesDerivedPrompts() = runBlocking {
+        requireNotNull(prefs.currentChatHistoryScope())
+        prefs.remoteReasoning = true
+        val calls = mutableListOf<String>()
+        fun failed(key: String) = object : LlmProvider {
+            override suspend fun generateResponse(prompt: String, systemInstruction: String?) = error("stream")
+            override fun streamResponse(prompt: String, systemInstruction: String?) = flow<String> {
+                calls.add(key)
+                throw LlmException("429")
+            }
+        }
+        val brain = AiBrain(prefs,{failed("G")},{failed("Q")},{_,_->failed("alternate")},{failed("last")})
+        val route = TwoBrainRouter(brain,LocalCapabilityAdapter())
+        val held = route.routeAndExecute("Gunakan Gemini",mandate="Kerjakan secara lokal")
+        check(calls.isEmpty() && held.providerInvocations == 0)
+        val once = route.routeAndExecute("Jelaskan topik",mandate="Jelaskan lewat Groq tanpa fallback")
+        check(calls == listOf("Q") && once.providerInvocations == 1 && "dicoba" in once.content)
+        val boundary = AiBrain(prefs,{ prefs.remoteReasoning = false; failed("late") },{failed("fallback")})
+        val denied = TwoBrainRouter(boundary,LocalCapabilityAdapter()).routeAndExecute("Jelaskan musim")
+        check(calls == listOf("Q") && denied.providerInvocations == 0)
+        prefs.remoteReasoning = true
+        var current = true
+        val guard = GuardedTransport { }
+        val fixture = object : LlmProvider {
+            override suspend fun generateResponse(prompt: String, systemInstruction: String?) = error("stream")
+            override fun streamResponse(prompt: String, systemInstruction: String?) = flow {
+                guard.check()
+                current = false
+                guard.check()
+                calls.add("late write")
+                emit("unexpected")
+            }
+        }
+        val stopped = TwoBrainRouter(AiBrain(prefs,{fixture},{failed("after stop")}),LocalCapabilityAdapter())
+            .routeAndExecute("Jelaskan suhu",stillCurrent={ current })
+        check(stopped.providerInvocations == 1 && calls == listOf("Q"))
+    }
 }

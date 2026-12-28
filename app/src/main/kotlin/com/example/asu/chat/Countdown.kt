@@ -11,28 +11,23 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
     private data class Clock(val owner: ExecutionControl.Ticket, val start: Long, val end: Long, val minutes: Int)
     private var clock: Clock? = null
 
-    private val remaining = Regex("""(?:cek |berapa )?sisa (?:waktu )?(?:timer|hitung mundur)(?: tadi)?(?: berapa)?|timer(?: tadi)? (?:tinggal|sisa) berapa(?: menit)?""")
-    private val join = Regex("""(?i)\s+(?:dan|lalu|kemudian)\s+""")
-    private val conditional = Regex("""(?i)\b(?:bila|asal|asalkan|seandainya|andaikan|sesudah|sehabis|kalo|kalau|jika|jangan|belum|gagal|batal|tunda|kecuali)\b""")
-
+    // Compatibility view for callers expecting one closed local slot.
     fun match(text: String): LocalGoal? {
-        val input = text.trim().lowercase().trimEnd('?','.')
-        if (input == "cek timer" || remaining.matches(input))
-            return LocalGoal("remaining","")
-        if (input in listOf("batalkan timer chat","hentikan timer chat","stop timer chat"))
-            return LocalGoal("stopClock","")
-        // Only combine complete independent Chat goals. Never split a condition,
-        // a quoted note or a negation into an executable suffix.
-        if (text.length <= 240 && text.all { it.isLetterOrDigit() || it == ' ' }) {
-            val parts = join.split(text, limit = 3)
-            if (parts.size == 2 && !conditional.containsMatchIn(text)) {
-                val goals = parts.map { LocalGoal.parse(it) ?: return null }
-                val timer = goals.singleOrNull { it.capability == "timer" } ?: return null
-                val note = goals.singleOrNull { it.capability == "note" } ?: return null
-                return LocalGoal("mixed", timer.value, qualifier = note.value)
-            }
+        val plan = GoalFrame.parse(text)
+        if (plan.planOnly || plan.tasks.any { it.denied || it.condition.isNotEmpty() || it.exception }) return null
+        if (plan.tasks.size == 2) {
+            val timer = plan.tasks.singleOrNull { it.op == Op.START } ?: return null
+            val note = plan.tasks.singleOrNull { it.op == Op.NOTE } ?: return null
+            return LocalGoal("mixed",timer.value,qualifier=note.value)
         }
-        return LocalGoal.parse(text)?.takeIf { it.excluded.isBlank() && it.capability in setOf("timer","extend") }
+        val step = plan.tasks.singleOrNull() ?: return null
+        return when (step.op) {
+            Op.READ -> LocalGoal("remaining","")
+            Op.START -> LocalGoal("timer",step.value,qualifier=step.qualifier)
+            Op.EXTEND -> LocalGoal("extend",step.value,qualifier=step.qualifier)
+            Op.STOP -> if (step.reference == "timer") LocalGoal("stopClock",step.value) else null
+            else -> null
+        }
     }
 
     private fun read(owner: ExecutionControl.Ticket, time: Long) =
@@ -85,7 +80,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             val dependency = task.dependency
             val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
             results += when {
-                !current() -> held("Sesi atau kontrol berubah.")
+                !current() -> held("Periksa sesi, kontrol dan mode ON.")
                 task.op == Op.CHOICE -> held("Yang ingin dihentikan ${task.value.replace("/"," atau ")}?")
                 task.denied -> held("Larangan dipertahankan • ${label.trim()}.")
                 task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.")
@@ -103,7 +98,9 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 else -> held("Rencana • $step. Belum dijalankan di perangkat. Perlu bukti • ${task.op.completion}.")
             }
         }
-        if (current() && frame.tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.READ) })
+        if (current() && frame.tasks.withIndex().any { (i,task) ->
+                task.op in setOf(Op.START,Op.EXTEND,Op.READ) && results[i].state == State.VERIFIED
+            })
             referent = read(owner,now())
         return results
     }
@@ -136,7 +133,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         if (attempted) clock = expected
         val observedAt = now()
         val observed = read(owner,observedAt)
-        if (!current() || observed !== expected || clock !== expected) return unknown()
+        if (!current() || observed !== expected || clock !== expected)
+            return if (attempted) unknown() else held("Periksa kembali timer Chat.")
         if (observed == null) return Outcome(State.VERIFIED,"Timer Chat dihentikan. Alarm perangkat tidak berubah.",true)
         val seconds = (observed.end - observedAt + 999) / 1000
         return Outcome(State.VERIFIED,"Timer Chat · sisa " + (seconds / 60) + " menit " + (seconds % 60) +

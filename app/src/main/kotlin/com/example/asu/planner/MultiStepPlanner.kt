@@ -1141,7 +1141,9 @@ class MultiStepPlanner(
                         visibleTexts = visibleTexts
                     )
                     val modelAlternativeTarget = try {
-                        val suggestion = aiBrain.thinkForGoal(currentTask.userGoal, replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION)
+                        val suggestion = aiBrain.thinkForGoal(currentTask.userGoal, replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION) {
+                            !stale() && shouldStopBeforeNextStep?.invoke() != true
+                        }
                         DynamicReplanner.parseAlternativeTarget(suggestion, step.target, visibleTexts)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -2224,6 +2226,10 @@ class MultiStepPlanner(
                 return UncertainResolution.VERIFIED
             }
         }
+        // Reopening a foreground app or retransmitting a query is observable,
+        // even for tools marked idempotent. Resume uncertain local reads only.
+        if (step.action in setOf(ToolRegistry.OPEN_APP, ToolRegistry.WEB_OPEN, ToolRegistry.WEB_SEARCH))
+            return UncertainResolution.STILL_UNKNOWN
         return if (ToolRegistry.find(step.action)?.retrySafety == ToolRegistry.RetrySafety.IDEMPOTENT) {
             UncertainResolution.SAFE_TO_RETRY
         } else {

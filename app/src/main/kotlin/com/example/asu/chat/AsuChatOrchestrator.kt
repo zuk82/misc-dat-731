@@ -186,7 +186,8 @@ class AsuChatOrchestrator(
         planJson: String,
         goal: String,
         context: Context,
-        requireGoalCoverage: Boolean = false
+        requireGoalCoverage: Boolean = false,
+        current: () -> Boolean
     ): Pair<PlannerEntity?, String> {
         val first = multiStepPlanner.parsePlan(planJson, goal, context) ?: return Pair(null, planJson)
         val firstSteps = first.parseSteps()
@@ -216,7 +217,7 @@ class AsuChatOrchestrator(
                 else -> PlanRefinement.buildPrompt(planJson, missing)
             }
             val history = buildConversationContext(goal).second
-            val brain = twoBrainRouter.routeAndExecute(refinementPrompt, context, history, mandate = goal)
+            val brain = twoBrainRouter.routeAndExecute(refinementPrompt, context, history, mandate = goal, stillCurrent = current)
             val revisedJson = brain.planJson
             val revised = if (brain.isPlan && revisedJson != null) multiStepPlanner.parsePlan(revisedJson, goal, context) else null
             val revisedSteps = revised?.parseSteps()
@@ -546,6 +547,10 @@ class AsuChatOrchestrator(
             }
 
             val stageOwner = prefs.recoveryScope()
+            val stageTicket = ExecutionControl.ticket(context)
+            val stagePermit = aiBrain.capture()
+            fun stageCurrent() = !stageChainJobs.isStopRequested(chainId) &&
+                ExecutionControl.valid(context,stageTicket) && aiBrain.valid(stagePermit)
             var taskSnapshot = plannerDao.getTask(taskId)
             if (taskSnapshot != null && !ManagedPlan.admitted(context, taskSnapshot)) return
             var effectiveGoalState = if (status == initialStatus) initialGoalState else null
@@ -741,7 +746,7 @@ class AsuChatOrchestrator(
             val brain = followUpBrainOverride?.invoke(prompt)
                 ?: run {
                 val history = buildConversationContext(goal).second
-                twoBrainRouter.routeAndExecute(prompt, context, history, mandate = goal)
+                twoBrainRouter.routeAndExecute(prompt, context, history, mandate = goal, stillCurrent = ::stageCurrent)
             }
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
@@ -797,12 +802,19 @@ class AsuChatOrchestrator(
                     return
                 }
                 if (plannerDao.getTask(taskId) != taskSnapshot) return
-                // Verified goal: provider prose may now be shown and spoken.
-                postAi(listener, brain.content, speak = true)
+                // The receipt belongs to this goal only. It cannot authenticate
+                // an unrelated assertion added by a model at the last stage.
+                if (!stageCurrent()) return
+                val conclusion = if (com.example.asu.llm.ReplyEvidence.unsupported(goal,brain.content))
+                    "Bukti tujuan tahap ini telah diperiksa. Lihat rincian di Aktivitas."
+                else brain.content
+                postAi(listener, conclusion, speak = true)
                 stageChainCheckpoints.clear(context, chainId)
                 return
             }
-            val (next, nextJson) = refinePlan(nextPlanJson, goal, context)
+            if (!stageCurrent()) return
+            val (next, nextJson) = refinePlan(nextPlanJson, goal, context, current = ::stageCurrent)
+            if (!stageCurrent() && !stageChainJobs.isStopRequested(chainId)) return
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
                 return
@@ -1672,7 +1684,7 @@ class AsuChatOrchestrator(
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
         // Only a fresh user turn can establish durable restrictions.
-        aiBrain.mandate(text, remember = true)
+        val narrowed = aiBrain.mandate(text, remember = true)
         val failed = failedOpen.getAndSet(null)?.takeIf {
             ExecutionControl.valid(context,it.ticket) &&
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
@@ -2011,15 +2023,16 @@ class AsuChatOrchestrator(
             return
         }
         withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket)) {
-            handleMessageInHistoryScope(text, context, listener)
+            handleMessageInHistoryScope(frame.copy(providers = narrowed), context, listener)
         }
     }
 
     private suspend fun handleMessageInHistoryScope(
-        text: String,
+        outbound: GoalFrame,
         context: Context,
         listener: ChatOrchestratorListener
     ) {
+        val text = outbound.objective
         val requestHistoryScope = historyScopeLocal.get()
         val initialOwner = requestHistoryScope ?: prefs.recoveryScope()
         val initialPermit = aiBrain.capture()
@@ -2198,7 +2211,6 @@ class AsuChatOrchestrator(
             listener.onAiMessageAdded("") // placeholder loading
         }
 
-        val outbound = GoalFrame.parse(text)
         val eligible = outbound.providers == com.example.asu.llm.TurnPolicy.providers &&
             outbound.payload.history && outbound.payload.documents && outbound.payload.memory
         persistConversationMessage("user", text, eligible)
@@ -2232,13 +2244,14 @@ class AsuChatOrchestrator(
             if (stageChainJobs.isStopRequested(activeChainId)) return@withContext
             fun currentTurn() = !stageChainJobs.isStopRequested(activeChainId) &&
                 ExecutionControl.valid(context,ticketAtEntry) && prefs.recoveryScope() == initialOwner
-            val brainResponse = twoBrainRouter.routeAndExecute(effectiveRequestText, context, conversationHistory,
+            val brainResponse = twoBrainRouter.routeTurn(outbound,effectiveRequestText,context,conversationHistory,
                 stillCurrent = { currentTurn() && aiBrain.valid(initialPermit) })
             if (!currentTurn() || brainResponse.source == BrainSource.ONLINE && !aiBrain.valid(initialPermit))
                 return@withContext
             if (requestHistoryScope != null && !prefs.isCurrentChatHistoryScope(requestHistoryScope)) return@withContext
             if (stageChainJobs.isStopRequested(activeChainId)) return@withContext
-            val requestIntent = RequestIntentClassifier.classify(effectiveRequestText)
+            val requestIntent = if (text == effectiveRequestText) outbound.intent
+                else RequestIntentClassifier.classify(effectiveRequestText)
 
             // A question, state query, negation, hypothetical or ambiguous request must not
             // execute a consequential action merely because the provider returned JSON.
@@ -2253,9 +2266,10 @@ class AsuChatOrchestrator(
             if (brainResponse.isPlan && initialPlanJson != null) {
                 // Eksekusi Rencana Bertahap (Multi-Step Planner)
                 val (task, refinedJson) = refinePlan(
-                    initialPlanJson, effectiveRequestText, context, requireGoalCoverage = true
+                    initialPlanJson, effectiveRequestText, context, requireGoalCoverage = true,
+                    current = { currentTurn() && aiBrain.valid(initialPermit) }
                 )
-                if (stageChainJobs.isStopRequested(activeChainId)) return@withContext
+                if (!currentTurn() || !aiBrain.valid(initialPermit)) return@withContext
                 if (task != null) {
                     val wantsContinue = StageFollowUp.planWantsContinue(refinedJson)
                     // Goal Coverage Gate: a FINAL plan for a goal that needs an outcome

@@ -132,6 +132,8 @@ new20 = {"app\tcom.example.asu.chat.Challenge20Test\tmeasure",
 if any(identities.count(case) != 1 for case in new20):
     raise SystemExit("missing WO20 controls")
 new21 = {"app\tcom.example.asu.chat.Challenge21Test\tproductionTurns"}
+new21.add("app\tcom.example.asu.chat.Challenge21Test\toriginalAuthoritySurvivesDerivedPrompts")
+new21.add("app\tcom.example.asu.planner.MultiStepPlannerTest\tuncertainForegroundAndWebEffectsAreNotReplayed")
 new21.update("app\tcom.example.asu.chat.Frame21Test\t"+name for name in
              ("semanticContract", "mutationAndEvidence"))
 if any(identities.count(case) != 1 for case in new21):

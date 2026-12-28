@@ -1033,6 +1033,25 @@ class MultiStepPlannerTest {
     }
 
     @Test
+    fun uncertainForegroundAndWebEffectsAreNotReplayed() = runBlocking {
+        var attempts = 0
+        val executor = ActionExecutor(serviceProvider = { null }, modeProvider = { AsuMode.ON },
+            policyChecker = { _, _ -> attempts++; Policy.Decision.Allowed("fixture") })
+        val planner = MultiStepPlanner(plannerDao, memoryManager, executor)
+        for ((action,target) in listOf("openApp" to "Peta", "webSearch" to "cuaca", "webOpen" to "https://example.org/")) {
+            val id = "ch21_$action"
+            val step = PlanStep("s1","Uji",action,target,status=PlannerStatus.RESULT_UNKNOWN,dispatchStarted=true)
+            plannerDao.insertOrUpdateTask(PlannerEntity(taskId=id,userGoal="Uji pemulihan",status=PlannerStatus.RESULT_UNKNOWN,
+                stepsJson=PlannerEntity.serializeSteps(listOf(step))))
+            repeat(2) {
+                check(planner.resumeTask(id,mockContext).status == PlannerStatus.RESULT_UNKNOWN)
+                check(plannerDao.getTask(id)!!.parseSteps().single().status == PlannerStatus.RESULT_UNKNOWN)
+            }
+        }
+        check(attempts == 0)
+    }
+
+    @Test
     fun resumeDoesNotReExecuteNonIdempotentUnknownStep() = runBlocking {
         var executed = false
         val executor = ActionExecutor(

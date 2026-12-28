@@ -24,6 +24,8 @@ internal class GuardedTransport(
 ) : (java.net.URL) -> java.net.HttpURLConnection {
     suspend fun check() {
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        if (kotlinx.coroutines.currentCoroutineContext()[RemoteTurn]?.current?.invoke() == false)
+            throw LlmException("Otorisasi pengiriman berubah.")
         verify()
     }
     override fun invoke(url: java.net.URL): java.net.HttpURLConnection {
@@ -62,8 +64,9 @@ class AiBrain(
     internal fun mandate(text: String, remember: Boolean): Set<String> {
         val owner = prefs.recoveryScope()
         val rule = TurnPolicy.allowed(text)
-        val session = Regex("""(?i)\bsesi ini\b""").containsMatchIn(text)
-        val persist = Regex("""(?i)\b(mulai sekarang|seterusnya|selalu|mulai hari ini)\b""").containsMatchIn(text)
+        val instruction = PayloadScope.of(text).instruction
+        val session = Regex("""(?i)\bsesi ini\b""").containsMatchIn(instruction)
+        val persist = Regex("""(?i)\b(mulai sekarang|seterusnya|selalu|mulai hari ini)\b""").containsMatchIn(instruction)
         if (remember && (session || persist) && rule != TurnPolicy.providers) {
             val narrowed = rule intersect prefs.providerLimit(owner)
             if (!prefs.storeLimit(owner, session, narrowed)) return emptySet()
@@ -133,6 +136,7 @@ class AiBrain(
                 flow {
                     checkAttempt("gemini")
                     val provider = geminiProviderFactory(geminiKey)
+                    checkAttempt("gemini")
                     val response = meter.measure {
                         if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
                         else provider.streamResponse(prompt, systemInstruction)
@@ -167,6 +171,7 @@ class AiBrain(
             try {
                 checkAttempt("groq")
                 val provider = groqProviderFactory(groqKey)
+                checkAttempt("groq")
                 val response = meter.measure {
                     if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
                     else provider.streamResponse(prompt, systemInstruction)
@@ -186,6 +191,7 @@ class AiBrain(
                     flow {
                         checkAttempt("groq")
                         val fallback = groqRateLimitFallbackFactory(groqKey, GroqProvider.RATE_LIMIT_FALLBACK_MODEL)
+                        checkAttempt("groq")
                         val response = meter.measure {
                             if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
                             else fallback.streamResponse(prompt, systemInstruction)
@@ -208,6 +214,7 @@ class AiBrain(
                         flow {
                             checkAttempt("gemini")
                             val fallback = geminiRateLimitFallbackFactory(geminiKey)
+                            checkAttempt("gemini")
                             val response = meter.measure {
                                 if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
                                 else fallback.streamResponse(prompt, systemInstruction)
@@ -239,19 +246,20 @@ class AiBrain(
                     )
                 }
             }
-        }.flowOn(Dispatchers.IO)
+        }.flowOn(Dispatchers.IO + turn)
     }
 
     private fun isRateLimitFailure(message: String): Boolean =
         message.contains("429") || message.contains("rate limit", ignoreCase = true)
 
     /** Observations and search snippets cannot revise the user's original selection. */
-    internal suspend fun thinkForGoal(goal: String, prompt: String, systemInstruction: String): String {
+    internal suspend fun thinkForGoal(goal: String, prompt: String, systemInstruction: String,
+                                      current: () -> Boolean = { true }): String {
         if (!PayloadScope.of(goal).documents && prompt != goal)
             throw LlmException("Dokumen dibatasi. Tidak mengirim konteks tambahan.")
-        val permitted = mandate(goal, remember = false)
-        if (permitted.isEmpty()) throw LlmException("Tujuan ini dibatasi ke perangkat.")
-        return complete(authorized(GoalFrame.parse(goal)),prompt,systemInstruction,false,ProviderMeter())
+        val turn = authorized(GoalFrame.parse(goal),current)
+        if (turn.providers.isEmpty() || !turn.current()) throw LlmException("Tujuan ini dibatasi ke perangkat.")
+        return complete(turn,prompt,systemInstruction,false,ProviderMeter())
     }
 
     internal suspend fun complete(turn: RemoteTurn, prompt: String, system: String?, json: Boolean,
@@ -279,4 +287,7 @@ class AiBrain(
 
 
 // Carries the original restriction across cold flows, derived prompts and alternate models.
-internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val current: () -> Boolean)
+internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val current: () -> Boolean) :
+    kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+    companion object Key : kotlin.coroutines.CoroutineContext.Key<RemoteTurn>
+}

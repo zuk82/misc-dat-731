@@ -1,6 +1,6 @@
 package com.example.asu.llm
-import com.example.asu.llm.GoalFrame.Op
 
+import com.example.asu.llm.GoalFrame.Op
 import com.example.asu.policy.QuotedContent
 
 /** One user's instruction. Slots are data, never provider-issued execution grants. */
@@ -27,6 +27,12 @@ internal data class GoalFrame(
             (other.value.isBlank() || value.equals(other.value,true)) &&
             (other.qualifier.isBlank() || qualifier == other.qualifier)
     }
+
+    /** History may fill a slot. It cannot expand the original data boundary. */
+    fun restrictedBy(original: GoalFrame) = copy(providers=providers intersect original.providers,
+        payload=payload.copy(history=payload.history && original.payload.history,
+            memory=payload.memory && original.payload.memory, documents=payload.documents && original.payload.documents,
+            fallback=payload.fallback && original.payload.fallback, local=payload.local || original.payload.local))
 
     val intent by lazy { RequestIntentClassifier.classify(objective) }
     val localPlan get() = tasks.isNotEmpty()
@@ -63,7 +69,7 @@ private object GoalClauses {
         val masked = text.toCharArray().apply {
             for (quote in QuotedContent.segments(text)) fill('_',quote.start,quote.end+1)
         }.concatToString()
-        if (information.containsMatchIn(masked)) return empty
+        if (information.containsMatchIn(masked) && !planning.containsMatchIn(masked)) return empty
         val plan = planning.find(masked)
         val hasClock = clock.containsMatchIn(masked)
         val relative = stop(text) != null
@@ -87,6 +93,7 @@ private object GoalClauses {
         }
         append(text.length)
         val known = tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.STOP,Op.READ,Op.NOTE,Op.CHOICE) }
+        if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
         if (!known && !(hasClock && command.containsMatchIn(masked))) return empty
         if (!hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
         if (tasks.size == 1 && tasks.first().op == Op.NOTE && plan == null && !tasks.first().denied &&
@@ -108,6 +115,7 @@ private object GoalClauses {
         if (clock.containsMatchIn(target) && "atau" in target)
             return GoalFrame.Task(Op.CHOICE,target.replace(" atau ","/"),missing="objek pembatalan")
         val named = clock.containsMatchIn(target)
+        if (clock.findAll(target).count() > 1) return null
         if (!named && !reference.matches(target)) return null
         val rest = clock.replace(target,"").trim().split(" ").filterNot { reference.matches(it) }.joinToString(" ")
         val minutes = if (rest.isBlank()) "" else LocalGoal.parse("set timer $rest")?.value ?: return null
@@ -134,7 +142,7 @@ private object GoalClauses {
         }
         val denied = negative.containsMatchIn(line)
         val body = line.replace(negative,"").trim()
-        val task = atom(body,denied) ?: return unknown(input)
+        val task = atom(body,denied) ?: return unknown(body).copy(denied=denied,condition=guard,exception=exception)
         return task.copy(condition=guard,denied=denied,exception=exception)
     }
 
@@ -159,6 +167,7 @@ private object GoalClauses {
         if (quote != null && quote.closed && quote.end == body.lastIndex && note.matches(body.take(quote.start).trim()))
             return GoalFrame.Task(Op.NOTE,quote.content)
         val goal = LocalGoal.parse(body) ?: return null
+        if (goal.excluded.isNotEmpty()) return null
         val op = when (goal.capability) {
             "timer" -> Op.START
             "extend" -> Op.EXTEND

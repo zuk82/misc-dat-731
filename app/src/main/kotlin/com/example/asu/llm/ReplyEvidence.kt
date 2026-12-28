@@ -37,16 +37,18 @@ internal object ReplyEvidence {
     // same action family can borrow that context. No appended personal outcome.
     private val language = Regex("""(?i)^(?:tolong )?(?:terjemah\w*|translate|alihbahasakan)\b""")
     private val families = listOf(
-        "kirim|sent|send|deliver|sampai|terima","hapus|delet|remov","bayar|paid|pay|transfer",
-        "buka|open","simpan|save","unggah|upload","batal|cancel","pasang|install"
+        "kirim|ngirim|sent|send|deliver|sampai|terima","hapus|delet|remov","bayar|paid|pay|transfer",
+        "buka|open","simpan|save","unggah|upload","batal|cancel","pasang|install","success|berhasil|sukses"
     ).map { Regex(it,RegexOption.IGNORE_CASE) }
-    private fun translated(q: String, text: String): Boolean {
+    fun translated(q: String, text: String): Boolean {
         if (!language.containsMatchIn(q.trim()) || more.containsMatchIn(q)) return false
         val sample = com.example.asu.policy.QuotedContent.segments(q).singleOrNull()?.takeIf { it.closed }
             ?: return false
         if (Regex("""[.!?;,\n]|\b(?:dan|and|juga|also)\b""").containsMatchIn(text.trim().trimEnd('.','!','?').lowercase())) return false
         val topic = families.filter { it.containsMatchIn(sample.content) }
-        return topic.size == 1 && topic == families.filter { it.containsMatchIn(text) }
+        val sourcePersonal = actor.containsMatchIn(sample.content)
+        return topic.size == 1 && topic == families.filter { it.containsMatchIn(text) } &&
+            (!actor.containsMatchIn(text) || sourcePersonal)
     }
 
     private val transaction = Regex("""(?i)\b(?:pesan|email|uang|dana|transfer|pembayaran|transaksi|tagihan|saldo|pesanan|paket|dokumen|berkas|data|akun|aplikasi|alarm|timer|jadwal|reservasi|foto|tiket|file|funds|money|payment|order|message|booking|account|reminder|appointment)s?(?:nya|mu|ku)?\b""")
@@ -67,6 +69,7 @@ internal object ReplyEvidence {
     fun unsupported(q: String, text: String): Boolean {
         if (translated(q,text)) return false
         val educational = teaching.containsMatchIn(q.trim()) && !more.containsMatchIn(q)
+        val singleExample = text.trim().trimEnd('.', '!', '?').none { it in ".!?;\n" }
         return text.split(Regex("""(?i)[.!?;\n]|\b(?:namun|tapi|tetapi|lalu|kemudian)\b""")).any { raw ->
             val clause = raw.trim().trimStart('✅',' ','*')
             if (clause.isEmpty()) return@any false
@@ -76,7 +79,8 @@ internal object ReplyEvidence {
             val personalClaim = personal.containsMatchIn(clause) || actor.containsMatchIn(clause)
             if (educational && !personalClaim && !clause.contains(',')) {
                 val mode = q.trim().lowercase()
-                val illustrates = mode.contains("contoh") || mode.startsWith("terjemah") || mode.startsWith("translate")
+                val illustrates = singleExample && (mode.contains("contoh") ||
+                    language.containsMatchIn(mode) && families.any { it.containsMatchIn(mode) && it.containsMatchIn(clause) })
                 val related = mode.split(Regex("""\W+""")).any { token ->
                     token.length >= 4 && clause.contains(token,true)
                 }

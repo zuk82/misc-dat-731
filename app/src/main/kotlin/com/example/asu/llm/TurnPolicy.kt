@@ -49,5 +49,5 @@ internal object TurnPolicy {
     }
     fun display(text: String, prompt: String = "") = if (unsupported(text, prompt))
         "Penyedia tidak memberikan bukti tindakan. Hasil belum dapat dipastikan. Periksa tujuan sebelum mengulang."
-        else text
+        else if (ReplyEvidence.translated(prompt,text)) "Terjemahan • “$text”" else text
 }

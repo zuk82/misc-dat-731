@@ -53,6 +53,11 @@ class TwoBrainRouter(
         history: String = "",
         mandate: String? = null,
         stillCurrent: () -> Boolean = { true }
+    ): BrainResponse = routeTurn(GoalFrame.parse(mandate?.takeIf { it.isNotBlank() } ?: userPrompt),
+        userPrompt,context,history,stillCurrent,mandate)
+
+    internal suspend fun routeTurn(original: GoalFrame, userPrompt: String, context: Context?, history: String,
+                                   stillCurrent: () -> Boolean, mandate: String? = null
     ): BrainResponse = withContext(Dispatchers.Default) {
         val safePrompt = Redactor.redact(userPrompt.trim())
         // Follow-up/recovery prompts contain observations and step reports. They are
@@ -60,7 +65,8 @@ class TwoBrainRouter(
         // derived only from the original user mandate carried by the caller.
         val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
 
-        val frame = GoalFrame.parse(mandate?.takeIf { it.isNotBlank() } ?: userPrompt)
+        val frame = if (mandate != null || original.objective == userPrompt) original
+            else GoalFrame.parse(userPrompt).restrictedBy(original)
         val turn = aiBrain.authorized(frame,stillCurrent)
         val required = turn.providers
         val payloadScope = frame.payload
@@ -69,7 +75,8 @@ class TwoBrainRouter(
 
         // Explicit specialist command uses the primary router, local-only providers and
         // the D-backed runtime. It is never sent to Gemini/Groq or added to chat history.
-        if (safePrompt.startsWith("/cek-teks", true) || safePrompt.startsWith("/agenda", true)) {
+        if (mandate == null && stillCurrent() &&
+            (safePrompt.startsWith("/cek-teks", true) || safePrompt.startsWith("/agenda", true))) {
             val factory = specialistCommandFactory
                 ?: return@withContext BrainResponse(
                     source = BrainSource.LOCAL,
