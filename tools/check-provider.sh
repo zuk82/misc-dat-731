@@ -50,7 +50,7 @@ lifecycle() {
     local report
     local dir="${H09_PROOF_DIR:-device-proof}"
     mkdir -p "$dir"
-    if ! report=$(timeout 5 adb -e logcat -b events -d -v brief 2>/dev/null | python3 tools/terminal-events.py); then
+    if ! report=$(timeout 5 adb -e logcat -b events -d -v brief am_crash:V am_anr:V am_proc_died:V am_kill:V am_proc_start:V '*:S' 2>/dev/null | python3 tools/terminal-events.py); then
         report='H09 lifecycle unavailable'
     fi
     printf '%s\n' "$report" | tee -a "$dir/lifecycle.txt"

@@ -18,7 +18,7 @@ interface TermuxJobDao {
     @Query("SELECT * FROM termux_jobs WHERE status IN ('CREATED','QUEUED','DISPATCHED','RUNNING')")
     suspend fun pendingJobs(): List<TermuxJobEntity>
 
-    @Query("SELECT * FROM termux_jobs WHERE task_id = :task AND step_id = :step ORDER BY (status = 'REJECTED') ASC, attempt_no DESC, rowid DESC LIMIT 1")
+    @Query("SELECT * FROM termux_jobs WHERE task_id = :task AND step_id = :step ORDER BY (status = 'REJECTED') ASC, rowid DESC LIMIT 1")
     suspend fun latestForStep(task: String, step: String): TermuxJobEntity?
 
     @Query("SELECT * FROM termux_jobs WHERE jobId = :jobId LIMIT 1")

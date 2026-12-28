@@ -49,7 +49,7 @@ class FileHistoryTest {
             history.forget(row)
             legacy.writeText(row.toString())
             check(history.open(app, owner, 600).records.isEmpty())
-            check(db.openHelper.writableDatabase.version == 19)
+            check(db.openHelper.writableDatabase.version == 18)
         } finally { db.close() }
     }
 

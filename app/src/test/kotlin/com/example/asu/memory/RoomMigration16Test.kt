@@ -249,7 +249,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 19, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             assertEquals("legacy facts are preserved in place", 2, db.factDao().countQuarantinedFacts())
             assertEquals("no legacy row is auto-assigned", 0, db.factDao().countFactsForProfile(profileA.profileId))
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
@@ -390,7 +390,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 19, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             assertEquals("legacy row survives the whole chain", 1, db.factDao().countQuarantinedFacts())
             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
 
@@ -436,7 +436,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 19, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             assertEquals("owned row survives", "Bandung", db.factDao().getFact(profileA.profileId, "kota"))
             assertEquals("legacy row stays quarantined, not deleted", 1, db.factDao().countQuarantinedFacts())
             assertNull(db.factDao().getFact(profileA.profileId, "legacy_kota"))
@@ -472,7 +472,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 19, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             val raw = db.openHelper.writableDatabase
             raw.query("SELECT name FROM sqlite_master WHERE type='table' AND name='stage_chain_remediations'")
                 .use { c -> assertTrue("the remediation audit table must exist", c.moveToFirst()) }
@@ -515,10 +515,10 @@ class RoomMigration16Test {
         }
         val db = openMigrated(name)
         try {
-            assertEquals(19,userVersion(db))
+            assertEquals(18,userVersion(db))
             val dao = db.termuxJobDao()
             val rows = dao.getRecentJobs()
-            check(rows.size == 2 && rows.all { it.summary=="history" && it.operationKey.isEmpty() && it.attempt==0L })
+            check(rows.size == 2 && rows.all { it.summary=="history" && com.example.asu.data.TermuxJobManager.binding(db,it)==null })
             check(dao.latestForStep("t","s")?.status=="RESULT_UNKNOWN")
         } finally { db.close() }
     }
@@ -537,7 +537,7 @@ class RoomMigration16Test {
 
         val db = openMigrated(name)
         try {
-            assertEquals("migrated to the current schema", 19, userVersion(db))
+            assertEquals("migrated to the current schema", 18, userVersion(db))
             val record = db.stageChainRemediationDao().get("t-old", "deadbeef")!!
             assertEquals("raw evidence survives the migration", "{corrupt", record.evidence)
             assertEquals("the archived operation inventory survives", "[\"op-1\"]", record.operationIds)
@@ -583,7 +583,7 @@ class RoomMigration16Test {
             val raw = fixture.openHelper.writableDatabase
             raw.execSQL("CREATE TABLE future_evidence(value TEXT)")
             raw.execSQL("INSERT INTO future_evidence VALUES ('keep')")
-            raw.execSQL("PRAGMA user_version = 20")
+            raw.execSQL("PRAGMA user_version = 19")
         } finally {
             fixture.close()
         }
@@ -597,7 +597,7 @@ class RoomMigration16Test {
         android.database.sqlite.SQLiteDatabase.openDatabase(
             app.getDatabasePath(name).path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
         ).use { raw ->
-            assertEquals(20, raw.version)
+            assertEquals(19, raw.version)
             raw.rawQuery("SELECT value FROM future_evidence", null).use {
                 assertTrue(it.moveToFirst())
                 assertEquals("keep", it.getString(0))

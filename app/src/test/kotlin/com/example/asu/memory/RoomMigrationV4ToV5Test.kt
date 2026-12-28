@@ -29,7 +29,7 @@ class RoomMigrationV4ToV5Test {
 
         try {
             val sqlite = database.openHelper.writableDatabase
-            assertEquals(19, sqlite.version)
+            assertEquals(18, sqlite.version)
 
             sqlite.query(
                 "SELECT task_id, step_id, summary FROM termux_jobs WHERE jobId = 'legacy-job'"

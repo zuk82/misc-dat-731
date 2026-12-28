@@ -66,8 +66,11 @@ object TermuxJobManager {
                 (step.target.trim() != command.trim() || step.stopAfterResult)) return@withTransaction null
             val binding = if (ticket == null) "" else operationKey(ticket,row.taskId,row.stepId,
                 plan?.userGoal.orEmpty(),plan?.createdAt ?: 0L,step?.action.orEmpty(),command,step?.details.orEmpty())
-            val next = row.copy(attempt = Math.addExact(previous?.attempt ?: 0L,1L),operationKey = binding)
-            next.takeIf { dao.insertJob(it) != -1L }
+            if (dao.insertJob(row) == -1L) return@withTransaction null
+            db.openHelper.writableDatabase.execSQL("""INSERT INTO shell_attempt_v1(job_id,operation_key,attempt_no)
+                SELECT ?,?,COUNT(*) FROM termux_jobs WHERE task_id=? AND step_id=?""",
+                arrayOf(row.jobId,binding,row.taskId,row.stepId))
+            row
         }
     }
 
@@ -178,13 +181,28 @@ object TermuxJobManager {
         }
     }
 
-    /** Mencari pekerjaan Termux milik langkah Planner tertentu (terbaru lebih dulu). */
-    suspend fun findJobForStep(context: Context, taskId: String, stepId: String): TermuxJobEntity? =
+    internal data class Binding(val key: String,val attempt: Long,val sequence: Long)
+    internal suspend fun binding(db: AppDatabase, row: TermuxJobEntity): Binding? = db.withTransaction {
+        db.openHelper.readableDatabase.query("""SELECT operation_key,attempt_no,sequence
+            FROM shell_attempt_v1 JOIN termux_jobs ON job_id=jobId
+            WHERE job_id=? AND token=? AND task_id=? AND step_id=? AND created_at=?""",
+            arrayOf(row.jobId,row.token,row.taskId,row.stepId,row.createdAt)).use {
+            if (it.moveToFirst()) Binding(it.getString(0),it.getLong(1),it.getLong(2)) else null
+        }
+    }
+
+    suspend fun findJobForStep(context: Context, taskId: String, stepId: String, expectedKey: String? = null): TermuxJobEntity? =
         withContext(Dispatchers.IO) {
             if (taskId.isBlank() || stepId.isBlank()) return@withContext null
             val appContext = context.applicationContext ?: context
             try {
-                AppDatabase.getInstance(appContext).termuxJobDao().latestForStep(taskId, stepId)
+                val db = AppDatabase.getInstance(appContext)
+                db.withTransaction {
+                    val row = db.termuxJobDao().latestForStep(taskId, stepId) ?: return@withTransaction null
+                    if (expectedKey == null) return@withTransaction row
+                    val stamp = binding(db,row) ?: return@withTransaction null
+                    row.takeIf { stamp.attempt > 0 && stamp.key.isNotBlank() && stamp.key == expectedKey }
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Gagal mencari job untuk langkah $stepId", e)
                 null
@@ -492,7 +510,6 @@ object TermuxJobManager {
             if (token.isBlank() || result.token != token) return@withContext null
             if (expected != null && (existing.jobId != expected.jobId || existing.command != expected.command ||
                 existing.taskId != expected.taskId || existing.stepId != expected.stepId ||
-                existing.operationKey != expected.operationKey || existing.attempt != expected.attempt ||
                 existing.createdAt != expected.createdAt)) return@withContext null
             if (existing.status == "RESULT_UNKNOWN") return@withContext existing
             if (existing.isTerminal) {
@@ -588,8 +605,13 @@ object TermuxJobManager {
      * Hanya pekerjaan menggantung dari proses sebelumnya (tidak lagi dipantau) yang ditandai RESULT_UNKNOWN.
      * PENTING: Perintah TIDAK PERNAH dijalankan ulang secara otomatis saat pemulihan!
      */
-    internal fun monitored(job: TermuxJobEntity): Boolean =
-        job.token in inFlight || TermuxBridge.isCommandMonitored(job.token)
+    internal fun monitored(context: Context, job: TermuxJobEntity): Boolean {
+        if (job.token in inFlight || TermuxBridge.isCommandMonitored(job.token)) return true
+        // The dispatch can belong to a sibling process. Probe without waiting.
+        val free = JobLease.acquire(context,job.token) ?: return true
+        free.close()
+        return false
+    }
 
     suspend fun reconcileDanglingJobs(context: Context, force: Boolean = false) = withContext(Dispatchers.IO) {
         if (!force && processStartupReconciled.getAndSet(true)) {

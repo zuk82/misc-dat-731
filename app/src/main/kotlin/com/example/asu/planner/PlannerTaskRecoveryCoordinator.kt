@@ -36,7 +36,7 @@ internal class PlannerTaskRecoveryCoordinator(
                 steps.count { it.status in setOf(PlannerStatus.RUNNING,PlannerStatus.WAITING_RESULT) } == 1) {
                 val job = lookup(termuxJobLookup,task.taskId,running.stepId)
                 if (job?.isPending == true) continue
-                if (job != null && job.operationKey.isNotBlank() && job.taskId == task.taskId && job.stepId == running.stepId) {
+                if (job != null && job.taskId == task.taskId && job.stepId == running.stepId) {
                     running.status = PlannerStatus.WAITING_RESULT
                     val waiting = task.copy(status=PlannerStatus.WAITING_RESULT,stepsJson=PlannerEntity.serializeSteps(steps))
                     val resolved = PlannerRecoveryPolicy.recoverWaitingResultTask(waiting,job,System.currentTimeMillis())
@@ -93,7 +93,7 @@ internal class PlannerTaskRecoveryCoordinator(
             ))
         }
         val job = lookup(termuxJobLookup,task.taskId,step.stepId)
-        if (job?.isPending == true && job.operationKey.isNotBlank()) return null
+        if (job?.isPending == true && job.taskId == task.taskId && job.stepId == step.stepId) return null
         val updated = PlannerRecoveryPolicy.recoverWaitingResultTask(
             task = task,
             job = job,

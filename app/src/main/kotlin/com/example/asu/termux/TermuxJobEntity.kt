@@ -46,10 +46,7 @@ data class TermuxJobEntity(
     @ColumnInfo(name = "task_id")
     val taskId: String = "",      // Tugas Planner pemilik pekerjaan ini (kosong jika dari luar Planner)
     @ColumnInfo(name = "step_id")
-    val stepId: String = "",
-    // Empty on historical records. Such records still fence replay, but cannot authorize recovery.
-    @ColumnInfo(name = "operation_key") val operationKey: String = "",
-    @ColumnInfo(name = "attempt_no") val attempt: Long = 1
+    val stepId: String = ""       // Langkah Planner pemilik pekerjaan ini
 ) {
     val isTerminal: Boolean
         get() = status == TermuxStatus.SUCCEEDED.name ||

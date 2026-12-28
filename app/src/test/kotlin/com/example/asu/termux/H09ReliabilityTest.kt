@@ -25,7 +25,7 @@ class H09ReliabilityTest {
             println("H09 admission=$accepted")
             check(accepted==1)
             val latest = requireNotNull(db.termuxJobDao().latestForStep("task","step"))
-            check(latest.status=="QUEUED" && latest.attempt==2L)
+            check(latest.status=="QUEUED" && TermuxJobManager.binding(db,latest)?.attempt==2L)
             db.termuxJobDao().markJobUnknownIfPending(latest.jobId,"RESULT_UNKNOWN","",101)
             check(!TermuxJobManager.claim(db,row.copy(jobId="third",token="third",createdAt=600)))
         } finally { db.close() }
@@ -50,7 +50,7 @@ class H09ReliabilityTest {
                     "t","s",goal,task.createdAt,step.action,step.target,step.details)
             check(setOf(key(),key("other"),key(goal="other"),key(revision="next")).size==4)
             val receipt = TermuxJobEntity("id","tok_id","[masked]","SUCCEEDED",exitCode=0,
-                taskId="t",stepId="s",operationKey=key())
+                taskId="t",stepId="s")
             val recovery = PlannerTaskRecoveryCoordinator(db.plannerDao()) { 0 }
             suspend fun recover(row:TermuxJobEntity) = recovery.recoverInterruptedTasks({ _,_ -> row })
             check(recover(receipt.copy(status="DISPATCHED",exitCode=null)).isEmpty())
