@@ -48,11 +48,12 @@ typed=0
 source tools/terminal-bootstrap.sh
 lifecycle() {
     local report
-    mkdir -p device-proof
+    local dir="${H09_PROOF_DIR:-device-proof}"
+    mkdir -p "$dir"
     if ! report=$(timeout 5 adb -e logcat -b events -d -v brief 2>/dev/null | python3 tools/terminal-events.py); then
         report='H09 lifecycle unavailable'
     fi
-    printf '%s\n' "$report" | tee -a device-proof/lifecycle.txt
+    printf '%s\n' "$report" | tee -a "$dir/lifecycle.txt"
 }
 if ! await_bootstrap; then
     # Diagnostics cannot turn a failed bootstrap into a successful scenario.

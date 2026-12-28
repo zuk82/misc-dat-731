@@ -3,7 +3,7 @@
 set -euo pipefail
 source tools/terminal-bootstrap.sh
 tmp=$(mktemp -d)
-trap 'rm -f "$tmp/attempt" "$tmp/calls"; rmdir "$tmp"' EXIT
+trap 'rm -f "$tmp/attempt" "$tmp/calls" "$tmp/lifecycle.txt"; rmdir "$tmp"' EXIT
 sleep() { :; }
 timeout() {
     shift
@@ -80,7 +80,7 @@ for testcase in visible dialog missing changed_host input_error; do
     }
     unset fifo_reader
     rc=0
-    ( source <(sed -n '/^foreground() {/,/^terminal .*mkdir/p' tools/check-provider.sh) ) >/dev/null || rc=$?
+    ( H09_PROOF_DIR="$tmp"; source <(sed -n '/^foreground() {/,/^terminal .*mkdir/p' tools/check-provider.sh) ) >/dev/null || rc=$?
     inputs=$(grep -c ' shell input ' "$tmp/calls" || true)
     if [[ $testcase == changed_host || $testcase == input_error ]]; then
         [[ $rc == 1 && $inputs == 1 ]]

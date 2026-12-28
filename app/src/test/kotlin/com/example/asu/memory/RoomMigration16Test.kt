@@ -583,7 +583,7 @@ class RoomMigration16Test {
             val raw = fixture.openHelper.writableDatabase
             raw.execSQL("CREATE TABLE future_evidence(value TEXT)")
             raw.execSQL("INSERT INTO future_evidence VALUES ('keep')")
-            raw.execSQL("PRAGMA user_version = 19")
+            raw.execSQL("PRAGMA user_version = 20")
         } finally {
             fixture.close()
         }
@@ -597,7 +597,7 @@ class RoomMigration16Test {
         android.database.sqlite.SQLiteDatabase.openDatabase(
             app.getDatabasePath(name).path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
         ).use { raw ->
-            assertEquals(19, raw.version)
+            assertEquals(20, raw.version)
             raw.rawQuery("SELECT value FROM future_evidence", null).use {
                 assertTrue(it.moveToFirst())
                 assertEquals("keep", it.getString(0))
