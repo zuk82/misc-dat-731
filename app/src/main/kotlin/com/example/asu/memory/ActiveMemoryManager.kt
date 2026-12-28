@@ -298,14 +298,18 @@ class ActiveMemoryManager internal constructor(
         if (currentHistoryScope() != activeScope) return@withContext ""
 
         val now = System.currentTimeMillis()
-        val taskMemories = pendingMemories.filter { fact ->
-            val row = dVerifiedMemoryWriteDao?.getExperienceEntity(fact.factKey) ?: return@filter false
+        val taskMemories = mutableListOf<FactEntity>()
+        for (fact in pendingMemories) {
+            val row = dVerifiedMemoryWriteDao?.getExperienceEntity(fact.factKey) ?: continue
             val target = row.targetSummary.trim().lowercase(Locale.ROOT)
-            target.isNotEmpty() && Regex("""(?<![\p{L}\p{N}_])${Regex.escape(target)}(?![\p{L}\p{N}_])""")
+            if (target.isNotEmpty() && Regex("""(?<![\p{L}\p{N}_])${Regex.escape(target)}(?![\p{L}\p{N}_])""")
                 .containsMatchIn(cleanQuery) && row.verifiedAt in (now-30L*86_400_000)..now &&
                 trusted(row, profileId) && fact.factValue ==
-                Redactor.redact("Tujuan tindakan ${row.action} pada ${row.targetSummary} diverifikasi.")
-        }.take(3)
+                Redactor.redact("Tujuan tindakan ${row.action} pada ${row.targetSummary} diverifikasi.")) {
+                taskMemories += fact
+                if (taskMemories.size == 3) break
+            }
+        }
         if (preferences.isEmpty() && taskMemories.isEmpty() && matchingFacts.isEmpty()) {
             return@withContext ""
         }

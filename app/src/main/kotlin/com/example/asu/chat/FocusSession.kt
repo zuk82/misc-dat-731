@@ -6,7 +6,7 @@ import com.example.asu.llm.GoalFrame
 
 /** Read-only planning. Persist neither the battery claim nor the resulting plan. */
 internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRealtime) {
-    private data class Context(val owner: ChatHistoryScope, val at: Long)
+    private data class Context(val owner: ChatHistoryScope, val at: Long, val topics: Set<BriefPlan.Topic>?)
     @Volatile private var last: Context? = null
     private data class Choice(val owner: ChatHistoryScope, val at: Long, val options: List<BriefPlan>)
     @Volatile private var pending: Choice? = null
@@ -90,7 +90,8 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
         val review = line.replace(Regex("""[, ]+(?:cari|temukan) (?:cara lain|alternatif)(?:nya)? (?:jika|kalau) gagal[.!]?$"""),"")
         if (reviewOnly(review)) return BriefPlan(setOf(BriefPlan.Topic.WORK), null, recoverYesterday = true)
         if (unsafeRequest(line)) return null
-        val continuing = correction.containsMatchIn(line) && last?.let {
+        val previous = last
+        val continuing = correction.containsMatchIn(line) && previous?.let {
             owner == it.owner && now() - it.at in 0..300000
         } == true
         val battery = charge.findAll(line).toList()
@@ -101,7 +102,15 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
         val raw = charge.replace(line," ").replace(Regex("""\s+""")," ")
         if ("bukan" in raw && !(continuing && Regex("""\bbukan (?:itu|tadi)[, ]+(?:jadi|maksudku|ralat)\b""").containsMatchIn(raw)) && !Regex("""\bbukan .+\b(?:ralat|koreksi|maksudku)\b""").containsMatchIn(raw)) return null
         val slot = TimeBudget.parse(raw) ?: return null
-        return BriefPlan(linkedSetOf(BriefPlan.Topic.BATTERY, BriefPlan.Topic.WORK, BriefPlan.Topic.PLAN),
+        // A bounded brief names its own sources. A generic focus preview
+        // retains the existing defaults. Never inherit measured values.
+        if (!continuing && reported == null) {
+            BriefPlan.parse(text)?.takeIf { BriefPlan.Topic.PLAN in it.topics &&
+                it.minutes == slot.minutes }?.let { return it.copy(focus = true, deadline = slot.label) }
+        }
+        val topics = previous?.topics?.takeIf { continuing && reported == null }
+            ?: linkedSetOf(BriefPlan.Topic.BATTERY, BriefPlan.Topic.WORK, BriefPlan.Topic.PLAN)
+        return BriefPlan(topics,
             slot.minutes, focus = true, reported = reported, deadline = slot.label)
     }
 
@@ -130,5 +139,7 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
         return parse(frame.objective,owner)?.takeIf { it.focus }
     }
 
-    fun remember(owner: ChatHistoryScope?) { last = owner?.let { Context(it, now()) } }
+    fun remember(owner: ChatHistoryScope?, topics: Set<BriefPlan.Topic>? = null) {
+        last = owner?.let { Context(it, now(), topics?.toSet()) }
+    }
 }

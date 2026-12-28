@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import com.example.asu.llm.GoalFrame
+import com.example.asu.llm.StatusClauses
 import com.example.asu.llm.GoalFrame.Op
 import kotlinx.coroutines.*
 
@@ -59,7 +60,10 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
                     Op.WORK -> Topic.WORK in plan.topics
                     Op.SHELL_STATUS -> Topic.SHELL in plan.topics
                     Op.POWER -> Topic.BATTERY in plan.topics
-                    Op.OTHER -> Topic.EXPERIENCE in plan.topics && experience.matches(task.value.lowercase())
+                    Op.OTHER -> with(task.value.lowercase()) {
+                        Topic.EXPERIENCE in plan.topics && experience.matches(this) ||
+                            Topic.SHELL in plan.topics && StatusClauses.isResult(this)
+                    }
                     else -> false
                 }
             }

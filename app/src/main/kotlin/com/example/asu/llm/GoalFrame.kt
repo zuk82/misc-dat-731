@@ -220,8 +220,8 @@ private object GoalClauses {
         // Keep explicit method restrictions visible even for otherwise simple reads.
         val scopedRead = tasks.any { it.op in setOf(Op.WORK,Op.POWER,Op.SHELL_STATUS) } &&
             tasks.withIndex().any { (index,task) ->
-                task.op == Op.OTHER && MethodScope.resolve(index,task)?.choice in
-                    setOf(null,MethodScope.Choice.REQUIRED)
+                task.op == Op.OTHER && (StatusClauses.isResult(task.value) ||
+                    MethodScope.resolve(index,task)?.choice in setOf(null,MethodScope.Choice.REQUIRED))
             }
         val device = work || scopedRead || single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
             tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
@@ -363,8 +363,12 @@ private object GoalClauses {
 
 /** Closed status phrases shared by local advice and the clause parser. */
 internal object StatusClauses {
+    // A standalone result may refer to a file recheck. Only a compound
+    // report can delegate it to the read-only brief.
+    private val shellResult = Regex("""(?:cek|lihat|periksa|tampilkan) hasil (?:job |perintah )?termux (?:tadi|terakhir|sebelumnya)""")
+    fun isResult(line: String) = shellResult.matches(line.lowercase())
     private val shell = Regex("""(?:tolong )?(?:cek |lihat |periksa |bagaimana )?status (?:pekerjaan |perintah |job )?termux (?:terakhir(?:ku)?|tadi|sebelumnya)""")
-    private val work = Regex("""(?:(?:cek|lihat|periksa|tampilkan) (?:status )?|status )(?:tugas|pekerjaan|kerjaan)(?:ku| saya)?(?: yang)? (tertunda|belum selesai|pending|aktif|gagal|terhambat|berjalan|menunggu izin|belum pasti)""")
+    private val work = Regex("""(?:(?:cek|lihat|periksa|tampilkan) (?:status )?|status )(?:tugas|pekerjaan|kerjaan)(?:ku| saya)?(?: yang)? (tertunda|belum selesai|pending|tersisa|aktif|gagal|terhambat|berjalan|menunggu izin|belum pasti)""")
     private val battery = Regex("""(?:(?:cek|lihat|periksa) (?:sisa )?|berapa (?:persen )?(?:sisa )?|status )(?:baterai|batre|daya)(?:ku|nya)?(?: saya| hp| ponsel)?(?: sekarang)?""")
     fun isShell(line: String) = shell.matches(line)
     fun parse(line: String): GoalFrame.Task? {
@@ -374,7 +378,7 @@ internal object StatusClauses {
             return GoalFrame.Task(Op.WORK)
         val status = work.matchEntire(line)?.groupValues?.get(1) ?: return null
         val qualifier = when (status) {
-            "aktif","tertunda","belum selesai","pending" -> ""
+            "aktif","tertunda","belum selesai","pending","tersisa" -> ""
             else -> status
         }
         return GoalFrame.Task(Op.WORK,qualifier=qualifier)

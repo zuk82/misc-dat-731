@@ -1829,7 +1829,8 @@ class AsuChatOrchestrator(
         val redirect = DeviceRequest.redirect(text)
         val replacement = DeviceRequest.replacementName(text)
         val chosenTime = focus.beginTurn(text,scope)
-        val yesterdayPlan = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
+        val focusPlan = focus.parse(text, scope)
+        val yesterdayPlan = focusPlan?.takeIf { it.recoverYesterday }
         val checkedFile = FileGoal.withVerification(text)
         val fileRequest = checkedFile ?: FileGoal.parse(text)
         if (fileRequest == null) fileEffects.clearPreview()
@@ -2075,13 +2076,13 @@ class AsuChatOrchestrator(
             }
             return
         }
-        (budgetCorrection ?: chosenTime ?: focus.parse(text, scope) ?: review.parse(text, scope))?.let { plan ->
+        (budgetCorrection ?: chosenTime ?: focusPlan ?: review.parse(text, scope))?.let { plan ->
             val ticket = ExecutionControl.ticket(context)
             val answer = withContext(ExecutionControl.element(ticket)) { brief(plan, context, identity) }
             withContext(Dispatchers.Main) {
                 if (identity == prefs.recoveryScope() && ExecutionControl.valid(context, ticket)) {
                     listener.onUserMessageAdded(text)
-                    if (plan.focus) focus.remember(scope)
+                    if (plan.focus) focus.remember(scope,plan.topics)
                     if (BriefPlan.Topic.WORK in plan.topics && !plan.needsSubject && "pekerjaan profil" in answer)
                         review.remember(scope)
                     listener.onAiMessageAdded(answer)
