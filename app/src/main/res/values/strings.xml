@@ -33,4 +33,6 @@
     <string name="shell_title">Pekerjaan Termux</string>
     <string name="shell_hidden">Detail tidak tersedia untuk sesi ini.</string>
     <string name="shell_return">Kembali ke Aktivitas dan periksa sesi yang aktif.</string>
+    <string name="remote_context_consent">Izinkan pengiriman permintaan, riwayat, memori dan hasil alat ke Gemini/Groq yang dikonfigurasi, termasuk penyedia cadangan</string>
+    <string name="clear_remote_limits">Hapus batas penyedia profil dan sesi ini</string>
 </resources>

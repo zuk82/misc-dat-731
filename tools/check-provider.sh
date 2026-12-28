@@ -24,9 +24,8 @@ foreground() {
         awk '/^  ACTIVITY / {term = /com[.]termux\/(com[.]termux)?[.]app[.]TermuxActivity/}
              term && /mResumed=true/ {ok=1} END {exit !ok}' ||
         { echo 'H09 resumed=false'; return 1; }
-    timeout 6 adb -e shell dumpsys window windows |
-        grep -E 'mCurrentFocus=.*com[.]termux/(com[.]termux)?[.]app[.]TermuxActivity' >/dev/null ||
-        { echo 'H09 focused=false'; return 1; }
+    timeout 8 adb -e shell dumpsys window | python3 tools/terminal-focus.py || return 1
+
 }
 ready() {
     local xml=/sdcard/asu-h09.xml

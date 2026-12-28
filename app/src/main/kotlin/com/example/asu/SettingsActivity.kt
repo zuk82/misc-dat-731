@@ -210,12 +210,12 @@ class SettingsActivity : AppCompatActivity() {
         layout.addView(etGemini)
         layout.addView(etGroq)
         val consent = android.widget.CheckBox(this@SettingsActivity)
-        consent.text = "Izinkan pengiriman permintaan, riwayat, memori dan hasil alat ke Gemini/Groq yang dikonfigurasi, termasuk penyedia cadangan"
+        consent.setText(R.string.remote_context_consent)
         consent.isChecked = prefs.remoteReasoning
         consent.setOnCheckedChangeListener { _, enabled -> if (!enabled) prefs.remoteReasoning = false }
         layout.addView(consent)
         layout.addView(android.widget.Button(this@SettingsActivity).apply {
-            text = "Hapus batas penyedia profil dan sesi ini"
+            setText(R.string.clear_remote_limits)
             setOnClickListener { prefs.clearProviderLimits() }
         })
 
