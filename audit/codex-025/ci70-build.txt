@@ -1,0 +1,10 @@
+BUILD SUCCESSFUL in 2m 22s
+com.example.asu.chat.BriefOutcomeTest > localOutcomes FAILED
+    java.util.concurrent.ExecutionException at BriefOutcomeTest.kt:89
+        Caused by: java.lang.IllegalStateException at BriefOutcomeTest.kt:32
+            Caused by: java.lang.IllegalStateException at BriefOutcomeTest.kt:86
+2623 tests completed, 1 failed
+BUILD FAILED in 7m 33s
+CH17 negative controls detected semantic, guard, missing and duplicate failures
+JUNIT app {"errors": 0, "failures": 1, "skipped": 0, "tests": 2633}
+CH24 candidate 48 of 48
