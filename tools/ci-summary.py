@@ -171,7 +171,7 @@ new24 = {"app\tcom.example.asu.chat.Adaptive24Test\t"+method+suffix
                         "explicitToolAndIndependentClauses","wifiLookupNeverRetriesDispatch")
          for suffix in ("[29]","")}
 new24.update("app\tcom.example.asu.chat.ReadStrategyTest\t"+method for method in
-             ("permissionAndCapabilityBoundaries","cancellationAndRevocation"))
+             ("permissionAndCapabilityBoundaries","cancellationAndRevocation","correctionBelongsToItsObject"))
 new24.update("app\tcom.example.asu.chat.Challenge24Test\t"+method for method in ("contracts","mutationGuards"))
 prior65 = [entry for entry in identities if entry not in new24]
 digest65 = hashlib.sha256("\n".join(sorted(prior65)).encode()).hexdigest()

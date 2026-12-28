@@ -36,11 +36,15 @@ jobs:
       - name: Run unit and Robolectric regression tests
         run: |
           chmod +x gradlew
-          ./gradlew -I tools/ci-native-runtime.gradle :app:testDebugUnitTest :discovery:testDebugUnitTest --no-daemon --stacktrace
+          bash tools/ci-regression.sh
 
       - name: Summarize both modules
         if: always()
         run: python3 tools/semantic17.py && python3 tools/ci-summary.py
+
+      - name: Preserve CH24 measurements if another suite fails
+        if: failure() && hashFiles('app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge24Test.xml') != ''
+        run: python3 tools/ch24-report.py candidate
 
       - name: Upload sanitized test counts
         if: always()

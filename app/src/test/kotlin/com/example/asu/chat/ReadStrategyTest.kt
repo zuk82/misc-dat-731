@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import com.example.asu.ExecutionControl
+import com.example.asu.llm.GoalFrame
 import com.example.asu.chat.ReadStrategy.Goal
 import com.example.asu.chat.ReadStrategy.Method.*
 import com.example.asu.chat.ReadStrategy.Sample
@@ -31,6 +32,18 @@ class ReadStrategyTest {
             check(it == PROPERTY)
             Sample(Status.VERIFIED,2)
         } == 2)
+    }
+
+    @Test fun correctionBelongsToItsObject() {
+        val budget = "Lihat tugas aktif dan susun agenda 40 menit, koreksi 25 menit."
+        check(!GoalFrame.parse(budget).localPlan)
+        check(WorkReview().parse(budget,null)?.minutes == 25)
+        val clock = Countdown { 1L }
+        fun say(input: String) = clock.run(ticket,GoalFrame.parse(input)) { true }
+        check(say("Pasang timer 14 menit").single().attempted)
+        check(say(budget).isEmpty())
+        check("14 menit" in say("Cek timer").single().text)
+        check("8 menit" in say("Ralat jadi 8 menit").single().text)
     }
 
     @Test fun cancellationAndRevocation() {

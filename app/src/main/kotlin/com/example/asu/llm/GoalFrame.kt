@@ -142,8 +142,12 @@ private object GoalClauses {
         append(text.length)
         val known = tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.STOP,Op.READ,Op.NOTE,Op.CHOICE) }
         if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
-        val device = tasks.singleOrNull()?.op == Op.POWER || tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
-            Op.REPLACE,Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
+        // A bare duration correction can refer to a timer on the next turn.
+        // Inside a larger request it must not hijack an agenda or work budget.
+        val single = tasks.singleOrNull()?.op
+        val device = single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
+            tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
+            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
         val partialRead = PayloadScope.of(raw).local && tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
             tasks.any { it.op == Op.OTHER } && tasks.none { it.op == Op.OPEN }
         if (!partialRead && !device && !known && !(hasClock && command.containsMatchIn(masked))) return empty

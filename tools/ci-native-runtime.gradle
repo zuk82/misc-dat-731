@@ -9,3 +9,24 @@ settingsEvaluated { settings ->
         filter { includeVersion("org.robolectric", "nativeruntime-dist-compat", "1.0.16") }
     }
 }
+
+// API 29 SQLite JNI bindings can be lost when another Robolectric sandbox
+// initializes the native runtime first. Give each database suite its own
+// worker and keep the unmodified SDK matrix (including ChatProbe22 on 33).
+gradle.beforeProject { p ->
+    def group = p.findProperty("asuSqlitePartition")
+    if (p.path == ":app" && group != null) {
+        assert group in ["isolated", "remaining"]
+        p.tasks.withType(org.gradle.api.tasks.testing.Test).configureEach { task ->
+            def suites = ["com.example.asu.chat.ChatProbe22Test",
+                          "com.example.asu.specialist.BriefIntegrationTest",
+                          "com.example.asu.termux.TermuxProtocolTest"]
+            if (group == "isolated") {
+                suites.each { task.include(it.replace('.', '/') + '.class') }
+                task.forkEvery = 1
+            } else {
+                suites.each { task.filter.excludeTestsMatching(it) }
+            }
+        }
+    }
+}

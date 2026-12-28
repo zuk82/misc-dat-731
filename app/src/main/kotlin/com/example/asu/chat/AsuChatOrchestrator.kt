@@ -1699,7 +1699,11 @@ class AsuChatOrchestrator(
         }
         countdown.observer?.frame(frame)
         val entryTicket = ExecutionControl.ticket(context)
-        if (frame.localPlan) {
+        // Preserve the existing read-only advice surface when execution is off.
+        // Only a closed, unqualified battery query can take that route.
+        val adviceOnly = frame.tasks.singleOrNull() == GoalFrame.Task(GoalFrame.Op.POWER) &&
+            !frame.planOnly && ModeStore(context).get() != AsuMode.ON && LocalAdvice.parse(text) is LocalAdvice.Battery
+        if (frame.localPlan && !adviceOnly) {
             val generation = AuthorizationGeneration.snapshot()
             val job = kotlinx.coroutines.currentCoroutineContext()
             fun current() = ExecutionControl.valid(context,entryTicket) && identity == prefs.recoveryScope() &&
