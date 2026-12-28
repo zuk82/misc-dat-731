@@ -154,7 +154,7 @@ internal object RequestIntentClassifier {
         }
 
         LocalGoal.parse(clean)?.let { goal ->
-            if (goal.capability != "open" || goal.excluded.isNotBlank() || clean.contains("lihat aplikasi",true) || clean.contains("bukain",true)) return goal.intent(clean)
+            if (goal.capability != "open" || goal.excluded.isNotBlank() || clean.contains("lihat aplikasi",true) || clean.contains("bukain aplikasi",true)) return goal.intent(clean)
         }
         if (OpeningContext.information(clean) || ReplyEvidence.information(clean)) return RequestIntent(RequestIntentType.INFORMATION_REQUEST,
             objective = clean, informationalComponent = clean, quotedContent = quoted)

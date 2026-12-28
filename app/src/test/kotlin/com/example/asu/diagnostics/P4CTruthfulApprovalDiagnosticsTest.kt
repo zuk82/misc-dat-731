@@ -68,6 +68,8 @@ class P4CTruthfulApprovalDiagnosticsTest {
             override var geminiApiKey: String = "diagnostic-key"
             override var groqApiKey: String = ""
         }
+        requireNotNull(prefs.currentChatHistoryScope())
+        prefs.remoteReasoning = true
         orchestrator = AsuChatOrchestrator(database, prefs)
         planner = p4cGetPrivateField(orchestrator, "multiStepPlanner") as MultiStepPlanner
         installNoopActionExecutor()
