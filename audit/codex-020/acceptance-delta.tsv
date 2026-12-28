@@ -1,0 +1,5 @@
+register	path	count	delta
+acceptance	../codex-019/acceptance.tsv	142	No promotion. Owner V12 unchanged.
+blueprint	../codex-019/blueprint-crosswalk.tsv	147	Inherit statuses. See strategic-capabilities.tsv.
+H09	../codex-019/H09.tsv	28	All identities retained. New evidence in H09.tsv.
+routes	../codex-019/route-matrix.tsv	9	No route removed or promoted.

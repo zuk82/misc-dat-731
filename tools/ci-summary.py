@@ -163,3 +163,9 @@ if [row[1] for row in transfer] != list(map(str,range(1,37))) or any(row[2:4]!=[
 if r1_lines("RecoveryR1Test","RREC") != [["RREC",",".join(["true"]*9)]]:
     raise SystemExit("R1 component recovery failure")
 print("R1 matched 36 of 36, component recovery 9 of 9")
+
+ch20 = r1_lines("Challenge20Test", "CH20")
+if len(ch20) != 60 or any(len(row) != 4 or row[1] != str(i) or row[2] != "true"
+                          or not row[3].isdigit() for i, row in enumerate(ch20, 1)):
+    raise SystemExit("CH20 decision regression or incomplete measurement")
+print("CH20 decisions 60/60 including 30 held-out, no device effect inferred")
