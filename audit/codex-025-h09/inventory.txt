@@ -1,0 +1,6 @@
+inventory 019/acceptance 142 unchanged
+inventory 019/blueprint-crosswalk 147 unchanged
+inventory 019/H09 28 unchanged
+inventory 019/route-matrix 9 unchanged
+inventory 025/brief 110 unchanged
+Brief satisfied 80 of 80 negative routing 30 of 30

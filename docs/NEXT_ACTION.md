@@ -1,6 +1,10 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
-## WO-025-R3 · Verifikasi Termux selesai · [Handoff](../audit/codex-025/r3/HANDOFF.md) · [Validasi](../audit/codex-025/r3/validation.json)
+## WO-025-H09 · PARTIAL · [Handoff](../audit/codex-025-h09/HANDOFF.md) · [Validasi](../audit/codex-025-h09/validation.json) · [Bukti](../audit/codex-025-h09/README.md)
+
+CI #74 lulus 3/3 job wajib di 1e2fa9c. 2.935 uji dan empat interupsi tanpa replay pada API 29. Koreksi setelah CI hanya teardown uji Phase4 serta dokumentasi dan bukti. Dua dispatch terpakai, tanpa sisa. Tunggu audit independen F1 dan F3/F4. Protokol 24 jam fisik belum dijalankan. V12 milik Owner. Jangan mulai WO-026.
+
+## Riwayat WO-025-R3 · Verifikasi Termux selesai · [Handoff](../audit/codex-025/r3/HANDOFF.md) · [Validasi](../audit/codex-025/r3/validation.json)
 
 CI #72 lulus 3/3 job wajib, H09 Termux 0.118.3 dan 4/4 interupsi tanpa replay. Kuota tambahan habis. Instalasi baru OFF dan V12 milik pemilik. Tidak ada pekerjaan lanjutan yang dimulai.
 
