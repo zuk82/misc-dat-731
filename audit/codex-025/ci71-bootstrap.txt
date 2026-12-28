@@ -1,0 +1,55 @@
+Status: ok
+LaunchState: COLD
+Activity: com.termux/.app.TermuxActivity
+TotalTime: 781
+WaitTime: 782
+H09 resumed_records 3 target True
+H09 focus is not a base application
+H09 process 1 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+ERROR: null root node returned by UiTestAutomationBridge.
+H09 xml=false
+H09 not ready attempt=1
+H09 resumed_records 3 target False
+H09 top_blocks 1 active 0 target False
+H09 process 0 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog False
+H09 not ready attempt=2
+H09 resumed_records 3 target False
+H09 top_blocks 1 active 0 target False
+H09 process 0 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog False
+H09 not ready attempt=3
+H09 resumed_records 3 target False
+H09 top_blocks 1 active 0 target False
+H09 process 0 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog False
+H09 not ready attempt=4
+H09 resumed_records 3 target False
+H09 top_blocks 1 active 0 target False
+H09 process 0 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog True
+H09 not ready attempt=5
+H09 resumed_records 3 target False
+H09 top_blocks 1 active 0 target False
+H09 process 0 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog True
+H09 not ready attempt=6
+H09 resumed_records 3 target False
+H09 top_blocks 1 active 0 target False
+H09 process 0 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog True
+H09 not ready attempt=7
+H09 resumed_records 3 target False
+H09 top_blocks 1 active 0 target False
+H09 process 0 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 0 dialog True
+H09 not ready attempt=8
+FAIL provider

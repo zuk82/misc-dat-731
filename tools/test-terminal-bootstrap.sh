@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Synthetic adb only. No emulator, APK, profile data or real shell input.
+set -euo pipefail
+source tools/terminal-bootstrap.sh
+tmp=$(mktemp -d)
+trap 'rm -f "$tmp/attempt" "$tmp/calls"; rmdir "$tmp"' EXIT
+sleep() { :; }
+timeout() {
+    shift
+    local n
+    n=$(cat "$tmp/attempt")
+    echo "$*" >> "$tmp/calls"
+    case "$*" in
+        'adb -e shell pidof com.termux')
+            echo "$((n+1))" > "$tmp/attempt"
+            case "$testcase" in
+                lost) return 1 ;;
+                restart) (( n >= 2 )) || return 1 ;;
+                ambiguous) echo '55 66'; return ;;
+                timeout) return 124 ;;
+            esac
+            echo 55 ;;
+        'adb -e shell ps -A -o PID,PPID,NAME')
+            echo '55 1 com.termux'
+            if [[ $testcase == slow ]] && (( n < 7 )); then return 0; fi
+            echo '56 55 bash' ;;
+        'adb -e shell am start -W -n com.termux/.app.TermuxActivity') return 0 ;;
+        *) return 99 ;;
+    esac
+}
+for testcase in slow restart lost ambiguous timeout typed fifo; do
+    typed=0
+    fifo_reader=''
+    if [[ $testcase == typed ]]; then typed=1; fi
+    if [[ $testcase == fifo ]]; then fifo_reader=57; fi
+    echo 0 > "$tmp/attempt"
+    : > "$tmp/calls"
+    rc=0
+    await_bootstrap > /dev/null || rc=$?
+    count=$(grep -c ' am start ' "$tmp/calls" || true)
+    ! grep -Eq 'input|uiautomator|force-stop' "$tmp/calls" || exit 1
+    case "$testcase" in
+        slow) [[ $rc == 0 && $count == 0 && $(cat "$tmp/attempt") == 7 ]] ;;
+        restart) [[ $rc == 0 && $count == 1 ]] ;;
+        lost) [[ $rc == 1 && $count == 1 ]] ;;
+        typed|fifo) [[ $rc == 1 && ! -s "$tmp/calls" ]] ;;
+        *) [[ $rc == 1 && $count == 0 ]] ;;
+    esac
+    echo "PASS bootstrap $testcase"
+done
+
+# Exercise the actual readiness chain through its first call with a fake
+# transport. No fixture may enter a dialog, even with an interactive shell.
+for testcase in visible dialog missing; do
+    : > "$tmp/calls"
+    timeout() { shift; "$@"; }
+    adb() {
+        echo "$*" >> "$tmp/calls"
+        case "$*" in
+            '-e shell pidof com.termux') [[ $testcase != missing ]] || return 1; echo 55 ;;
+            '-e shell ps -A -o PID,PPID,NAME') printf '55 1 com.termux\n56 55 bash\n' ;;
+            '-e shell dumpsys activity activities') echo 'mResumedActivity: ActivityRecord{abc u0 com.termux/.app.TermuxActivity t2}' ;;
+            '-e shell dumpsys window') echo '  mCurrentFocus=Window{abc u0 com.termux/com.termux.app.TermuxActivity}' ;;
+            '-e shell dumpsys window policy') echo 'mShowingLockscreen=false' ;;
+            '-e shell rm -f /sdcard/asu-h09.xml'|'-e shell uiautomator dump /sdcard/asu-h09.xml') : ;;
+            '-e exec-out cat /sdcard/asu-h09.xml')
+                echo '<hierarchy><node package="com.termux" resource-id="com.termux:id/terminal_view" enabled="true" bounds="[0,0][300,500]"/>'
+                if [[ $testcase == dialog ]]; then echo '<node resource-id="android:id/button1"/>'; fi
+                echo '</hierarchy>' ;;
+            '-e shell input text '*|'-e shell input keyevent ENTER') : ;;
+            *) return 99 ;;
+        esac
+    }
+    unset fifo_reader
+    rc=0
+    ( source <(sed -n '/^foreground() {/,/^terminal .*mkdir/p' tools/check-provider.sh) ) >/dev/null || rc=$?
+    inputs=$(grep -c ' shell input ' "$tmp/calls" || true)
+    if [[ $testcase == missing ]]; then
+        [[ $rc == 1 && $inputs == 0 ]]
+        ! grep -q uiautomator "$tmp/calls" || exit 1
+        echo "PASS integrated missing"
+        continue
+    fi
+    if [[ $testcase == dialog ]]; then
+        [[ $rc == 1 && $inputs == 0 ]]
+        ! grep -q ' am start ' "$tmp/calls" || exit 1
+    else
+        [[ $rc == 0 && $inputs == 2 ]]
+        grep -q 'shell input keyevent ENTER' "$tmp/calls"
+    fi
+    echo "PASS integrated $testcase"
+done

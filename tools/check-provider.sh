@@ -38,16 +38,15 @@ ready() {
     (( blocked == 0 )) && foreground
 }
 typed=0
+source tools/terminal-bootstrap.sh
+await_bootstrap || exit 1
 terminal() {
     local deadline=$((SECONDS+85)) n=0
     until ready; do
         n=$((n+1))
         echo "H09 not ready attempt=$n"
         if (( n >= 8 || SECONDS >= deadline )); then exit 1; fi
-        # Only before any fixture input. No dismissing dialogs or replaying commands.
-        if (( n == 4 && typed == 0 )); then
-            timeout 12 adb -e shell am start -W -n com.termux/.app.TermuxActivity >/dev/null || exit 1
-        fi
+        # A dialog or failed focus check never triggers a relaunch.
         sleep 3
     done
     (( SECONDS < deadline )) || exit 1

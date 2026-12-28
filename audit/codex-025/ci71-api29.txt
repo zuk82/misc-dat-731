@@ -1,0 +1,27 @@
+BUILD SUCCESSFUL in 1m 47s
+BUILD SUCCESSFUL in 1m 57s
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+OK (1 test)
+OK (1 test)
+PASS T40 upgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+PASS T40 reupgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch
+PASS upgrade
+PASS navigation
+FAIL provider
