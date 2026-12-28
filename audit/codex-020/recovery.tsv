@@ -10,3 +10,5 @@ yesterday	API29	pass #59	guard above 100 blocked without journal mutation, remai
 appdeath	API29	pass #59	RESULT_UNKNOWN no replay
 late	API29	failed #59	ambiguous shell held input
 revoke/provider	API29	blocked #59	stale FIFO guard held dispatch
+appdeath/late/revoke/provider	API29	pass 4/4 #60	60-api29.txt exact child before interruption, unknown after restart, no replay
+yesterday	API29	pass #60	ineligible threshold held, unsent read completed, repeated conditional request produced no new job
