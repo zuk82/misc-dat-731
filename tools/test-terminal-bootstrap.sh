@@ -109,3 +109,10 @@ counts=$(printf '%s\n' 'I/am_crash: [0,52,com.termux,PRIVATE_FIXTURE]' \
     'I/am_kill: [1,60,com.termux,PRIVATE_FIXTURE]' | python3 tools/terminal-events.py)
 [[ $counts == 'H09 lifecycle am_crash=1 am_anr=0 am_proc_died=1 am_kill=0' ]]
 echo 'PASS lifecycle counters only'
+counter() { printf '%s\n' "$@" | python3 tools/terminal-events.py; }
+[[ $(counter 'I/am_proc_died(  812): [0,1200,com.termux,0,2]' 'I/am_kill( 812): [0, 1201, com.termux, 100, PRIVATE]') == 'H09 lifecycle am_crash=0 am_anr=0 am_proc_died=1 am_kill=1' ]]
+[[ $(counter 'I/am_anr( 800): [0,64,com.termux.other,0]') == 'H09 lifecycle am_crash=0 am_anr=0 am_proc_died=0 am_kill=0' ]]
+[[ $(counter '') == 'H09 lifecycle unavailable' ]]
+[[ $(counter 'I/am_kill( 123): [broken]') == 'H09 lifecycle unreadable' ]]
+[[ $(counter 'bad format' 'I/am_anr: [0,12,com.termux,0]') == 'H09 lifecycle unreadable' ]]
+echo 'PASS brief, zero, missing, malformed and mixed lifecycle data'

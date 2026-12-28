@@ -46,10 +46,17 @@ ready() {
 }
 typed=0
 source tools/terminal-bootstrap.sh
+lifecycle() {
+    local report
+    mkdir -p device-proof
+    if ! report=$(timeout 5 adb -e logcat -b events -d -v brief 2>/dev/null | python3 tools/terminal-events.py); then
+        report='H09 lifecycle unavailable'
+    fi
+    printf '%s\n' "$report" | tee -a device-proof/lifecycle.txt
+}
 if ! await_bootstrap; then
     # Diagnostics cannot turn a failed bootstrap into a successful scenario.
-    timeout 5 adb -e logcat -b events -d -v brief 2>/dev/null |
-        python3 tools/terminal-events.py || echo "H09 lifecycle unavailable"
+    lifecycle
     exit 1
 fi
 terminal() {
@@ -205,6 +212,7 @@ for item in appdeath late revoke provider; do
 done
 adb -e shell pm revoke "$app" "$perm"
 trap - EXIT
+lifecycle
 scenario revoked instrument revoked
 (( failed == 0 )) || exit 1
 echo 'PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job' | tee device-proof/h09.txt
