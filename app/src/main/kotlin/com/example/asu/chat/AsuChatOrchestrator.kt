@@ -1704,6 +1704,14 @@ class AsuChatOrchestrator(
         val adviceOnly = frame.tasks.singleOrNull() == GoalFrame.Task(GoalFrame.Op.POWER) &&
             !frame.planOnly && ModeStore(context).get() != AsuMode.ON && LocalAdvice.parse(text) is LocalAdvice.Battery
         val budgetCorrection = focus.budgetCorrection(frame,scope)
+        val timerAtEntry = countdown.reference(entryTicket)
+        if (budgetCorrection != null && timerAtEntry != null) {
+            withContext(Dispatchers.Main) {
+                if (ExecutionControl.valid(context,entryTicket))
+                    listener.onAiMessageAdded("Durasi yang ingin diubah milik timer Chat atau agenda fokus?")
+            }
+            return
+        }
         if (frame.localPlan && !adviceOnly && budgetCorrection == null) {
             // A new timer turn supersedes an earlier focus referent even if
             // the requested change is held. Do not fall back to the old object.
@@ -1714,14 +1722,25 @@ class AsuChatOrchestrator(
             fun current() = ExecutionControl.valid(context,entryTicket) && identity == prefs.recoveryScope() &&
                 generation == AuthorizationGeneration.snapshot()
             job.ensureActive()
+            val consultation = frame.tasks.all { it.op in setOf(GoalFrame.Op.WORK,GoalFrame.Op.POWER,
+                GoalFrame.Op.CALC,GoalFrame.Op.NOTE) }
             fun allowed(): Boolean {
                 job.ensureActive()
-                return current() && ModeStore(context).get() == AsuMode.ON
+                return current() && (consultation || ModeStore(context).get() == AsuMode.ON)
             }
             val outcomes = withContext(Dispatchers.IO + ExecutionControl.element(entryTicket)) {
                 val strategy = if (frame.payload.memory) countdown.strategy else ReadStrategy()
-                countdown.execute(entryTicket,frame,::allowed) { task ->
-                    if (task.op != GoalFrame.Op.OPEN) {
+                countdown.execute(entryTicket,frame,::allowed,timerAtEntry) { task ->
+                    if (task.op == GoalFrame.Op.WORK) {
+                        val held = Countdown.Outcome(Countdown.State.HELD,"Pekerjaan profil belum dapat diperiksa.")
+                        if (identity == null || !allowed()) held else withCancellationSafeFallback(held) {
+                            val result = review.inspect(context,plannerDao)
+                            if (!allowed()) held else {
+                                review.remember(scope)
+                                Countdown.Outcome(Countdown.State.VERIFIED,result)
+                            }
+                        }
+                    } else if (task.op != GoalFrame.Op.OPEN) {
                         DeviceRoutes.perform(context,entryTicket,task,::allowed,countdown.observer,strategy)
                     } else if (scope == null || !opening.tryLock()) {
                         Countdown.Outcome(Countdown.State.HELD,"Peluncuran ditahan. Periksa sesi dan tugas aktif.")
@@ -1754,7 +1773,6 @@ class AsuChatOrchestrator(
             }
             return
         }
-        countdown.clearReference()
         val localGoal = com.example.asu.llm.LocalGoal.parse(text)
         if (localGoal?.capability in setOf("missing","note","cancel")) {
             val ticket = ExecutionControl.ticket(context)

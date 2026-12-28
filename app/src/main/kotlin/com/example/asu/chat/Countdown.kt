@@ -6,16 +6,20 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.example.asu.ExecutionControl
+import com.example.asu.planner.LocalProjection
+import com.example.asu.planner.LocalProjection.Identity
+import com.example.asu.chat.GoalEvent.Phase
+import com.example.asu.chat.GoalEvent.Hold
 import com.example.asu.llm.LocalGoal
 import com.example.asu.llm.GoalFrame
 import com.example.asu.llm.GoalFrame.Op
 
 /** One in-chat countdown. No alarm, notification or background polling. */
 internal class Countdown(private val now: () -> Long = { SystemClock.elapsedRealtime() }) {
-    private data class Clock(val owner: ExecutionControl.Ticket, val start: Long, val end: Long, val minutes: Int)
+    private data class Clock(val owner: ExecutionControl.Ticket, val start: Long, val end: Long, val minutes: Int, val identity: Identity)
     val strategy = ReadStrategy(now)
     internal var observer: LocalObserver? = null
-    private var clock: Clock? = null
+    @Volatile private var clock: Clock? = null
         set(value) {
             field = value
             observer?.timer(value?.minutes ?: 0)
@@ -44,11 +48,13 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         clock?.takeIf { it.owner == owner && time >= it.start && time < it.end }
 
     @Volatile private var referent: Clock? = null
-    @Synchronized fun clearReference() { referent = null }
+    fun reference(owner: ExecutionControl.Ticket): Identity? =
+        referent?.takeIf { it === read(owner,now()) }?.identity
 
     internal enum class State { HELD, UNKNOWN, VERIFIED }
-    internal data class Outcome(val state: State, val text: String, val attempted: Boolean = false, val value: String? = null)
-    private fun held(text: String) = Outcome(State.HELD,text)
+    internal data class Outcome(val state: State, val text: String, val attempted: Boolean = false, val value: String? = null,
+                                val receipt: LocalProjection.Receipt? = null, val hold: Hold? = null)
+    private fun held(text: String, reason: Hold = Hold.UNAVAILABLE) = Outcome(State.HELD,text,hold=reason)
     private fun unknown() = Outcome(State.UNKNOWN,"Hasil timer belum pasti. Cek timer sebelum mengulang.",true)
 
     /** All mutation and observation share one lock. A dependency consumes only the
@@ -58,23 +64,62 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         kotlinx.coroutines.runBlocking { execute(owner,frame,current) { null } }
 
     suspend fun execute(owner: ExecutionControl.Ticket, frame: GoalFrame, current: () -> Boolean,
+                        expected: Identity? = reference(owner),
                         route: suspend (GoalFrame.Task) -> Outcome?): List<Outcome> = turns.withLock {
-        val dispatched = mutableSetOf<Pair<Op,Boolean>>()
+        val plan = LocalProjection(frame)
+        val dispatched = mutableSetOf<Triple<String,String,String>>()
+        val uncertain = mutableSetOf<String>()
+        fun identity(entry: LocalProjection.Entry): Identity {
+            val step = entry.step
+            if (entry.resource == "clock" && entry.node.task.op != Op.START)
+                read(owner,now())?.let { return it.identity }
+            val target = when (entry.resource) {
+                "media","POWER","WORK","persistent","reminder" -> entry.resource
+                else -> step.stepId
+            }
+            return Identity(frame.turn.id,step.stepId,target,1)
+        }
+        fun trace(entry: LocalProjection.Entry, id: Identity, phase: Phase, result: Outcome? = null) {
+            observer?.event(GoalEvent(phase,frame.schema,id,entry.node.id,entry.node.task.op,entry.node.edges,
+                result?.state,when(result?.state) {
+                    State.UNKNOWN -> Hold.UNKNOWN
+                    State.HELD -> result.hold ?: Hold.UNAVAILABLE
+                    else -> null
+                },if (result?.receipt?.effect != null) 1 else 0))
+        }
+        fun complete(entry: LocalProjection.Entry, id: Identity, value: Outcome): Outcome {
+            val actual = if (entry.resource=="clock" && value.state==State.VERIFIED)
+                clock?.identity ?: id.copy(version=id.version+1) else id
+            val receipt = plan.record(entry,actual,value.state==State.VERIFIED,value.attempted)
+            if (value.state==State.UNKNOWN) uncertain += entry.resource
+            return value.copy(receipt=receipt).also { trace(entry,actual,Phase.EVIDENCE,it) }
+        }
+        for (entry in plan.entries) {
+            val id = identity(entry)
+            trace(entry,id,Phase.PARSER)
+            trace(entry,id,Phase.GOAL)
+            trace(entry,id,Phase.PLANNER)
+        }
         val results = mutableListOf<Outcome>()
         val priorReference = referent
-        referent = null
         // Only an all-read frame can run out of order. Bound fan-out to two
         // distinct sensors and keep presentation in the original order.
         if (owner.owner != null && !frame.planOnly && frame.tasks.size == 2 &&
             frame.tasks.map { it.op }.toSet() == setOf(Op.POWER,Op.MEDIA_LEVEL) &&
             frame.graph.all { it.independent && !it.task.denied && !it.task.exception && it.task.condition.isEmpty() }) {
             return@withLock coroutineScope {
-                frame.tasks.map { task ->
+                plan.entries.map { entry ->
                     async {
                         if (!current()) held("Periksa sesi dan mode ON.")
-                        else route(task) ?: held("Pembacaan perangkat belum tersedia.")
+                        else {
+                            trace(entry,identity(entry),Phase.ADAPTER)
+                            route(entry.node.task) ?: held("Pembacaan perangkat belum tersedia.")
+                        }
                     }
-                }.map { it.await() }
+                }.mapIndexed { index, deferred ->
+                    val entry = plan.entries[index]
+                    complete(entry,identity(entry),deferred.await())
+                }
             }
         }
         val replacement = frame.tasks.filter { it.op == Op.REPLACE && !it.denied }
@@ -85,13 +130,15 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         }
         val revising = replacement.singleOrNull()?.takeIf {
             starts.isEmpty() && it.dependency == null && priorReference != null &&
-                priorReference === read(owner,now()) && frame.tasks.none { step ->
+                priorReference.identity == expected && priorReference === read(owner,now()) && frame.tasks.none { step ->
                     step.op in setOf(Op.EXTEND,Op.STOP,Op.CANCEL_REMINDER,Op.RESCHEDULE,Op.REMIND,Op.AT)
                 }
         }
         val timeConflict = replacement.isNotEmpty() && correction == null && revising == null || starts.size > 1
         val preview = frame.planOnly
-        for (node in frame.graph) {
+        for (entry in plan.entries) {
+            val node = entry.node
+            val id = identity(entry)
             val index = node.id - 1
             val original = node.task
             val task = if (original.op == Op.START && !original.denied && correction != null)
@@ -116,6 +163,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 Op.CANCEL_REMINDER -> "batalkan jadwal"
                 Op.RESCHEDULE -> "ubah jadwal"
                 Op.CALC -> "hitung"
+                Op.WORK -> "periksa pekerjaan"
                 Op.POWER -> "cek baterai"
                 Op.MEDIA_LEVEL -> "cek volume media"
                 else -> ""
@@ -130,53 +178,71 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 val minutes = read(owner,now())?.minutes
                 if (minutes == null) task else task.copy(value=minutes.toString(),qualifier="minutes")
             } else task
-            val key = task.op to (task.qualifier == "persistent")
+            val key = Triple(entry.resource,entry.step.action,entry.step.target)
+            val blocked = plan.blockedBy(entry)
             val dependency = node.dataSource ?: node.effectSource
             val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
-            results += when {
-                !current() -> held("Periksa sesi, kontrol dan mode ON.")
-                task.op == Op.OTHER -> held("Langkah ${node.id} ditahan. Tindakan atau sasaran belum jelas.")
+            val outcome = when {
+                !current() -> held("Periksa sesi, kontrol dan mode ON.",Hold.AUTHORITY)
+                task.op == Op.OTHER -> held("Langkah ${node.id} ditahan. Tindakan atau sasaran belum jelas.",Hold.MISSING)
                 task.op == Op.CHOICE -> held("Yang ingin dihentikan ${task.value.replace("/"," atau ")}?")
-                task.denied -> held("Larangan dipertahankan • ${label.trim()}.")
-                task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.")
-                task.exception || frame.tasks.any(resolved::conflicts) -> held("$step ditahan karena larangan.")
-                preview || timeConflict && task.op in setOf(Op.START,Op.REPLACE,Op.EXTEND,Op.STOP) -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.")
-                dependency != null && results.getOrNull(dependency-1)?.state != State.VERIFIED ->
-                    held("$step ditahan sampai langkah $dependency terverifikasi.")
+                task.denied -> held("Larangan dipertahankan • ${label.trim()}.",Hold.CONSTRAINT)
+                task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.",Hold.CONSTRAINT)
+                task.exception || frame.tasks.any(resolved::conflicts) -> held("$step ditahan karena larangan.",Hold.CONSTRAINT)
+                !preview && timeConflict && task.op in setOf(Op.START,Op.REPLACE,Op.EXTEND,Op.STOP) ->
+                    held("Timer Chat yang mana yang ingin diubah? Periksa timer dan durasinya.",Hold.MISSING)
+                preview -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.",Hold.PREVIEW)
+                blocked != null ->
+                    held("$step ditahan sampai langkah $blocked terverifikasi.",Hold.DEPENDENCY)
                 node.constraints.isNotEmpty() -> {
                     val source = node.constraints.first().origin
                     held("Langkah ${node.id} ditahan. Alat atau syarat di langkah $source belum terpenuhi. " +
                         if (task.op == Op.START) "Boleh memakai timer Chat tanpa notifikasi dan tanpa penyimpanan?"
-                        else "Bisa perjelas alat dan syaratnya?")
+                        else "Bisa perjelas alat dan syaratnya?",Hold.METHOD)
                 }
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
-                task.op == Op.CALC -> calculate(task.value)
+                task.op == Op.NOTE && task.missing.isNotEmpty() ->
+                    held("Hasil langkah mana yang ingin dicatat?",Hold.MISSING)
+                entry.writes && (entry.resource in uncertain || entry.resource != "clock" && !frame.turn.claim(node.id)) ->
+                    held("Efek sebelumnya belum aman diulang. Periksa hasilnya.",Hold.DUPLICATE)
+                task.op == Op.CALC -> {
+                    trace(entry,id,Phase.ADAPTER)
+                    calculate(task.value)
+                }
                 task.op == Op.NOTE -> {
+                    trace(entry,id,Phase.ADAPTER)
                     val source = node.dataSource
                     val body = if (source == null) task.value else results[source-1].value
                     if (body == null) held("Draf ditahan. Langkah $source belum memberikan nilai yang dapat dicatat.")
                     else Outcome(State.VERIFIED,"Draf di Chat saja • $body\nBelum disimpan ke aplikasi catatan atau dikirim.")
                 }
-                task === revising -> change(owner,task,current)
+                task === revising -> {
+                    trace(entry,id,Phase.ADAPTER)
+                    change(owner,task,current,id) { frame.turn.claim(node.id) }
+                }
                 task.op == Op.REPLACE && results.getOrNull(index-1)?.state != State.VERIFIED ->
                     held("Ralat ditahan karena timer belum terverifikasi.")
                 task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
+                task.op in setOf(Op.STOP,Op.EXTEND) && expected != null &&
+                    frame.tasks.take(index).none { it.op in setOf(Op.START,Op.STOP,Op.EXTEND,Op.REPLACE) } &&
+                    expected != read(owner,now())?.identity ->
+                    held("Versi timer berubah. Cek timer terlebih dahulu.",Hold.DEPENDENCY)
                 task.reference == "previous" && (priorReference == null || priorReference !== read(owner,now())) ->
                     held("Objek mana yang ingin dihentikan, timer Chat atau tugas lain?")
-                task.op in setOf(Op.START,Op.STOP,Op.EXTEND) && results.indices.any {
-                    frame.tasks[it].op in setOf(Op.START,Op.STOP,Op.EXTEND) && results[it].state == State.UNKNOWN
-                } ->
-                    held("Hasil timer sebelumnya belum pasti. Periksa timer sebelum perubahan berikutnya.")
-                task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) ->
-                    change(owner,resolved,current)
-                owner.owner == null -> held("Sesi tidak tersedia.")
-                key in dispatched -> held("Operasi perangkat berulang ditahan. Periksa hasil pertama.")
+                task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) -> {
+                    trace(entry,id,Phase.ADAPTER)
+                    change(owner,resolved,current,id) { frame.turn.claim(node.id) }
+                }
+                owner.owner == null -> held("Sesi tidak tersedia.",Hold.AUTHORITY)
+                entry.writes && !dispatched.add(key) ->
+                    held("Operasi perangkat berulang ditahan. Periksa hasil pertama.",Hold.DUPLICATE)
                 else -> {
-                    if (task.op != Op.POWER) dispatched.add(key)
+                    trace(entry,id,Phase.ADAPTER)
                     route(task) ?: held("Rencana • $step. Belum dijalankan di perangkat. Perlu bukti • ${task.op.completion}.")
                 }
             }
+            results += complete(entry,id,outcome)
         }
         if (current() && frame.tasks.withIndex().any { (i,task) ->
                 task.op in setOf(Op.START,Op.EXTEND,Op.REPLACE,Op.READ) && results[i].state == State.VERIFIED
@@ -204,7 +270,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             true,if (rounded) "≈ $result" else result)
     }
 
-    private fun change(owner: ExecutionControl.Ticket, task: GoalFrame.Task, current: () -> Boolean): Outcome {
+    private fun change(owner: ExecutionControl.Ticket, task: GoalFrame.Task, current: () -> Boolean,
+                       id: Identity, claim: () -> Boolean = { true }): Outcome {
         if (owner.owner == null || !current()) return held("Hitung mundur Chat perlu sesi aktif dan mode ON.")
         val time = now()
         val prior = read(owner,time)
@@ -223,13 +290,15 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 val previous = prior.takeIf { task.op == Op.EXTEND }
                 val deadline = (previous?.end ?: time) + minutes * 60_000L
                 if (deadline - time > 86400000L) return held("Batas timer Chat 24 jam. Durasi tidak berubah.")
-                Clock(owner,time,deadline,(previous?.minutes ?: 0)+minutes)
+                val identity = if (prior == null) id else prior.identity.copy(version=prior.identity.version+1)
+                Clock(owner,time,deadline,(previous?.minutes ?: 0)+minutes,identity)
             }
             Op.READ -> prior
             else -> return held("Operasi timer tidak dikenal.")
         }
         if (!current() || read(owner,now()) !== prior) return held("Status berubah. Periksa timer.")
         val attempted = task.op != Op.READ
+        if (attempted && !claim()) return held("Perubahan ini sudah diajukan. Cek timer.",Hold.DUPLICATE)
         if (attempted) clock = expected
         val observedAt = now()
         val observed = read(owner,observedAt)
@@ -249,7 +318,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             else -> Op.READ
         }
         if (goal.excluded.isNotEmpty()) return "Periksa larangan sebelum mengubah timer."
-        val result = change(owner,GoalFrame.Task(op,goal.value)) { enabled }.text
+        val key = java.util.UUID.randomUUID().toString()
+        val result = change(owner,GoalFrame.Task(op,goal.value),{ enabled },Identity(key,key,key,1)).text
         return if (goal.capability != "mixed") result else result + "\nDraf di Chat saja • " + goal.qualifier +
             "\nBelum disimpan ke aplikasi catatan atau dikirim."
     }

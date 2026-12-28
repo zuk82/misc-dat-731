@@ -9,21 +9,31 @@ internal data class GoalFrame(
     val payload: PayloadScope,
     val providers: Set<String>,
     val tasks: List<Task>,
-    val planOnly: Boolean
+    val planOnly: Boolean,
+    val spans: List<IntRange>,
+    val turn: Turn = Turn()
 ) {
+    // Copies used to narrow authority share the same single-use effect claims.
+    class Turn {
+        val id = java.util.UUID.randomUUID().toString()
+        private val claimed = mutableSetOf<Int>()
+        @Synchronized fun claim(node: Int) = claimed.add(node)
+    }
+    val schema = 2
     enum class Op(val completion: String) {
         START("batas waktu tercatat"), EXTEND("batas waktu bertambah"), STOP("timer tidak aktif"),
         READ("sisa waktu terbaca"), NOTE("draf tampil di Chat"), OPEN("aplikasi tujuan terverifikasi"),
         ALARM("waktu alarm terbaca"), TORCH("status senter terbaca"), VOLUME("volume terbaca"),
         ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
-        CALC("hasil lokal"), POWER("persentase teramati"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
+        WORK("pekerjaan profil diperiksa"), CALC("hasil lokal"), POWER("persentase teramati"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
         REMIND("jadwal tercatat"), AT("jadwal kalender tercatat"), RESCHEDULE("jadwal berubah"),
         CHECK_SCHEDULE("jadwal terbaca"), CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
     }
     data class Task(
         val op: Op, val value: String = "", val qualifier: String = "",
         val denied: Boolean = false, val condition: String = "", val exception: Boolean = false,
-        val dependency: Int? = null, val recipient: String = "", val reference: String = "", val missing: String = ""
+        val dependency: Int? = null, val recipient: String = "", val reference: String = "", val missing: String = "",
+        val after: Int? = null
     ) {
         fun conflicts(other: Task): Boolean {
             if (!other.denied) return false
@@ -51,14 +61,24 @@ internal data class GoalFrame(
 
     // IDs are stable within the original turn, including held and corrected nodes.
     // A subsequent turn never inherits permission from this graph.
-    data class Node(val id: Int, val task: Task, val constraints: List<MethodScope>) {
+    enum class EdgeKind { ORDER, DATA, AUTHORIZATION, EVIDENCE }
+    data class Edge(val kind: EdgeKind, val source: Int)
+    data class Node(val id: Int, val task: Task, val constraints: List<MethodScope>, val span: IntRange) {
         val independent get() = task.dependency == null && constraints.isEmpty()
         val dataSource get() = task.dependency.takeIf { task.reference == "result" }
-        val effectSource get() = task.dependency.takeUnless { task.reference == "result" }
+        val effectSource get() = task.after ?: task.dependency.takeUnless { task.reference == "result" }
+        val edges = buildList {
+            effectSource?.let { add(Edge(EdgeKind.ORDER,it)) }
+            dataSource?.let { add(Edge(EdgeKind.DATA,it)) }
+            for (source in listOfNotNull(dataSource,effectSource).distinct()) add(Edge(EdgeKind.EVIDENCE,source))
+            // Source zero denotes the live ticket, never a previous user turn.
+            add(Edge(EdgeKind.AUTHORIZATION,0))
+            for (constraint in constraints) add(Edge(EdgeKind.AUTHORIZATION,constraint.origin))
+        }
     }
     val methods by lazy { tasks.mapIndexedNotNull(MethodScope::resolve) }
     val graph by lazy {
-        tasks.mapIndexed { index, task -> Node(index+1,task,methods.filter { it.blocks(task) }) }
+        tasks.mapIndexed { index, task -> Node(index+1,task,methods.filter { it.blocks(task) },spans[index]) }
     }
 
     val intent by lazy { RequestIntentClassifier.classify(objective) }
@@ -68,8 +88,9 @@ internal data class GoalFrame(
     companion object {
         fun parse(text: String): GoalFrame {
             val scope = PayloadScope.of(text)
-            val plan = GoalClauses.parse(text)
-            return GoalFrame(text,scope,TurnPolicy.allowed(scope),plan.first,plan.second)
+            val spans = mutableListOf<IntRange>()
+            val plan = GoalClauses.parse(text,spans)
+            return GoalFrame(text,scope,TurnPolicy.allowed(scope),plan.first,plan.second,spans.take(plan.first.size))
         }
     }
 }
@@ -92,33 +113,58 @@ private object GoalClauses {
     private val empty = emptyList<GoalFrame.Task>() to false
     private val remaining = Regex("""(?i)(?:cek |berapa )?sisa (?:waktu )?timer(?: tadi)?(?: berapa)?|timer(?: tadi)? (?:tinggal|sisa) berapa(?: menit)?|cek timer""")
 
-    fun parse(raw: String): Pair<List<GoalFrame.Task>,Boolean> {
+    fun parse(raw: String, spans: MutableList<IntRange>): Pair<List<GoalFrame.Task>,Boolean> {
         if (raw.length !in 3..1600 || raw.trim().startsWith('/')) return empty
-        val text = raw.trim().trimEnd('.','!').replace(Regex("""[ \t]+""")," ").replace(polite,"")
+        // Maintain original UTF-16 coordinates through whitespace normalization.
+        val offsets = mutableListOf<Int>()
+        val normalized = buildString {
+            for ((i,c) in raw.withIndex()) {
+                if (c == ' ' || c == '\t') {
+                    if (isEmpty() || last() == ' ') continue
+                    append(' ')
+                } else append(c)
+                offsets += i
+            }
+        }
+        val text = normalized.trimEnd().trimEnd('.','!')
         val masked = text.toCharArray().apply {
             for (quote in QuotedContent.segments(text)) fill('_',quote.start,quote.end+1)
         }.concatToString()
-        if (information.containsMatchIn(masked) && !planning.containsMatchIn(masked)) return empty
-        val plan = planning.find(masked)
+        val politePrefix = polite.find(masked)?.takeIf { it.range.first == 0 }?.value?.length ?: 0
+        val instruction = masked.drop(politePrefix)
+        if (information.containsMatchIn(instruction) && !planning.containsMatchIn(instruction)) return empty
+        val plan = planning.find(instruction)
         val hasClock = clock.containsMatchIn(masked)
         val relative = stop(text) != null
         val hasNote = note.containsMatchIn(masked)
 
         val tasks = mutableListOf<GoalFrame.Task>()
-        var start = plan?.range?.last?.plus(1) ?: 0
+        var start = politePrefix + (plan?.value?.length ?: 0)
         var dependency: Int? = null
         var coordinatedDenial = false
         fun append(end: Int) {
             val part = text.substring(start,end).trim()
             if (part.isEmpty()) return
+            val first = text.indexOf(part,start)
+            spans += offsets[first]..offsets[first+part.lastIndex]
             val parsed = parsePart(part)
-            val result = parsed.op == Op.NOTE && parsed.value.lowercase() in setOf("hasil","hasilnya","hasil tadi") &&
-                QuotedContent.segments(part).isEmpty() && tasks.isNotEmpty()
-            // A data reference requires the adjacent producer even with "dan".
-            // Never search backward past a failed or ambiguous node for a value.
-            if (result) dependency = tasks.size
-            tasks += parsed.copy(dependency=dependency, denied=parsed.denied || coordinatedDenial,
-                reference=if (result) "result" else parsed.reference)
+            val noteInput = parsed.op == Op.NOTE && QuotedContent.segments(part).isEmpty()
+            val named = if (noteInput) when (parsed.value.lowercase()) {
+                "hasil hitungan","hasil perhitungan" -> Op.CALC
+                "hasil baterai" -> Op.POWER
+                "hasil volume media" -> Op.MEDIA_LEVEL
+                else -> null
+            } else null
+            val data = when {
+                named != null -> tasks.indices.singleOrNull { tasks[it].op == named && !tasks[it].denied }?.plus(1)
+                noteInput && parsed.value.lowercase() in setOf("hasil","hasilnya","hasil tadi") ->
+                    tasks.size.takeIf { it > 0 }
+                else -> null
+            }
+            tasks += parsed.copy(dependency=data ?: dependency, after=dependency,
+                denied=parsed.denied || coordinatedDenial,
+                missing=if (named != null && data == null) "sumber hasil" else parsed.missing,
+                reference=if (data != null) "result" else parsed.reference)
             dependency = null
         }
         for (split in join.findAll(masked,start)) {
@@ -145,18 +191,19 @@ private object GoalClauses {
         // A bare duration correction can refer to a timer on the next turn.
         // Inside a larger request it must not hijack an agenda or work budget.
         val single = tasks.singleOrNull()?.op
-        val device = single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
+        // Leave agenda, dated reviews and compound advice on their richer surfaces.
+        val work = tasks.any { it.op == Op.WORK } &&
+            tasks.none { it.op == Op.OTHER && it.value.contains(Regex("""(?i)\b(?:agenda|prioritas|kemarin|fokus|jadwal)\b""")) }
+        val device = work || single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
             tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
             Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
         val partialRead = PayloadScope.of(raw).local && tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
             tasks.any { it.op == Op.OTHER } && tasks.none { it.op == Op.OPEN }
         if (!partialRead && !device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
         if (!partialRead && !device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
-        if (tasks.size == 1 && tasks.first().op == Op.NOTE && plan == null && !tasks.first().denied &&
-            tasks.first().condition.isEmpty()) return empty
         // No execution from a broken quote, ambiguous alternative or unresolved guard.
         val unsafe = QuotedContent.segments(text).any { !it.closed } ||
-            ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
+            ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.WORK,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
             tasks.any { it.op == Op.CHOICE } ||
             tasks.any { it.condition.isNotBlank() && it.dependency == null } &&
                 Regex("""(?i)\b(?:dan|serta)\b""").containsMatchIn(masked.substringBefore('.'))
@@ -218,6 +265,11 @@ private object GoalClauses {
             return GoalFrame.Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b")
         }
         if (Regex("""(?:cek|lihat|periksa) (?:sisa )?(?:baterai|batre|daya)""").matches(line)) return GoalFrame.Task(Op.POWER)
+        if (Regex("""(?:berapa (?:persen )?(?:sisa )?|status )(?:baterai|batre)(?:ku|nya)?(?: sekarang)?""").matches(line))
+            return GoalFrame.Task(Op.POWER)
+        if (Regex("""(?:(?:cek|lihat|periksa|tampilkan) (?:status )?|status )(?:tugas|pekerjaan|kerjaan)(?:ku| saya)?(?: yang)? (?:tertunda|belum selesai|pending)""").matches(line) ||
+            line in setOf("status pekerjaan","cek status pekerjaan","periksa status tugas","cek status tugas"))
+            return GoalFrame.Task(Op.WORK)
         if (line in setOf("cek volume media","lihat volume media","periksa volume media","berapa volume media"))
             return GoalFrame.Task(Op.MEDIA_LEVEL)
         if (line == "cek pengingat") return GoalFrame.Task(Op.CHECK_SCHEDULE)
