@@ -21,7 +21,11 @@ internal class LocalInquiry(private val now: () -> Long = SystemClock::elapsedRe
         val previous = draft?.takeIf { it.owner == owner && now()-it.at in 0..300000 }
         if (consume) {
             last = null
-            draft = null
+            // Independent short, read-only device queries need not destroy a message draft.
+            draft = previous?.takeIf {
+                Regex("""(?i)(?:tolong )?(?:cek|periksa|lihat) (?:daya|baterai|batre)(?: ponsel| hp)?(?: saya|ku)?[.!?]?""")
+                    .matches(text.trim())
+            }
         }
         if (text.length !in 4..512 || text.startsWith('/')) return null
         val s = text.trim().lowercase().replace(Regex("""\s+""")," ")
@@ -59,7 +63,7 @@ internal class LocalInquiry(private val now: () -> Long = SystemClock::elapsedRe
                 Regex("""\b(?:fokus|prioritas|utamakan)\b""").containsMatchIn(s) &&
                 Regex("""\b(?:menit|jam|mnt)\b""").containsMatchIn(s) ->
                 "Untuk contoh itu, dahulukan tugas wajib yang muat dan sisakan waktu untuk memeriksa hasil. Saya tidak membaca data perangkat."
-            !s.contains("termux") && Regex("""(?:buat|bikin|perbarui|salin|kopi|hapus|ubah)\b.*""").matches(s) &&
+            !s.contains("termux") && Regex("""(?:(?:tolong|mohon|coba) )?(?:buatkan|buat|bikin|perbarui|salin|kopi|hapus|ubah|ganti|buang)\b.*""").matches(s) &&
                 s.contains("~/asu-") ->
                 "Pilih penyedia berkas dahulu. Untuk home Termux, awali dengan Di Termux dan gunakan nama ~/asu-nama.txt. Perubahan memerlukan pratinjau dan persetujuan."
 

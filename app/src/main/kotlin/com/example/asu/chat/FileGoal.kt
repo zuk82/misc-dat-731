@@ -28,6 +28,14 @@ internal data class FileGoal(
         private val conditional = Regex("""(?i)[,.]? (?:kalau|jika|bila) (?:sudah |hasilnya )?(?:sesuai|cocok|berhasil|benar),? (?:lanjut(?:kan)? )?""")
         private val approve = Regex("(?i)setujui berkas ([a-f0-9]{12})")
         private val unsafe = Regex("""(?i)\b(?:buat(?:kan)?|bikin|perbarui|perbaharui|ubah|ganti|salin(?:kan)?|kopi|copy|hapus|buang)\b""")
+        // An unqualified private-home path can suggest a provider for preview only.
+        // Preserve the explicit parser contract and never infer approval or a read.
+        fun suggestion(raw: String): FileGoal? {
+            if (raw.length !in 10..340 || !raw.contains("~/asu-") || raw.contains("termux",true)) return null
+            val line = raw.trim().replaceFirst(Regex("(?i)^(?:tolong|mohon|coba) "), "")
+            return parse("Di Termux $line")?.takeIf { it.kind in setOf(Kind.CREATE,Kind.UPDATE,Kind.DELETE,Kind.COPY) }
+        }
+
         fun parse(raw: String): FileGoal? {
             val s = raw.trim()
             if (s.startsWith("setujui berkas", true)) return approve.matchEntire(s)?.let {

@@ -15,6 +15,7 @@ internal data class RecoveryTurn(
     val inspect: BriefPlan? = null,
     val reviewLinks: Boolean = false,
     val nextLink: Boolean = false,
+    val interrupted: Boolean = false,
     val clarify: Boolean = false
 ) {
     companion object {
@@ -27,9 +28,30 @@ internal data class RecoveryTurn(
         private val separator = Regex("""\s*(?:[,;.]\s*(?:(?:dan|lalu|kemudian|tapi|tetapi|serta) )?| (?:dan|lalu|kemudian|tapi|tetapi|serta) )""")
         private val work = BriefPlan(setOf(BriefPlan.Topic.WORK), null)
 
+        // Every remaining clause must be an independent inspection. An interrupted
+        // action is never taken as an instruction to repeat it or change provider.
+        private val interruption = Regex("""(?:(?:hasil|pengiriman|aplikasi|transaksi|proses|pekerjaan|tugas|peluncuran|termux) (?:tadi|sebelumnya) (?:belum (?:pasti|jelas)|macet|terputus|gagal|terhenti)|jangan (?:ulangi|ulang)(?: (?:transaksi|pengiriman|proses|peluncuran)(?: tadi)?)?)""")
+        private val observation = Regex("""(?:(?:sekarang|cukup|tetap|tolong) )?(?:(?:cek|lihat|periksa|tinjau|ringkas|rangkum) )?(baterai|batre|daya ponsel|pekerjaan|tugas|kerjaan|hasil termux terakhir)(?: (?:tersisa|tertunda|aktif|saja|dulu))?""")
+        private fun independent(line: String): RecoveryTurn? {
+            val clauses = line.split(separator)
+            if (clauses.size !in 2..6 || !interruption.matches(clauses.first())) return null
+            val topics = linkedSetOf(BriefPlan.Topic.WORK)
+            var allWork = false
+            val reads = clauses.dropWhile(interruption::matches)
+            if (reads.isEmpty() || !Regex("""\b(?:cek|lihat|periksa|tinjau|ringkas|rangkum)\b""").containsMatchIn(reads.first())) return null
+            for (part in reads) when (observation.matchEntire(part)?.groupValues?.get(1) ?: return null) {
+                "tugas","kerjaan","pekerjaan" -> allWork = true
+                "hasil termux terakhir" -> topics.add(BriefPlan.Topic.SHELL)
+                else -> topics.add(BriefPlan.Topic.BATTERY)
+            }
+            return RecoveryTurn(interrupted=true, inspect=BriefPlan(topics,null,
+                filters=setOf(if (allWork) WorkFilter.ALL else WorkFilter.UNCERTAIN)))
+        }
+
         fun parse(input: String): RecoveryTurn? {
             if (input.length !in 12..320) return null
             val line = input.trim().lowercase().trimEnd('.', '!').replace(Regex("""\s+"""), " ").removePrefix("tolong ")
+            independent(line)?.let { return it }
             val condition = offline.find(line)
             if (condition != null) {
                 val request = line.drop(condition.value.length)
@@ -62,6 +84,7 @@ internal data class RecoveryTurn(
                     brief: suspend (BriefPlan) -> String): String {
         if (clarify) return "Pisahkan instruksi yang bertentangan atau sebutkan pemeriksaan lokal yang diinginkan. Tidak ada tindakan."
         val output = mutableListOf<String>()
+        if (interrupted) output.add("Hasil terdahulu belum pasti. Saya hanya meninjau catatan profil dan pemeriksaan terpisah. Cocokkan hasil dengan tujuan sebelum mencoba lagi.")
         if (offlineOnly) when (connected(context)) {
             null -> return "Status jaringan belum pasti. Perintah bersyarat ditahan."
             true -> return "Android mendeteksi jaringan tervalidasi. Syarat luring belum terpenuhi."

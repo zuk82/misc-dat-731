@@ -367,6 +367,15 @@ class AsuChatOrchestrator(
     private suspend fun executeLaunch(ctx: Context, plan: LaunchPlan,
         approval: com.example.asu.policy.ActionApprovalRequest? = null,
         verified: (String) -> Unit = {}): ActionResult {
+        if (!launchAdmission.tryLock()) return ActionResult(ActionStatus.REJECTED,
+            "Peluncuran lain masih diperiksa. Tidak ada pengiriman baru.", plan.action,plan.target,plan.pkg)
+        try {
+            return launchOwned(ctx,plan,approval,verified)
+        } finally { launchAdmission.unlock() }
+    }
+
+    private suspend fun launchOwned(ctx: Context, plan: LaunchPlan,
+        approval: com.example.asu.policy.ActionApprovalRequest?, verified: (String) -> Unit): ActionResult {
         val ticket = ExecutionControl.ticket(ctx)
         val owner = prefs.currentChatHistoryScope()
         val id = UUID.randomUUID().toString()
@@ -1563,6 +1572,7 @@ class AsuChatOrchestrator(
     private data class FailedOpen(val ticket: ExecutionControl.Ticket, val at: Long,
                                   val unresolved: String? = null, val pkg: String? = null)
     private val failedOpen = java.util.concurrent.atomic.AtomicReference<FailedOpen?>()
+    private val launchAdmission = kotlinx.coroutines.sync.Mutex()
     private val opening = kotlinx.coroutines.sync.Mutex()
     private val focus = FocusSession()
 
@@ -1605,8 +1615,8 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal fun isLocalConsultation(text: String) =
-        readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
-        LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
+        LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.suggestion(text) != null || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1660,9 +1670,27 @@ class AsuChatOrchestrator(
         }
         val redirect = DeviceRequest.redirect(text)
         val replacement = DeviceRequest.replacementName(text)
+        val chosenTime = focus.beginTurn(text,scope)
         val yesterdayPlan = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
         val fileRequest = FileGoal.parse(text)
         if (fileRequest == null) fileEffects.clearPreview()
+        val suggestion = if (fileRequest == null) FileGoal.suggestion(text) else null
+        if (suggestion != null) {
+            val ticket = ExecutionControl.ticket(context)
+            fun valid() = scope != null && scope == prefs.currentChatHistoryScope() && ExecutionControl.valid(context,ticket)
+            val answer = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                withCancellationSafeFallback("Pratinjau tidak tersedia.") {
+                    if (!valid()) "Periksa sesi terlebih dahulu." else fileEffects.handle(context,suggestion)
+                }
+            }
+            withContext(Dispatchers.Main) {
+                if (valid()) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded("Usulan penyedia • home privat Termux. Belum ada perubahan. Persetujuan hanya untuk lokasi ini. " + answer)
+                } else listener.onAiMessageAdded("Sesi berubah. Tidak ada perubahan berkas.")
+            }
+            return
+        }
         if (readiness.matches(text)) {
             withContext(Dispatchers.Main) {
                 if (identity != null && prefs.recoveryScope() == identity) {
@@ -1874,7 +1902,7 @@ class AsuChatOrchestrator(
             }
             return
         }
-        (focus.parse(text, scope) ?: review.parse(text, scope))?.let { plan ->
+        (chosenTime ?: focus.parse(text, scope) ?: review.parse(text, scope))?.let { plan ->
             val ticket = ExecutionControl.ticket(context)
             val answer = withContext(ExecutionControl.element(ticket)) { brief(plan, context, identity) }
             withContext(Dispatchers.Main) {

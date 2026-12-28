@@ -28,7 +28,7 @@ internal data class LaunchPlan(val action: String, val target: String, val pkg: 
         // Resolve only user-named alternatives, before the first attempt. A grant
         // for one package is never transferred to the other, even after a failure.
         private val alternative = Regex(START + """(?:aplikasi|app) ($PKG),? (?:kalau|jika|bila) (?:tidak ada|tidak tersedia|belum terpasang) (?:pakai|gunakan|buka) (?:aplikasi )?($PKG)[.!]?""")
-        private val substitute = Regex("""(?i)(.+?),? (?:kalau|jika|bila) (?:tidak tersedia|tidak ada|belum terpasang|tidak terpasang|tidak bisa dibuka|tidak bisa menangani tautan) (?:gunakan|pakai|coba) (?:aplikasi )?($PKG)(?: (?:atau|kemudian coba) ($PKG))?[.!]?""")
+        private val substitute = Regex("""(?i)(.+?),? (?:kalau|jika|bila) (?:tidak tersedia|tidak ada|belum terpasang|tidak terpasang|tidak bisa dibuka|tidak bisa menangani tautan|gagal ditemukan|tak ditemukan|tidak ditemukan|belum tersedia) (?:gunakan|pakai|coba) (?:aplikasi )?($PKG)(?: (?:atau|kemudian coba) ($PKG))?[.!]?""")
         fun alternatives(text: String): List<LaunchPlan>? {
             if (text.length > 512) return null
             val line = text.trim().replace(Regex(" +"), " ")
@@ -90,8 +90,13 @@ internal object LaunchHistory {
         runCatching {
             val prior = store(ctx).all
             val edit = store(ctx).edit()
-            if (prior["owner"] != ticket.owner || prior["revision"] != ticket.revision)
-                edit.remove("verifiedId")
+            if (prior["owner"] != ticket.owner || prior["revision"] != ticket.revision) {
+                edit.remove("verifiedId").remove("unresolved")
+            } else if (prior["state"] == "unknown" && prior["id"] != id) {
+                // Keep a non-executable warning across restarts. No intent, package
+                // or URI is retained, and a later success cannot resolve an older send.
+                edit.putBoolean("unresolved",true)
+            }
             ticket.owner != null && ExecutionControl.valid(ctx, ticket) &&
                 edit.putString("id", id).putString("owner", ticket.owner)
                     .putString("revision", ticket.revision).putString("state", "unknown").commit()
@@ -121,7 +126,9 @@ internal object LaunchHistory {
             if (!edit.commit()) return "Bukti dicabut, tetapi penunjuk lokal belum diperbarui."
             return "Bukti peluncuran dicabut. Aplikasi tujuan tidak diubah."
         }
-        return when (saved["state"]) {
+        val previous = if (saved["unresolved"] == true)
+            "Peluncuran terdahulu belum pasti. Periksa sendiri sebelum mengulangi. Status terbaru • " else ""
+        return previous + when (saved["state"]) {
             "verified" -> if (AttestationAuthority.isOperationCancelled(ctx, saved.getValue("id") as String))
                 "Bukti peluncuran sudah tidak tersedia."
             else "Tujuan terlihat saat pemeriksaan terakhir. Tidak ada tindakan baru."

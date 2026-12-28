@@ -41,6 +41,12 @@ internal class LinkSequence {
             if (parts.size !in 2..3) return null
             val urls = mutableSetOf<String>()
             return parts.map { leg ->
+                val named = LaunchPlan.alternatives(leg)
+                if (named != null) {
+                    if (named.any { it.action != ToolRegistry.OPEN_URI || it.pkg.length > 80 ||
+                        Policy.isCoreHardBlocked(it.pkg) } || !urls.add(named.first().target)) return null
+                    return@map named.firstOrNull(available) ?: return null
+                }
                 val pair = leg.split(fallback)
                 if (pair.size !in 1..2) return null
                 val options = pair.mapIndexed { n, raw ->

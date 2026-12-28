@@ -71,7 +71,7 @@ internal data class DeviceRequest(
             val pkg = matches.singleOrNull()?.handler?.component?.pkg ?: return null
             if (Policy.isCoreHardBlocked(pkg)) return null
             val candidate = LaunchPlan(ToolRegistry.OPEN_APP,pkg,pkg,"")
-            return LaunchPlan.available(ctx,listOf(candidate))
+            LaunchPlan.available(ctx,listOf(candidate))?.let { return it }
         }
         return null
     }

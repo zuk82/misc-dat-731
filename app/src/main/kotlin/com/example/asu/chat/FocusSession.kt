@@ -7,6 +7,28 @@ import com.example.asu.prefs.ChatHistoryScope
 internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRealtime) {
     private data class Context(val owner: ChatHistoryScope, val at: Long)
     @Volatile private var last: Context? = null
+    private data class Choice(val owner: ChatHistoryScope, val at: Long, val options: List<BriefPlan>)
+    @Volatile private var pending: Choice? = null
+    private val ordinal = Regex("""(?i)(?:ambil |pakai |pilih )?(?:yang )?(pertama|kedua)(?: saja| aja)?[.!]?""")
+    private val either = Regex("""(?i)\b(?:hingga|sampai) (?:jam |pukul )?((?:[01]?\d|2[0-3])[:.][0-5]\d) atau (?:jam |pukul )?((?:[01]?\d|2[0-3])[:.][0-5]\d)\b""")
+    fun choice(text: String, owner: ChatHistoryScope?): BriefPlan? {
+        val saved = pending ?: return null
+        if (saved.owner != owner || now()-saved.at !in 0..300000) return null
+        val index = ordinal.matchEntire(text.trim())?.groupValues?.get(1) ?: return null
+        return saved.options[if (index.equals("pertama",true)) 0 else 1]
+    }
+    @Synchronized fun beginTurn(text: String, owner: ChatHistoryScope?): BriefPlan? {
+        val result = choice(text,owner)
+        pending = null
+        if (owner == null || !needsTime(text,owner)) return result
+        val match = either.findAll(text).singleOrNull() ?: return result
+        val plans = match.groupValues.drop(1).map { end ->
+            parse(text.replaceRange(match.range,"hingga $end"),owner)?.takeIf { it.focus && it.deadline != null }
+                ?: return result
+        }
+        if (plans.distinct().size == 2) pending = Choice(owner,now(),plans)
+        return result
+    }
     private val charge = Regex("""\b(?:baterai|batre|batrai|daya)(?:ku|nya)? (?:tinggal |tersisa |sisa )?(\d{1,3})\s*(?:persen\b|%)""")
     private val priority = Regex("""\b(?:terpenting|(?:paling|lebih) penting|prioritas(?:kan|nya)?|fokus|utamakan|(?:di)?dahulukan|(?:dikerjakan|dikerjain|digarap|diselesaikan) (?:dulu|terlebih dahulu))\b""")
     private val correction = Regex("""^(?:ralat|koreksi|eh|ubah waktunya|ternyata|sekarang|maksudku|maksud saya|revisi|(?:ubah|ganti) (?:durasi|waktu)(?:nya)?|(?:waktu|durasi)(?:ku|nya)? (?:tinggal|jadi|tersisa))\b""")
@@ -17,7 +39,8 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
     private val reviewCue = Regex("""\b(?:cek|periksa|lihat) (?=(?:tugas|pekerjaan|kerjaan|baterai)(?:ku| saya)?(?:[, .]|$))""")
     private fun unsafeRequest(line: String): Boolean {
         val preview = previewOnly.replace(line, "")
-        return unsafe.containsMatchIn(reorder.replace(reviewCue.replace(preview,""), "atur "))
+        val scoped = preview.replace(Regex("""\bbuat (?=(?:prioritas|fokus) (?:agenda|kerjaan|tugas)\b)"""), "untuk ")
+        return unsafe.containsMatchIn(reorder.replace(reviewCue.replace(scoped,""), "atur "))
     }
     private val resume = Regex("""(?:tolong |mohon |coba )?(lanjutkan|teruskan|tinjau|pulihkan|lihat|cek|ringkas|periksa)(?: dulu)? (?:tugas|pekerjaan|kerjaan)(?: saya|ku)? kemarin(?: yang (?:masih )?(?:tersisa|tertunda|belum selesai))?(?:[, .]+(?:(?:tapi|tetapi|namun) )?(?:jangan (?:ulangi|ulang)|tanpa mengulang)(?: bagian| langkah)? yang (?:(?:sudah|telah) )?(?:selesai|berhasil|sukses))?(?:[, .]+(?:kalau|jika) (?:ada yang )?gagal,? (?:cari|temukan) alternatif(?:nya)?)?[.!?]?""")
 
@@ -80,7 +103,7 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
     }
 
     fun timeQuestion(text: String): String {
-        val options = Regex("""(?i)\b(?:hingga|sampai) (?:jam |pukul )?((?:[01]?\d|2[0-3])[:.][0-5]\d) atau (?:jam |pukul )?((?:[01]?\d|2[0-3])[:.][0-5]\d)\b""")
+        val options = either
             .findAll(text).singleOrNull()
         if (options != null) return "Pilih waktu selesai • ${options.groupValues[1]} atau ${options.groupValues[2]}? Draf tetap."
         return "Pilih satu durasi dalam menit penuh atau satu rentang waktu yang jelas. Draf tetap."

@@ -35,9 +35,26 @@ internal object TimeBudget {
             prefix + "${fraction(it.groupValues[2])} menit"
         }
     }
+    private val reserve = Regex("""\b(?:sisakan|cadangkan|potong|kurangi)\b""")
+    private val amount = Regex("""([\p{L}\d., ]{1,55}?(?:jam|mnt|menit))(?: untuk (?:istirahat|jeda|perjalanan|persiapan))?[.!]?""")
     fun parse(line: String, zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): Slot? {
         val s = line.replace(Regex("""\s+""")," ").trim().lowercase()
         if (Regex("""\b(?:atau|mungkin|kira-kira|kemarin|lusa)\b""").containsMatchIn(s)) return null
+        val cut = reserve.findAll(s).toList()
+        if (cut.isNotEmpty()) {
+            val at = cut.singleOrNull() ?: return null
+            val prefix = s.take(at.range.first).trimEnd(' ', ',', ';').removeSuffix(" dan")
+            val tail = s.drop(at.range.last + 1).trim().split(Regex("""[.!] (?=fokus|prioritas|utamakan)"""),2)
+            if (tail.size > 1 && Regex("""\d|\b(?:jam|mnt|menit|sejam)\b""").containsMatchIn(tail.last())) return null
+            val raw = amount.matchEntire(tail.first())?.groupValues?.get(1) ?: return null
+            val normalized = normalized(raw) ?: return null
+            if (!Regex("""(?:[0-9]+|nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|jam|menit|mnt|dan|lebih| )+""").matches(normalized)) return null
+            val deduction = DurationId.parse(normalized)?.minutes ?: return null
+            val total = parse(prefix,zone,today) ?: return null
+            if (deduction >= total.minutes) return null
+            return Slot(total.minutes - deduction, listOfNotNull(total.label,
+                "${total.minutes} menit termasuk cadangan $deduction menit").joinToString(" • "))
+        }
         val interval = window.findAll(s).singleOrNull()
         if (interval != null) {
             val (a,b,join,c,d) = interval.destructured
