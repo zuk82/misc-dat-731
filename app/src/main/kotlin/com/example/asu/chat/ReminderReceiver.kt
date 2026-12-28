@@ -100,7 +100,7 @@ internal object Reminders {
     }
 
     @Synchronized fun update(c: Context, ticket: ExecutionControl.Ticket, task: GoalFrame.Task,
-                             allowed: () -> Boolean): Outcome {
+                             observer: LocalObserver? = null, allowed: () -> Boolean): Outcome {
         val timer = task.qualifier == "persistent"
         val slot = if (timer) TIMER else REMINDER
         val label = if (timer) "Timer persisten" else "Pengingat"
@@ -156,6 +156,7 @@ internal object Reminders {
             .putString(operation(key,next.id),Delivery.SCHEDULED.name)
         if (previous != null) edit.putString(operation(key,previous.id),Delivery.CANCELLED.name)
         if (!edit.commit()) return unknown
+        observer?.scheduled(local,delay)
         previous?.cancel(c)
         if (!valid() || read(c,key) != next) return unknown
         val target = local.ifEmpty { "${task.value} menit" }

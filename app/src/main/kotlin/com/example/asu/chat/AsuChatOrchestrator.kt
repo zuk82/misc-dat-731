@@ -1573,6 +1573,7 @@ class AsuChatOrchestrator(
         val scope = historyScopeLocal.get() ?: return currentText to ""
         if (!prefs.isCurrentChatHistoryScope(scope)) return currentText to ""
         return withCancellationSafeFallback(fallback = currentText to "") {
+            countdown.observer?.history()
             val recent = chatDao.getPromptContextMessagesForScope(scope.profileId, scope.sessionId, 10)
             if (!prefs.isCurrentChatHistoryScope(scope)) return@withCancellationSafeFallback currentText to ""
             val resolvedRequest = ChatHistoryContextBuilder.resolveFollowUp(recent, currentText)
@@ -1631,7 +1632,7 @@ class AsuChatOrchestrator(
     }
 
     private val drafts = com.example.asu.specialist.DraftConversation()
-    private val countdown = Countdown()
+    internal val countdown = Countdown()
     internal fun isLocalConsultation(text: String) =
         com.example.asu.llm.ReplyEvidence.statusInquiry(text) || GoalFrame.parse(text).localPlan ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
@@ -1690,6 +1691,7 @@ class AsuChatOrchestrator(
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
         }
         val frame = GoalFrame.parse(text)
+        countdown.observer?.frame(frame)
         val entryTicket = ExecutionControl.ticket(context)
         if (frame.localPlan) {
             val generation = AuthorizationGeneration.snapshot()
@@ -1704,7 +1706,7 @@ class AsuChatOrchestrator(
             val outcomes = withContext(Dispatchers.IO + ExecutionControl.element(entryTicket)) {
                 countdown.execute(entryTicket,frame,::allowed) { task ->
                     if (task.op != GoalFrame.Op.OPEN) {
-                        DeviceRoutes.perform(context,entryTicket,task,::allowed)
+                        DeviceRoutes.perform(context,entryTicket,task,::allowed,countdown.observer)
                     } else if (scope == null || !opening.tryLock()) {
                         Countdown.Outcome(Countdown.State.HELD,"Peluncuran ditahan. Periksa sesi dan tugas aktif.")
                     } else try {

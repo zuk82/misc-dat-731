@@ -25,7 +25,7 @@ private val effects = java.util.concurrent.locks.ReentrantLock()
 
 /** Called only from the guarded local frame on IO. Never exposed to provider proposals. */
 internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket, task: GoalFrame.Task,
-                                  current: () -> Boolean): Outcome? {
+                                  current: () -> Boolean, observer: LocalObserver? = null): Outcome? {
     val reading = task.op in setOf(Op.POWER,Op.MEDIA_LEVEL)
     if (!reading && !effects.tryLock()) return held("Perangkat sedang digunakan. Tidak ada percobaan baru.")
     var sent = false
@@ -41,9 +41,10 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
         val result = when (task.op) {
             Op.REMIND,Op.RESCHEDULE,Op.CHECK_SCHEDULE,Op.AT,Op.CANCEL_REMINDER -> {
                 sent = task.op != Op.CHECK_SCHEDULE
-                Reminders.update(ctx,ticket,task,current)
+                Reminders.update(ctx,ticket,task,observer,current)
             }
             Op.POWER -> {
+                observer?.battery("P")
                 val level = ctx.getSystemService(BatteryManager::class.java)
                     ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                     ?.takeIf { it in 0..100 } ?: return held("Baterai belum terbaca.")
@@ -66,6 +67,7 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
                     return held("Volume media tetap atau sudah di batas ($before).")
                 if (before != audio.getStreamVolume(stream) || !admit()) return stale
                 audio.setStreamVolume(stream,target,0)
+                observer?.media(target)
                 val after = audio.getStreamVolume(stream)
                 if (after == target) Outcome(State.VERIFIED,"Volume media terbaca $before → $after.",true)
                 else unknown("Volume media $before → $after. Target $target belum terbukti.")
