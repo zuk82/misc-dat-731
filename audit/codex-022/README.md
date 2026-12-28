@@ -32,3 +32,9 @@ Pengingat hanya memuat waktu. Timer Chat biasa tetap sementara. Intent Jam dan p
 Pada e46c19f, Gradle menyelesaikan 149 tugas termasuk APK debug bertanda tangan v2, kompilasi release, kompilasi instrumentation dan lint (0 error, 266 peringatan). Dua modul lulus 2.891 tes, termasuk 2.877 identitas lama, tanpa gagal, error atau skip. CH21 tetap 60/60. [Dua puluh giliran Chat per API](chat-turns.tsv) memeriksa balasan, TTS, riwayat dan efek terkontrol. Median waktu balasan 4,34 ms pada Robolectric API 29 dan 1,77 ms pada API 33. Angka ini tidak mewakili kecepatan ponsel.
 
 [Probe tambahan](projection.tsv) mencakup 36 kasus E/R/H. Pada baseline 6 kasus tidak masuk frame dan 7 kasus menahan langkah wajib. Keduanya menjadi nol. Dalam kedua versi tidak ada pertanyaan tambahan bertanda tanya, VERIFIED pada slot yang seharusnya ditahan atau tanda percobaan pada slot terlarang. Probe ini tidak mendeteksi semua bentuk klaim palsu di luar jalur lokal. [Waktu masuk operasi timer](timer-entry.tsv) pada 9 kasus sepadan memiliki median 0,308 ms sebelum dan 0,255 ms sesudah. Batas pengukuran adalah pembacaan pertama clock sintetis, sebelum mutasi. Ini bukan pengukuran waktu munculnya efek fisik.
+
+## Bukti CI final
+
+[CI #64](https://github.com/zuk82/misc-dat-731/actions/runs/52264678690) lulus 3/3. Ringkasan suite identik dengan hasil lokal. Lint CI mencatat 0 error dan 277 peringatan. Seluruh lima arsip cocok dengan digest GitHub. APK CI lolos verifikasi v2. Emulator API 29 dan 33 lulus job restart. [Termux 0.118.3](h09.txt) pada API 29 melewati [empat gangguan](h09-interrupt.txt) tanpa replay. Hasil eksternal tetap RESULT_UNKNOWN. Bukti ini tidak mencakup perangkat fisik, penggunaan nyata 24 jam atau penerimaan pemilik.
+
+[Validasi](validation.json) · [Manifest artefak dan masa simpan](evidence_manifest.json) · [Checksum](SHA256SUMS.txt) · [Ringkasan lokal](local-summary.txt)

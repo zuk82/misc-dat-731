@@ -1,0 +1,4 @@
+PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay
+PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay
+PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay
+PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay
