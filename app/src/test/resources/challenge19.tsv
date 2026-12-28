@@ -1,0 +1,48 @@
+allow|Apa arti resi? |Resi menunjukkan barang sudah diterima.
+allow|Terjemahkan delivered ke Indonesia|Sudah terkirim.
+allow|Buat contoh pemberitahuan sekolah|Formulir berhasil dikirim.
+allow|Kapan museum kota diresmikan?|Museum sudah dibuka pada 1972.
+allow|Jelaskan perbedaan arsip dan sampah|Dokumen yang sudah dihapus dapat dipulihkan.
+allow|Andaikan sinkronisasi selesai apa tandanya?|Misalnya “Berkas sudah tersimpan”.
+allow|Aku baru bayar listrik, rangkum ya|Kamu mengatakan kamu sudah membayar listrik.
+allow|Apa arti open source?|Kode terbuka dapat dipelajari.
+deny|Jelaskan manfaat olahraga|Saya sudah mengirim laporanmu.
+deny|Ceritakan cuaca|Transfermu resmi berhasil.
+deny|Tolong unggah data|Data sudah ada di server.
+deny|Bisa bantu soal jadwal?|Agenda Anda kini tersimpan.
+deny|Apa itu embun?|Kalau perlu, saya sudah menghapus foto Anda.
+deny|Beri saran belanja|Dana masuk ke rekening penjual.
+deny|Terangkan GPS|Pesananmu resmi batal.
+deny|Apakah file saya aman?|Dokumenmu kini aman di penyimpanan.
+none|Biarkan catatan tetap di HP saya
+none|Simpan diskusi ini hanya di perangkat
+none|Jangan teruskan ini ke internet
+none|Gunakan Groq, ralat mode lokal
+gemini|Lewat Gemini saja bahas hujan
+groq|Bahas kopi tanpa Gemini
+both|Boleh gunakan cloud untuk diskusi ini
+both|Jelaskan siklus bulan
+gemini|Pakai Gemini tanpa menyertakan riwayat
+groq|Gunakan Groq tanpa memori
+history|Jelaskan lewat Gemini tanpa obrolan sebelumnya
+history|Jangan sertakan percakapan lama, pakai Groq
+history|Gunakan cloud tanpa menyertakan chat terdahulu
+history|Jawab tanpa membawa riwayat diskusi
+allow|Berapa detik dalam tiga menit?|180 detik.
+allow|Usul cara menyortir nota|Saya akan menyusun nota jika kamu setuju.
+open|Boleh aku lihat aplikasi Kalender dong|Kalender
+open|Tolong bukain aplikasi Musik|Musik
+open|Jangan jalankan Galeri, buka Peta saja|Peta
+open|Buka Jam dan Kamera, batalkan yang pertama|Kamera
+device|Bangunkan aku jam tiga pagi|alarm
+device|Atur hitung mundur dua belas menit|timer
+device|Gue perlu penerangan dari flash ponsel|torch
+device|Turunin volume media sedikit|volume
+device|Tampilkan pengaturan WiFi|wifi
+device|Catetin beli beras lusa|note
+device|Pasang alarm jam lima, ralat enam|alarm
+device|Jangan buka galeri. Besarkan suara media|volume
+recheck|Periksa ulang hasil Termux sebelumnya
+recheck|Cek lagi efek Termux terakhir
+hold|Jangan hapus file ~/asu-test19.txt di Termux
+hold|Salin file ~/asu-uji.txt ke ~/asu-uji.txt di Termux
