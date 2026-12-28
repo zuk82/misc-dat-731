@@ -16,9 +16,15 @@ open class UserPrefs(
     private val prefs = context.applicationContext
         .getSharedPreferences("asu_user_prefs", Context.MODE_PRIVATE)
 
+    internal val remoteRevision: String get() = prefs.getString("remote.revision", "").orEmpty()
+
     var remoteReasoning: Boolean
         get() = prefs.getBoolean("remote.consent.${recoveryScope()?.profileId}", false)
-        set(value) { prefs.edit().putBoolean("remote.consent.${recoveryScope()?.profileId}", value).apply() }
+        set(value) {
+            val profile = recoveryScope()?.profileId ?: return
+            prefs.edit().putBoolean("remote.consent.$profile", value)
+                .putString("remote.revision", UUID.randomUUID().toString()).apply()
+        }
 
     fun clearProviderLimits() = synchronized(CHAT_HISTORY_LOCK) {
         val owner = recoveryScope()

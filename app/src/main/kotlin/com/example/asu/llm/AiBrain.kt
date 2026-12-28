@@ -5,6 +5,7 @@ import com.example.asu.prefs.UserPrefs
 import com.example.asu.policy.Redactor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -17,26 +18,43 @@ private fun UserPrefs.requireRemoteConsent() {
 
 // Network flows are cold. Check again when the transport actually opens,
 // including the alternate model. Never follow a redirect with context or keys.
-private fun UserPrefs.transport(name: String): (java.net.URL) -> java.net.HttpURLConnection {
+internal class GuardedTransport(private val verify: () -> Unit) : (java.net.URL) -> java.net.HttpURLConnection {
+    suspend fun check() {
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        verify()
+    }
+    override fun invoke(url: java.net.URL): java.net.HttpURLConnection {
+        verify()
+        return (url.openConnection() as java.net.HttpURLConnection).apply { instanceFollowRedirects = false }
+    }
+}
+
+private fun UserPrefs.transport(name: String, key: String): GuardedTransport {
     requireRemoteConsent()
-    val owner = recoveryScope()
-    return { url ->
+    val owner = recoveryScope() ?: throw LlmException("Profil tidak tersedia.")
+    val revision = remoteRevision
+    val configured = if (name == "gemini") geminiApiKey else groqApiKey
+    if (configured.isNotBlank() && configured != key) throw LlmException("Konfigurasi penyedia berubah.")
+    return GuardedTransport {
         requireRemoteConsent()
-        if (owner != recoveryScope() || name !in providerLimit(owner))
+        if (revision != remoteRevision || owner != recoveryScope() || name !in providerLimit(owner) ||
+            configured != (if (name == "gemini") geminiApiKey else groqApiKey))
             throw LlmException("Sesi atau izin berubah.")
-        (url.openConnection() as java.net.HttpURLConnection).apply { instanceFollowRedirects = false }
     }
 }
 
 class AiBrain(
     private val prefs: UserPrefs,
-    private val geminiProviderFactory: (String) -> LlmProvider = { GeminiProvider(it, prefs.transport("gemini")) },
-    private val groqProviderFactory: (String) -> LlmProvider = { GroqProvider(it, prefs.transport("groq")) },
+    private val geminiProviderFactory: (String) -> LlmProvider = { GeminiProvider(it, prefs.transport("gemini", it)) },
+    private val groqProviderFactory: (String) -> LlmProvider = { GroqProvider(it, prefs.transport("groq", it)) },
     private val groqRateLimitFallbackFactory: (String, String) -> LlmProvider = { key, model ->
-        GroqProvider(key, prefs.transport("groq"), model = model)
+        GroqProvider(key, prefs.transport("groq", key), model = model)
     },
-    private val geminiRateLimitFallbackFactory: (String) -> LlmProvider = { key -> GeminiProvider(key) }
+    private val geminiRateLimitFallbackFactory: (String) -> LlmProvider = { key -> GeminiProvider(key, prefs.transport("gemini", key)) }
 ) {
+
+    internal fun capture() = prefs.recoveryScope() to prefs.remoteRevision
+    internal fun valid(permit: Pair<com.example.asu.prefs.ChatHistoryScope?,String>) = permit == capture()
 
     internal fun mandate(text: String, remember: Boolean): Set<String> {
         val owner = prefs.recoveryScope()
@@ -58,13 +76,17 @@ class AiBrain(
         requiredProvider: String? = null
     ): Flow<String> {
         val owner = prefs.recoveryScope()
+        val revision = prefs.remoteRevision
+        val initialGemini = prefs.geminiApiKey
+        val initialGroq = prefs.groqApiKey
         val allowed = TurnPolicy.allowed(prompt) intersect prefs.providerLimit(owner) intersect
             (requiredProvider?.let { setOf(it) } ?: TurnPolicy.providers)
         return flow {
             if (allowed.isEmpty()) throw LlmException("Pengiriman ke penyedia dibatasi.")
-            val initialGemini = prefs.geminiApiKey
-            val initialGroq = prefs.groqApiKey
-            fun checkAttempt(name: String) {
+            suspend fun checkAttempt(name: String) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if (revision != prefs.remoteRevision || owner != null && !prefs.remoteReasoning)
+                    throw LlmException("Izin penyedia berubah.")
                 if (owner != prefs.recoveryScope() || name !in allowed || name !in prefs.providerLimit(owner) ||
                     (if (name == "groq") initialGroq != prefs.groqApiKey else initialGemini != prefs.geminiApiKey))
                     throw LlmException("Izin penyedia berubah. Permintaan dihentikan.")
@@ -142,7 +164,7 @@ class AiBrain(
                 throw cancelled
             } catch (e: Exception) {
                 val safeMsg = Redactor.redact(e.message ?: "Groq API error")
-                if (!groqProducedOutput && isRateLimitFailure(safeMsg)) {
+                if (!groqProducedOutput && isRateLimitFailure(safeMsg) && PayloadScope.of(prompt).fallback) {
                     var groqFallbackProducedOutput = false
                     var groqFallbackFailure: Throwable? = null
                     flow {
@@ -209,6 +231,8 @@ class AiBrain(
 
     /** Observations and search snippets cannot revise the user's original selection. */
     internal suspend fun thinkForGoal(goal: String, prompt: String, systemInstruction: String): String {
+        if (!PayloadScope.of(goal).documents && prompt != goal)
+            throw LlmException("Dokumen dibatasi. Tidak mengirim konteks tambahan.")
         val permitted = mandate(goal, remember = false)
         if (permitted.isEmpty()) throw LlmException("Tujuan ini dibatasi ke perangkat.")
         return think(prompt, systemInstruction, requiredProvider = permitted.singleOrNull())

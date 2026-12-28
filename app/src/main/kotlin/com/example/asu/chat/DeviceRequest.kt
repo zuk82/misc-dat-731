@@ -43,6 +43,11 @@ internal data class DeviceRequest(
         fun parse(text: String): DeviceRequest? {
             if (text.length !in 10..220) return null
             val line = text.trim().trimEnd('.','!').replace(Regex("""\s+""")," ")
+            val spoken = com.example.asu.llm.LocalGoal.parse(line)
+            if (spoken?.capability == "open" && (spoken.excluded.isNotBlank() ||
+                    line.contains("lihat aplikasi",true) || line.contains("bukain aplikasi",true)) &&
+                !unsafe.containsMatchIn(spoken.value) && spoken.value.length <= 64)
+                return DeviceRequest(listOf(spoken.value),false)
             if (readiness.matches(line)) return DeviceRequest(emptyList(),true)
             // Detach one independent observation. Keep the foreground sequence
             // ordered and preserve alternatives as pre-dispatch choices only.

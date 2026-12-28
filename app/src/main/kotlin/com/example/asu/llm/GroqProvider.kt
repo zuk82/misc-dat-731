@@ -29,6 +29,7 @@ class GroqProvider(
     override suspend fun generateResponse(prompt: String, systemInstruction: String?): String = withContext(Dispatchers.IO) {
         val url = URL("https://api.groq.com/openai/v1/chat/completions")
         
+        (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
         conn.requestMethod = "POST"
         conn.doOutput = true
@@ -40,8 +41,10 @@ class GroqProvider(
         val payload = buildPayload(prompt, systemInstruction, stream = false)
 
         try {
+            (connectionFactory as? GuardedTransport)?.check()
             val os = conn.outputStream
             OutputStreamWriter(os, "UTF-8").use { writer ->
+                (connectionFactory as? GuardedTransport)?.check()
                 writer.write(payload.toString())
                 writer.flush()
             }
@@ -81,6 +84,7 @@ class GroqProvider(
     private fun stream(prompt: String, systemInstruction: String?, jsonMode: Boolean): Flow<String> = flow {
         val url = URL("https://api.groq.com/openai/v1/chat/completions")
 
+        (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
         conn.requestMethod = "POST"
         conn.doOutput = true
@@ -92,8 +96,10 @@ class GroqProvider(
         val payload = buildPayload(prompt, systemInstruction, stream = true, jsonMode = jsonMode)
 
         try {
+            (connectionFactory as? GuardedTransport)?.check()
             val os = conn.outputStream
             OutputStreamWriter(os, "UTF-8").use { writer ->
+                (connectionFactory as? GuardedTransport)?.check()
                 writer.write(payload.toString())
                 writer.flush()
             }

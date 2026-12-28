@@ -59,6 +59,7 @@ class TwoBrainRouter(
         // derived only from the original user mandate carried by the caller.
         val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
 
+        val permit = aiBrain.capture()
         val required = aiBrain.mandate(safeMandate, remember = false)
 
         // Explicit specialist command uses the primary router, local-only providers and
@@ -112,8 +113,9 @@ class TwoBrainRouter(
         // 2. Ambil konteks memori aktif yang relevan sebelum penalaran AI Online.
         // The scope captured before the read must still be current when the prompt is
         // assembled, otherwise the retrieved memory belongs to a previous profile.
+        val payloadScope = PayloadScope.of(safeMandate)
         val memoryScopeBefore = currentScope?.invoke()
-        val retrievedMemory = memoryManager?.retrieveRelevantContext(safePrompt) ?: ""
+        val retrievedMemory = if (payloadScope.memory && required.isNotEmpty()) memoryManager?.retrieveRelevantContext(safePrompt).orEmpty() else ""
         val activeMemoryContext =
             if (retrievedMemory.isBlank() || currentScope == null) retrievedMemory
             else if (currentScope.invoke() == memoryScopeBefore) retrievedMemory else ""
@@ -123,7 +125,7 @@ class TwoBrainRouter(
             if (activeMemoryContext.isNotBlank() && TurnPolicy.allowed(activeMemoryContext).containsAll(required)) {
                 append("\n").append(activeMemoryContext).append("\n\n")
             }
-            if (history.isNotBlank() && TurnPolicy.allowed(history).containsAll(required)) {
+            if (payloadScope.history && history.isNotBlank() && TurnPolicy.allowed(history).containsAll(required)) {
                 append("\nRIWAYAT PERCAKAPAN TERAKHIR (untuk memahami kata seperti 'itu', 'tadi', 'yang tadi'):\n")
                 append(history).append("\n\n")
             }
@@ -183,7 +185,7 @@ class TwoBrainRouter(
 
         val meter = ProviderMeter()
         // A restriction can narrow the configured set, never grant new access.
-        if (required.isEmpty())
+        if (required.isEmpty() || !aiBrain.valid(permit) || (!payloadScope.documents && safePrompt != safeMandate))
             return@withContext BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
                 "Tidak ada permintaan online. Pilih satu penyedia yang diizinkan atau gunakan kemampuan lokal.")
 
@@ -192,7 +194,7 @@ class TwoBrainRouter(
             val onlineResponse = aiBrain.think(safePrompt, systemInstruction, forceJson = true, meter = meter, requiredProvider = required.singleOrNull())
             val clean = extractJson(onlineResponse)
             if (clean.none { it in "{}[]" } && RequestIntentClassifier.classify(safeMandate).allowsProviderMessage) {
-                return@withContext BrainResponse(BrainSource.ONLINE, "Otak Online", TurnPolicy.display(clean),
+                return@withContext BrainResponse(BrainSource.ONLINE, "Otak Online", TurnPolicy.display(clean, safeMandate),
                     routingReason = "Informasi tanpa proposal tindakan",
                     providerInvocations = meter.usage.attempts, usage = meter.usage)
             }
@@ -241,7 +243,7 @@ class TwoBrainRouter(
                                 providerName = "Otak Online",
                                 content = if (requestIntent.requiresExecutablePlan) {
                                     "Aku belum menjalankan perintah ini karena AI belum menyiapkan rencana aksi yang dapat dieksekusi. Tidak ada tindakan yang dilakukan."
-                                } else TurnPolicy.display(message),
+                                } else TurnPolicy.display(message, safeMandate),
                                 isPlan = false,
                                 routingReason = "Jawaban percakapan terstruktur via Otak Online",
                                 providerInvocations = meter.usage.attempts, usage = meter.usage
@@ -254,7 +256,7 @@ class TwoBrainRouter(
             val actionIntent = isActionIntent(safeMandate)
             val content = if (actionIntent) {
                 "Aku belum menjalankan perintah ini karena belum menerima rencana aksi yang bisa dieksekusi. Tidak ada tindakan yang dilakukan."
-            } else TurnPolicy.display(onlineResponse)
+            } else TurnPolicy.display(onlineResponse, safeMandate)
             return@withContext BrainResponse(
                 source = BrainSource.ONLINE,
                 providerName = "Otak Online",

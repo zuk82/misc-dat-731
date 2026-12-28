@@ -1554,6 +1554,7 @@ class AsuChatOrchestrator(
     }
 
     private suspend fun buildConversationContext(currentText: String): Pair<String, String> {
+        if (!com.example.asu.llm.PayloadScope.of(currentText).history) return currentText to ""
         val scope = historyScopeLocal.get() ?: return currentText to ""
         if (!prefs.isCurrentChatHistoryScope(scope)) return currentText to ""
         return withCancellationSafeFallback(fallback = currentText to "") {
@@ -1615,7 +1616,9 @@ class AsuChatOrchestrator(
     }
 
     private val drafts = com.example.asu.specialist.DraftConversation()
+    private val countdown = Countdown()
     internal fun isLocalConsultation(text: String) =
+        countdown.match(text) != null ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.suggestion(text) != null || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
 
@@ -1670,6 +1673,15 @@ class AsuChatOrchestrator(
         val failed = failedOpen.getAndSet(null)?.takeIf {
             ExecutionControl.valid(context,it.ticket) &&
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
+        }
+        countdown.match(text)?.let { goal ->
+            val ticket = ExecutionControl.ticket(context)
+            val reply = countdown.answer(ticket, goal, ModeStore(context).get() == AsuMode.ON &&
+                ExecutionControl.valid(context,ticket))
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded(if (ExecutionControl.valid(context,ticket)) reply else "Sesi berubah.")
+            }
+            return
         }
         val redirect = DeviceRequest.redirect(text)
         val replacement = DeviceRequest.replacementName(text)

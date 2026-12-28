@@ -153,7 +153,10 @@ internal object RequestIntentClassifier {
             ).copy(ambiguity = "unmatched quotation")
         }
 
-        if (OpeningContext.information(clean)) return RequestIntent(RequestIntentType.INFORMATION_REQUEST,
+        LocalGoal.parse(clean)?.let { goal ->
+            if (goal.capability != "open" || goal.excluded.isNotBlank() || clean.contains("lihat aplikasi",true) || clean.contains("bukain",true)) return goal.intent(clean)
+        }
+        if (OpeningContext.information(clean) || ReplyEvidence.information(clean)) return RequestIntent(RequestIntentType.INFORMATION_REQUEST,
             objective = clean, informationalComponent = clean, quotedContent = quoted)
 
         val hasConditional = conditional.containsMatchIn(normalized)

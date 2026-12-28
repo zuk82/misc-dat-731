@@ -8,7 +8,9 @@ internal object TurnPolicy {
     private val exclude = Regex("""\b(?:jangan|tanpa|hindari|kecuali|bukan|stop|blokir|larang|cabut|(?:ga|gak|nggak|tak|tidak) (?:boleh|usah|perlu)|dilarang)\b""")
     private val correction = Regex("""\b(?:ralat|maksudku|koreksi)\b""")
     fun allowed(text: String): Set<String> {
-        val line = text.lowercase().replace(Regex("""\s+"""), " ")
+        val payload = PayloadScope.of(text)
+        if (payload.local) return emptySet()
+        val line = payload.instruction
         if (privateOnly.containsMatchIn(line)) return emptySet()
         // A trailing prohibition has no unambiguous replacement destination.
         if (Regex("""\b(?:gemini|groq)\s+(?:jangan|tidak boleh|dilarang)\b""").containsMatchIn(line)) return emptySet()
@@ -27,14 +29,16 @@ internal object TurnPolicy {
             }
         }
         if (selected.size > 1) return emptySet()
-        return (if (selected.isEmpty()) providers else selected) - denied
+        val result = (if (selected.isEmpty()) providers else selected) - denied
+        return if (!payload.fallback && result.size > 1) setOf("gemini") else result
     }
 
     private val effect = Regex("""\b(?:sudah|udah|telah|berhasil|sukses|selesai|beres|terkirim|terhapus|terpasang|terverifikasi|tersimpan|terjadwal|terkoneksi|terunggah|terbuka|dikirim|disimpan|dihapus|dipasang|diaktifkan|dibatalkan|completed|sent|done|successfully|deleted|opened|saved|installed|delivered)\b""",RegexOption.IGNORE_CASE)
     private val qualified = Regex("""^(?:jika|kalau|bila|contoh|andaikan|pengguna mengatakan|menurut pengguna|cara|belum|(?:saya |aku |aplikasi )?(?:tidak|belum|gagal) |if |how to )\b""",RegexOption.IGNORE_CASE)
     private val context = Regex("""(?i)\b(?:saya|aku|kami|asu|anda|kamu|tugas|file|pesan\w*|email|aplikasi|berkas|alarm|jadwal|perintah|proses|langkah|permintaan|status|data|foto|dokumen|unggah\w*|pembayaran|transfer|draf|pengaturan|akun|kontak|tautan|kirim\w*|kusalin|kubatalkan|di\w{4,}|meng\w+|mem\w+)\b""")
     private val negated = Regex("""(?i)\b(?:belum|tidak|gagal|agar|supaya)\s+(?:pernah |bisa )?$""")
-    fun unsupported(text: String): Boolean = text.split(Regex("""[.!?;\n]|\b(?:tetapi|namun|tapi)\b""")).any {
+    fun unsupported(text: String, prompt: String = "") = ReplyEvidence.unsupported(prompt, text)
+    fun unqualified(text: String): Boolean = text.split(Regex("""[.!?;\n]|\b(?:tetapi|namun|tapi)\b""")).any {
         val clause = it.trim().trimStart('✅',' ', '*')
         if (qualified.containsMatchIn(clause)) return@any false
         effect.findAll(clause).any { marker ->
@@ -43,7 +47,7 @@ internal object TurnPolicy {
                 (!generic || marker.value.length == clause.length || context.containsMatchIn(clause))
         }
     }
-    fun display(text: String) = if (unsupported(text))
+    fun display(text: String, prompt: String = "") = if (unsupported(text, prompt))
         "Penyedia tidak memberikan bukti tindakan. Hasil belum dapat dipastikan. Periksa tujuan sebelum mengulang."
         else text
 }

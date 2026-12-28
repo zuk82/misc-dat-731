@@ -38,6 +38,7 @@ class Turn18Test {
 
     @Test fun sessionRotationStopsFallback() = runBlocking {
         requireNotNull(prefs.currentChatHistoryScope())
+        prefs.remoteReasoning = true
         var calls = 0
         val fixture = object : LlmProvider {
             override suspend fun generateResponse(prompt: String, systemInstruction: String?) = error("unexpected")

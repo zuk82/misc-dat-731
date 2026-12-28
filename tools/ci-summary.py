@@ -105,7 +105,20 @@ added.update("app\tcom.example.asu.Turn18Test\t" + name for name in
              ("sessionAndPersistentLimits", "sessionRotationStopsFallback", "combinedRequests"))
 if any(identities.count(test) != 1 for test in added):
     raise SystemExit("Missing or duplicate WO18 test")
-baseline = [entry for entry in identities if entry not in added]
+new19 = {"app\tcom.example.asu.chat.Challenge19Test\tcontrols"}
+new19.update("app\tcom.example.asu.chat.Consent19Test\t"+test for test in
+             ("revokeAtEachAttemptAndPositiveControl","coldFlowCannotOutliveAuthorization","countdownContinuationDoesNotCrossTickets"))
+if any(identities.count(test)!=1 for test in new19):
+    raise SystemExit("missing WO19 controls")
+results19 = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge19Test.xml").findtext("system-out","")
+if [line.strip() for line in results19.splitlines() if "WO19|" in line] != [f"WO19|{i}|true" for i in range(1,49)]:
+    raise SystemExit("WO19 acceptance/rejection controls changed")
+previous = [entry for entry in identities if entry not in new19]
+digest54 = hashlib.sha256("\n".join(sorted(previous)).encode()).hexdigest()
+if len(previous)!=2860 or digest54!="248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f":
+    raise SystemExit("CI54 identities changed "+digest54)
+print("JUNIT CI54",len(previous),digest54,"CH19 48/48")
+baseline = [entry for entry in previous if entry not in added]
 digest52 = hashlib.sha256("\n".join(sorted(baseline)).encode()).hexdigest()
 if len(baseline) != 2854 or digest52 != "3515b036195db5d020ff556dd240f700130957e80fae0ddfeba16be959e176f9":
     raise SystemExit("CI 52 identity drift " + digest52)

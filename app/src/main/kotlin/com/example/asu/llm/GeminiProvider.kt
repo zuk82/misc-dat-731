@@ -30,6 +30,7 @@ class GeminiProvider(
     override suspend fun generateResponse(prompt: String, systemInstruction: String?): String = withContext(Dispatchers.IO) {
         val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
         
+        (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
         conn.requestMethod = "POST"
         conn.doOutput = true
@@ -41,8 +42,10 @@ class GeminiProvider(
         val payload = buildPayload(prompt, systemInstruction)
 
         try {
+            (connectionFactory as? GuardedTransport)?.check()
             val os = conn.outputStream
             OutputStreamWriter(os, "UTF-8").use { writer ->
+                (connectionFactory as? GuardedTransport)?.check()
                 writer.write(payload.toString())
                 writer.flush()
             }
@@ -83,6 +86,7 @@ class GeminiProvider(
     private fun stream(prompt: String, systemInstruction: String?, jsonMode: Boolean): Flow<String> = flow {
         val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse")
 
+        (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
         conn.requestMethod = "POST"
         conn.doOutput = true
@@ -94,8 +98,10 @@ class GeminiProvider(
         val payload = buildPayload(prompt, systemInstruction, jsonMode)
 
         try {
+            (connectionFactory as? GuardedTransport)?.check()
             val os = conn.outputStream
             OutputStreamWriter(os, "UTF-8").use { writer ->
+                (connectionFactory as? GuardedTransport)?.check()
                 writer.write(payload.toString())
                 writer.flush()
             }
