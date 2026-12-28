@@ -17,20 +17,34 @@ adb -e shell am start -W -n com.termux/.app.TermuxActivity
 sleep 22
 # Window titles can be session labels. Require the actual resumed Activity
 # and the visible terminal widget independently, never type into a dialog.
+foreground() {
+    timeout 6 adb -e shell dumpsys activity activities |
+        grep -Ei '(ResumedActivity|Resumed:).*com[.]termux/[.]?(com[.]termux[.])?app[.]TermuxActivity' >/dev/null ||
+        timeout 6 adb -e shell dumpsys activity top |
+        awk '/^  ACTIVITY / {term = /com[.]termux\/(com[.]termux)?[.]app[.]TermuxActivity/}
+             term && /mResumed=true/ {ok=1} END {exit !ok}' ||
+        { echo 'H09 resumed=false'; return 1; }
+    timeout 6 adb -e shell dumpsys window windows |
+        grep -E 'mCurrentFocus=.*com[.]termux/(com[.]termux)?[.]app[.]TermuxActivity' >/dev/null ||
+        { echo 'H09 focused=false'; return 1; }
+}
 ready() {
-    adb -e shell input keyevent KEYCODE_WAKEUP
-    adb -e shell wm dismiss-keyguard
-    adb -e shell dumpsys activity activities | grep -E 'ResumedActivity.*com[.]termux/' || return 1
-    timeout 15 adb -e shell uiautomator dump /sdcard/asu-h09.xml >/dev/null || return 1
-    adb -e exec-out cat /sdcard/asu-h09.xml | python3 tools/terminal-ready.py
+    local xml=/sdcard/asu-h09.xml
+    foreground || return 1
+    timeout 5 adb -e shell rm -f "$xml" || return 1
+    timeout 15 adb -e shell uiautomator dump "$xml" >/dev/null || { echo 'H09 dump=false'; return 1; }
+    timeout 5 adb -e exec-out cat "$xml" | python3 tools/terminal-ready.py || return 1
+    foreground
 }
 terminal() {
-    for n in 1 2 3 4; do
+    for n in {1..8}; do
         if ready; then break; fi
-        if [[ $n == 4 ]]; then exit 1; fi
+        echo "H09 not ready attempt=$n"
+        if [[ $n == 8 ]]; then exit 1; fi
         sleep 3
     done
     adb -e shell "input text '$1'"
+    foreground || exit 1
     adb -e shell input keyevent ENTER
     sleep 2
 }

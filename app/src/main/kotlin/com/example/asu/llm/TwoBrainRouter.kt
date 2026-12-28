@@ -59,6 +59,8 @@ class TwoBrainRouter(
         // derived only from the original user mandate carried by the caller.
         val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
 
+        val required = aiBrain.mandate(safeMandate)
+
         // Explicit specialist command uses the primary router, local-only providers and
         // the D-backed runtime. It is never sent to Gemini/Groq or added to chat history.
         if (safePrompt.startsWith("/cek-teks", true) || safePrompt.startsWith("/agenda", true)) {
@@ -118,10 +120,10 @@ class TwoBrainRouter(
 
         val systemInstruction = buildString {
             append("Kamu adalah aSu, asisten AI otonom untuk perangkat Android.\n")
-            if (activeMemoryContext.isNotBlank()) {
+            if (activeMemoryContext.isNotBlank() && TurnPolicy.allowed(activeMemoryContext).containsAll(required)) {
                 append("\n").append(activeMemoryContext).append("\n\n")
             }
-            if (history.isNotBlank()) {
+            if (history.isNotBlank() && TurnPolicy.allowed(history).containsAll(required)) {
                 append("\nRIWAYAT PERCAKAPAN TERAKHIR (untuk memahami kata seperti 'itu', 'tadi', 'yang tadi'):\n")
                 append(history).append("\n\n")
             }
@@ -181,10 +183,7 @@ class TwoBrainRouter(
 
         val meter = ProviderMeter()
         // A restriction can narrow the configured set, never grant new access.
-        val required = Regex("""(?i)\b(?:pakai|gunakan|lewat|melalui|hanya) (?:model |provider )?(gemini|groq)\b""")
-            .findAll(safeMandate).map { it.groupValues[1].lowercase() }.distinct().toList()
-        val offline = Regex("""(?i)\b(?:lokal saja|hanya lokal|tanpa (?:internet|cloud|provider online)|jangan (?:kirim ke|pakai|gunakan) (?:cloud|gemini|groq))\b""")
-        if (required.size > 1 || offline.containsMatchIn(safeMandate))
+        if (required.isEmpty())
             return@withContext BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
                 "Tidak ada permintaan online. Pilih satu penyedia yang diizinkan atau gunakan kemampuan lokal.")
 
@@ -212,7 +211,7 @@ class TwoBrainRouter(
                         return@withContext BrainResponse(
                             source = BrainSource.ONLINE,
                             providerName = "Otak Online",
-                            content = "Menyiapkan rencana bertahap untuk: ${json.optString("goal", safePrompt)}",
+                            content = "Usulan rencana menunggu pemeriksaan.",
                             isPlan = true,
                             planJson = clean,
                             routingReason = "Tugas bertahap: Direncanakan oleh Otak Online",
@@ -222,7 +221,7 @@ class TwoBrainRouter(
                         return@withContext BrainResponse(
                             source = BrainSource.ONLINE,
                             providerName = "Otak Online",
-                            content = onlineResponse,
+                            content = "Usulan tindakan menunggu pemeriksaan.",
                             isPlan = false,
                             singleActionJson = clean,
                             routingReason = "Penalaran aksi via Otak Online",
@@ -237,7 +236,7 @@ class TwoBrainRouter(
                                 providerName = "Otak Online",
                                 content = if (requestIntent.requiresExecutablePlan) {
                                     "Aku belum menjalankan perintah ini karena AI belum menyiapkan rencana aksi yang dapat dieksekusi. Tidak ada tindakan yang dilakukan."
-                                } else message,
+                                } else TurnPolicy.display(message),
                                 isPlan = false,
                                 routingReason = "Jawaban percakapan terstruktur via Otak Online",
                                 providerInvocations = meter.usage.attempts, usage = meter.usage
@@ -250,7 +249,7 @@ class TwoBrainRouter(
             val actionIntent = isActionIntent(safeMandate)
             val content = if (actionIntent) {
                 "Aku belum menjalankan perintah ini karena belum menerima rencana aksi yang bisa dieksekusi. Tidak ada tindakan yang dilakukan."
-            } else onlineResponse
+            } else TurnPolicy.display(onlineResponse)
             return@withContext BrainResponse(
                 source = BrainSource.ONLINE,
                 providerName = "Otak Online",

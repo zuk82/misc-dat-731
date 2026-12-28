@@ -28,6 +28,8 @@ internal object SemanticProposalValidator {
         } else if (root.has("action")) {
             listOf(root)
         } else {
+            val message = root.optString("content", root.optString("message"))
+            if (TurnPolicy.unsupported(message)) return SemanticProposalValidation(false, TurnPolicy.display(message))
             return SemanticProposalValidation(true, "bukan usulan aksi")
         }
         if (steps.isEmpty()) return SemanticProposalValidation(false, "⚠️ Rencana semantik kosong.")

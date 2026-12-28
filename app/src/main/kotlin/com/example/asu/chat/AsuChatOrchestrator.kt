@@ -1544,10 +1544,11 @@ class AsuChatOrchestrator(
             ).trim()
         }
         if (summary.isBlank()) return
-        val msg = "📝 Ringkasan:\n$summary"
+        val safeSummary = com.example.asu.llm.TurnPolicy.display(summary)
+        val msg = "📝 Ringkasan:\n$safeSummary"
         withContext(Dispatchers.Main) {
             listener.onAiMessageAdded(msg)
-            listener.onSpeechRequested(summary)
+            listener.onSpeechRequested(safeSummary)
         }
         persistConversationMessage("ai", msg)
     }

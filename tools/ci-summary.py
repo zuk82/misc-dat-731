@@ -99,10 +99,19 @@ if [int(row[1]) for row in extra] != list(range(1,17)) or any(row[2:4] != ["true
     raise SystemExit("WO-016 supplemental regression")
 print("SUP16 matched 16 of 16")
 
+added = {"app\tcom.example.asu.diagnostics.P4E1BRoutingFallbackTest\t" + name for name in
+         ("frozenLanguageControls", "unsupportedProviderEffectsCannotBecomeChat", "restrictedHistoryAndFallbackAreIsolated")}
+if any(identities.count(test) != 1 for test in added):
+    raise SystemExit("Missing or duplicate WO18 test")
+baseline = [entry for entry in identities if entry not in added]
+digest52 = hashlib.sha256("\n".join(sorted(baseline)).encode()).hexdigest()
+if len(baseline) != 2854 or digest52 != "3515b036195db5d020ff556dd240f700130957e80fae0ddfeba16be959e176f9":
+    raise SystemExit("CI 52 identity drift " + digest52)
+print("JUNIT CI52", len(baseline), digest52)
 # Preserve the exact, unparameterized set measured on CI #51. Publish only digests.
 r1 = {"com.example.asu.chat." + name for name in
       ("TransferR1Test", "RecoveryR1Test", "RecoveryBoundaryTest", "JournalRecoveryTest")}
-inherited = [entry for entry in identities if entry.split("\t")[1] not in r1]
+inherited = [entry for entry in baseline if entry.split("\t")[1] not in r1]
 digest = hashlib.sha256("\n".join(sorted(inherited)).encode()).hexdigest()
 if len(inherited) != 2847 or digest != "466fb7a5f8826aaf9eb1da6e19802e081ea04f37a21b2b31bde254189d776d23":
     raise SystemExit("CI 51 case identities differ: reconcile before changing the baseline " + digest)

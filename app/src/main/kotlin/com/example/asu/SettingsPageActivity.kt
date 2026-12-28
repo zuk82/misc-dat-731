@@ -504,6 +504,15 @@ class SettingsPageActivity : AppCompatActivity() {
             }
             addView(etGemini)
             addView(etGroq)
+            val consent = android.widget.CheckBox(this@SettingsPageActivity)
+            consent.text = "Izinkan pengiriman permintaan, riwayat, memori dan hasil alat ke Gemini/Groq yang dikonfigurasi, termasuk penyedia cadangan"
+            consent.isChecked = prefs.remoteReasoning
+            consent.setOnCheckedChangeListener { _, enabled -> prefs.remoteReasoning = enabled }
+            addView(consent)
+            addView(android.widget.Button(this@SettingsPageActivity).apply {
+                text = "Hapus batas penyedia profil dan sesi ini"
+                setOnClickListener { prefs.clearProviderLimits() }
+            })
             addView(button("Simpan kunci") {
                 val newGemini = etGemini.text.toString().trim()
                 val newGroq = etGroq.text.toString().trim()
@@ -528,7 +537,8 @@ class SettingsPageActivity : AppCompatActivity() {
                     .setTitle("Hapus semua kunci?")
                     .setMessage("Kunci Gemini dan Groq akan dihapus. aSu kembali ke mode lokal.")
                     .setPositiveButton("Hapus") { _, _ ->
-                        prefs.geminiApiKey = ""
+                        prefs.remoteReasoning = false
+                prefs.geminiApiKey = ""
                         prefs.groqApiKey = ""
                         toast("Semua kunci dihapus")
                         renderPage()

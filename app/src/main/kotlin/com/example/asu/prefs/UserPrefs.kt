@@ -16,6 +16,30 @@ open class UserPrefs(
     private val prefs = context.applicationContext
         .getSharedPreferences("asu_user_prefs", Context.MODE_PRIVATE)
 
+    var remoteReasoning: Boolean
+        get() = prefs.getBoolean("remote.consent", false)
+        set(value) { prefs.edit().putBoolean("remote.consent", value).apply() }
+
+    fun clearProviderLimits() = synchronized(CHAT_HISTORY_LOCK) {
+        val owner = recoveryScope()
+        prefs.edit().remove("remote.profile.${owner?.profileId}")
+            .remove("remote.session.${owner?.sessionId}").apply()
+    }
+
+    internal fun providerLimit(owner: ChatHistoryScope?): Set<String> {
+        val all = setOf("groq", "gemini")
+        fun read(key: String) = prefs.getString(key, null)?.split(",")?.toSet() ?: all
+        return all intersect read("remote.profile.${owner?.profileId}") intersect
+            read("remote.session.${owner?.sessionId}")
+    }
+
+    internal fun storeLimit(owner: ChatHistoryScope?, session: Boolean, limit: Set<String>) =
+        synchronized(CHAT_HISTORY_LOCK) {
+            if (owner != recoveryScope()) return@synchronized false
+            val key = if (session) "remote.session.${owner?.sessionId}" else "remote.profile.${owner?.profileId}"
+            prefs.edit().putString(key, limit.joinToString(",")).commit()
+        }
+
     val secureStore by lazy {
         SecureCredentialStore(context, customCryptoEngine).also { store ->
             try {

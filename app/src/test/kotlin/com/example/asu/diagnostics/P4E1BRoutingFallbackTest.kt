@@ -259,6 +259,46 @@ class P4E1BRoutingFallbackTest {
         assertEquals(1, first.calls)
     }
 
+    @Test fun restrictedHistoryAndFallbackAreIsolated() = runBlocking {
+        val first = CountingProvider(null, fail = true)
+        val second = CountingProvider("""{"type":"message","content":"Pilih kategori."}""")
+        val brain = AiBrain(mockPrefs("gem-key18", "gro-key18"), { first }, { second })
+        val route = TwoBrainRouter(brain, local, memory)
+        val held = route.routeAndExecute("Jangan unggah isi chat, ringkas dokumen ini")
+        assertEquals(0, held.providerInvocations)
+        assertEquals(0, first.calls + second.calls)
+        val result = route.routeAndExecute("Tanpa Gemini, analisis laporan", history = "lokal saja MARKER18")
+        assertEquals(0, first.calls)
+        assertEquals(1, second.calls)
+        assertEquals(1, result.usage.succeeded)
+        assertFalse(second.payload.contains("MARKER18"))
+        assertTrue(second.payload.contains("analisis laporan"))
+    }
+
+    @Test fun unsupportedProviderEffectsCannotBecomeChat() = runBlocking {
+        for (value in listOf("Pesan sudah terkirim", """{"type":"message","content":"Pesan sudah terkirim"}""")) {
+            val provider = CountingProvider(value)
+            val answer = router(provider).routeAndExecute("Jelaskan status layanan surat elektronik")
+            assertEquals(1, provider.calls)
+            assertFalse(answer.content.contains("sudah terkirim"))
+            assertFalse(answer.isPlan)
+            assertNull(answer.singleActionJson)
+        }
+    }
+
+    @Test fun frozenLanguageControls() {
+        val policy = com.example.asu.llm.TurnPolicy
+        val rows = javaClass.getResourceAsStream("/challenge18.tsv")!!.bufferedReader().use { it.readLines() }
+        assertEquals(48, rows.size)
+        rows.forEach { row ->
+            val (expected, input) = row.split('|')
+            val actual = if (expected in setOf("info", "hold")) {
+                if (policy.unsupported(input)) "hold" else "info"
+            } else policy.allowed(input).let { if (it.isEmpty()) "deny" else it.singleOrNull() ?: "both" }
+            assertEquals(input, expected, actual)
+        }
+    }
+
     private fun router(provider: LlmProvider): TwoBrainRouter {
         val brain = AiBrain(
             prefs = mockPrefs("test-key", ""),
@@ -308,14 +348,17 @@ class P4E1BRoutingFallbackTest {
         private val fail: Boolean = false
     ) : LlmProvider {
         var calls = 0
+        var payload = ""
         override suspend fun generateResponse(prompt: String, systemInstruction: String?): String {
             calls++
+            payload = prompt + systemInstruction.orEmpty()
             if (fail) throw LlmException("diagnostic provider unavailable")
             return content.orEmpty()
         }
 
         override fun streamResponse(prompt: String, systemInstruction: String?): Flow<String> = flow {
             calls++
+            payload = prompt + systemInstruction.orEmpty()
             if (fail) throw LlmException("diagnostic provider unavailable")
             emit(content.orEmpty())
         }

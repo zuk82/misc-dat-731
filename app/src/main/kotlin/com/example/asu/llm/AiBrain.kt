@@ -11,15 +11,32 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 
+private fun UserPrefs.requireRemoteConsent() {
+    if (!remoteReasoning) throw LlmException("Aktifkan izin AI daring di Pengaturan untuk mengirim konteks.")
+}
+
 class AiBrain(
     private val prefs: UserPrefs,
-    private val geminiProviderFactory: (String) -> LlmProvider = { GeminiProvider(it) },
-    private val groqProviderFactory: (String) -> LlmProvider = { GroqProvider(it) },
+    private val geminiProviderFactory: (String) -> LlmProvider = { prefs.requireRemoteConsent(); GeminiProvider(it) },
+    private val groqProviderFactory: (String) -> LlmProvider = { prefs.requireRemoteConsent(); GroqProvider(it) },
     private val groqRateLimitFallbackFactory: (String, String) -> LlmProvider = { key, model ->
+        prefs.requireRemoteConsent()
         GroqProvider(key, model = model)
     },
     private val geminiRateLimitFallbackFactory: (String) -> LlmProvider = { key -> GeminiProvider(key) }
 ) {
+
+    internal fun mandate(text: String): Set<String> {
+        val owner = prefs.recoveryScope()
+        val rule = TurnPolicy.allowed(text)
+        val session = Regex("""(?i)\bsesi ini\b""").containsMatchIn(text)
+        val persist = Regex("""(?i)\b(mulai sekarang|seterusnya|selalu|mulai hari ini)\b""").containsMatchIn(text)
+        if ((session || persist) && rule != TurnPolicy.providers) {
+            val narrowed = rule intersect prefs.providerLimit(owner)
+            if (!prefs.storeLimit(owner, session, narrowed)) return emptySet()
+        }
+        return rule intersect prefs.providerLimit(owner)
+    }
 
     fun streamThink(
         prompt: String,
@@ -27,13 +44,25 @@ class AiBrain(
         forceJson: Boolean = false,
         meter: ProviderMeter = ProviderMeter(),
         requiredProvider: String? = null
-    ): Flow<String> = flow {
-        val geminiKey = if (requiredProvider != null && requiredProvider != "gemini") "" else prefs.geminiApiKey.ifBlank {
+    ): Flow<String> {
+        val owner = prefs.recoveryScope()
+        val allowed = TurnPolicy.allowed(prompt) intersect prefs.providerLimit(owner) intersect
+            (requiredProvider?.let { setOf(it) } ?: TurnPolicy.providers)
+        return flow {
+        if (allowed.isEmpty()) throw LlmException("Pengiriman ke penyedia dibatasi.")
+        val initialGemini = prefs.geminiApiKey
+        val initialGroq = prefs.groqApiKey
+        fun checkAttempt(name: String) {
+            if (owner != prefs.recoveryScope() || name !in allowed || name !in prefs.providerLimit(owner) ||
+                (if (name == "groq") initialGroq != prefs.groqApiKey else initialGemini != prefs.geminiApiKey))
+                throw LlmException("Izin penyedia berubah. Permintaan dihentikan.")
+        }
+        val geminiKey = if ("gemini" !in allowed) "" else prefs.geminiApiKey.ifBlank {
             BuildConfig.GEMINI_API_KEY.takeIf {
                 it.isNotBlank() && !it.startsWith("DEFAULT_") && it != "your_api_key_here" && !it.startsWith("AQ.")
             } ?: ""
         }
-        val groqKey = if (requiredProvider != null && requiredProvider != "groq") "" else prefs.groqApiKey.ifBlank {
+        val groqKey = if ("groq" !in allowed) "" else prefs.groqApiKey.ifBlank {
             BuildConfig.GROQ_API_KEY.takeIf {
                 it.isNotBlank() && !it.startsWith("DEFAULT_") && it != "your_api_key_here"
             } ?: ""
@@ -53,6 +82,7 @@ class AiBrain(
             // Keep the provider flow upstream of catch so downstream collector failures
             // are never mistaken for Gemini transport failures.
             flow {
+                checkAttempt("gemini")
                 val provider = geminiProviderFactory(geminiKey)
                 val response = meter.measure {
                     if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
@@ -86,6 +116,7 @@ class AiBrain(
 
         var groqProducedOutput = false
         try {
+            checkAttempt("groq")
             val provider = groqProviderFactory(groqKey)
             val response = meter.measure {
                 if (forceJson) provider.streamJsonResponse(prompt, systemInstruction)
@@ -103,6 +134,7 @@ class AiBrain(
                 var groqFallbackProducedOutput = false
                 var groqFallbackFailure: Throwable? = null
                 flow {
+                    checkAttempt("groq")
                     val fallback = groqRateLimitFallbackFactory(groqKey, GroqProvider.RATE_LIMIT_FALLBACK_MODEL)
                     val response = meter.measure {
                         if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
@@ -124,6 +156,7 @@ class AiBrain(
                     var geminiFallbackProducedOutput = false
                     var geminiFallbackFailure: Throwable? = null
                     flow {
+                        checkAttempt("gemini")
                         val fallback = geminiRateLimitFallbackFactory(geminiKey)
                         val response = meter.measure {
                             if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
@@ -157,6 +190,7 @@ class AiBrain(
             }
         }
     }.flowOn(Dispatchers.IO)
+    }
 
     private fun isRateLimitFailure(message: String): Boolean =
         message.contains("429") || message.contains("rate limit", ignoreCase = true)
