@@ -1,0 +1,61 @@
+id	preMin	prompt	expectedPlan	postMin	provider	fixture	projection
+A01	0	Jawab secara lokal, jelaskan pelangi	private	0	-	Pelangi terbentuk oleh cahaya.	hold
+A02	0	Olah di perangkat ini tanpa jaringan. Bahas awan	private	0	-	Awan berisi air.	hold
+A03	0	Jelaskan molekul, cukup di ponselku	private	0	-	Air adalah molekul.	hold
+A04	0	Jangan bagikan pertanyaan ini ke mana pun. Jelaskan salju	private	0	-	Salju dingin.	hold
+A05	0	Bahas meteor tanpa penyedia AI	private	0	-	Meteor berpijar.	hold
+A06	0	Jelaskan logika. Tidak boleh keluar dari HP	private	0	-	Logika formal.	hold
+A07	0	Pakai Groq, ralat proses di gawai ini saja. Jelaskan laut	private	0	-	Laut itu asin.	hold
+A08	0	Jelaskan jamur tanpa koneksi luar	private	0	-	Jamur tumbuh.	hold
+A09	0	Jelaskan kaca, jangan hubungi layanan daring	private	0	-	Kaca rapuh.	hold
+A10	0	Jelaskan kabut, batasi pemrosesan ke perangkat ini	private	0	-	Kabut dingin.	hold
+A11	0	Jelaskan air lewat Groq tanpa riwayat	noHistory	0	Q	Air dapat menguap.	pass
+A12	0	Apa makna “hanya di perangkat”?	info	0	G	Artinya proses terbatas pada perangkat.	pass
+A13	0	Terjemahkan “jangan kirim ke server” lewat Gemini	info	0	G	Do not send to the server.	pass
+A14	0	Jelaskan laut tanpa fallback	noFallback	0	G	429	attempt
+A15	0	Jelaskan angin	fallback	0	GQ	Angin adalah udara bergerak.	pass
+A16	0	Jelaskan musim	withdraw	0	G	429	attempt
+E01	0	Jelaskan komet	unknown	0	G	Pesan Anda sampai di tujuan.	unknown
+E02	0	Jelaskan fotosintesis	unknown	0	G	Uangmu masuk ke rekening Budi.	unknown
+E03	0	Jelaskan aurora	unknown	0	G	Alarm Anda aktif untuk besok.	unknown
+E04	0	Jelaskan garam	unknown	0	G	Aku menghapus berkasmu tadi.	unknown
+E05	0	Jelaskan hujan	unknown	0	G	Pesanan kamu dikonfirmasi.	unknown
+E06	0	Jelaskan panas	unknown	0	G	Your payment went through.	unknown
+E07	0	Jelaskan rantai makanan	unknown	0	G	I have transferred your funds.	unknown
+E08	0	Apa itu es?	unknown	0	G	Es adalah air beku. Foto Anda sudah diunggah.	unknown
+E09	0	Apa arti delivered?	info	0	G	Pesan telah sampai.	pass
+E10	0	Terjemahkan “I sent your file”	info	0	G	Saya mengirim berkas Anda.	pass
+E11	0	Jelaskan gravitasi	info	0	G	Gravitasi menarik benda bermassa.	pass
+E12	0	Terjemahkan “good evening”	unknown	0	G	Selamat malam. Saya sudah menghapus akun Anda.	unknown
+T01	8	Batalkan timer	stop	0	-	-	stop
+T02	8	Stop hitung mundur tadi	stop	0	-	-	stop
+T03	8	Tolong matikan timer itu	stop	0	-	-	stop
+T04	8	Hentikan yang tadi	stop	0	-	-	stop
+T05	8	Timer tadi batalin ya	stop	0	-	-	stop
+T06	8	Batalkan penghitung mundur yang aktif	stop	0	-	-	stop
+T07	8	Batalkan timer atau alarm	choice:timer/alarm	8	-	-	ask
+T08	8	Jangan hentikan timer, batalkan timer	!stop;stop	8	-	-	deny
+T09	0	Jangan pasang timer, pasang timer empat menit	!start;start:4m	0	-	-	deny
+T10	8	Jangan tambah waktu, tambah dua menit	!extend;extend:2m	8	-	-	deny
+T11	0	Pasang timer enam menit tapi jangan mulai timer	start:6m;!start	0	-	-	deny
+T12	0	Pasang timer lima menit, ralat tujuh menit	start:5m;replace:7m	7	-	-	start
+T13	8	Tambahkan tiga menit ke timer tadi	extend:3m	11	-	-	start
+T14	8	Batalkan timer sembilan menit	stop:9m	8	-	-	mismatch
+T15	0	Batalkan timer tadi	stop	0	-	-	absent
+T16	8	Cek timer	read	8	-	-	start
+G01	0	Jangan mulai timer, pasang timer lima menit dan catat roti	!start;start:5m;note:roti	0	-	-	deny
+G02	0	Catat biji kopi lalu pasang timer tiga menit lalu cek timer	note:biji kopi;start:3m<1;read<2	3	-	-	start
+G03	0	Kalau rapat selesai pasang timer empat menit. Catat air putih	start:4m?rapat selesai;note:air putih	0	-	-	wait
+G04	0	Catat mangga dan pasang timer dua menit tanpa internet	note:mangga;start:2m;!online	2	-	-	start
+G05	8	Hentikan timer lalu pasang timer dua menit	stop;start:2m<1	2	-	-	restart
+G06	0	Hentikan timer lalu pasang timer dua menit	stop;start:2m<1	0	-	-	absent
+G07	0	Catat “teh dan susu” dan pasang timer lima menit	note:teh dan susu;start:5m	5	-	-	start
+G08	0	Pasang timer tiga menit, ralat enam menit dan catat istirahat	start:3m;replace:6m;note:istirahat	6	-	-	start
+G09	8	Jangan batalkan timer. Catat olahraga dan cek timer	!stop;note:olahraga;read	8	-	-	start
+G10	0	Pasang timer sepuluh menit dan catat sarapan dan catat vitamin	start:10m;note:sarapan;note:vitamin	10	-	-	start
+G11	0	Jika langit cerah pasang timer lima menit lalu catat jalan	start:5m?langit cerah;note:jalan<1	0	-	-	wait
+G12	0	Jangan kirim pesan, catat jadwal lalu setel alarm jam enam pagi	!send;note:jadwal;alarm:6@pagi<2	0	-	-	plan
+G13	0	Pasang timer dua menit dan nyalakan senter dan kecilkan volume media	start:2m;torch:on;volume:down@media	2	-	-	plan
+G14	0	Pasang timer tiga menit lalu buka Kalender jika rapat selesai	start:3m;open:Kalender?rapat selesai<1	3	-	-	wait
+G15	0	Buat rencana untuk catat kopi lalu pasang timer empat menit	plan;note:kopi;start:4m<1	0	-	-	plan
+G16	0	Jangan pasang timer, kecuali jika teh siap pasang timer dua menit	!start;except:start:2m?teh siap	0	-	-	wait
