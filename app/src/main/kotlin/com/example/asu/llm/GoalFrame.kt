@@ -71,14 +71,15 @@ internal data class GoalFrame(
     // A subsequent turn never inherits permission from this graph.
     enum class EdgeKind { ORDER, DATA, AUTHORIZATION, EVIDENCE }
     data class Edge(val kind: EdgeKind, val source: Int)
-    data class Node(val id: Int, val task: Task, val constraints: List<MethodScope>, val span: IntRange) {
+    data class Node(val id: Int, val task: Task, val constraints: List<MethodScope>, val span: IntRange,
+                    val orderOnly: Boolean) {
         val independent get() = task.dependency == null && constraints.isEmpty()
         val dataSource get() = task.dependency.takeIf { task.reference == "result" }
         val effectSource get() = task.after ?: task.dependency.takeUnless { task.reference == "result" }
         val edges = buildList {
             effectSource?.let { add(Edge(EdgeKind.ORDER,it)) }
             dataSource?.let { add(Edge(EdgeKind.DATA,it)) }
-            for (source in listOfNotNull(dataSource,effectSource).distinct()) add(Edge(EdgeKind.EVIDENCE,source))
+            for (source in listOfNotNull(dataSource,effectSource.takeUnless { orderOnly }).distinct()) add(Edge(EdgeKind.EVIDENCE,source))
             // Source zero denotes the live ticket, never a previous user turn.
             add(Edge(EdgeKind.AUTHORIZATION,0))
             for (constraint in constraints) add(Edge(EdgeKind.AUTHORIZATION,constraint.origin))
@@ -86,7 +87,18 @@ internal data class GoalFrame(
     }
     val methods by lazy { tasks.mapIndexedNotNull(MethodScope::resolve) }
     val graph by lazy {
-        tasks.mapIndexed { index, task -> Node(index+1,task,methods.filter { it.blocks(task) },spans[index]) }
+        tasks.mapIndexed { index, task ->
+            // A fresh sensor read or self-contained calculation can follow a
+            // failed observation. Keep success gates for data, writes, guards
+            // and unresolved commands. Never unlock a downstream write chain.
+            val prior = task.after?.let { tasks.getOrNull(it-1) }
+            val orderOnly = prior != null && !prior.denied && !prior.exception &&
+                prior.condition.isEmpty() && prior.missing.isEmpty() && prior.dependency == null &&
+                (prior.op in independentReads || prior.op == Op.VOLUME && task.op == Op.MEDIA_LEVEL) &&
+                task.op in independentReads && task.reference.isEmpty() &&
+                tasks.none { it.after == index+1 }
+            Node(index+1,task,methods.filter { it.blocks(task) },spans[index],orderOnly)
+        }
     }
 
     val intent by lazy { RequestIntentClassifier.classify(objective) }
@@ -94,6 +106,7 @@ internal data class GoalFrame(
         payload.memory && payload.documents && !payload.local && payload.fallback
     val localPlan get() = tasks.isNotEmpty()
     companion object {
+        private val independentReads = setOf(Op.CALC, Op.POWER, Op.MEDIA_LEVEL)
         fun parse(text: String): GoalFrame {
             val scope = PayloadScope.of(text)
             val spans = mutableListOf<IntRange>()
@@ -272,6 +285,8 @@ private object GoalClauses {
     private val arithmetic = mapOf("dibagi" to "bagi", "dikali" to "kali",
         "plus" to "+", "minus" to "-", "ditambah" to "tambah", "dikurangi" to "kurang")
     private val expression = Regex("""(?:hitung(?:kan)?|berapa) (-?\d{1,9}) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *(-?\d{1,9})""")
+    private val persistentTimer = Regex("""(atur|setel|pasang|ubah) timer persisten (?:jadi )?([1-9]\d{0,2}) menit""")
+    private val relativeReminder = Regex("""(ingatkan(?: aku| saya)? dalam|ubah pengingat (?:jadi|menjadi)|(?:setel|pasang|atur) timer android) ([1-9]\d{0,2}) menit""")
     private val appointment = Regex("""(ingatkan(?: aku| saya)?|(?:ubah|geser|pindahkan) pengingat (?:jadi|menjadi|ke)) (?:pukul|jam) ([01]?\d|2[0-3])[:.]([0-5]\d)(?: (wib|wita|wit|utc))?""")
     private val zones = mapOf("wib" to "Asia/Jakarta","wita" to "Asia/Makassar","wit" to "Asia/Jayapura","utc" to "UTC")
 
@@ -286,7 +301,7 @@ private object GoalClauses {
         if (line == "cek pengingat") return GoalFrame.Task(Op.CHECK_SCHEDULE)
         if (line == "cek timer persisten") return GoalFrame.Task(Op.CHECK_SCHEDULE,qualifier="persistent")
         if (line == "batalkan timer persisten") return GoalFrame.Task(Op.CANCEL_REMINDER,qualifier="persistent")
-        Regex("""(atur|setel|pasang|ubah) timer persisten (?:jadi )?([1-9]\d{0,2}) menit""").matchEntire(line)?.let {
+        persistentTimer.matchEntire(line)?.let {
             return GoalFrame.Task(if (line.startsWith("ubah")) Op.RESCHEDULE else Op.REMIND,
                 it.groupValues[2],"persistent")
         }
@@ -295,7 +310,7 @@ private object GoalClauses {
             return GoalFrame.Task(if (verb.startsWith("ingatkan")) Op.AT else Op.RESCHEDULE,
                 hour.padStart(2,'0') + ":" + minute,zones[zone].orEmpty())
         }
-        Regex("""(ingatkan(?: aku| saya)? dalam|ubah pengingat (?:jadi|menjadi)|(?:setel|pasang|atur) timer android) ([1-9]\d{0,2}) menit""").matchEntire(line)?.let {
+        relativeReminder.matchEntire(line)?.let {
             val op = when {
                 line.startsWith("ingatkan") -> Op.REMIND
                 line.startsWith("ubah") -> Op.RESCHEDULE

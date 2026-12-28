@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import com.example.asu.llm.GoalFrame
+import com.example.asu.llm.GoalFrame.Op
 import kotlinx.coroutines.*
 
 /** A bounded local fan-out. No specialist gets an executor or a free-form instruction. */
@@ -42,6 +44,26 @@ internal data class BriefPlan(val topics: Set<Topic>, val minutes: Int?, val unc
         private val priority = Regex("""\b(?:prioritas(?:nya|kan)?|urutkan|fokus|didahulukan|dahulukan|(?:susun|atur|buat|bikin) (?:ulang )?(?:agenda|rencana|jadwal))\b""")
         private val advice = Regex("""\b(?:pengalaman|langkah|tindakan)\b.*\b(?:valid|berhasil|terverifikasi)\b""")
         private val inspect = Regex("""\b(?:cek\w*|lihat|periksa|berapa|brp|tampilkan|info|bagaimana|gimana|aman|kondisi|status|persen\w*|tinggal|sisa|ringkas\w*|rangkum)\b""")
+
+        // An experience request can look like a mandatory tool ("gunakan …").
+        // Transfer only a closed, read-only report. Keep unknown siblings and
+        // explicit app requirements in the coordinator, including their holds.
+        private val experience = Regex("""(?:gunakan|lihat|periksa|tampilkan) (?:pengalaman|langkah|tindakan) (?:terakhir|sebelumnya)(?: yang)?(?: masih)? (?:valid|berhasil|terverifikasi)""")
+        fun coversRemainder(frame: GoalFrame): Boolean {
+            if (frame.planOnly || frame.tasks.none { it.op == Op.OTHER }) return false
+            if (frame.tasks.any { it.denied || it.exception || it.condition.isNotEmpty() ||
+                    it.op !in setOf(Op.POWER, Op.WORK, Op.SHELL_STATUS, Op.OTHER) }) return false
+            val plan = parse(frame.objective) ?: return false
+            return frame.tasks.all { task ->
+                when (task.op) {
+                    Op.WORK -> Topic.WORK in plan.topics
+                    Op.SHELL_STATUS -> Topic.SHELL in plan.topics
+                    Op.POWER -> Topic.BATTERY in plan.topics
+                    Op.OTHER -> Topic.EXPERIENCE in plan.topics && experience.matches(task.value.lowercase())
+                    else -> false
+                }
+            }
+        }
 
         fun parse(raw: String): BriefPlan? {
             if (raw.length !in 6..320) return null

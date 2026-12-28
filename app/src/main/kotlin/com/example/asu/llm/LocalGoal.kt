@@ -71,12 +71,24 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
             }
             return if (minutes in 1..99) "$verb $minutes menit" else line
         }
+        private val spaces = Regex("""\s+""")
+        private val politePrefix = Regex("(?i)^(?:tolong|mohon|coba) ")
+        private val politeSuffix = Regex("(?i) (?:dong|ya|nih|deh)$")
+        private val withdrawal = Regex("""(?i).+, (?:eh )?(?:jangan jadi|nggak jadi|batal saja)""")
+        private val notePrefix = Regex("(?i)^cat[ae]t")
+        private val noteCommand = Regex("(?i)cat[ae]t(?:in|kan)? .+")
+        private val torchCommand = Regex("""(?:nyalain|nyalakan|hidupkan|matikan) (?:senter|flash|lampu kilat)|(?:(?:gue|aku|saya) )?(?:butuh|perlu) penerangan dari (?:flash|senter)(?: hp| ponsel)?""")
+        private val volumeCommand = Regex("""(?:kecilkan|besarkan|turunkan|turunin|naikkan|naikin) (?:suara|volume)(?: media)?(?: sedikit| dikit)?""")
+        private val decrease = Regex("^(kecil|turun)")
+        private val wifiCommand = Regex("""(?:boleh )?(?:lihat|tampilkan|bukakan) (?:setelan|pengaturan) wi-?fi""")
+        private val durations = listOf(duration to "timer",extend to "extend")
+
         fun parse(input: String): LocalGoal? {
             if (input.length !in 4..240) return null
-            val line = input.trim().replace(Regex("""\s+"""), " ").trimEnd('.','!','?')
-                .replace(Regex("(?i)^(?:tolong|mohon|coba) "), "")
-                .replace(Regex("(?i) (?:dong|ya|nih|deh)$"), "")
-            if (Regex("""(?i).+, (?:eh )?(?:jangan jadi|nggak jadi|batal saja)""").matches(line))
+            val line = input.trim().replace(spaces, " ").trimEnd('.','!','?')
+                .replace(politePrefix, "")
+                .replace(politeSuffix, "")
+            if (withdrawal.matches(line))
                 return LocalGoal("cancel","",line.substringBefore(','))
             revise.matchEntire(line)?.destructured?.let { (first,second,ordinal) ->
                 if (forbidden.containsMatchIn(first+" "+second) || first.equals(second,true)) return null
@@ -88,9 +100,9 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
             val task = split?.groupValues?.get(2) ?: line
             if (excluded.isEmpty() && task.equals("kirim",true)) return LocalGoal("missing","penerima dan isi")
             if (forbidden.containsMatchIn(task)) return null
-            if (Regex("(?i)^cat[ae]t").containsMatchIn(task)) {
+            if (notePrefix.containsMatchIn(task)) {
                 val body = task.substringAfter(' ',"")
-                if (Regex("(?i)cat[ae]t(?:in|kan)? .+").matches(task) && body.isNotBlank())
+                if (noteCommand.matches(task) && body.isNotBlank())
                     return LocalGoal("note",if (body.lowercase() in listOf("aja","saja"))
                         com.example.asu.policy.QuotedContent.quotedTexts(excluded).singleOrNull() ?: return null else body,excluded)
             }
@@ -103,18 +115,19 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
                 val hour = number(b.ifBlank { a })?.takeIf { it in 0..23 } ?: return null
                 return LocalGoal("alarm",hour.toString(),excluded,period.lowercase())
             }
-            for ((regex,kind) in listOf(duration to "timer",extend to "extend")) {
-                regex.matchEntire(normalizedDuration(task))?.let {
+            val normalized = normalizedDuration(task)
+            for ((regex,kind) in durations) {
+                regex.matchEntire(normalized)?.let {
                     val mins = number(it.groupValues[1])?.takeIf { it in 1..99 } ?: return null
                     return LocalGoal(kind,mins.toString(),excluded,"minutes")
                 }
             }
             val lower = task.lowercase()
-            if (Regex("""(?:nyalain|nyalakan|hidupkan|matikan) (?:senter|flash|lampu kilat)|(?:(?:gue|aku|saya) )?(?:butuh|perlu) penerangan dari (?:flash|senter)(?: hp| ponsel)?""").matches(lower))
+            if (torchCommand.matches(lower))
                 return LocalGoal("torch",if (lower.startsWith("mati")) "off" else "on",excluded)
-            if (Regex("""(?:kecilkan|besarkan|turunkan|turunin|naikkan|naikin) (?:suara|volume)(?: media)?(?: sedikit| dikit)?""").matches(lower))
-                return LocalGoal("volume",if (Regex("^(kecil|turun)").containsMatchIn(lower)) "down" else "up",excluded,if ("media" in lower) "media" else "default")
-            if (Regex("""(?:boleh )?(?:lihat|tampilkan|bukakan) (?:setelan|pengaturan) wi-?fi""").matches(lower))
+            if (volumeCommand.matches(lower))
+                return LocalGoal("volume",if (decrease.containsMatchIn(lower)) "down" else "up",excluded,if ("media" in lower) "media" else "default")
+            if (wifiCommand.matches(lower))
                 return LocalGoal("wifi","settings",excluded)
             return null
         }

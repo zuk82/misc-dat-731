@@ -1722,7 +1722,15 @@ class AsuChatOrchestrator(
             }
             return
         }
-        if (frame.localPlan && !adviceOnly && budgetCorrection == null) {
+        // A profile report is text-only even when another clause normally speaks.
+        // Keep private rows out of the single aggregate TTS callback.
+        val privateReport = frame.tasks.any {
+            it.op == GoalFrame.Op.WORK || it.op == GoalFrame.Op.SHELL_STATUS
+        }
+        val powerReport = frame.tasks.size > 1 && frame.tasks.any { it.op == GoalFrame.Op.POWER } &&
+            frame.tasks.all { it.op == GoalFrame.Op.POWER || it.op == GoalFrame.Op.OTHER }
+        val extendedBrief = (privateReport || powerReport) && BriefPlan.coversRemainder(frame)
+        if (frame.localPlan && !adviceOnly && budgetCorrection == null && !extendedBrief) {
             // A new timer turn supersedes an earlier focus referent even if
             // the requested change is held. Do not fall back to the old object.
             if (frame.tasks.any { it.op in setOf(GoalFrame.Op.START, GoalFrame.Op.READ,
@@ -1792,7 +1800,7 @@ class AsuChatOrchestrator(
                 if (current()) {
                     listener.onUserMessageAdded(text)
                     listener.onAiMessageAdded(reply)
-                    listener.onSpeechRequested(reply)
+                    if (!privateReport && !powerReport) listener.onSpeechRequested(reply)
                 } else listener.onAiMessageAdded("Sesi atau kontrol berubah. Periksa status sebelum mengulang.")
             }
             return
