@@ -1,0 +1,8 @@
+PASS single
+PASS empty
+PASS foreign
+PASS disabled
+PASS hidden
+PASS duplicate
+PASS dialog
+PASS corrupt

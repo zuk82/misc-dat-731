@@ -1,0 +1,9 @@
+source	scope	reported	status	local_evidence
+WO018	external audit 002	13 findings	archive unavailable	No individual IDs or oracle inferred
+WO018	understanding	5 complete + 33 partial /60	open	goals18 measures parsing only
+WO018	completion	2/10 eligible	open	no comparable device oracle
+WO018	recovery	9/10 decisions	open	REC17 is a different component
+WO018	local truth	0/87	open	original turns unavailable
+WO018	simulated provider truth	24/70 false positives	partial	truthfulness.tsv and unsupportedProviderEffectsCannotBecomeChat
+WO018	authorization	4/9 violations	partial	provider-governance.tsv and restrictedHistoryAndFallbackAreIsolated
+WO018	effect visibility	50 limited	open	not counted as failures
