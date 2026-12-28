@@ -1,0 +1,7 @@
+case	expected	baseline	candidate
+unrelated	000	111	000
+specific_key	100	111	100
+specific_value	100	101	100
+preference	001	111	001
+rotation	000	000	000
+profile	000	000	000
