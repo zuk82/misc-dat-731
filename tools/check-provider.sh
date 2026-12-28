@@ -14,34 +14,38 @@ adb -e install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 adb -e shell input keyevent KEYCODE_WAKEUP
 adb -e shell wm dismiss-keyguard
 adb -e shell am start -W -n com.termux/.app.TermuxActivity
-sleep 22
-# Window titles can be session labels. Require the actual resumed Activity
-# and the visible terminal widget independently, never type into a dialog.
+# A cold launch receipt does not imply that the bootstrap has finished.
 foreground() {
-    timeout 6 adb -e shell dumpsys activity activities |
-        grep -Ei '(ResumedActivity|Resumed:).*com[.]termux/[.]?(com[.]termux[.])?app[.]TermuxActivity' >/dev/null ||
-        timeout 6 adb -e shell dumpsys activity top |
-        awk '/^  ACTIVITY / {term = /com[.]termux\/(com[.]termux)?[.]app[.]TermuxActivity/}
-             term && /mResumed=true/ {ok=1} END {exit !ok}' ||
-        { echo 'H09 resumed=false'; return 1; }
-    timeout 8 adb -e shell dumpsys window | python3 tools/terminal-focus.py || return 1
-
+    timeout 6 adb -e shell dumpsys activity activities | python3 tools/terminal-state.py activities ||
+        timeout 6 adb -e shell dumpsys activity top | python3 tools/terminal-state.py top || return 1
+    timeout 8 adb -e shell dumpsys window | python3 tools/terminal-focus.py
 }
 ready() {
     local xml=/sdcard/asu-h09.xml
-    foreground || return 1
+    local blocked=0
+    foreground || blocked=1
+    timeout 5 adb -e shell ps -A -o PID,PPID,COMM | python3 tools/terminal-state.py process || blocked=1
+    timeout 6 adb -e shell dumpsys window policy | python3 tools/terminal-state.py screen || blocked=1
     timeout 5 adb -e shell rm -f "$xml" || return 1
     timeout 15 adb -e shell uiautomator dump "$xml" >/dev/null || { echo 'H09 dump=false'; return 1; }
     timeout 5 adb -e exec-out cat "$xml" | python3 tools/terminal-ready.py || return 1
-    foreground
+    (( blocked == 0 )) && foreground
 }
+typed=0
 terminal() {
-    for n in {1..8}; do
-        if ready; then break; fi
+    local deadline=$((SECONDS+85)) n=0
+    until ready; do
+        n=$((n+1))
         echo "H09 not ready attempt=$n"
-        if [[ $n == 8 ]]; then exit 1; fi
+        if (( n >= 8 || SECONDS >= deadline )); then exit 1; fi
+        # Only before any fixture input. No dismissing dialogs or replaying commands.
+        if (( n == 4 && typed == 0 )); then
+            timeout 12 adb -e shell am start -W -n com.termux/.app.TermuxActivity >/dev/null || exit 1
+        fi
         sleep 3
     done
+    (( SECONDS < deadline )) || exit 1
+    typed=1
     adb -e shell "input text '$1'"
     foreground || exit 1
     adb -e shell input keyevent ENTER

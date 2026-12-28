@@ -42,3 +42,21 @@ for name, body, ready in (
     if result.returncode != int(not ready) or "PRIVATE_FIXTURE" in result.stdout + result.stderr:
         raise SystemExit("FAIL " + name)
     print("PASS", name)
+
+script = script.with_name("terminal-state.py")
+record = "  mResumedActivity: ActivityRecord{abc u0 com.termux/.app.TermuxActivity t2}"
+top = "  ACTIVITY " + component + " abc pid=55\n    mResumed=true"
+process = "55 1 com.termux\n56 55 bash"
+for mode, body, ok in (
+    ("activities", record, True), ("activities", record.replace("u0", "u1"), False),
+    ("activities", record.replace("Activity t", "ActivityFake t"), False),
+    ("activities", record + "\n" + record.replace("termux", "other"), False),
+    ("top", top, True), ("top", top.replace("true", "false"), False),
+    ("top", top + "\n" + top.replace("termux", "other"), False),
+    ("process", process, True), ("process", process.replace("56 55", "56 11"), False),
+    ("process", process + "\n57 55 bash", False), ("screen", "mShowingLockscreen=true", False)
+):
+    result = subprocess.run([sys.executable, script, mode], input=body+"\nPRIVATE_FIXTURE",
+                            text=True, capture_output=True, timeout=3)
+    assert result.returncode == int(not ok) and "PRIVATE_FIXTURE" not in result.stdout + result.stderr
+    print("PASS", mode, ok)
