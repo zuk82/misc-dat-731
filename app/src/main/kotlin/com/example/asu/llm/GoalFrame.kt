@@ -16,7 +16,9 @@ internal data class GoalFrame(
         READ("sisa waktu terbaca"), NOTE("draf tampil di Chat"), OPEN("aplikasi tujuan terverifikasi"),
         ALARM("waktu alarm terbaca"), TORCH("status senter terbaca"), VOLUME("volume terbaca"),
         ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
-        CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
+        CALC("hasil lokal"), POWER("persentase teramati"), SYSTEM_TIMER("timer Android teramati"),
+        REMIND("jadwal tercatat"), AT("jadwal kalender tercatat"), RESCHEDULE("jadwal berubah"),
+        CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
     }
     data class Task(
         val op: Op, val value: String = "", val qualifier: String = "",
@@ -74,7 +76,7 @@ private object GoalClauses {
         val hasClock = clock.containsMatchIn(masked)
         val relative = stop(text) != null
         val hasNote = note.containsMatchIn(masked)
-        if (!hasClock && !relative && !hasNote && plan == null && !masked.contains("tambah",true)) return empty
+
         val tasks = mutableListOf<GoalFrame.Task>()
         var start = plan?.range?.last?.plus(1) ?: 0
         var dependency: Int? = null
@@ -99,8 +101,10 @@ private object GoalClauses {
         append(text.length)
         val known = tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.STOP,Op.READ,Op.NOTE,Op.CHOICE) }
         if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
-        if (!known && !(hasClock && command.containsMatchIn(masked))) return empty
-        if (!hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
+        val device = tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
+            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CALC) }
+        if (!device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
+        if (!device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
         if (tasks.size == 1 && tasks.first().op == Op.NOTE && plan == null && !tasks.first().denied &&
             tasks.first().condition.isEmpty()) return empty
         // No execution from a broken quote, ambiguous alternative or unresolved guard.
@@ -154,6 +158,22 @@ private object GoalClauses {
     private fun unknown(input: String) = GoalFrame.Task(Op.OTHER,input,missing="tindakan atau sasaran")
     private fun atom(body: String, denied: Boolean): GoalFrame.Task? {
         val line = clock.replace(body.trimEnd('?'),"timer").lowercase()
+        Regex("""(?:hitung|berapa) (-?\d{1,9}) *([+*/-]|kali|bagi|tambah|kurang) *(-?\d{1,9})""").matchEntire(line)?.let {
+            return GoalFrame.Task(Op.CALC,it.groupValues.drop(1).joinToString(" "))
+        }
+        if (Regex("""(?:cek|lihat|periksa) (?:baterai|batre|daya)""").matches(line)) return GoalFrame.Task(Op.POWER)
+        if (line in setOf("batalkan pengingat","hapus pengingat","stop pengingat")) return GoalFrame.Task(Op.CANCEL_REMINDER)
+        Regex("""ingatkan(?: aku| saya)? (?:pukul|jam) ([01]\d|2[0-3]):([0-5]\d)""").matchEntire(line)?.let {
+            return GoalFrame.Task(Op.AT,line.takeLast(5))
+        }
+        Regex("""(ingatkan(?: aku| saya)? dalam|ubah pengingat (?:jadi|menjadi)|(?:setel|pasang|atur) timer android) ([1-9]\d{0,2}) menit""").matchEntire(line)?.let {
+            val op = when {
+                line.startsWith("ingatkan") -> Op.REMIND
+                line.startsWith("ubah") -> Op.RESCHEDULE
+                else -> Op.SYSTEM_TIMER
+            }
+            return GoalFrame.Task(op,it.groupValues[2],"minutes")
+        }
         if (remaining.matches(line)) return GoalFrame.Task(Op.READ,reference="timer")
         stop(body)?.let { return it }
         if (denied) when {

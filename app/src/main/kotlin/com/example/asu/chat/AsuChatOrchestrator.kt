@@ -1697,9 +1697,34 @@ class AsuChatOrchestrator(
             fun current() = ExecutionControl.valid(context,entryTicket) && identity == prefs.recoveryScope() &&
                 generation == AuthorizationGeneration.snapshot()
             job.ensureActive()
-            val outcomes = countdown.run(entryTicket, frame) {
+            fun allowed(): Boolean {
                 job.ensureActive()
-                current() && ModeStore(context).get() == AsuMode.ON
+                return current() && ModeStore(context).get() == AsuMode.ON
+            }
+            val outcomes = withContext(Dispatchers.IO + ExecutionControl.element(entryTicket)) {
+                countdown.execute(entryTicket,frame,::allowed) { task ->
+                    if (task.op != GoalFrame.Op.OPEN) {
+                        DeviceRoutes.perform(context,entryTicket,task,::allowed)
+                    } else if (scope == null || !opening.tryLock()) {
+                        Countdown.Outcome(Countdown.State.HELD,"Peluncuran ditahan. Periksa sesi dan tugas aktif.")
+                    } else try {
+                        val request = DeviceRequest(listOf(task.value),false)
+                        val plan = request.select(context)
+                        if (plan == null || request.select(context) != plan || !allowed()) {
+                            Countdown.Outcome(Countdown.State.HELD,"Aplikasi belum unik atau izin berubah.")
+                        } else {
+                            var proof: String? = null
+                            val result = executeLaunch(context,plan) { proof = it }
+                            val verified = proof != null && result.status == ActionStatus.SUCCEEDED && allowed()
+                            Countdown.Outcome(if (verified) Countdown.State.VERIFIED else Countdown.State.UNKNOWN,
+                                ChatExecutionFeedback.singleAction(plan.action,plan.target,result),true)
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: RuntimeException) {
+                        Countdown.Outcome(Countdown.State.UNKNOWN,"Peluncuran belum pasti. Periksa aplikasi.",true)
+                    } finally { opening.unlock() }
+                }
             }
             val reply = outcomes.joinToString("\n") { it.text }
             withContext(Dispatchers.Main) {

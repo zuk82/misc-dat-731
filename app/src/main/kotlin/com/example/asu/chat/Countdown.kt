@@ -1,6 +1,8 @@
 package com.example.asu.chat
 
 import android.os.SystemClock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.example.asu.ExecutionControl
 import com.example.asu.llm.LocalGoal
 import com.example.asu.llm.GoalFrame
@@ -43,7 +45,13 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
 
     /** All mutation and observation share one lock. A dependency consumes only the
      * result for the corresponding step in this invocation and ticket. */
-    @Synchronized fun run(owner: ExecutionControl.Ticket, frame: GoalFrame, current: () -> Boolean): List<Outcome> {
+    private val turns = Mutex()
+    fun run(owner: ExecutionControl.Ticket, frame: GoalFrame, current: () -> Boolean) =
+        kotlinx.coroutines.runBlocking { execute(owner,frame,current) { null } }
+
+    suspend fun execute(owner: ExecutionControl.Ticket, frame: GoalFrame, current: () -> Boolean,
+                        route: suspend (GoalFrame.Task) -> Outcome?): List<Outcome> = turns.withLock {
+        val dispatched = mutableSetOf<Op>()
         val results = mutableListOf<Outcome>()
         val priorReference = referent
         referent = null
@@ -96,6 +104,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     held("$step ditahan sampai langkah $dependency terverifikasi.")
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
+                task.op == Op.CALC -> calculate(task.value)
                 task.op == Op.NOTE -> Outcome(State.VERIFIED,
                     "Draf di Chat saja • ${task.value}\nBelum disimpan ke aplikasi catatan atau dikirim.")
                 task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
@@ -105,7 +114,12 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     held("Hasil timer sebelumnya belum pasti. Periksa timer sebelum perubahan berikutnya.")
                 task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) ->
                     change(owner,resolved,current)
-                else -> held("Rencana • $step. Belum dijalankan di perangkat. Perlu bukti • ${task.op.completion}.")
+                owner.owner == null -> held("Sesi tidak tersedia.")
+                task.op in dispatched -> held("Operasi perangkat berulang ditahan. Periksa hasil pertama.")
+                else -> {
+                    if (task.op != Op.POWER) dispatched.add(task.op)
+                    route(task) ?: held("Rencana • $step. Belum dijalankan di perangkat. Perlu bukti • ${task.op.completion}.")
+                }
             }
         }
         if (current() && frame.tasks.withIndex().any { (i,task) ->
@@ -113,6 +127,24 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             })
             referent = read(owner,now())
         return results
+    }
+
+    private fun calculate(expression: String): Outcome {
+        val (left,op,right) = expression.split(" ")
+        val a = left.toBigDecimal()
+        val b = right.toBigDecimal()
+        val value = when (op) {
+            "+","tambah" -> a + b
+            "-","kurang" -> a - b
+            "*","kali" -> a * b
+            else -> {
+                if (b.signum() == 0) return held("Tidak bisa membagi dengan nol.")
+                a.divide(b,java.math.MathContext.DECIMAL128)
+            }
+        }
+        val rounded = op in setOf("/","bagi") && (value*b).compareTo(a) != 0
+        return Outcome(State.VERIFIED,expression + (if (rounded) " ≈ " else " = ") +
+            value.stripTrailingZeros().toPlainString(),true)
     }
 
     private fun change(owner: ExecutionControl.Ticket, task: GoalFrame.Task, current: () -> Boolean): Outcome {
