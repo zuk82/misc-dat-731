@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class AsuApplication : Application() {
     /** Process-owned scope for work that must outlive a receiver or UI component. */
@@ -54,6 +55,9 @@ class AsuApplication : Application() {
                 Log.e(TAG, "MONITOR_VOICE_INTERACTION_LAUNCH_FAILED", error)
                 false
             }
+        }
+        if (Application.getProcessName() == packageName) applicationScope.launch {
+            runCatching { com.example.asu.chat.Reminders.reconcile(applicationContext) }
         }
         PendingWorkResumer.runOnce(applicationContext)
     }

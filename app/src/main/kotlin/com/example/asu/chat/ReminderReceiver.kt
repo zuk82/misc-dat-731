@@ -32,7 +32,7 @@ class ReminderReceiver : BroadcastReceiver() {
 }
 
 /** Two independent slots. No message body, profile name or original prompt on disk.
- * A committed removal precedes notify: process loss can miss, never replay, a delivery. */
+ * A durable attempt precedes notify. A lost acknowledgement never authorizes another attempt. */
 internal object Reminders {
     private const val CHANNEL = "local_deadlines"
     private const val TIMER = "timer"
@@ -68,6 +68,37 @@ internal object Reminders {
     private fun enabled(n: NotificationManager) = n.areNotificationsEnabled() &&
         n.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
 
+    internal enum class Delivery(val label: String) {
+        SCHEDULED("terjadwal"), CLAIMED("sedang diperiksa"),
+        ATTEMPTED("pengajuan dicoba, hasil belum pasti"),
+        SUBMITTED("diajukan ke Android, penerimaan belum terverifikasi"),
+        BLOCKED("diblokir oleh sesi, kontrol atau izin"), EXPIRED("kedaluwarsa"),
+        CANCELLED("dibatalkan"), UNKNOWN("hasil pengajuan belum pasti")
+    }
+
+    // Slot, operation and last pointer are committed together. Old five-field
+    // entries are valid scheduled operations until their first transition.
+    private fun operation(key: String, id: String) = "op:$key:$id"
+    private fun status(c: Context, key: String, id: String): Delivery =
+        store(c).getString(operation(key,id),null)?.let { value ->
+            Delivery.values().firstOrNull { it.name == value } ?: Delivery.UNKNOWN
+        } ?: Delivery.SCHEDULED
+
+    private fun transition(c: Context, key: String, entry: Entry, state: Delivery): Boolean {
+        if (read(c,key) != entry) return false
+        val edit = store(c).edit().putString(operation(key,entry.id),state.name)
+            .putString("last:$key",entry.id)
+        if (state != Delivery.CLAIMED && state != Delivery.ATTEMPTED) edit.remove(key)
+        return edit.commit()
+    }
+
+    internal fun last(c: Context, ticket: ExecutionControl.Ticket, timer: Boolean): Delivery? {
+        if (ticket.owner == null || !ExecutionControl.valid(c,ticket)) return null
+        val key = scope(ticket) + if (timer) TIMER else REMINDER
+        val id = store(c).getString("last:$key",null) ?: read(c,key)?.id ?: return null
+        return status(c,key,id)
+    }
+
     @Synchronized fun update(c: Context, ticket: ExecutionControl.Ticket, task: GoalFrame.Task,
                              allowed: () -> Boolean): Outcome {
         val timer = task.qualifier == "persistent"
@@ -79,6 +110,14 @@ internal object Reminders {
         val unknown = Outcome(State.UNKNOWN,"Status jadwal belum pasti. Periksa sebelum mengulang.",true)
         fun valid() = allowed() && ExecutionControl.valid(c,ticket) && ticket.owner != null
         if (!valid()) return denied
+        if (previous == null && task.op == Op.CHECK_SCHEDULE) {
+            val state = last(c,ticket,timer)
+            return if (state == null) Outcome(State.HELD,"Tidak ada jadwal $label di sesi ini.")
+                else Outcome(if (state == Delivery.UNKNOWN) State.UNKNOWN else State.HELD,
+                    "$label terakhir • ${state.label}. Tidak ada jadwal aktif.")
+        }
+        if (previous != null && status(c,key,previous.id) == Delivery.ATTEMPTED)
+            return Outcome(State.UNKNOWN,"Pengajuan sudah dicoba. Periksa notifikasi sebelum mengulang.")
         if (task.op in setOf(Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE) && previous == null)
             return Outcome(State.HELD,"Tidak ada jadwal $label di sesi ini.")
         if (task.op == Op.CHECK_SCHEDULE) {
@@ -88,7 +127,7 @@ internal object Reminders {
         }
         if (task.op == Op.CANCEL_REMINDER) {
             if (!valid() || previous != read(c,key)) return denied
-            if (!store(c).edit().remove(key).commit()) return unknown
+            if (!transition(c,key,requireNotNull(previous),Delivery.CANCELLED)) return unknown
             requireNotNull(previous).cancel(c)
             return if (valid() && read(c,key) == null) Outcome(State.VERIFIED,"Jadwal $label dibatalkan.",true)
                 else unknown
@@ -113,7 +152,10 @@ internal object Reminders {
             next.cancel(c)
             return denied
         }
-        if (!store(c).edit().putString(key,next.encode()).commit()) return unknown
+        val edit = store(c).edit().putString(key,next.encode()).putString("last:$key",next.id)
+            .putString(operation(key,next.id),Delivery.SCHEDULED.name)
+        if (previous != null) edit.putString(operation(key,previous.id),Delivery.CANCELLED.name)
+        if (!edit.commit()) return unknown
         previous?.cancel(c)
         if (!valid() || read(c,key) != next) return unknown
         val target = local.ifEmpty { "${task.value} menit" }
@@ -125,27 +167,59 @@ internal object Reminders {
         val owner = scope(ticket)
         val prefs = store(c)
         for (key in prefs.all.keys) {
-            val entry = read(c,key) ?: continue
+            if (':' in key || !(key.endsWith(TIMER) || key.endsWith(REMINDER))) continue
+            val entry = runCatching { read(c,key) }.getOrNull() ?: continue
             if (id != null && id != entry.id) continue
-            val delay = entry.remaining(c)
-            if (delay > 0) {
-                if (entry.local.isEmpty()) {
-                    val refreshed = entry.copy(wall=System.currentTimeMillis()+delay,
-                        elapsed=SystemClock.elapsedRealtime()+delay,boot=boot(c))
-                    if (!prefs.edit().putString(key,refreshed.encode()).commit()) continue
-                }
-                entry.schedule(c,delay)
-                continue
+            try {
+                reconcileOne(c,key,entry,ticket,owner)
+            } catch (_: RuntimeException) {
+                // Isolate a broken slot. Never turn submission failure into success.
+                transition(c,key,entry,Delivery.UNKNOWN)
             }
-            if (!prefs.edit().remove(key).commit()) continue
-            if (delay < -3600000 || ticket.owner == null || !key.startsWith(owner)) continue
-            val n = requireNotNull(c.getSystemService(NotificationManager::class.java))
-            val label = if (key.endsWith(TIMER)) "Timer persisten selesai" else "Waktu pengingat"
-            val note = Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(label).setContentText(if (delay < -60000) "Terlambat ${-delay/60000} menit" else "aSu")
-                .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build()
-            if (enabled(n) && ModeStore(c).get() == AsuMode.ON && ExecutionControl.valid(c,ticket))
-                n.notify(entry.id,22,note)
         }
+    }
+
+    private fun reconcileOne(c: Context, key: String, entry: Entry,
+                             ticket: ExecutionControl.Ticket, owner: String) {
+        when (status(c,key,entry.id)) {
+            Delivery.SCHEDULED, Delivery.CLAIMED -> Unit
+            else -> {
+                transition(c,key,entry,Delivery.UNKNOWN)
+                return
+            }
+        }
+        val delay = entry.remaining(c)
+        if (delay > 0) {
+            val refreshed = if (entry.local.isEmpty()) entry.copy(wall=System.currentTimeMillis()+delay,
+                elapsed=SystemClock.elapsedRealtime()+delay,boot=boot(c)) else entry
+            refreshed.schedule(c,delay)
+            store(c).edit().putString(key,refreshed.encode())
+                .putString(operation(key,entry.id),Delivery.SCHEDULED.name).commit()
+            return
+        }
+        if (delay < -3600000L) {
+            transition(c,key,entry,Delivery.EXPIRED)
+            return
+        }
+        if (!transition(c,key,entry,Delivery.CLAIMED)) return
+        val n = requireNotNull(c.getSystemService(NotificationManager::class.java))
+        fun eligible() = ticket.owner != null && key.startsWith(owner) &&
+            ModeStore(c).get() == AsuMode.ON && enabled(n) && n.getNotificationChannel(CHANNEL) != null &&
+            ExecutionControl.valid(c,ticket) && read(c,key) == entry
+        if (!eligible()) {
+            transition(c,key,entry,Delivery.BLOCKED)
+            return
+        }
+        val label = if (key.endsWith(TIMER)) "Timer persisten selesai" else "Waktu pengingat"
+        val note = Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(label).setContentText(if (delay < -60000) "Terlambat ${-delay/60000} menit" else "aSu")
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build()
+        if (!transition(c,key,entry,Delivery.ATTEMPTED)) return
+        if (!eligible()) {
+            transition(c,key,entry,Delivery.BLOCKED)
+            return
+        }
+        n.notify(entry.id,22,note)
+        transition(c,key,entry,Delivery.SUBMITTED)
     }
 }
