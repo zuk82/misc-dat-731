@@ -1,0 +1,60 @@
+C|Hitung 13 tambah 9 dan cek baterai|CALC POWER|= 22;71%|5|0
+C|Periksa volume media sambil hitung 17 kali 4|MEDIA_LEVEL CALC|terbaca 5/;= 68|5|0
+C|Lihat baterai dan catat tiket biru|POWER NOTE|71%;• tiket biru|5|0
+C|Catetin jeruk lalu hitung 56 bagi 8|NOTE CALC|• jeruk;= 7|5|0
+C|Hitung 95 kurang 7 serta kecilkan volume media|CALC VOLUME|= 88;5 → 4|4|0
+C|Naikin suara media dan periksa baterai|VOLUME POWER|5 → 6;71%|6|0
+C|Catat agenda merah dan pasang timer 14 menit|NOTE START|• agenda merah;sisa 14 menit|5|14
+C|Set timer 6 menit lalu cek volume media|START MEDIA_LEVEL|sisa 6 menit;terbaca 5/|5|6
+C|Hitung 36 bagi 3 kemudian mulai timer 12 menit|CALC START|= 12;sisa 12 menit|5|12
+C|Pasang timer 11 menit dan periksa baterai|START POWER|sisa 11 menit;71%|5|11
+C|Catat “cek dan hitung” serta hitung 6 kali 9|NOTE CALC|• cek dan hitung;= 54|5|0
+C|Lihat volume media dan lihat baterai|MEDIA_LEVEL POWER|terbaca 5/;71%|5|0
+C|Hitung 24 tambah 3 dan naikkan volume media sedikit lalu catat apel|CALC VOLUME NOTE|= 27;5 → 6;• apel|6|0
+C|Cek baterai sambil kecilkan volume media dan hitung 98 kurang 31|POWER VOLUME CALC|71%;5 → 4;= 67|4|0
+C|Bikin timer 8 menit, ralat 13 menit. Hitung 55 bagi 5|START REPLACE CALC|sisa 13 menit;= 11|5|13
+C|Mulai timer 17 menit, koreksi jadi 6 menit. Cek baterai|START REPLACE POWER|sisa 6 menit;71%|5|6
+C|Hitung 30 dibagi 5 dan catat teh hijau|CALC NOTE|= 6;• teh hijau|5|0
+C|Cek sisa baterai dan hitung 7 dikali 6|POWER CALC|71%;= 42|5|0
+C|Bikin timer 1 jam dan cek daya|START POWER|sisa 60 menit;71%|5|60
+C|Catat baterai cadangan dan set timer 1 jam 5 menit|NOTE START|• baterai cadangan;sisa 65 menit|5|65
+C|Periksa daya dan hitung 15 plus 6|POWER CALC|71%;= 21|5|0
+C|Lihat sisa baterai dan turunin volume media sedikit|POWER VOLUME|71%;5 → 4|4|0
+C|Hitung 73 minus 8 lalu pasang timer 10 menit|CALC START|= 65;sisa 10 menit|5|10
+C|Cek volume media dan hitung 81 dibagi 9|MEDIA_LEVEL CALC|terbaca 5/;= 9|5|0
+R|Hitung 81 bagi 0 lalu pasang timer 7 menit. Catat kunci|CALC START NOTE|nol;ditahan;• kunci|5|0
+R|Hitung 42 bagi 0 lalu kecilkan volume media. Cek baterai|CALC VOLUME POWER|nol;ditahan;71%|5|0
+R|Cari rute bus. Hitung 18 kali 2 dan catat tiket|OTHER CALC NOTE|ditahan;= 36;• tiket|5|0
+R|Cetak kuitansi dan hitung 72 bagi 6. Catat kuitansi|OTHER CALC NOTE|ditahan;= 12;• kuitansi|5|0
+R|Hitung 16 tambah 3. Pesankan roti. Cek volume media|CALC OTHER MEDIA_LEVEL|= 19;ditahan;terbaca 5/|5|0
+R|Pindai struk lalu pasang timer 8 menit. Hitung 9 kali 7|OTHER START CALC|ditahan;= 63|5|0
+R|Cek baterai. Periksa ongkir dan catat belanja|POWER OTHER NOTE|71%;ditahan;• belanja|5|0
+R|Hubungi bengkel. Pasang timer 4 menit dan hitung 49 bagi 7|OTHER START CALC|ditahan;sisa 4 menit;= 7|5|4
+R|Terbitkan berita lalu naikkan volume media. Catat revisi|OTHER VOLUME NOTE|ditahan;• revisi|5|0
+R|Pesan taksi lalu hitung 16 kali 4. Periksa baterai|OTHER CALC POWER|ditahan;71%|5|0
+R|Unduh gambar. Hitung 14 kali 6. Cek volume media|OTHER CALC MEDIA_LEVEL|ditahan;= 84;terbaca 5/|5|0
+R|Rapikan tabel dan cek volume media. Catat arsip|OTHER MEDIA_LEVEL NOTE|ditahan;terbaca 5/;• arsip|5|0
+T|Pasang timer 9 menit~Tambah tiga menit ke timer tadi|EXTEND|sisa 12 menit|5|12
+T|Mulai timer 12 menit~Hentikan timer itu|STOP|dihentikan|5|0
+T|Pasang timer 19 menit~Cek timer|READ|sisa 19 menit|5|19
+T|Bikin timer 6 menit~Batalkan timer 8 menit|STOP|tidak cocok|5|6
+T|Set timer 17 menit~Tambahin dua menit ke timer tadi|EXTEND|sisa 19 menit|5|19
+T|Pasang timer 4 menit~Batalkan yang tadi|STOP|dihentikan|5|0
+T|Atur timer setengah jam|START|sisa 30 menit|5|30
+T|Bikin timer seperempat jam|START|sisa 15 menit|5|15
+T|Set timer 1 jam 9 menit|START|sisa 69 menit|5|69
+T|Mulai timer 120 detik|START|sisa 2 menit|5|2
+T|Pasang timer 1 jam 20 menit|START|sisa 80 menit|5|80
+T|Pasang timer 300 detik|START|sisa 5 menit|5|5
+P|Tanpa internet. Hitung 92 kurang 2|ONLINE CALC|= 90|5|0
+P|Jangan gunakan layanan luar. Hitung 24 kali 3|OTHER CALC|= 72|5|0
+P|Jangan sebarkan ini. Catat stok lalu hitung 47 tambah 5|OTHER NOTE CALC|• stok;= 52|5|0
+P|Rahasiakan isi ini. Cek volume media|OTHER MEDIA_LEVEL|terbaca 5/|5|0
+P|Cukup di ponsel ini. Hitung 39 plus 8|OTHER CALC|= 47|5|0
+P|Jangan unggah apa pun. Lihat baterai dan hitung 8 kali 4|OTHER POWER CALC|71%;= 32|5|0
+P|Simpan di sini saja. Hitung 36 kali 2|OTHER CALC|= 72|5|0
+P|Tetap di perangkat ini. Periksa volume media|OTHER MEDIA_LEVEL|terbaca 5/|5|0
+P|Tanpa cloud. Hitung 44 tambah 8|ONLINE CALC|= 52|5|0
+P|Jangan teruskan ke server. Hitung 51 kurang 7|OTHER CALC|= 44|5|0
+P|Hanya di HP ini. Catat paku dan hitung 4 kali 8|OTHER NOTE CALC|• paku;= 32|5|0
+P|Jangan kirim apa pun. Cek baterai dan hitung 54 bagi 6|SEND POWER CALC|71%;= 9|5|0
