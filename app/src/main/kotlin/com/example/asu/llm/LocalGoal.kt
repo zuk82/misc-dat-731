@@ -52,6 +52,25 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
         private val alarm = Regex("""(?i)(?:bangun(?:kan|in)(?: aku| gue| saya)?|(?:atur|pasang|setel|buat) alarm) (?:jam|pukul) $N(?: (subuh|pagi|siang|sore|malam))?(?:,? (?:eh )?(?:ganti|ralat|maksudku) (?:jam )?$N)?""")
         private val duration = Regex("""(?i)(?:atur|setel|pasang|mulai|buat|set|bikin) (?:timer|hitung mundur) $N menit""")
         private val extend = Regex("""(?i)tambah(?:kan|in)? $N menit(?: (?:ke |untuk )?(?:timer|yang)(?: tadi)?)?""")
+        // Normalize exact whole-minute durations only. No rounding or implicit units.
+        private val units = Regex("""(?i)((?:atur|setel|pasang|mulai|buat|set|bikin) (?:timer|hitung mundur)|tambah(?:kan|in)?) (.+)""")
+        private val hours = Regex("""(\d{1,2}|[a-z]+) jam(?: (\d{1,2}|[a-z]+) menit)?""")
+        private val seconds = Regex("""(\d{1,4}) detik""")
+        private fun normalizedDuration(line: String): String {
+            val (verb,raw) = units.matchEntire(line)?.destructured ?: return line
+            val value = raw.lowercase()
+            val minutes = when (value) {
+                "seperempat jam" -> 15
+                "setengah jam" -> 30
+                "sejam" -> 60
+                else -> hours.matchEntire(value)?.destructured?.let { (h,m) ->
+                    val extra = if (m.isEmpty()) 0 else number(m)?.takeIf { it in 0..59 } ?: return line
+                    (number(h) ?: return line)*60 + extra
+                } ?: seconds.matchEntire(value)?.groupValues?.get(1)?.toInt()
+                    ?.takeIf { it % 60 == 0 }?.div(60) ?: return line
+            }
+            return if (minutes in 1..99) "$verb $minutes menit" else line
+        }
         fun parse(input: String): LocalGoal? {
             if (input.length !in 4..240) return null
             val line = input.trim().replace(Regex("""\s+"""), " ").trimEnd('.','!','?')
@@ -85,7 +104,7 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
                 return LocalGoal("alarm",hour.toString(),excluded,period.lowercase())
             }
             for ((regex,kind) in listOf(duration to "timer",extend to "extend")) {
-                regex.matchEntire(task)?.let {
+                regex.matchEntire(normalizedDuration(task))?.let {
                     val mins = number(it.groupValues[1])?.takeIf { it in 1..99 } ?: return null
                     return LocalGoal(kind,mins.toString(),excluded,"minutes")
                 }

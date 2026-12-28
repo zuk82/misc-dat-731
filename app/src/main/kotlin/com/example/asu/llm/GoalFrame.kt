@@ -49,6 +49,13 @@ internal data class GoalFrame(
             memory=payload.memory && original.payload.memory, documents=payload.documents && original.payload.documents,
             fallback=payload.fallback && original.payload.fallback, local=payload.local || original.payload.local))
 
+    // IDs are stable within the original turn, including held and corrected nodes.
+    // A subsequent turn never inherits permission from this graph.
+    data class Node(val id: Int, val task: Task, val independent: Boolean)
+    val graph by lazy {
+        tasks.mapIndexed { index, task -> Node(index+1,task,task.dependency == null) }
+    }
+
     val intent by lazy { RequestIntentClassifier.classify(objective) }
     val localPlan get() = tasks.isNotEmpty()
     companion object {
@@ -120,13 +127,15 @@ private object GoalClauses {
         if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
         val device = tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
             Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
-        if (!device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
-        if (!device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
+        val partialRead = tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
+            tasks.any { it.op == Op.OTHER } && tasks.none { it.op == Op.OPEN }
+        if (!partialRead && !device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
+        if (!partialRead && !device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
         if (tasks.size == 1 && tasks.first().op == Op.NOTE && plan == null && !tasks.first().denied &&
             tasks.first().condition.isEmpty()) return empty
         // No execution from a broken quote, ambiguous alternative or unresolved guard.
         val unsafe = QuotedContent.segments(text).any { !it.closed } ||
-            tasks.any { it.op == Op.OTHER } || ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
+            ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
             tasks.any { it.op == Op.CHOICE } ||
             tasks.any { it.condition.isNotBlank() && it.dependency == null } &&
                 Regex("""(?i)\b(?:dan|serta)\b""").containsMatchIn(masked.substringBefore('.'))
@@ -173,12 +182,15 @@ private object GoalClauses {
     }
 
     private fun unknown(input: String) = GoalFrame.Task(Op.OTHER,input,missing="tindakan atau sasaran")
+    private val arithmetic = mapOf("dibagi" to "bagi", "dikali" to "kali",
+        "plus" to "+", "minus" to "-", "ditambah" to "tambah", "dikurangi" to "kurang")
+    private val expression = Regex("""(?:hitung|berapa) (-?\d{1,9}) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *(-?\d{1,9})""")
     private fun atom(body: String, denied: Boolean): GoalFrame.Task? {
         val line = clock.replace(body.trimEnd('?'),"timer").lowercase()
-        Regex("""(?:hitung|berapa) (-?\d{1,9}) *([+*/-]|kali|bagi|tambah|kurang) *(-?\d{1,9})""").matchEntire(line)?.let {
-            return GoalFrame.Task(Op.CALC,it.groupValues.drop(1).joinToString(" "))
+        expression.matchEntire(line)?.destructured?.let { (a,op,b) ->
+            return GoalFrame.Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b")
         }
-        if (Regex("""(?:cek|lihat|periksa) (?:baterai|batre|daya)""").matches(line)) return GoalFrame.Task(Op.POWER)
+        if (Regex("""(?:cek|lihat|periksa) (?:sisa )?(?:baterai|batre|daya)""").matches(line)) return GoalFrame.Task(Op.POWER)
         if (line in setOf("cek volume media","lihat volume media","periksa volume media","berapa volume media"))
             return GoalFrame.Task(Op.MEDIA_LEVEL)
         if (line == "cek pengingat") return GoalFrame.Task(Op.CHECK_SCHEDULE)

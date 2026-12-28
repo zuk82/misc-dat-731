@@ -79,7 +79,10 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         }
         val timeConflict = replacement.isNotEmpty() && correction == null || starts.size > 1
         val preview = frame.planOnly
-        for ((index,original) in frame.tasks.withIndex()) {
+        val unresolved = frame.tasks.filter { it.op == Op.OTHER }
+        for (node in frame.graph) {
+            val index = node.id - 1
+            val original = node.task
             val task = if (original.op == Op.START && !original.denied && correction != null)
                 original.copy(value=correction.value) else original
             val label = when (task.op) {
@@ -121,6 +124,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
             results += when {
                 !current() -> held("Periksa sesi, kontrol dan mode ON.")
+                task.op == Op.OTHER -> held("Langkah ${node.id} ditahan. Tindakan atau sasaran belum jelas.")
                 task.op == Op.CHOICE -> held("Yang ingin dihentikan ${task.value.replace("/"," atau ")}?")
                 task.denied -> held("Larangan dipertahankan • ${label.trim()}.")
                 task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.")
@@ -128,6 +132,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 preview || timeConflict && task.op in setOf(Op.START,Op.REPLACE,Op.EXTEND,Op.STOP) -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.")
                 dependency != null && results.getOrNull(dependency-1)?.state != State.VERIFIED ->
                     held("$step ditahan sampai langkah $dependency terverifikasi.")
+                unresolved.isNotEmpty() && !safeAlongsideUnknown(task,unresolved) ->
+                    held("Langkah ${node.id} ditahan sampai batas instruksi jelas.")
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
                 task.op == Op.CALC -> calculate(task.value)
@@ -156,6 +162,16 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             referent = read(owner,now())
         return results
     }
+
+    // Unknown text cannot grant external effects, change an existing timer or
+    // reinterpret a prohibition. Pure reads and drafts can still finish.
+    private val caution = Regex("""(?i)\b(?:jangan|nggak|tidak|bukan|batal\w*|tunda|kecuali|gagal|misal\w*|contoh|andaikan|anggap|simulasi|jika|kalau|bila|hanya|atau|timer|waktu|ralat|koreksi|tunggu)\b""")
+    private fun safeAlongsideUnknown(task: GoalFrame.Task, others: List<GoalFrame.Task>): Boolean =
+        when (task.op) {
+            Op.CALC,Op.NOTE,Op.READ,Op.POWER,Op.MEDIA_LEVEL,Op.CHECK_SCHEDULE -> true
+            Op.START -> others.none { it.denied || it.exception || it.condition.isNotBlank() || caution.containsMatchIn(it.value) }
+            else -> false
+        }
 
     private fun calculate(expression: String): Outcome {
         val (left,op,right) = expression.split(" ")
