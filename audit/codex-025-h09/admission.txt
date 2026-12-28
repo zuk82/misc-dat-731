@@ -1,0 +1,4 @@
+H09 storage before_submit rows=0 intents=0
+H09 rejected intents=0 checked_retry attempt=2 intents=1
+H09 simultaneous pairs=8 intents=8 replay=0 leases_released=8
+H09 storage after_result callback=RESULT_UNKNOWN reconciled=RESULT_UNKNOWN replay=0 lease_released=1
