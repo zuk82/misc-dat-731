@@ -12,3 +12,5 @@ CI #74 launched once at 1e2fa9c9656f5574629c21e393a4dd53e328e264, run 5236886406
 Checkpoint 1e2fa9c · API 33 lulus restart, rute eksternal dan reboot. AdmissionProbe lokal lulus 8 pasang, dua kegagalan penyimpanan dan retry setelah penolakan. Regresi lokal menemukan Phase4 test13 sekali, lulus tiga kali terpisah. Tunggu regresi terpadu ulang, API 29 dan build. Kuota tetap 0.
 
 Sesudah dispatch terakhir, koreksi hanya teardown Phase4CoreFunctionalityTest. Sebelum dan setelah, pengukuran 100 pengulangan menunjukkan 141 lalu 0 pelepasan fixture saat callback masih aktif. Periksa ulang lokal. Tidak ada perubahan aplikasi atau dispatch tambahan.
+
+CI #74 selesai 3/3 job wajib lulus. API 29 Termux 0.118.3, 4/4 interupsi tanpa replay. Enam artefak diambil, CRC dan SHA-256 cocok. APK v2 terverifikasi. Regresi lokal pada 78c43fb (teardown saja di luar audit) sedang berlangsung. Tidak ada sisa dispatch.

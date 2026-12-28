@@ -1,0 +1,86 @@
+[
+  {
+    "conclusion": "failure",
+    "headSha": "803aba9119af670dc7c7fe9f5c29ff081613a4a2",
+    "jobs": [
+      {
+        "name": "build",
+        "conclusion": "success",
+        "databaseId": 161967384123,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52365315841/job/161967384123",
+        "startedAt": "2026-12-28T19:08:51Z",
+        "completedAt": "2026-12-28T19:24:19Z"
+      },
+      {
+        "name": "restart (33)",
+        "conclusion": "success",
+        "databaseId": 161967384859,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52365315841/job/161967384859",
+        "startedAt": "2026-12-28T19:08:52Z",
+        "completedAt": "2026-12-28T19:15:56Z"
+      },
+      {
+        "name": "restart (29)",
+        "conclusion": "failure",
+        "databaseId": 161967384988,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52365315841/job/161967384988",
+        "startedAt": "2026-12-28T19:08:49Z",
+        "completedAt": "2026-12-28T19:17:12Z"
+      },
+      {
+        "name": "historical",
+        "conclusion": "skipped",
+        "databaseId": 161967386857,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52365315841/job/161967386857",
+        "startedAt": "2026-12-28T19:08:45Z",
+        "completedAt": "2026-12-28T19:08:45Z"
+      }
+    ],
+    "number": 73,
+    "status": "completed",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52365315841",
+    "attempt": 1
+  },
+  {
+    "conclusion": "success",
+    "headSha": "1e2fa9c9656f5574629c21e393a4dd53e328e264",
+    "jobs": [
+      {
+        "name": "restart (33)",
+        "conclusion": "success",
+        "databaseId": 161979575532,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52368864064/job/161979575532",
+        "startedAt": "2026-12-28T19:29:07Z",
+        "completedAt": "2026-12-28T19:35:35Z"
+      },
+      {
+        "name": "restart (29)",
+        "conclusion": "success",
+        "databaseId": 161979575842,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52368864064/job/161979575842",
+        "startedAt": "2026-12-28T19:29:08Z",
+        "completedAt": "2026-12-28T19:43:31Z"
+      },
+      {
+        "name": "build",
+        "conclusion": "success",
+        "databaseId": 161979576121,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52368864064/job/161979576121",
+        "startedAt": "2026-12-28T19:29:06Z",
+        "completedAt": "2026-12-28T19:42:12Z"
+      },
+      {
+        "name": "historical",
+        "conclusion": "skipped",
+        "databaseId": 161979578190,
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52368864064/job/161979578190",
+        "startedAt": "2026-12-28T19:29:01Z",
+        "completedAt": "2026-12-28T19:29:01Z"
+      }
+    ],
+    "number": 74,
+    "status": "completed",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52368864064",
+    "attempt": 1
+  }
+]

@@ -1,0 +1,7 @@
+H09 goal target publish=true recovery=SUCCEEDED
+H09 goal exit_only publish=false recovery=RESULT_UNKNOWN
+H09 goal different publish=false recovery=RESULT_UNKNOWN
+H09 goal stale publish=false recovery=RESULT_UNKNOWN
+H09 goal unchanged publish=false recovery=RESULT_UNKNOWN
+H09 goal wrong_step publish=false recovery=RESULT_UNKNOWN
+H09 goal changed_goal publish=false recovery=RESULT_UNKNOWN
