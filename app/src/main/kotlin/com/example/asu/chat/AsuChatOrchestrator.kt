@@ -1618,9 +1618,16 @@ class AsuChatOrchestrator(
                                 if (low) " Dahulukan kegiatan wajib secara luring. Tunda sinkronisasi sampai ada daya." else ""
                         }
                     }
-                BriefPlan.Topic.SHELL -> if (plan.yesterday)
-                    "Status Termux kemarin belum dapat diverifikasi dari riwayat sesi."
-                    else com.example.asu.data.TermuxJobManager.latestStatus(context)
+                BriefPlan.Topic.SHELL -> if (plan.yesterday) {
+                    val period = YesterdayWork.period()
+                    val receipt = com.example.asu.data.TermuxJobManager.latestReport(context, period)
+                    when {
+                        period != YesterdayWork.period() -> "Tanggal berubah. Minta pemeriksaan baru."
+                        receipt.observed -> "Catatan proses kemarin • " + receipt.text
+                        else -> "Status Termux kemarin belum dapat diverifikasi. " + receipt.text +
+                            " Periksa riwayat proses bertanggal di Termux tanpa mengulang perintah."
+                    }
+                } else com.example.asu.data.TermuxJobManager.latestStatus(context)
                 BriefPlan.Topic.EXPERIENCE -> LocalAdvice.Experience(false).recommend(memoryManager)
                 BriefPlan.Topic.WORK -> if (plan.needsSubject) "Pekerjaan mana yang ingin diperiksa?"
                     else review.inspect(context, plannerDao, plan.filters, plan.recoverYesterday)

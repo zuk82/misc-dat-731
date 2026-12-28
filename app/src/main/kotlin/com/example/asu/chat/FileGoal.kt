@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import java.security.MessageDigest
+import com.example.asu.llm.StatusClauses
 import com.example.asu.core.WorkFileProbe
 
 /** No shell fragments or unbounded paths from a model. Preserve path and payload case. */
@@ -8,7 +9,8 @@ internal data class FileGoal(
     val kind: Kind, val path: String = "", val source: String = "",
     val old: String = "", val content: String = "", val code: String = "",
     val reference: String = "",
-    val continuation: FileContinuation? = null, val next: ShellInspection.Request? = null
+    val continuation: FileContinuation? = null, val next: ShellInspection.Request? = null,
+    val allowProcessSummary: Boolean = false
 ) {
     enum class Kind { CREATE, UPDATE, COPY, DELETE, LIST, STATUS, RECHECK, REVOKE, HOLD, APPROVE }
     companion object {
@@ -70,7 +72,7 @@ internal data class FileGoal(
                     "lihat", "tampilkan" -> Kind.STATUS
                     "cabut", "lupakan" -> Kind.REVOKE
                     else -> Kind.RECHECK
-                })
+                }, allowProcessSummary = StatusClauses.isResult(s.lowercase().removePrefix("tolong ").removeSuffix("?")))
             }
             if (continuation != null) return continuation
             // Recognize complete inspection syntax before looking for verbs. A path may itself contain "copy".

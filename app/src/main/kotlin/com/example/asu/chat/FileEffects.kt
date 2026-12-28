@@ -70,6 +70,13 @@ internal class FileEffects(private val prefs: UserPrefs, private val executor: A
         if (selected.size > 1) return "Ada beberapa catatan. Pilih satu ID.\n" +
             selected.joinToString("\n", transform = FileHistory.Companion::summary)
         val record = selected.singleOrNull()
+        // Only an unqualified result can mean process status. A path, ID,
+        // explicit recheck or conditional continuation needs file evidence.
+        if (record == null && request.allowProcessSummary && request.reference.isEmpty() &&
+            request.next == null && request.continuation == null && request.kind in setOf(Kind.RECHECK, Kind.STATUS)) {
+            val status = TermuxJobManager.latestStatus(ctx)
+            return if (current()) "$status $NONE Untuk pemeriksaan berkas, pilih bukti berdasarkan ID." else NONE
+        }
         if (request.kind == Kind.STATUS) {
             record ?: return NONE
             val job = database.termuxJobDao().latestForStep(record.getString("id"), STEP)

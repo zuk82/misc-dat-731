@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "singles": 5,
+    "pairs": 30,
+    "runs": 12,
+    "p50_ns": 221985.0,
+    "p95_ns": 674903.0,
+    "process_cpu_ms_490": 480.0,
+    "peak_KiB": 178160.0,
+    "thread_alloc_B_588": 56153108.0,
+    "thread_cpu_ns_588": 206916565.5
+  },
+  "R2": {
+    "singles": 7,
+    "pairs": 42,
+    "runs": 12,
+    "p50_ns": 150757.5,
+    "p95_ns": 414605.5,
+    "process_cpu_ms_490": 280.0,
+    "peak_KiB": 110118.0,
+    "thread_alloc_B_588": 32319672.0,
+    "thread_cpu_ns_588": 123474228.0
+  }
+}
