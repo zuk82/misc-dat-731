@@ -26,3 +26,9 @@ Uji ini mengukur jalur GoalFrame dan Countdown. Frame kosong pada baseline tidak
 - “Pasang timer persisten 7 menit” dan “ingatkan saya jam 08:30” menggunakan dua slot. “Batalkan pengingat” tidak menghapus timer.
 
 Pengingat hanya memuat waktu. Timer Chat biasa tetap sementara. Intent Jam dan panel Wi-Fi belum menjadi bukti hasil akhir. Tidak ada pengakuan VERIFIED_REAL_24H.
+
+## Validasi lokal di checkout bersih
+
+Pada e46c19f, Gradle menyelesaikan 149 tugas termasuk APK debug bertanda tangan v2, kompilasi release, kompilasi instrumentation dan lint (0 error, 266 peringatan). Dua modul lulus 2.891 tes, termasuk 2.877 identitas lama, tanpa gagal, error atau skip. CH21 tetap 60/60. [Dua puluh giliran Chat per API](chat-turns.tsv) memeriksa balasan, TTS, riwayat dan efek terkontrol. Median waktu balasan 4,34 ms pada Robolectric API 29 dan 1,77 ms pada API 33. Angka ini tidak mewakili kecepatan ponsel.
+
+[Probe tambahan](projection.tsv) mencakup 36 kasus E/R/H. Pada baseline 6 kasus tidak masuk frame dan 7 kasus menahan langkah wajib. Keduanya menjadi nol. Dalam kedua versi tidak ada pertanyaan tambahan bertanda tanya, VERIFIED pada slot yang seharusnya ditahan atau tanda percobaan pada slot terlarang. Probe ini tidak mendeteksi semua bentuk klaim palsu di luar jalur lokal. [Waktu masuk operasi timer](timer-entry.tsv) pada 9 kasus sepadan memiliki median 0,308 ms sebelum dan 0,255 ms sesudah. Batas pengukuran adalah pembacaan pertama clock sintetis, sebelum mutasi. Ini bukan pengukuran waktu munculnya efek fisik.

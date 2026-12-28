@@ -1,0 +1,23 @@
+app 273 suites 2598 cases
+discovery 14 suites 293 cases
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2598}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+CH11 100 decisions passed with intact state and no shell changes
+CH12 28 decisions passed with intact state and no shell changes
+CH13 28 decisions, 11 single effects, zero unrequested writes
+CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison
+CH16 matched 60 of 60, miss IDs []
+JUNIT identities 2891 9dd1ecad9f054f082c037d812f24aa225a433ed076d4994358e1f473b87e2ec9
+CH17 matched 60 of 60, miss IDs [] REC17 9/9
+SUP16 matched 16 of 16
+CH19 negative controls detected false rejection and false acceptance
+JUNIT CI62 2877 43564869597754d158295b3180b06cc9fabd2e6b1a271a54195a088938fc4d0e
+JUNIT CI60 2870 d835e70c4908c925767780103c1197b04d12dc3e687704ad4d3a98eeaa00ffa6
+JUNIT CI57 2866 ec150c52191fa5a36530571e06bc6fd8b505eb75a111b881857316d8c67edb11
+JUNIT CI54 2860 248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f CH19 48/48
+JUNIT CI52 2854 3515b036195db5d020ff556dd240f700130957e80fae0ddfeba16be959e176f9
+JUNIT inherited 2847 466fb7a5f8826aaf9eb1da6e19802e081ea04f37a21b2b31bde254189d776d23
+R1 matched 36 of 36, component recovery 9 of 9
+CH20 decisions 60/60 including 30 held-out, no device effect inferred
+CH21 production Chat 60/60, local slots and mutation controls passed
+CH22 matched 54 frames, 26 controlled completions including 10 recovery cases
