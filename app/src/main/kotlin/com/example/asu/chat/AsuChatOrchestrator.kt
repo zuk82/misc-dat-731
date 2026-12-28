@@ -163,15 +163,22 @@ class AsuChatOrchestrator(
         multiStepPlanner.recoverOwned({ ManagedPlan.admitted(context, it) }) { taskId, stepId ->
             val row = plannerDao.getTask(taskId) ?: return@recoverOwned null
             val step = row.parseStepsStructural()?.getOrNull(row.currentStepIndex) ?: return@recoverOwned null
-            if (step.stepId != stepId || step.status != PlannerStatus.WAITING_RESULT ||
+            if (step.stepId != stepId || step.status !in setOf(PlannerStatus.WAITING_RESULT,PlannerStatus.RUNNING) ||
                 step.action !in setOf("runTermux", "runTermuxScript") || !ManagedPlan.admitted(context, row))
                 return@recoverOwned null
             TermuxJobManager.findJobForStep(context, taskId, stepId)?.takeIf { job ->
-                val command = if (step.action == "runTermuxScript")
-                    com.example.asu.termux.TermuxBridge.extractWrapperScript(job.command) else job.command
-                job.taskId == taskId && job.stepId == stepId && command == step.target.trim() &&
-                    job.createdAt >= row.createdAt && job.updatedAt <= System.currentTimeMillis() &&
-                    System.currentTimeMillis() - job.updatedAt in 0L..600_000L
+                val ticket = ExecutionControl.ticket(context)
+                val key = TermuxJobManager.operationKey(ticket,taskId,stepId,row.userGoal,row.createdAt,
+                    step.action,step.target,step.details)
+                val now = System.currentTimeMillis()
+                job.taskId == taskId && job.stepId == stepId && job.operationKey == key &&
+                    job.attempt > 0 && job.token == "tok_" + job.jobId &&
+                    ticket.owner != null && ExecutionControl.valid(context,ticket) &&
+                    com.example.asu.termux.TermuxBridge.permissionCurrent(context) &&
+                    job.createdAt >= row.createdAt && job.updatedAt in job.createdAt..now &&
+                    now - job.updatedAt in 0L..600_000L &&
+                    (!job.isPending || TermuxJobManager.monitored(job))
+
             }
         }
 
@@ -476,22 +483,7 @@ class AsuChatOrchestrator(
 
     /** Menunggu tugas asinkron (Termux) selesai; batas 15 menit lalu dianggap tidak pasti. */
     private suspend fun awaitTaskFinish(taskId: String, shouldStop: () -> Boolean = { false }): String? {
-        val started = android.os.SystemClock.elapsedRealtime()
-        var nextRead = 0L
-        while (true) {
-            if (shouldStop()) return null
-            val elapsed = android.os.SystemClock.elapsedRealtime() - started
-            if (elapsed !in 0 until 15 * 60_000L) break
-            if (elapsed >= nextRead) {
-                val status = plannerDao.getTask(taskId)?.status ?: return PlannerStatus.RESULT_UNKNOWN
-                if (StageFollowUp.isFinished(status)) return status
-                nextRead = elapsed + 2_000L
-            }
-            // Stop monitoring promptly without increasing Room polling or
-            // implying the provider process was terminated.
-            kotlinx.coroutines.delay(200L)
-        }
-        return PlannerStatus.RESULT_UNKNOWN
+        return TaskWatch.await(plannerDao.observeTask(taskId),shouldStop)
     }
 
     private suspend fun persistConversationMessage(role: String, content: String, eligible: Boolean = true) {

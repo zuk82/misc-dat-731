@@ -39,8 +39,8 @@ internal object PlannerCompletionPolicy {
      * This is shared with the autonomous follow-up stage so the planner can refuse
      * terminal success before any success notification, metric or memory is written.
      */
-    fun needsVerification(steps: List<PlanStep>): Boolean {
-        val mutating = steps.any { step ->
+    fun needsVerification(steps: List<PlanStep>, goal: String? = null, taskId: String = ""): Boolean {
+        val mutations = steps.filter { step ->
             step.status == PlannerStatus.SUCCEEDED && (
                 step.action == ToolRegistry.RUN_TERMUX_SCRIPT ||
                     step.action == ToolRegistry.WRITE_FILE || step.action == ToolRegistry.APPEND_FILE ||
@@ -48,8 +48,23 @@ internal object PlannerCompletionPolicy {
                     (step.action == ToolRegistry.RUN_TERMUX && !isReadOnlyCommand(step.target))
                 )
         }
-        if (!mutating) return false
-        val last = steps.lastOrNull() ?: return false
+        if (mutations.isEmpty()) return false
+        // Publication always supplies a goal. A process receipt, successful test
+        // or later read cannot satisfy a different operation's postcondition.
+        if (goal != null) return mutations.any { step ->
+            taskId.isBlank() || TermuxOutcomeObservationPolicy.planFor(goal,step) == null ||
+                !OutcomeEvidencePolicy.hasVerifiedEvidence(goal,step,taskId)
+        }
+        // Advisory planning only. A workspace check may finish a preparation stage.
+        val last = steps.last()
+        if (last.status != PlannerStatus.SUCCEEDED) return true
+        if (mutations.any { it.action == ToolRegistry.RUN_TERMUX_SCRIPT }) return true
+        for (write in mutations.filter { it.action in setOf(ToolRegistry.WRITE_FILE,ToolRegistry.APPEND_FILE) }) {
+            if (last.action !in setOf(ToolRegistry.GIT,ToolRegistry.RUN_TESTS) ||
+                !write.target.startsWith(last.target.trimEnd('/') + "/")) return true
+        }
+        if (last.action in setOf(ToolRegistry.READ_FILE,ToolRegistry.LIST_DIR,ToolRegistry.OBSERVE_SCREEN,ToolRegistry.WEB_OPEN))
+            return true
         return !((isReadOnlyStep(last) && last.action != ToolRegistry.WEB_SEARCH) ||
             last.action == ToolRegistry.RUN_TESTS)
     }

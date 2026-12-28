@@ -178,7 +178,16 @@ new25 = {"app\tcom.example.asu.chat.Mixed25Test\twiderStatus",
          "app\tcom.example.asu.chat.Android25Test\tcomposedChat"}
 new25.update("app\tcom.example.asu.chat.Contract25Test\t"+name for name in
              ("bindingAndMutationControls","unknownAndCancellation","memoryAndExpiry","syntheticBodies"))
-prior68 = [entry for entry in identities if entry not in new25]
+newH09 = {"app\tcom.example.asu.termux.H09ReliabilityTest\t"+case for case in
+          ("rollbackRace","unrelatedRead","maskedRecovery","evidenceTarget","monitorStop","cancelAndFence")}
+newH09.update("app\tcom.example.asu.termux.ScriptExitTest\t"+case for case in ("middleFailure","failedPipeline"))
+newH09.add("app\tcom.example.asu.memory.RoomMigration16Test\tmigration18Journal")
+prior72 = [entry for entry in identities if entry not in newH09]
+digest72 = hashlib.sha256("\n".join(sorted(prior72)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in newH09) or len(prior72)!=2926 or digest72!="1b8e866eae12185dbd2e9f1d8d827b9e3e2af2cb68ada9c749454a0892565e90":
+    raise SystemExit("H09 controls or CI72 identities changed " + digest72)
+print("JUNIT CI72", len(prior72), digest72)
+prior68 = [entry for entry in prior72 if entry not in new25]
 digest68 = hashlib.sha256("\n".join(sorted(prior68)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new25) or len(prior68)!=2919 or digest68!="5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50":
     raise SystemExit("WO25 controls or CI68 identities changed " + digest68)

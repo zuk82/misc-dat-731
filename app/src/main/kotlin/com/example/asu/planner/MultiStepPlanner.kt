@@ -1658,7 +1658,7 @@ class MultiStepPlanner(
             currentTask.userGoal, steps, currentTask.taskId, priorDraftAvailable = stageLedger.draftProven
         ) + stageLedger.provenOutcomes
         val missingOutcomes = requiredOutcomes - provenOutcomes
-        val needsVerification = PlannerCompletionPolicy.needsVerification(steps)
+        val needsVerification = PlannerCompletionPolicy.needsVerification(steps,currentTask.userGoal,currentTask.taskId)
 
         // A stage that still wants continuation, or still needs a read-only
         // verification step, is progress, not terminal goal completion. Persist the
@@ -2415,7 +2415,7 @@ class MultiStepPlanner(
                 reconcileSteps = false
             )
         }
-        if (PlannerCompletionPolicy.needsVerification(strictSteps)) {
+        if (PlannerCompletionPolicy.needsVerification(strictSteps,task.userGoal,task.taskId)) {
             return reconcileTerminalNonSuccess(
                 task = task,
                 context = context,

@@ -190,7 +190,7 @@ internal class TermuxActionExecutor(
         TermuxStatus.SUCCEEDED.name -> ActionStatus.SUCCEEDED
         TermuxStatus.FAILED.name -> ActionStatus.FAILED
         TermuxStatus.TIMED_OUT.name -> ActionStatus.TIMED_OUT
-        TermuxStatus.RESULT_UNKNOWN.name -> ActionStatus.RESULT_UNKNOWN
+        TermuxStatus.RESULT_UNKNOWN.name, TermuxStatus.CANCELLED.name -> ActionStatus.RESULT_UNKNOWN
         TermuxStatus.REJECTED.name -> ActionStatus.REJECTED
         TermuxStatus.DISPATCH_FAILED.name -> ActionStatus.DISPATCH_FAILED
         else -> ActionStatus.DISPATCHED

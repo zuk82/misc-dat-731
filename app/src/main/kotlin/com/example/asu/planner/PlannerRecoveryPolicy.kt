@@ -81,7 +81,7 @@ internal object PlannerRecoveryPolicy {
                 GoalCoveragePolicy.provenOutcomes(task.userGoal, projectedSteps, task.taskId)
             val outcomeFailedClosed = missingOutcomes.isNotEmpty()
             val chainWantsContinue = stageChainWantsContinue(task.stageChainState)
-            val verificationMissing = PlannerCompletionPolicy.needsVerification(projectedSteps)
+            val verificationMissing = PlannerCompletionPolicy.needsVerification(projectedSteps,task.userGoal,task.taskId)
             val failedClosed = projected.status == PlannerStatus.RESULT_UNKNOWN ||
                 outcomeFailedClosed || chainWantsContinue || verificationMissing
             val outcomeMessage = if (outcomeFailedClosed) {

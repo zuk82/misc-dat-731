@@ -28,7 +28,7 @@ class EntitySchemaGuardTest {
     @Test
     fun databaseVersionMatchesTheLastMigration() {
         val text = source("memory/AppDatabase.kt")
-        assertTrue(text.contains("version = 18,"))
+        assertTrue(text.contains("version = 19,"))
         assertTrue(text.contains("MIGRATION_6_7"))
         assertTrue(text.contains("MIGRATION_7_8"))
         assertTrue(text.contains("MIGRATION_8_9"))
@@ -36,6 +36,7 @@ class EntitySchemaGuardTest {
         assertTrue(text.contains("MIGRATION_10_11"))
         assertTrue(text.contains("MIGRATION_11_12"))
         assertTrue(text.contains("MIGRATION_17_18"))
+        assertTrue(text.contains("MIGRATION_18_19"))
         assertTrue(text.contains("block_memory_facts_insert_when_disabled"))
         assertTrue(text.contains("block_memory_facts_update_when_disabled"))
         assertTrue(text.contains("deny_unattested_task_memory_insert"))

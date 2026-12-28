@@ -515,7 +515,7 @@ internal object OutcomeEvidencePolicy {
         if (before.observedAt > base.actionAt + 5_000L) {
             return base.copy(reason = "observasi target sebelum aksi dilakukan setelah aksi dimulai")
         }
-        if (after.observedAt < base.actionAt - 5_000L) {
+        if (after.observedAt < base.actionAt || after.observedAt > base.observedAt + 5_000L) {
             return base.copy(reason = "observasi target setelah aksi mendahului aksi langkah ini")
         }
         if (after.observedAt - base.actionAt > MAX_ACTION_TO_OBSERVATION_MS) {

@@ -80,7 +80,7 @@ object TermuxBridge {
     private val FORBIDDEN_SHELL_CHARS = charArrayOf(';', '|', '&', '$', '`', '<', '>', '(', ')', '{', '}', '\n', '\r', '\\', '"', '\'')
 
     // Pembungkus skrip resmi dari executeScript. Harus cocok PERSIS; isi skrip didekode lalu diperiksa baris demi baris.
-    private val SCRIPT_WRAPPER_REGEX = Regex("""^echo ([A-Za-z0-9+/=]+) \| base64 -d > (~/asu_script_[0-9]+_[a-f0-9]{32}\.sh) && chmod \+x \2 && bash \2; rc=\$\?; rm -f \2 \|\| echo ASU_CLEANUP_FAILED >&2; exit "[$]rc"$""")
+    private val SCRIPT_WRAPPER_REGEX = Regex("""^echo ([A-Za-z0-9+/=]+) \| base64 -d > (~/asu_script_[0-9]+_[a-f0-9]{32}\.sh) && chmod \+x \2 && bash (?:-e -o pipefail )?\2; rc=\$\?; rm -f \2 \|\| echo ASU_CLEANUP_FAILED >&2; exit "[$]rc"$""")
     private val PIPE_TO_SHELL_REGEX = Regex("""(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z|da)?sh\b""", RegexOption.IGNORE_CASE)
     private val DECODE_TO_SHELL_REGEX = Regex("""base64\s+-d[^\n]*\|\s*(ba|z|da)?sh\b""", RegexOption.IGNORE_CASE)
     // Hapus massal pada HOME / penyimpanan utama (path proyek spesifik seperti ~/app/build tetap boleh).
@@ -216,6 +216,13 @@ object TermuxBridge {
             Log.w(TAG, "TERMUX_RECEIVER_UNREGISTER_FAILED (${e.javaClass.simpleName})")
         }
         return true
+    }
+
+    // Ownership moves to exactly one terminal callback, including a monitor stop.
+    internal fun stopMonitoring(context: Context, token: String) {
+        val active = activeCommands[token] ?: return
+        deliver(context,token,active,TermuxResult(TermuxStatus.RESULT_UNKNOWN,
+            message="Pemantauan dihentikan. Periksa target sebelum mengulang.",token=token))
     }
 
     internal fun actionForTest(token: String) = activeCommands[token]?.action
@@ -692,7 +699,7 @@ object TermuxBridge {
         val encodedScript = java.util.Base64.getEncoder().encodeToString(scriptContent.toByteArray(Charsets.UTF_8))
         val scriptId = UUID.randomUUID().toString().replace("-", "")
         val scriptName = "asu_script_${System.currentTimeMillis()}_${scriptId}.sh"
-        return "echo $encodedScript | base64 -d > ~/$scriptName && chmod +x ~/$scriptName && bash ~/$scriptName; rc=\$?; rm -f ~/$scriptName || echo ASU_CLEANUP_FAILED >&2; exit \"\$rc\""
+        return "echo $encodedScript | base64 -d > ~/$scriptName && chmod +x ~/$scriptName && bash -e -o pipefail ~/$scriptName; rc=\$?; rm -f ~/$scriptName || echo ASU_CLEANUP_FAILED >&2; exit \"\$rc\""
     }
 
     /**

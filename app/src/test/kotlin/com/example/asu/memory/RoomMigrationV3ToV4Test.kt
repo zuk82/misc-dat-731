@@ -29,7 +29,7 @@ class RoomMigrationV3ToV4Test {
 
         try {
             val sqlite = database.openHelper.writableDatabase
-            assertEquals(18, sqlite.version)
+            assertEquals(19, sqlite.version)
 
             sqlite.query(
                 "SELECT priority, queued_at, created_at FROM planner_tasks WHERE taskId = 'legacy-task'"

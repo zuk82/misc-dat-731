@@ -160,6 +160,12 @@ class ProviderDeviceTest {
             val recovered = requireNotNull(journal.latestForStep("h09", step))
             check(recovered.jobId == job.jobId && recovered.status == "RESULT_UNKNOWN")
             check(recovered.exitCode == null && recovered.stdout.isEmpty())
+            check(recovered.operationKey.length == 64 && recovered.attempt == 1L)
+            // Try another transport identity at the Room admission boundary only.
+            check(!manager.claim(AppDatabase.getInstance(ctx), recovered.copy(
+                jobId="held-$step",token="changed-$step",command="[masked]",status="QUEUED",
+                createdAt=1L,operationKey="")))
+            check(journal.latestForStep("h09", step) == recovered)
             if (step == "start-late") {
                 repeat(2) { i ->
                     val actual = runCommand("sha256sum ~/asu-late.txt", "late-read-$i")
@@ -261,6 +267,7 @@ class ProviderDeviceTest {
                 "checkpoint=${after.status} step=${after.parseSteps().last().status} dispatch=${after.parseSteps().last().dispatchStarted}"
             }
             check(finished == true && observed.command == remaining.target) { "pending or unexpected read: ${observed.status}" }
+            check(observed.attempt == 1L && observed.operationKey.length == 64)
             check(observed.exitCode == 0 && observed.status == "SUCCEEDED") {
                 val reason = when {
                     "izin berubah" in observed.summary -> "admission"

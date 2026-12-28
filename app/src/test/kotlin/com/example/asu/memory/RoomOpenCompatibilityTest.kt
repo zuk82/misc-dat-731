@@ -154,7 +154,7 @@ class RoomOpenCompatibilityTest {
 
         val second = AppDatabase.create(context, databaseName, allowMainThreadQueries = true)
         try {
-            assertEquals(18, second.openHelper.writableDatabase.version)
+            assertEquals(19, second.openHelper.writableDatabase.version)
             runBlocking { assertEquals("t-fresh", second.plannerDao().getTask("t-fresh")?.taskId) }
         } finally {
             second.close()

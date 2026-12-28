@@ -35,13 +35,39 @@ object TermuxJobManager {
     // Cover both gaps around the dynamic receiver, from Room admission through final CAS.
     private val inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-    internal suspend fun claim(db: AppDatabase, row: TermuxJobEntity): Boolean {
+    // The task/step slot is deliberately stricter than the evidence identity:
+    // a changed command, method or ticket must not evade an unresolved dispatch.
+    internal suspend fun claim(db: AppDatabase, row: TermuxJobEntity): Boolean =
+        reserve(db,row,null,"") != null
+
+    internal fun operationKey(ticket: ExecutionControl.Ticket, task: String, step: String,
+                              goal: String, revision: Long, action: String, command: String, details: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        for (part in listOf("h09-v1",ticket.owner.orEmpty(),ticket.revision,task,step,
+                goal,revision.toString(),action,command.trim(),details)) {
+            val bytes = part.toByteArray(Charsets.UTF_8)
+            digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array())
+            digest.update(bytes)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private suspend fun reserve(db: AppDatabase, row: TermuxJobEntity, ticket: ExecutionControl.Ticket?,
+                                command: String): TermuxJobEntity? {
         val dao = db.termuxJobDao()
-        if (row.taskId.isBlank() || row.stepId.isBlank()) return dao.insertJob(row) != -1L
+        if (row.taskId.isBlank() && row.stepId.isBlank()) return row.takeIf { dao.insertJob(it) != -1L }
+        if (row.taskId.isBlank() || row.stepId.isBlank()) return null
         return db.withTransaction {
-            val previous = dao.latestForStep(row.taskId, row.stepId)
-            // Only a definitive pre-delivery rejection can be superseded by a new admission.
-            (previous == null || previous.status == "REJECTED") && dao.insertJob(row) != -1L
+            val previous = dao.latestForStep(row.taskId,row.stepId)
+            if (previous != null && previous.status != "REJECTED") return@withTransaction null
+            val plan = if (ticket == null) null else db.plannerDao().getTask(row.taskId)
+            val step = plan?.parseStepsStructural()?.singleOrNull { it.stepId == row.stepId }
+            if (step != null && step.action in setOf("runTermux","runTermuxScript") &&
+                (step.target.trim() != command.trim() || step.stopAfterResult)) return@withTransaction null
+            val binding = if (ticket == null) "" else operationKey(ticket,row.taskId,row.stepId,
+                plan?.userGoal.orEmpty(),plan?.createdAt ?: 0L,step?.action.orEmpty(),command,step?.details.orEmpty())
+            val next = row.copy(attempt = Math.addExact(previous?.attempt ?: 0L,1L),operationKey = binding)
+            next.takeIf { dao.insertJob(it) != -1L }
         }
     }
 
@@ -91,7 +117,8 @@ object TermuxJobManager {
             it.matches(Regex("ASU_FILE_(home|probe|temporary|prepare|copy|digest|precondition|publish|replace|delete|cleanup)"))
         }?.let { " Tahap gagal · " + it.removePrefix("ASU_FILE_") + "." }.orEmpty()
 
-    internal data class JobReport(val observed: Boolean, val text: String, val uncertain: Boolean = false)
+    internal data class JobReport(val observed: Boolean, val text: String, val uncertain: Boolean = false,
+                                  val process: TermuxStatus? = null)
 
     internal suspend fun latestStatus(context: Context): String = latestReport(context).text
 
@@ -131,7 +158,8 @@ object TermuxJobManager {
         val title = if (job.status == "SUCCEEDED") "Proses selesai" else statusLabel(job)
         return if (ExecutionControl.valid(context, ref.ticket) && (recent == null || recent == ref))
             JobReport(true,"Termux • $title. $detail$cleanup$failureStage$checkpoint",
-                job.status in setOf("TIMED_OUT","RESULT_UNKNOWN","CANCELLED")) else missing
+                job.status in setOf("TIMED_OUT","RESULT_UNKNOWN","CANCELLED"),
+                TermuxStatus.values().firstOrNull { it.name == job.status }) else missing
     }
 
     internal fun resetProcessReconciliationForTest() {
@@ -363,14 +391,14 @@ object TermuxJobManager {
         }
         val recorded = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
             try {
-                ExecutionControl.valid(appContext, owner) &&
-                    claim(AppDatabase.getInstance(appContext), initialJob.copy(status = TermuxStatus.QUEUED.name))
+                if (!ExecutionControl.valid(appContext, owner)) null else
+                    reserve(AppDatabase.getInstance(appContext),initialJob.copy(status = TermuxStatus.QUEUED.name),owner,command)
             } catch (e: Exception) {
                 Log.e(TAG, "Gagal mencatat pekerjaan sebelum pengiriman", e)
-                false
+                null
             }
         }
-        if (!recorded) {
+        if (recorded == null) {
             inFlight.remove(token)
             lease.close()
             return initialJob.copy(status = TermuxStatus.RESULT_UNKNOWN.name,
@@ -384,7 +412,7 @@ object TermuxJobManager {
                 { token in inFlight }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
-                        val updated = finish(appContext, initialJob, owner, result, lease, command)
+                        val updated = finish(appContext, recorded, owner, result, lease, command)
                         if (updated != null) {
                             onResult?.invoke(updated)
                         } else {
@@ -401,7 +429,7 @@ object TermuxJobManager {
         }
 
         val targetStatus = dispatchResult.status.name
-        val dispatchedJob = initialJob.copy(
+        val dispatchedJob = recorded.copy(
             status = targetStatus,
             summary = dispatchResult.message,
             updatedAt = System.currentTimeMillis()
@@ -464,6 +492,7 @@ object TermuxJobManager {
             if (token.isBlank() || result.token != token) return@withContext null
             if (expected != null && (existing.jobId != expected.jobId || existing.command != expected.command ||
                 existing.taskId != expected.taskId || existing.stepId != expected.stepId ||
+                existing.operationKey != expected.operationKey || existing.attempt != expected.attempt ||
                 existing.createdAt != expected.createdAt)) return@withContext null
             if (existing.status == "RESULT_UNKNOWN") return@withContext existing
             if (existing.isTerminal) {
@@ -559,6 +588,9 @@ object TermuxJobManager {
      * Hanya pekerjaan menggantung dari proses sebelumnya (tidak lagi dipantau) yang ditandai RESULT_UNKNOWN.
      * PENTING: Perintah TIDAK PERNAH dijalankan ulang secara otomatis saat pemulihan!
      */
+    internal fun monitored(job: TermuxJobEntity): Boolean =
+        job.token in inFlight || TermuxBridge.isCommandMonitored(job.token)
+
     suspend fun reconcileDanglingJobs(context: Context, force: Boolean = false) = withContext(Dispatchers.IO) {
         if (!force && processStartupReconciled.getAndSet(true)) {
             Log.d(TAG, "Rekonsiliasi startup proses sudah pernah dijalankan; melewati siklus UI recreation.")
@@ -618,7 +650,7 @@ object TermuxJobManager {
             if (rows > 0) {
                 inFlight.remove(job.token)
                 synchronized(admissions) { admissions.remove(jobId)?.lease?.close() }
-                TermuxBridge.cancelCommand(appContext, job.token)
+                TermuxBridge.stopMonitoring(appContext, job.token)
             }
             rows > 0
         } catch (e: Exception) {

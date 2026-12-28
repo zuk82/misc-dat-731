@@ -25,6 +25,8 @@ class ScriptExitTest {
         if (!setup.startsWith("rm")) assertTrue(home.root.list()!!.isEmpty())
     }
 
+    @Test fun middleFailure() = checkExit("true\nfalse\ntrue",1)
+    @Test fun failedPipeline() = checkExit("false | true\ntrue",1)
     @Test fun emptyOutput() = checkExit("true", 0)
     @Test fun originalFailure() = checkExit("echo failed >&2; exit 7", 7, error = "failed")
     @Test fun preparation() = checkExit("exit 0", 9, "chmod() { return 9; }; ")

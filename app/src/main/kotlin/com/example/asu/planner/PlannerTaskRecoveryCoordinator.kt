@@ -27,6 +27,23 @@ internal class PlannerTaskRecoveryCoordinator(
                 continue
             }
             if (task.status != PlannerStatus.RUNNING) continue
+            // A fast receiver can commit while the planner still says RUNNING.
+            // Project the exact step to WAITING in memory only. CAS the original snapshot.
+            val steps = task.parseStepsStructural()
+            val running = steps?.getOrNull(task.currentStepIndex)
+            if (running != null && running.status == PlannerStatus.RUNNING &&
+                running.dispatchStarted == true && running.action in setOf("runTermux","runTermuxScript") &&
+                steps.count { it.status in setOf(PlannerStatus.RUNNING,PlannerStatus.WAITING_RESULT) } == 1) {
+                val job = lookup(termuxJobLookup,task.taskId,running.stepId)
+                if (job?.isPending == true) continue
+                if (job != null && job.operationKey.isNotBlank() && job.taskId == task.taskId && job.stepId == running.stepId) {
+                    running.status = PlannerStatus.WAITING_RESULT
+                    val waiting = task.copy(status=PlannerStatus.WAITING_RESULT,stepsJson=PlannerEntity.serializeSteps(steps))
+                    val resolved = PlannerRecoveryPolicy.recoverWaitingResultTask(waiting,job,System.currentTimeMillis())
+                    if (resolved != null) persistRecoveryIfUnchanged(admitted,task,resolved)?.let(recovered::add)
+                    continue
+                }
+            }
             val updated = PlannerRecoveryPolicy.recoverInterruptedTask(
                 task = task,
                 now = System.currentTimeMillis()
@@ -75,14 +92,8 @@ internal class PlannerTaskRecoveryCoordinator(
                 checkpoint = message, updatedAt = System.currentTimeMillis()
             ))
         }
-        val job = try {
-            termuxJobLookup?.invoke(task.taskId, step.stepId)
-        } catch (cancelled: CancellationException) {
-            // Cancellation is not evidence that the external job is missing or failed.
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
+        val job = lookup(termuxJobLookup,task.taskId,step.stepId)
+        if (job?.isPending == true && job.operationKey.isNotBlank()) return null
         val updated = PlannerRecoveryPolicy.recoverWaitingResultTask(
             task = task,
             job = job,
@@ -90,6 +101,12 @@ internal class PlannerTaskRecoveryCoordinator(
         ) ?: return null
         return persistRecoveryIfUnchanged(admitted, task, updated)
     }
+
+    private suspend fun lookup(reader: (suspend (String,String) -> TermuxJobEntity?)?,
+                               task: String, step: String): TermuxJobEntity? = try {
+        reader?.invoke(task,step)
+    } catch (cancelled: CancellationException) { throw cancelled }
+      catch (_: Exception) { null }
 
     private suspend fun persistRecoveryIfUnchanged(admitted: (PlannerEntity) -> Boolean, observed: PlannerEntity, result: PlannerEntity): PlannerEntity? {
         val next = result.honorStop(observed)

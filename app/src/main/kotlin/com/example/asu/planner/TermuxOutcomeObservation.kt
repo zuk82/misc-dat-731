@@ -42,13 +42,18 @@ internal object TermuxOutcomeObservationPolicy {
 
     fun planFor(goal: String, step: PlanStep): Plan? {
         if (GoalCoveragePolicy.RequiredOutcome.COMMIT !in GoalCoveragePolicy.requiredOutcomes(goal)) return null
-        return when (step.action) {
+        val plan = when (step.action) {
             ToolRegistry.WRITE_FILE -> writePlan(step)
             ToolRegistry.RUN_TERMUX -> termuxPlan(step)
             ToolRegistry.RUN_TERMUX_SCRIPT -> scriptPlan(step)
             ToolRegistry.GIT -> gitPlan(step)
             else -> null
-        }
+        } ?: return null
+        // Explicit paths in the user mandate override any model-supplied labels.
+        val targets = Regex("""(?:~/|/storage/|/sdcard/|/data/data/com[.]termux/files/home/)[^\s,;"'“”]+""")
+            .findAll(goal).map { it.value.trimEnd('.','!','?') }.toSet()
+        if (targets.isNotEmpty() && targets != setOf(plan.targetIdentity)) return null
+        return plan
     }
 
     fun isAllowedProbeCommand(command: String, plan: Plan): Boolean = when (plan.kind) {
