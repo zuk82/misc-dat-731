@@ -8,7 +8,9 @@ import com.example.asu.prefs.UserPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -29,6 +31,11 @@ object PendingWorkResumer {
     private val started = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private const val TAG = "PendingWorkResumer"
+
+    /** Wait for the already launched recovery scan. Never start, cancel or claim work here. */
+    internal suspend fun awaitCurrentScan() {
+        requireNotNull(scope.coroutineContext[Job]).children.toList().joinAll()
+    }
 
     fun runOnce(appContext: Context) {
         if (!com.example.asu.ExecutionControl.allowed(appContext)) return

@@ -229,6 +229,9 @@ class ProviderDeviceTest {
             // Confirm an actual read after reboot, separately from the task under test.
             val prior = runCommand("test -e ~/asu-copy.txt", "resume-precondition")
             check(prior.isSuccess && prior.exitCode == 0)
+            // Publish this new READY fixture only after the process-start scan of old work.
+            // Otherwise that independent owner can claim it during the negative Chat check.
+            withTimeout(30000) { PendingWorkResumer.awaitCurrentScan() }
             val id = "ch16-read"
             val yesterday = YesterdayWork.period().last
             val previous = PlanStep("already","cek awal","runTermux","test -e ~/asu-copy.txt",
@@ -247,7 +250,6 @@ class ProviderDeviceTest {
             check(dao.getTask(id) == row && jobs.latestForStep(id, "remaining") == null)
             val reply = say("Lanjutkan tugas kemarin")
             check("Diperiksa 1 dari 1" in reply) { reply }
-            // Startup recovery can claim READY between the review and the Chat CAS.
             // Wait for the provider callback without submitting a second command.
             val finished = withTimeoutOrNull(30000) {
                 while (jobs.latestForStep(id,"remaining")?.isTerminal != true) delay(100)
