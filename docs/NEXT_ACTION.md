@@ -1,5 +1,9 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-025-R2 · PARTIAL · [Handoff](../audit/codex-025/HANDOFF.md) · [Validasi](../audit/codex-025/validation.json) · [Prioritas](../audit/codex-025/NEXT_ACTION.md)
+
+CI #71 lulus build dan API 33. API 29 terhenti saat persiapan Termux. Harness sesudah CI baru diuji lokal. Kuota WO-025 habis.
+
 ## WO-024-R1 · [Handoff](../audit/codex-024/HANDOFF.md) · [Bukti](../audit/codex-024/README.md) · [Prioritas](../audit/codex-024/NEXT_ACTION.md)
 
 ## WO-023 · PARTIAL · [Handoff](../audit/codex-023/HANDOFF.md) · [Bukti CI #65](../audit/codex-023/README.md) · [Prioritas](../audit/codex-023/NEXT_ACTION.md)

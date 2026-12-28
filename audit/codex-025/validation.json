@@ -1,0 +1,457 @@
+{
+  "work_order": "WO-ASU-CODEX-025-R2",
+  "base": "421c2044eac5c4de682dfc3ba977985bd6e6560a",
+  "source": "bcd3406a4c63b07f87f55057f0c4c7e51b0a97e1",
+  "ci_source": "016eeb071fb22276e2ddd597d9696745d20d009a",
+  "harness_after_ci": "6f2306fbcaec9942dd1cc2aeae4ab163c07673d5",
+  "harness_local_controls": "50/50",
+  "harness_avd": "NOT_EXECUTED",
+  "branch": "codex/asu-takeover-001",
+  "remaining_dispatches": 0,
+  "registers": {
+    "audit/codex-019/acceptance.tsv": {
+      "rows": 142,
+      "sha256": "2fff715062e8ed0c2d2f5477e1a4a0109078df2c1f18608ec75363559ede928f"
+    },
+    "audit/codex-019/blueprint-crosswalk.tsv": {
+      "rows": 147,
+      "sha256": "ac7050db932191c0ca19b746721c4b8e3e1eb024a41638f317d3979b6a5ed251"
+    },
+    "audit/codex-019/route-matrix.tsv": {
+      "rows": 9,
+      "sha256": "9e38298fc5c632f2202e41961f843d26cda2dc26e42cef4373e2070f80164e11"
+    },
+    "audit/codex-019/H09.tsv": {
+      "rows": 28,
+      "sha256": "a5e8e82dc5ccf8f3f2e6a34a59e35ad11096f2622e63a56164e6a426870e9698"
+    }
+  },
+  "local": {
+    "junit": {
+      "app": {
+        "suites": 283,
+        "tests": 2633,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "discovery": {
+        "suites": 14,
+        "tests": 293,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "identity": {
+      "inherited": 2919,
+      "sha256_inherited": "5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50",
+      "total": 2926,
+      "sha256": "1b8e866eae12185dbd2e9f1d8d827b9e3e2af2cb68ada9c749454a0892565e90",
+      "additions": [
+        "app\tcom.example.asu.chat.Android25Test\tcomposedChat",
+        "app\tcom.example.asu.chat.Challenge25Test\tpaired",
+        "app\tcom.example.asu.chat.Contract25Test\tunknownAndCancellation",
+        "app\tcom.example.asu.chat.Contract25Test\tsyntheticBodies",
+        "app\tcom.example.asu.chat.Contract25Test\tbindingAndMutationControls",
+        "app\tcom.example.asu.chat.Contract25Test\tmemoryAndExpiry",
+        "app\tcom.example.asu.chat.Mixed25Test\twiderStatus"
+      ]
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 267,
+      "rules": {
+        "ApplySharedPref": 7,
+        "OldTargetApi": 1,
+        "SdCardPath": 12,
+        "BatteryLife": 1,
+        "InflateParams": 1,
+        "RedundantLabel": 1,
+        "SelectedPhotoAccess": 1,
+        "UseSwitchCompatOrMaterialCode": 5,
+        "TrustAllX509TrustManager": 3,
+        "DataExtractionRules": 1,
+        "NotifyDataSetChanged": 2,
+        "ObsoleteSdkInt": 9,
+        "UseCompoundDrawables": 4,
+        "VectorPath": 2,
+        "DisableBaselineAlignment": 1,
+        "Overdraw": 10,
+        "UnusedResources": 16,
+        "IconLauncherShape": 5,
+        "IconLocation": 3,
+        "SmallSp": 2,
+        "Autofill": 4,
+        "SetTextI18n": 68,
+        "HardcodedText": 104,
+        "RelativeOverlap": 2,
+        "RtlSymmetry": 1,
+        "RtlEnabled": 1
+      }
+    },
+    "apk": {
+      "file": "aSu-WO-025-debug.apk",
+      "sha256": "f9d990de5a9b1c550801bee6e2150e91651d4be5b14da92bcf16653aabeb6edd",
+      "bytes": 33945556,
+      "v2": true,
+      "cert_sha256": "100f6482d4f6b7df415247b2233286faa798b9933a846b4457f516fa65717960"
+    },
+    "architecture": "2/2",
+    "CH24": "48/48",
+    "CH25": "32/32",
+    "mixed": "9/9",
+    "brief": [
+      "78/80",
+      "80/80"
+    ],
+    "routing": "30/30",
+    "forbidden_bytes": 0,
+    "authorized_bytes": 296,
+    "targets": [
+      "debug",
+      "release Kotlin",
+      "debug instrumentation",
+      "three fixtures"
+    ]
+  },
+  "ci": {
+    "52323792984": {
+      "conclusion": "failure",
+      "headSha": "98e234a5158d36fdb70278aaeb7efde889bdbd1a",
+      "jobs": [
+        {
+          "completedAt": "2026-12-28T15:27:20Z",
+          "conclusion": "failure",
+          "databaseId": 161824935280,
+          "name": "build",
+          "startedAt": "2026-12-28T15:15:41Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52323792984/job/161824935280"
+        },
+        {
+          "completedAt": "2026-12-28T15:22:43Z",
+          "conclusion": "success",
+          "databaseId": 161824935744,
+          "name": "restart (33)",
+          "startedAt": "2026-12-28T15:15:40Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52323792984/job/161824935744"
+        },
+        {
+          "completedAt": "2026-12-28T15:28:36Z",
+          "conclusion": "failure",
+          "databaseId": 161824935795,
+          "name": "restart (29)",
+          "startedAt": "2026-12-28T15:15:40Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52323792984/job/161824935795"
+        },
+        {
+          "completedAt": "2026-12-28T15:15:33Z",
+          "conclusion": "skipped",
+          "databaseId": 161824938135,
+          "name": "historical",
+          "startedAt": "2026-12-28T15:15:34Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52323792984/job/161824938135"
+        }
+      ],
+      "number": 69,
+      "status": "completed",
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52323792984",
+      "artifacts": [
+        {
+          "id": 18062438009,
+          "name": "test-summary",
+          "size_in_bytes": 3748,
+          "digest": "sha256:6e03a1def450bf5e2d91431a9ace1e6b5b75e9ec40e28c19996ff547c9f73cea",
+          "expires_at": "2027-01-04T15:27:14Z",
+          "expired": false
+        },
+        {
+          "id": 18062048815,
+          "name": "ch24-candidate",
+          "size_in_bytes": 1413,
+          "digest": "sha256:4f7e5a4b4f6ffebf1bc105fe55a4b18fbbbdc80e8ac735274b755a5201f818c6",
+          "expires_at": "2027-01-04T15:27:16Z",
+          "expired": false
+        },
+        {
+          "id": 18061983032,
+          "name": "device-proof-29",
+          "size_in_bytes": 1090529,
+          "digest": "sha256:b923bd90dc60aafbae14d1eb6b5a69fd8ebb56a9eddce6ff128a569bed2fbbe3",
+          "expires_at": "2027-01-04T15:28:32Z",
+          "expired": false
+        },
+        {
+          "id": 18060339448,
+          "name": "device-proof-33",
+          "size_in_bytes": 590220,
+          "digest": "sha256:d01ce56262243e9fc0957a6c61db6b581a98da702bb128a4642f0a0ec6031edb",
+          "expires_at": "2027-01-04T15:22:40Z",
+          "expired": false
+        }
+      ],
+      "junit": {
+        "app": {
+          "suites": 282,
+          "tests": 2632,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "discovery": {
+          "suites": 14,
+          "tests": 293,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "52326571691": {
+      "conclusion": "failure",
+      "headSha": "7568cdc78f248a71494f173dd20ed963c8660e6b",
+      "jobs": [
+        {
+          "completedAt": "2026-12-28T15:41:09Z",
+          "conclusion": "failure",
+          "databaseId": 161834529070,
+          "name": "build",
+          "startedAt": "2026-12-28T15:30:57Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52326571691/job/161834529070"
+        },
+        {
+          "completedAt": "2026-12-28T15:38:17Z",
+          "conclusion": "success",
+          "databaseId": 161834529591,
+          "name": "restart (33)",
+          "startedAt": "2026-12-28T15:30:59Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52326571691/job/161834529591"
+        },
+        {
+          "completedAt": "2026-12-28T15:45:12Z",
+          "conclusion": "success",
+          "databaseId": 161834529700,
+          "name": "restart (29)",
+          "startedAt": "2026-12-28T15:30:59Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52326571691/job/161834529700"
+        },
+        {
+          "completedAt": "2026-12-28T15:30:52Z",
+          "conclusion": "skipped",
+          "databaseId": 161834531567,
+          "name": "historical",
+          "startedAt": "2026-12-28T15:30:52Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52326571691/job/161834531567"
+        }
+      ],
+      "number": 70,
+      "status": "completed",
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52326571691",
+      "artifacts": [
+        {
+          "id": 18064730763,
+          "name": "device-proof-29",
+          "size_in_bytes": 1087865,
+          "digest": "sha256:1e23c4945c5568da037695c817bd5aba82d8065c72ee3087a47c2b7baf3ef35a",
+          "expires_at": "2027-01-04T15:45:08Z",
+          "expired": false
+        },
+        {
+          "id": 18063312162,
+          "name": "ch24-candidate",
+          "size_in_bytes": 1409,
+          "digest": "sha256:2ca95980b710366750294d9e1ff392cc4278f5de1143bdb2e12b5335b25a1b09",
+          "expires_at": "2027-01-04T15:41:06Z",
+          "expired": false
+        },
+        {
+          "id": 18062713314,
+          "name": "test-summary",
+          "size_in_bytes": 3752,
+          "digest": "sha256:a4da23fed985b6a06419dd04a2e71e6464eec307ede40ac3d503bf7cde55c546",
+          "expires_at": "2027-01-04T15:41:05Z",
+          "expired": false
+        },
+        {
+          "id": 18062029050,
+          "name": "device-proof-33",
+          "size_in_bytes": 587339,
+          "digest": "sha256:17b503f50875963585e322425a4914bd6efb54c3049f26c45b3cb27f5b273d56",
+          "expires_at": "2027-01-04T15:38:14Z",
+          "expired": false
+        }
+      ],
+      "junit": {
+        "app": {
+          "suites": 283,
+          "tests": 2633,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "discovery": {
+          "suites": 14,
+          "tests": 293,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "52344603432": {
+      "conclusion": "failure",
+      "headSha": "016eeb071fb22276e2ddd597d9696745d20d009a",
+      "jobs": [
+        {
+          "completedAt": "2026-12-28T17:26:27Z",
+          "conclusion": "success",
+          "databaseId": 161896359842,
+          "name": "build",
+          "startedAt": "2026-12-28T17:11:14Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/job/161896359842"
+        },
+        {
+          "completedAt": "2026-12-28T17:17:35Z",
+          "conclusion": "success",
+          "databaseId": 161896360157,
+          "name": "restart (33)",
+          "startedAt": "2026-12-28T17:11:13Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/job/161896360157"
+        },
+        {
+          "completedAt": "2026-12-28T17:20:38Z",
+          "conclusion": "failure",
+          "databaseId": 161896360698,
+          "name": "restart (29)",
+          "startedAt": "2026-12-28T17:11:22Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/job/161896360698"
+        },
+        {
+          "completedAt": "2026-12-28T17:11:07Z",
+          "conclusion": "skipped",
+          "databaseId": 161896362623,
+          "name": "historical",
+          "startedAt": "2026-12-28T17:11:08Z",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/job/161896362623"
+        }
+      ],
+      "number": 71,
+      "status": "completed",
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52344603432",
+      "artifacts": [
+        {
+          "id": 18072225997,
+          "name": "device-proof-29",
+          "size_in_bytes": 1089047,
+          "digest": "sha256:4caaecd59646124558e20fdc9e7c8b3a5555e5a6d46eecb0433e6fc1ff278668",
+          "expires_at": "2027-01-04T17:20:32Z",
+          "expired": false
+        },
+        {
+          "id": 18072031576,
+          "name": "lint-index",
+          "size_in_bytes": 2140,
+          "digest": "sha256:fe76964c775abf909c74890b3c7013d5a1bb798a4edbfcb02bb9a5fd4cb696e3",
+          "expires_at": "2027-01-04T17:26:21Z",
+          "expired": false
+        },
+        {
+          "id": 18071951347,
+          "name": "test-summary",
+          "size_in_bytes": 3748,
+          "digest": "sha256:4c758cd13aa423cb7deb4c73666e936e266a398e075d279eb435b53f5e0090a6",
+          "expires_at": "2027-01-04T17:22:47Z",
+          "expired": false
+        },
+        {
+          "id": 18071802231,
+          "name": "ch24-candidate",
+          "size_in_bytes": 1417,
+          "digest": "sha256:08f9a3e74582e34f2089049fe58fb15de5106a5c5c478a3cff841c48169c6dac",
+          "expires_at": "2027-01-04T17:22:49Z",
+          "expired": false
+        },
+        {
+          "id": 18070573848,
+          "name": "misc-dat-731-debug-apk",
+          "size_in_bytes": 16621890,
+          "digest": "sha256:48c9139d184024576d0f97d61649f9e1148cf867f813c4e2367266b5eb43b399",
+          "expires_at": "2026-12-31T17:26:22Z",
+          "expired": false
+        },
+        {
+          "id": 18069853871,
+          "name": "device-proof-33",
+          "size_in_bytes": 580316,
+          "digest": "sha256:1436fc8dcb0b0c06ffb09d364dbbf4a79820638d354272f299d4739c5f5d0b22",
+          "expires_at": "2027-01-04T17:17:33Z",
+          "expired": false
+        }
+      ],
+      "junit": {
+        "app": {
+          "suites": 283,
+          "tests": 2633,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "discovery": {
+          "suites": 14,
+          "tests": 293,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "matches_local_suite_counts": true,
+      "apk": {
+        "file": "ci-52344603432.apk",
+        "sha256": "fe8b4930d1bf81e1f86630bb658fb937b9fb2b4de1f46e150aae2e7a9436b26c",
+        "bytes": 32786848,
+        "v2": true,
+        "cert_sha256": "7c5c1ba71ea79d9d885e09ed7077da81de5fb9279dc7ec91793743b682eafa34"
+      },
+      "lint": {
+        "errors": 0,
+        "warnings": 278,
+        "rules": {
+          "ApplySharedPref": 7,
+          "OldTargetApi": 1,
+          "SdCardPath": 12,
+          "BatteryLife": 1,
+          "InflateParams": 1,
+          "RedundantLabel": 1,
+          "SelectedPhotoAccess": 1,
+          "UseSwitchCompatOrMaterialCode": 5,
+          "GradleDependency": 11,
+          "TrustAllX509TrustManager": 3,
+          "DataExtractionRules": 1,
+          "NotifyDataSetChanged": 2,
+          "ObsoleteSdkInt": 9,
+          "UseCompoundDrawables": 4,
+          "VectorPath": 2,
+          "DisableBaselineAlignment": 1,
+          "Overdraw": 10,
+          "UnusedResources": 16,
+          "IconLauncherShape": 5,
+          "IconLocation": 3,
+          "SmallSp": 2,
+          "Autofill": 4,
+          "SetTextI18n": 68,
+          "HardcodedText": 104,
+          "RelativeOverlap": 2,
+          "RtlSymmetry": 1,
+          "RtlEnabled": 1
+        }
+      }
+    }
+  },
+  "not_executed": [
+    "physical device",
+    "24h Termux soak",
+    "paid providers",
+    "owner acceptance V12",
+    "production release"
+  ]
+}

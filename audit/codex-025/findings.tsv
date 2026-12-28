@@ -11,3 +11,4 @@ id	status	symptom	correction	proof
 25-10	VERIFIED_LOCALLY	Tidak ada bukti file untuk hasil umum	Ringkasan proses terikat sesi dengan batas bukti	FileEffects, Android25Test, Brief 26
 25-11	VERIFIED_LOCALLY	Tanggal hasil tidak diperiksa	Cocokkan waktu catatan sesi sebelum laporan	TermuxJobManager, Android25Test, Brief 28
 25-12	PARTIAL	Biaya JVM semula tercampur build	Uji ulang terisolasi dan bergantian	performance.json. Biaya ponsel belum diukur
+25-13	BLOCKED	API 29 #71 kehilangan proses sebelum input	Tunggu shell sebelum UI dan batasi peluncuran ulang	6f2306f lokal 50 kontrol sintetis lulus. Belum diuji kembali pada emulator

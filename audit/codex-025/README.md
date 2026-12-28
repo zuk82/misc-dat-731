@@ -45,3 +45,7 @@ Pengukuran awal saat aktivitas build menunjukkan p95 sekitar 0,506 ke 0,947 ms. 
 ## Lingkup yang dipertahankan
 
 [142 penerimaan](../codex-019/acceptance.tsv) · [147 persyaratan pelengkap](../codex-019/blueprint-crosswalk.tsv) · [9 rute](../codex-019/route-matrix.tsv) · [28 H09](../codex-019/H09.tsv) · [tambahan H09](../codex-020/H09.tsv). Ini register historis bertumpang tindih. Mempertahankan register tidak memverifikasi semua rute atau fitur di perangkat. Instalasi baru tetap OFF. V12 khusus Project Owner. Tidak ada perubahan hak, merge, rilis atau layanan berbayar.
+
+## Validasi akhir · PARTIAL
+
+[CI #71](https://github.com/zuk82/misc-dat-731/actions/runs/52344603432) gagal pada persiapan Termux API 29 sebelum pengujian provider. Build Android, 2926/2926 tes dan API 33 lulus. Lint CI 0 error dan 278 peringatan. Perbaikan harness sesudah CI lulus 50 kontrol lokal, belum diuji pada AVD. Bukti Termux #70 tidak dipindahkan ke R2. [Identitas tes](identities.json) · [Verifikasi APK](HANDOFF.md) · [Manifest](evidence-manifest.json) · [Batas verifikasi](NEXT_ACTION.md).

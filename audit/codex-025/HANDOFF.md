@@ -13,7 +13,7 @@
 | WO-025-R2 | bcd3406a4c63b07f87f55057f0c4c7e51b0a97e1 | VERIFIED_LOCALLY. 26 metode terarah termasuk probe Matrix25 sementara. Regresi tanpa probe 2926/2926, 297 suite. Brief 80/80 |
 | Kandidat CI | 016eeb071fb22276e2ddd597d9696745d20d009a | [#71](https://github.com/zuk82/misc-dat-731/actions/runs/52344603432) identik dengan R2 untuk seluruh kode, tes dan workflow. Hanya audit berubah |
 
-[Analisis defect](ROOT_CAUSE_ANALYSIS.md) · [Pemetaan A007 dan rollback](architecture-decisions.md) · [Kontrak](goal-contract.md). Perubahan setelah kandidat CI hanya dokumentasi atau bukti. Tidak ada kuota tersisa. Jangan mengirim workflow keempat.
+[Analisis defect](ROOT_CAUSE_ANALYSIS.md) · [Pemetaan A007 dan rollback](architecture-decisions.md) · [Kontrak](goal-contract.md). Perubahan setelah kandidat CI terbatas pada dokumentasi, bukti dan tiga skrip pengujian emulator di 6f2306f. Source aplikasi tetap sama. Tidak ada kuota tersisa. Jangan mengirim workflow keempat.
 
 ## Reproduksi lokal
 
@@ -45,7 +45,10 @@ Untuk pengukuran terisolasi jalankan bash audit/codex-025/measure-isolated.sh da
 
 ```bash
 git diff --exit-code bcd3406 016eeb0 -- . ':!audit/codex-025'
-git diff --exit-code 016eeb0 HEAD -- . ':!audit/codex-025' ':!docs/NEXT_ACTION.md'
+git diff --exit-code 016eeb0 HEAD -- app discovery .github
+git diff --name-only 016eeb0 HEAD -- tools
+bash tools/test-terminal-bootstrap.sh
+python3 tools/test-terminal-ready.py
 sha256sum -c audit/codex-025/CH25.sha256
 (cd audit/codex-025 && sha256sum -c SHA256SUMS.txt)
 ```
@@ -56,3 +59,15 @@ Paket com.example.asu.qxpdjj, versi 0.2 kode 2, min API 29, target 33. Instalasi
 
 - SHA-256 APK lokal f9d990de5a9b1c550801bee6e2150e91651d4be5b14da92bcf16653aabeb6edd
 - SHA-256 sertifikat lokal 100f6482d4f6b7df415247b2233286faa798b9933a846b4457f516fa65717960
+- [APK CI #71](https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/artifacts/18070573848) fe8b4930d1bf81e1f86630bb658fb937b9fb2b4de1f46e150aae2e7a9436b26c
+- SHA-256 sertifikat CI 7c5c1ba71ea79d9d885e09ed7077da81de5fb9279dc7ec91793743b682eafa34
+
+Kedua APK lolos skema v2, zipalign dan uji ZIP. Artefak APK CI dijadwalkan kedaluwarsa 31 Desember 2026 pukul 17.26 UTC. Lima artefak lainnya pada 4 Januari 2027 UTC. Seluruh 14 arsip #69–71 lolos verifikasi digest GitHub dan CRC. Metadata lengkap di validation.json. ZIP bukti menyertakan hasil terpilih, inventaris internal dan patch tanpa kunci. Simpan kedua APK, ZIP dan checksum distribusi yang terpisah. GitHub memuat bukti tersaring dan identitas, tanpa berkas APK besar.
+
+## Putusan akhir · PARTIAL
+
+- VERIFIED_CI pada [build](https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/job/161896359842). 2926/2926, nol error, gagal dan skip JUnit. Ringkasan 297 suite identik dengan lokal. Digest seluruh kasus serta subset warisan cocok. CH24 48/48, CH25 32/32. Lint 0 error, 278 peringatan. Selisih 11 GradleDependency dari lokal. [Gate](ci71-build.txt).
+- VERIFIED_EMULATOR pada [API 33](https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/job/161896360157). Navigasi, vision, restart, reboot, penerima uji, penolakan, penggantian disetujui, hasil salah, terlambat dan kematian pemanggil tanpa replay. [Bukti](ci71-api33.txt).
+- PARTIAL pada [API 29](https://github.com/zuk82/misc-dat-731/actions/runs/52344603432/job/161896360698). Upgrade, navigasi dan T40 berhasil. Persiapan Termux gagal sebelum instrumentasi. H09 pada #71 NOT_EXECUTED. VERIFIED_REAL_PROVIDER terbatas pada #70 untuk Termux 0.118.3 termasuk empat interupsi tanpa replay. Diagnostik hard link lama link_denied. Tidak ada klaim hard link berhasil. [Diagnosis dan perbaikan lokal](ROOT_CAUSE_ANALYSIS.md).
+- Run #71 berstatus failure. Dua dari tiga job wajib lulus. Replay historical opsional tidak diaktifkan. Tidak ada dispatch keempat. Perbaikan harness 6f2306f hanya VERIFIED_LOCALLY, [50 kontrol](bootstrap-controls.txt). Verifikasi ulang di emulator BLOCKED pada mandat ini.
+- VERIFIED_PHYSICAL_DEVICE tidak diklaim. Uji ponsel fisik, Termux 24 jam nyata, layanan berbayar, rilis dan V12 NOT_EXECUTED. [Prioritas selanjutnya](NEXT_ACTION.md).
