@@ -1707,10 +1707,18 @@ class AsuChatOrchestrator(
             !frame.planOnly && ModeStore(context).get() != AsuMode.ON && LocalAdvice.parse(text) is LocalAdvice.Battery
         val budgetCorrection = focus.budgetCorrection(frame,scope)
         val timerAtEntry = countdown.reference(entryTicket)
-        if (budgetCorrection != null && timerAtEntry != null) {
+        val ambiguousTimer = timerAtEntry != null && frame.tasks.singleOrNull()?.let {
+            it.op == GoalFrame.Op.REPLACE && it.reference == "previous" && !it.denied && !frame.planOnly
+        } == true
+        val persistent = ambiguousTimer && withContext(Dispatchers.IO) {
+            runCatching { Reminders.last(context,entryTicket,true) == Reminders.Delivery.SCHEDULED }.getOrDefault(true)
+        }
+        if (ambiguousTimer && (budgetCorrection != null || persistent)) {
             withContext(Dispatchers.Main) {
                 if (ExecutionControl.valid(context,entryTicket))
-                    listener.onAiMessageAdded("Durasi yang ingin diubah milik timer Chat atau agenda fokus?")
+                    listener.onAiMessageAdded("Durasi yang ingin diubah milik " +
+                        listOfNotNull("timer Chat","agenda fokus".takeIf { budgetCorrection != null },
+                            "timer persisten".takeIf { persistent }).joinToString(" atau ") + "?")
             }
             return
         }
@@ -1724,15 +1732,15 @@ class AsuChatOrchestrator(
             fun current() = ExecutionControl.valid(context,entryTicket) && identity == prefs.recoveryScope() &&
                 generation == AuthorizationGeneration.snapshot()
             job.ensureActive()
-            val consultation = frame.tasks.all { it.op in setOf(GoalFrame.Op.WORK,GoalFrame.Op.POWER,
-                GoalFrame.Op.CALC,GoalFrame.Op.NOTE) }
-            fun allowed(): Boolean {
+            fun permitted(task: GoalFrame.Task): Boolean {
                 job.ensureActive()
-                return current() && (consultation || ModeStore(context).get() == AsuMode.ON)
+                return task.op in setOf(GoalFrame.Op.WORK,GoalFrame.Op.POWER,GoalFrame.Op.CALC,GoalFrame.Op.NOTE) ||
+                    ModeStore(context).get() == AsuMode.ON
             }
             val outcomes = withContext(Dispatchers.IO + ExecutionControl.element(entryTicket)) {
                 val strategy = if (frame.payload.memory) countdown.strategy else ReadStrategy()
-                countdown.execute(entryTicket,frame,::allowed,timerAtEntry) { task ->
+                countdown.execute(entryTicket,frame,::current,timerAtEntry,::permitted) { task ->
+                    fun allowed() = current() && permitted(task)
                     if (task.op == GoalFrame.Op.WORK) {
                         val held = Countdown.Outcome(Countdown.State.HELD,"Pekerjaan profil belum dapat diperiksa.")
                         if (identity == null || !allowed()) held else withCancellationSafeFallback(held) {

@@ -66,6 +66,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
 
     suspend fun execute(owner: ExecutionControl.Ticket, frame: GoalFrame, current: () -> Boolean,
                         expected: Identity? = reference(owner),
+                        permitted: (GoalFrame.Task) -> Boolean = { true },
                         route: suspend (GoalFrame.Task) -> Outcome?): List<Outcome> = turns.withLock {
         val plan = LocalProjection(frame)
         val dispatched = mutableSetOf<Triple<String,String,String>>()
@@ -111,7 +112,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             return@withLock coroutineScope {
                 plan.entries.map { entry ->
                     async {
-                        if (!current()) held("Periksa sesi dan mode ON.")
+                        if (!current() || !permitted(entry.node.task)) held("Periksa sesi dan mode ON.",Hold.AUTHORITY)
                         else {
                             trace(entry,identity(entry),Phase.ADAPTER)
                             route(entry.node.task) ?: held("Pembacaan perangkat belum tersedia.")
@@ -137,6 +138,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         }
         val timeConflict = replacement.isNotEmpty() && correction == null && revising == null || starts.size > 1
         val preview = frame.planOnly
+        var clarified = false
         for (entry in plan.entries) {
             val node = entry.node
             val id = identity(entry)
@@ -189,14 +191,17 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 return admitted
             }
             val outcome = when {
-                !current() -> held("Periksa sesi, kontrol dan mode ON.",Hold.AUTHORITY)
+                !current() || !permitted(task) -> held("Periksa sesi, kontrol dan mode ON.",Hold.AUTHORITY)
                 task.op == Op.OTHER -> held("Langkah ${node.id} ditahan. Tindakan atau sasaran belum jelas.",Hold.MISSING)
                 task.op == Op.CHOICE -> held("Yang ingin dihentikan ${task.value.replace("/"," atau ")}?")
                 task.denied -> held("Larangan dipertahankan • ${label.trim()}.",Hold.CONSTRAINT)
                 task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.",Hold.CONSTRAINT)
                 task.exception || frame.tasks.any(resolved::conflicts) -> held("$step ditahan karena larangan.",Hold.CONSTRAINT)
                 !preview && timeConflict && task.op in setOf(Op.START,Op.REPLACE,Op.EXTEND,Op.STOP) ->
-                    held("Timer Chat yang mana yang ingin diubah? Periksa timer dan durasinya.",Hold.MISSING)
+                    if (clarified) held("Perubahan timer ditahan.",Hold.MISSING) else {
+                        clarified = true
+                        held("Durasi mana yang dimaksud untuk timer Chat?",Hold.MISSING)
+                    }
                 preview -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.",Hold.PREVIEW)
                 blocked != null ->
                     held("$step ditahan sampai langkah $blocked terverifikasi.",Hold.DEPENDENCY)
@@ -225,7 +230,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 }
                 task === revising -> {
                     trace(entry,id,Phase.ADAPTER)
-                    change(owner,task,current,id) { admit() }
+                    change(owner,task,{ current() && permitted(task) },id) { admit() }
                 }
                 task.op == Op.REPLACE && results.getOrNull(index-1)?.state != State.VERIFIED ->
                     held("Ralat ditahan karena timer belum terverifikasi.")
@@ -238,7 +243,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     held("Objek mana yang ingin dihentikan, timer Chat atau tugas lain?")
                 task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) -> {
                     trace(entry,id,Phase.ADAPTER)
-                    change(owner,resolved,current,id) { admit() }
+                    change(owner,resolved,{ current() && permitted(resolved) },id) { admit() }
                 }
                 owner.owner == null -> held("Sesi tidak tersedia.",Hold.AUTHORITY)
                 entry.writes && !dispatched.add(key) ->
@@ -317,7 +322,11 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             " detik. Ketik “cek timer”. Tanpa bunyi atau notifikasi. Berakhir saat proses ditutup.",attempted)
     }
 
-    @Synchronized fun answer(owner: ExecutionControl.Ticket, goal: LocalGoal, enabled: Boolean): String {
+    fun answer(owner: ExecutionControl.Ticket, goal: LocalGoal, enabled: Boolean): String = kotlinx.coroutines.runBlocking {
+        turns.withLock { legacyAnswer(owner,goal,enabled) }
+    }
+
+    private fun legacyAnswer(owner: ExecutionControl.Ticket, goal: LocalGoal, enabled: Boolean): String {
         val op = when (goal.capability) {
             "timer","mixed" -> Op.START
             "stopClock" -> Op.STOP

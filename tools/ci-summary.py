@@ -173,7 +173,16 @@ new24 = {"app\tcom.example.asu.chat.Adaptive24Test\t"+method+suffix
 new24.update("app\tcom.example.asu.chat.ReadStrategyTest\t"+method for method in
              ("permissionAndCapabilityBoundaries","cancellationAndRevocation","correctionBelongsToItsObject"))
 new24.update("app\tcom.example.asu.chat.Challenge24Test\t"+method for method in ("contracts","mutationGuards"))
-prior65 = [entry for entry in identities if entry not in new24]
+new25 = {"app\tcom.example.asu.chat.Challenge25Test\tpaired",
+         "app\tcom.example.asu.chat.Android25Test\tcomposedChat"}
+new25.update("app\tcom.example.asu.chat.Contract25Test\t"+name for name in
+             ("bindingAndMutationControls","unknownAndCancellation","memoryAndExpiry","syntheticBodies"))
+prior68 = [entry for entry in identities if entry not in new25]
+digest68 = hashlib.sha256("\n".join(sorted(prior68)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in new25) or len(prior68)!=2919 or digest68!="5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50":
+    raise SystemExit("WO25 controls or CI68 identities changed " + digest68)
+print("JUNIT CI68",len(prior68),digest68)
+prior65 = [entry for entry in prior68 if entry not in new24]
 digest65 = hashlib.sha256("\n".join(sorted(prior65)).encode()).hexdigest()
 if any(identities.count(case) != 1 for case in new24) or len(prior65)!=2904 or digest65!="44a3094256ad9bef8924173665efabc1708f319f457eaea78426ab45d9aafcbd":
     raise SystemExit("WO24 controls or CI65 identities changed " + digest65)
@@ -261,3 +270,14 @@ print("CH23 matched 60 contracts including 12 partial recovery cases")
 import subprocess
 import sys
 subprocess.run([sys.executable, "tools/ch24-report.py", "candidate"], check=True)
+
+subprocess.run(["sha256sum","-c","audit/codex-025/CH25.sha256"],check=True)
+data25 = r1_lines("Challenge25Test","CH25")
+ids25 = [r.split("\t")[0] for r in Path("app/src/test/resources/challenge25.tsv").read_text().splitlines()[1:]]
+if len(ids25)!=32 or [r[1] for r in data25]!=ids25 or any(r[5]!="true" for r in data25):
+    raise SystemExit("CH25 incomplete")
+bodies = r1_lines("Contract25Test","BODY25")
+if len(bodies)!=12 or any((int(row[4])>0)!=(row[3]=="2") for row in bodies):
+    raise SystemExit("CH25 synthetic transport failed")
+print("CH25 paired 32/32, forbidden body bytes",sum(int(r[4]) for r in bodies if r[3]!="2"),
+      "authorized body bytes",sum(int(r[4]) for r in bodies if r[3]=="2"))

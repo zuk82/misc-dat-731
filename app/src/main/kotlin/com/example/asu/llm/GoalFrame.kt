@@ -199,8 +199,8 @@ private object GoalClauses {
         // Inside a larger request it must not hijack an agenda or work budget.
         val single = tasks.singleOrNull()?.op
         // Leave agenda, dated reviews and compound advice on their richer surfaces.
-        val work = tasks.any { it.op == Op.WORK } &&
-            tasks.none { it.op == Op.OTHER && it.value.contains(Regex("""(?i)\b(?:agenda|prioritas|kemarin|fokus|jadwal)\b""")) }
+        val work = tasks.any { it.op == Op.WORK } && tasks.none { it.op == Op.OTHER } &&
+            !raw.trim().equals("status tugas",true)
         val device = work || single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
             tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
             Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
@@ -275,7 +275,7 @@ private object GoalClauses {
         if (Regex("""(?:berapa (?:persen )?(?:sisa )?|status )(?:baterai|batre)(?:ku|nya)?(?: sekarang)?""").matches(line))
             return GoalFrame.Task(Op.POWER)
         if (Regex("""(?:(?:cek|lihat|periksa|tampilkan) (?:status )?|status )(?:tugas|pekerjaan|kerjaan)(?:ku| saya)?(?: yang)? (?:tertunda|belum selesai|pending)""").matches(line) ||
-            line in setOf("status pekerjaan","cek status pekerjaan","periksa status tugas","cek status tugas"))
+            line in setOf("status pekerjaan","cek status pekerjaan","periksa status tugas","cek status tugas","status tugas"))
             return GoalFrame.Task(Op.WORK)
         if (line in setOf("cek volume media","lihat volume media","periksa volume media","berapa volume media"))
             return GoalFrame.Task(Op.MEDIA_LEVEL)
