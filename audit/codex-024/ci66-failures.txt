@@ -1,0 +1,26 @@
+com.example.asu.chat.BriefOutcomeTest > localOutcomes FAILED
+    java.util.concurrent.ExecutionException at BriefOutcomeTest.kt:89
+        Caused by: java.lang.IllegalStateException at BriefOutcomeTest.kt:32
+            Caused by: java.lang.IllegalStateException at BriefOutcomeTest.kt:86
+com.example.asu.chat.ChallengeChatTest > independentDecisions FAILED
+    java.lang.AssertionError at ChallengeChatTest.kt:43
+com.example.asu.chat.ChallengeChatTest > localOutcomes FAILED
+    java.lang.AssertionError at ChallengeChatTest.kt:43
+com.example.asu.chat.ChatProbe22Test > effects[29] FAILED
+    java.util.concurrent.ExecutionException at ChatProbe22Test.kt:94
+        Caused by: java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+            Caused by: java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+com.example.asu.chat.FieldChatTest > localOutcomes FAILED
+    java.util.concurrent.ExecutionException at FieldChatTest.kt:104
+        Caused by: java.lang.IllegalStateException at FieldChatTest.kt:40
+com.example.asu.specialist.BriefIntegrationTest > localReasoningDoesNotDependOnExecutionMode FAILED
+    java.util.concurrent.ExecutionException at BriefIntegrationTest.kt:59
+        Caused by: java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+            Caused by: java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+com.example.asu.termux.TermuxProtocolTest > rotationAfterCreationInvalidatesSplitDispatchAndStatus FAILED
+    java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+        Caused by: java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+com.example.asu.termux.TermuxProtocolTest > maskedJournalCannotBecomeAnExecutableCommand FAILED
+    java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+        Caused by: java.lang.UnsatisfiedLinkError at SQLiteConnectionNatives.java:-2
+2625 tests completed, 8 failed

@@ -1,0 +1,240 @@
+{
+  "source": "f214cf43c80e5d04717dc36b4c4dc7d4681fcb46",
+  "github_runs": [
+    {
+      "run_id": 52302503734,
+      "run": 66,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52302503734",
+      "sha": "c59c0816a336975bd0a312d7229622b76923b511",
+      "status": "failure",
+      "jobs": [
+        {
+          "name": "historical (checkpoint, 7bd4b999b32500a66a81e0ed6b396dcae3d1814d)",
+          "id": 161752619304,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52302503734/job/161752619304"
+        },
+        {
+          "name": "restart (29)",
+          "id": 161752619878,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52302503734/job/161752619878"
+        },
+        {
+          "name": "build",
+          "id": 161752619964,
+          "status": "failure",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52302503734/job/161752619964"
+        },
+        {
+          "name": "restart (33)",
+          "id": 161752619976,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52302503734/job/161752619976"
+        },
+        {
+          "name": "historical (baseline, 8fec0a9f3e44be3a2c7a218a5b192ab0b1278269)",
+          "id": 161752620094,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52302503734/job/161752620094"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 18054395462,
+          "name": "ch24-checkpoint",
+          "digest": "sha256:2c01ac8950e184da7aa98220bb91387a599498c4f8fb5ef96f16aad444f19845",
+          "size_in_bytes": 951,
+          "expires_at": "2027-01-04T13:18:01Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18053786455,
+          "name": "device-proof-33",
+          "digest": "sha256:10ee99abdcaf4bc8e6c1bee7379ec97934a98b167d434734f6786b359b7a8403",
+          "size_in_bytes": 582709,
+          "expires_at": "2027-01-04T13:20:01Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18052593152,
+          "name": "test-summary",
+          "digest": "sha256:55e52571b1e508950ee7b850ca01b5b51e6e808c262eab1d8ce7ba4f58531a67",
+          "size_in_bytes": 3741,
+          "expires_at": "2027-01-04T13:24:13Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18052383326,
+          "name": "ch24-baseline",
+          "digest": "sha256:946d928838e7c81d7ebb1eea2c214a86dd07be6ca4c3720715f6d9d3930cebce",
+          "size_in_bytes": 953,
+          "expires_at": "2027-01-04T13:17:17Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18051854722,
+          "name": "device-proof-29",
+          "digest": "sha256:29a8a4f63a055c3112d20b100e596202df3e41a1d0f0857616b3319051a0b32d",
+          "size_in_bytes": 1084269,
+          "expires_at": "2027-01-04T13:28:10Z",
+          "retrieved_crc_sha256": "PASS"
+        }
+      ]
+    },
+    {
+      "run_id": 52304951913,
+      "run": 67,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52304951913",
+      "sha": "f23c6753a4fe9b805d5584ba61d60de04a0df11d",
+      "status": "failure",
+      "jobs": [
+        {
+          "name": "restart (33)",
+          "id": 161760853871,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52304951913/job/161760853871"
+        },
+        {
+          "name": "build",
+          "id": 161760854313,
+          "status": "failure",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52304951913/job/161760854313"
+        },
+        {
+          "name": "restart (29)",
+          "id": 161760854491,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52304951913/job/161760854491"
+        },
+        {
+          "name": "historical",
+          "id": 161760856659,
+          "status": "skipped",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52304951913/job/161760856659"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 18056030027,
+          "name": "test-summary",
+          "digest": "sha256:8255141d1765950e53c06795b5f9a46328b1326bf04aec6adca2cc3c6f9864c7",
+          "size_in_bytes": 3720,
+          "expires_at": "2027-01-04T13:39:36Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18055860331,
+          "name": "ch24-candidate",
+          "digest": "sha256:b496d9ecbc2d516e199478b6dbdd9267202eaae8af6395a4ac8034971c7457d9",
+          "size_in_bytes": 1404,
+          "expires_at": "2027-01-04T13:39:37Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18055815688,
+          "name": "device-proof-29",
+          "digest": "sha256:bffc6c7722a6c1e8908dbe8b7c37acd9c8abbfd144c130dcd7df47e46bbc9c38",
+          "size_in_bytes": 1089712,
+          "expires_at": "2027-01-04T13:41:55Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18055490354,
+          "name": "device-proof-33",
+          "digest": "sha256:770d845df15bf0cc7f852e30a194ad6393c4eb3fb513bfc6321a8f9b383d4d57",
+          "size_in_bytes": 586304,
+          "expires_at": "2027-01-04T13:36:13Z",
+          "retrieved_crc_sha256": "PASS"
+        }
+      ]
+    },
+    {
+      "run_id": 52307383435,
+      "run": 68,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52307383435",
+      "sha": "f214cf43c80e5d04717dc36b4c4dc7d4681fcb46",
+      "status": "success",
+      "jobs": [
+        {
+          "name": "build",
+          "id": 161769102162,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52307383435/job/161769102162"
+        },
+        {
+          "name": "restart (29)",
+          "id": 161769102650,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52307383435/job/161769102650"
+        },
+        {
+          "name": "restart (33)",
+          "id": 161769102695,
+          "status": "success",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52307383435/job/161769102695"
+        },
+        {
+          "name": "historical",
+          "id": 161769104083,
+          "status": "skipped",
+          "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52307383435/job/161769104083"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 18057380082,
+          "name": "misc-dat-731-debug-apk",
+          "digest": "sha256:aabbdf6db1247e280029d8cd4c121eda1dec58889ad14fff1a40efea280134fa",
+          "size_in_bytes": 16578904,
+          "expires_at": "2026-12-31T13:58:13Z",
+          "retrieved_crc_sha256": "PASS",
+          "apk_sha256": "519436b565c99d8fa7b5f7a0fb5b6ff19b3cbbe3924c32557b24b7a890facb73"
+        },
+        {
+          "id": 18056661001,
+          "name": "test-summary",
+          "digest": "sha256:e1af5888faed238ea8eed586d767fc58d4066c44e48fbd4c95ea5c2c98f6946f",
+          "size_in_bytes": 3720,
+          "expires_at": "2027-01-04T13:54:47Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18056171240,
+          "name": "device-proof-29",
+          "digest": "sha256:6ce0aeafef79cd54dd9a5600d84f63f6ef143d76b8665770b9debbdd18b80098",
+          "size_in_bytes": 1085686,
+          "expires_at": "2027-01-04T13:55:07Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18055332264,
+          "name": "device-proof-33",
+          "digest": "sha256:b8683b4b5241b197457eb66573b3aa3298ddafc89a3392024b0628f9037fed53",
+          "size_in_bytes": 579861,
+          "expires_at": "2027-01-04T13:50:13Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18055322894,
+          "name": "ch24-candidate",
+          "digest": "sha256:841dd4c5c03c216bcf6f359268510ec41e144da482d53e87ae122c949d1ba678",
+          "size_in_bytes": 1415,
+          "expires_at": "2027-01-04T13:54:47Z",
+          "retrieved_crc_sha256": "PASS"
+        },
+        {
+          "id": 18055284729,
+          "name": "lint-index",
+          "digest": "sha256:511e59cffa73f5c8baf1671a8505961787ea007d4e5ed15ee98a09fc83740e1f",
+          "size_in_bytes": 2140,
+          "expires_at": "2027-01-04T13:58:12Z",
+          "retrieved_crc_sha256": "PASS"
+        }
+      ]
+    }
+  ],
+  "apk_sha256": "519436b565c99d8fa7b5f7a0fb5b6ff19b3cbbe3924c32557b24b7a890facb73",
+  "archive": "ASU-WO-024-R1-EVIDENCE.zip",
+  "integrity": "SHA256SUMS.txt covers all sibling evidence files except itself. Distribution hashes are outside the ZIP to avoid self-reference."
+}

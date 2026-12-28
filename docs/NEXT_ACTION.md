@@ -1,5 +1,7 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-024-R1 · [Handoff](../audit/codex-024/HANDOFF.md) · [Bukti](../audit/codex-024/README.md) · [Prioritas](../audit/codex-024/NEXT_ACTION.md)
+
 ## WO-023 · PARTIAL · [Handoff](../audit/codex-023/HANDOFF.md) · [Bukti CI #65](../audit/codex-023/README.md) · [Prioritas](../audit/codex-023/NEXT_ACTION.md)
 
 ## WO-022 · [Handoff](../audit/codex-022/HANDOFF.md) · [Bukti](../audit/codex-022/README.md) · [Langkah berikut](../audit/codex-022/NEXT_ACTION.md)

@@ -1,0 +1,57 @@
+{
+  "sha": "f214cf43c80e5d04717dc36b4c4dc7d4681fcb46",
+  "jdk": "Temurin 17.0.19",
+  "sdk": 34,
+  "gradle": "8.7",
+  "local_debug_v2": true,
+  "local_debug_sha256": "f864cad3c3ec9a9d07c716805b2e2e522c1fed2f3b6ccc131795ed1d091aca68",
+  "release_kotlin": "PASS",
+  "targeted": {
+    "com.example.asu.chat.Frame21Test": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.example.asu.chat.Guard22Test": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.example.asu.chat.PowerRecoveryTest": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.example.asu.chat.Challenge20Test": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.example.asu.chat.Challenge22Test": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.example.asu.chat.ReadStrategyTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "extra_jvm": {
+    "Continuity24": 1,
+    "turns": 6,
+    "trace": "continuity.tsv"
+  },
+  "dependencies": "Offline Gradle with org.json 20240303 compiled from upstream tag f9b5587c87aaf02e4a5ed1991d48d6c05993624a via local init script. No repository substitution in CI.",
+  "limits": [
+    "AndroidX test runner, lint-gradle, instrumented SDKs missing locally. See CI for validation.",
+    "Direct JVM setup initially lacked app Java classes and a mockable Android jar. Reran with actual classes, org.json and AGP mockable SDK."
+  ]
+}
