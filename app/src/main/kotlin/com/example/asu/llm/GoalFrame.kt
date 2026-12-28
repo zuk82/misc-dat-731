@@ -18,7 +18,7 @@ internal data class GoalFrame(
         ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
         CALC("hasil lokal"), POWER("persentase teramati"), SYSTEM_TIMER("timer Android teramati"),
         REMIND("jadwal tercatat"), AT("jadwal kalender tercatat"), RESCHEDULE("jadwal berubah"),
-        CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
+        CHECK_SCHEDULE("jadwal terbaca"), CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
     }
     data class Task(
         val op: Op, val value: String = "", val qualifier: String = "",
@@ -102,7 +102,7 @@ private object GoalClauses {
         val known = tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.STOP,Op.READ,Op.NOTE,Op.CHOICE) }
         if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
         val device = tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
-            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CALC) }
+            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC) }
         if (!device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
         if (!device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
         if (tasks.size == 1 && tasks.first().op == Op.NOTE && plan == null && !tasks.first().denied &&
@@ -162,6 +162,13 @@ private object GoalClauses {
             return GoalFrame.Task(Op.CALC,it.groupValues.drop(1).joinToString(" "))
         }
         if (Regex("""(?:cek|lihat|periksa) (?:baterai|batre|daya)""").matches(line)) return GoalFrame.Task(Op.POWER)
+        if (line == "cek pengingat") return GoalFrame.Task(Op.CHECK_SCHEDULE)
+        if (line == "cek timer persisten") return GoalFrame.Task(Op.CHECK_SCHEDULE,qualifier="persistent")
+        if (line == "batalkan timer persisten") return GoalFrame.Task(Op.CANCEL_REMINDER,qualifier="persistent")
+        Regex("""(atur|setel|pasang|ubah) timer persisten (?:jadi )?([1-9]\d{0,2}) menit""").matchEntire(line)?.let {
+            return GoalFrame.Task(if (line.startsWith("ubah")) Op.RESCHEDULE else Op.REMIND,
+                it.groupValues[2],"persistent")
+        }
         if (line in setOf("batalkan pengingat","hapus pengingat","stop pengingat")) return GoalFrame.Task(Op.CANCEL_REMINDER)
         Regex("""ingatkan(?: aku| saya)? (?:pukul|jam) ([01]\d|2[0-3]):([0-5]\d)""").matchEntire(line)?.let {
             return GoalFrame.Task(Op.AT,line.takeLast(5))

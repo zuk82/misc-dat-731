@@ -51,7 +51,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
 
     suspend fun execute(owner: ExecutionControl.Ticket, frame: GoalFrame, current: () -> Boolean,
                         route: suspend (GoalFrame.Task) -> Outcome?): List<Outcome> = turns.withLock {
-        val dispatched = mutableSetOf<Op>()
+        val dispatched = mutableSetOf<Pair<Op,Boolean>>()
         val results = mutableListOf<Outcome>()
         val priorReference = referent
         referent = null
@@ -91,6 +91,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 val minutes = read(owner,now())?.minutes
                 if (minutes == null) task else task.copy(value=minutes.toString(),qualifier="minutes")
             } else task
+            val key = task.op to (task.qualifier == "persistent")
             val dependency = task.dependency
             val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
             results += when {
@@ -115,9 +116,9 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) ->
                     change(owner,resolved,current)
                 owner.owner == null -> held("Sesi tidak tersedia.")
-                task.op in dispatched -> held("Operasi perangkat berulang ditahan. Periksa hasil pertama.")
+                key in dispatched -> held("Operasi perangkat berulang ditahan. Periksa hasil pertama.")
                 else -> {
-                    if (task.op != Op.POWER) dispatched.add(task.op)
+                    if (task.op != Op.POWER) dispatched.add(key)
                     route(task) ?: held("Rencana • $step. Belum dijalankan di perangkat. Perlu bukti • ${task.op.completion}.")
                 }
             }

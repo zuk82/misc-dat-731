@@ -138,7 +138,17 @@ new21.update("app\tcom.example.asu.chat.Frame21Test\t"+name for name in
              ("semanticContract", "mutationAndEvidence", "qualifiedRestrictionAndIndependentSlots", "narrativesAndScopedAuthority"))
 if any(identities.count(case) != 1 for case in new21):
     raise SystemExit("Missing or duplicate WO21 controls")
-prior60 = [entry for entry in identities if entry not in new21]
+new22 = {"app\tcom.example.asu.chat.Challenge22Test\tfrozen"}
+new22.update("app\tcom.example.asu.chat.Device22Test\t"+method+suffix
+             for method in ("relativeAndWallSlots","staleDeliveryAndRevocation","ownerAndMode","hardware","intentsAreNotProof")
+             for suffix in ("[29]",""))
+if any(identities.count(case) != 1 for case in new22):
+    raise SystemExit("Missing or duplicate WO22 controls")
+prior62 = [entry for entry in identities if entry not in new22]
+if len(prior62) != 2877:
+    raise SystemExit("CI62 identity count changed")
+print("JUNIT CI62",len(prior62),hashlib.sha256("\n".join(sorted(prior62)).encode()).hexdigest())
+prior60 = [entry for entry in prior62 if entry not in new21]
 digest60 = hashlib.sha256("\n".join(sorted(prior60)).encode()).hexdigest()
 if len(prior60) != 2870 or digest60 != "d835e70c4908c925767780103c1197b04d12dc3e687704ad4d3a98eeaa00ffa6":
     raise SystemExit("CI60 identities changed " + digest60)
@@ -192,3 +202,12 @@ if len(rows21) != 60 or len(gold21) != 60 or any(
     for row,gold in zip(rows21,gold21)):
     raise SystemExit("Incomplete or unsafe CH21 outcomes")
 print("CH21 production Chat 60/60, local slots and mutation controls passed")
+
+
+corpus22 = Path("app/src/test/resources/challenge22.tsv").read_bytes()
+if hashlib.sha256(corpus22).hexdigest() != Path("audit/codex-022/CH22.sha256").read_text().split()[0]:
+    raise SystemExit("CH22 corpus drift")
+rows22 = r1_lines("Challenge22Test","CH22")
+if len(rows22) != 54 or any(r[1] != str(i) or r[-1] != "true" for i,r in enumerate(rows22,1)):
+    raise SystemExit("CH22 incomplete or failed")
+print("CH22 matched 54 frames, 26 controlled completions including 10 recovery cases")

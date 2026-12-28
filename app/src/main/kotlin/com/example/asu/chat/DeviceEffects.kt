@@ -38,6 +38,10 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
     try {
         if (!current() || ticket.owner == null || !ExecutionControl.valid(ctx,ticket)) return stale
         val result = when (task.op) {
+            Op.REMIND,Op.RESCHEDULE,Op.CHECK_SCHEDULE,Op.AT,Op.CANCEL_REMINDER -> {
+                sent = task.op != Op.CHECK_SCHEDULE
+                Reminders.update(ctx,ticket,task,current)
+            }
             Op.POWER -> {
                 val level = ctx.getSystemService(BatteryManager::class.java)
                     ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -105,7 +109,7 @@ internal fun hour24(hour: Int, period: String): Int? = when {
 
 private fun torch(ctx: Context, enabled: Boolean, admit: () -> Boolean): Outcome {
     if (ctx.checkSelfPermission(android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
-        return held("Senter perlu izin Kamera di pengaturan aplikasi. Belum dijalankan.")
+        return held("Rencana senter ditahan. Perlu izin Kamera di pengaturan aplikasi. Belum dijalankan.")
     val manager = ctx.getSystemService(CameraManager::class.java) ?: return held("Kamera tidak tersedia.")
     val id = manager.cameraIdList.firstOrNull {
         val caps = manager.getCameraCharacteristics(it)
