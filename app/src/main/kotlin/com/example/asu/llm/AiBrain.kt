@@ -207,6 +207,13 @@ class AiBrain(
     private fun isRateLimitFailure(message: String): Boolean =
         message.contains("429") || message.contains("rate limit", ignoreCase = true)
 
+    /** Observations and search snippets cannot revise the user's original selection. */
+    internal suspend fun thinkForGoal(goal: String, prompt: String, systemInstruction: String): String {
+        val permitted = mandate(goal, remember = false)
+        if (permitted.isEmpty()) throw LlmException("Tujuan ini dibatasi ke perangkat.")
+        return think(prompt, systemInstruction, requiredProvider = permitted.singleOrNull())
+    }
+
     suspend fun think(
         prompt: String,
         systemInstruction: String? = null,

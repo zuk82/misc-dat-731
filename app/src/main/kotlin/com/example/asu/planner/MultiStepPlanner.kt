@@ -1141,7 +1141,7 @@ class MultiStepPlanner(
                         visibleTexts = visibleTexts
                     )
                     val modelAlternativeTarget = try {
-                        val suggestion = aiBrain.think(replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION)
+                        val suggestion = aiBrain.thinkForGoal(currentTask.userGoal, replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION)
                         DynamicReplanner.parseAlternativeTarget(suggestion, step.target, visibleTexts)
                     } catch (cancelled: CancellationException) {
                         throw cancelled

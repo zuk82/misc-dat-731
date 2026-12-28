@@ -212,7 +212,7 @@ class SettingsActivity : AppCompatActivity() {
         val consent = android.widget.CheckBox(this@SettingsActivity)
         consent.text = "Izinkan pengiriman permintaan, riwayat, memori dan hasil alat ke Gemini/Groq yang dikonfigurasi, termasuk penyedia cadangan"
         consent.isChecked = prefs.remoteReasoning
-        consent.setOnCheckedChangeListener { _, enabled -> prefs.remoteReasoning = enabled }
+        consent.setOnCheckedChangeListener { _, enabled -> if (!enabled) prefs.remoteReasoning = false }
         layout.addView(consent)
         layout.addView(android.widget.Button(this@SettingsActivity).apply {
             text = "Hapus batas penyedia profil dan sesi ini"
@@ -223,6 +223,7 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle("AI & Kecerdasan")
             .setView(layout)
             .setPositiveButton("Simpan Kunci") { _, _ ->
+                prefs.remoteReasoning = consent.isChecked
                 val newGemini = etGemini.text.toString().trim()
                 val newGroq = etGroq.text.toString().trim()
                 var updated = false
@@ -242,7 +243,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             .setNeutralButton("Hapus Kunci") { _, _ ->
                 prefs.remoteReasoning = false
-            prefs.geminiApiKey = ""
+                prefs.geminiApiKey = ""
                 prefs.groqApiKey = ""
                 Toast.makeText(this, "Semua API Key dihapus", Toast.LENGTH_SHORT).show()
             }

@@ -17,8 +17,8 @@ open class UserPrefs(
         .getSharedPreferences("asu_user_prefs", Context.MODE_PRIVATE)
 
     var remoteReasoning: Boolean
-        get() = prefs.getBoolean("remote.consent", false)
-        set(value) { prefs.edit().putBoolean("remote.consent", value).apply() }
+        get() = prefs.getBoolean("remote.consent.${recoveryScope()?.profileId}", false)
+        set(value) { prefs.edit().putBoolean("remote.consent.${recoveryScope()?.profileId}", value).apply() }
 
     fun clearProviderLimits() = synchronized(CHAT_HISTORY_LOCK) {
         val owner = recoveryScope()
