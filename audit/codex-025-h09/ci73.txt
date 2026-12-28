@@ -1,0 +1,5 @@
+Run 52365315841 at 803aba9119af670dc7c7fe9f5c29ff081613a4a2 · FAILURE
+build PASS · 2642 app + 293 discovery, 0 failed/error/skipped, 0 lint errors and 278 warnings
+API 33 PASS
+API 29 FAIL · T40 initial upgrade 19+19 passed. Previous APK installed successfully, then failed to return to foreground on rollback. Previous Room version 18, candidate 19. Navigation and bootstrap passed. Lease passed. Legacy and subsequent provider cases returned rejections or unavailable results. No proof of four interruptions. Lifecycle unreadable.
+Response · retain v18 schema identity and move extra data into SQLite companion table. Restrict event collection to relevant tags. Do not relax target or readiness assertions.
