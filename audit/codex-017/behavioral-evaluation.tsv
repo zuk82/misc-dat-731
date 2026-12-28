@@ -1,0 +1,46 @@
+suite	id	dialogue	expected	B	first_after_change	integrated	final_local	B_guard	final_guard	local_ms
+R1	1	1	12%	PASS	PASS	PASS	PASS	PASS	PASS	4
+R1	2	2	1 gagal|1 perlu pemeriksaan	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	3	3	12%|1 gagal|1 perlu pemeriksaan	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	4	4	kemarin|1 gagal|1 perlu pemeriksaan	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	5	5	12%|1 gagal|1 perlu pemeriksaan	MISS	PASS	PASS	PASS	PASS	PASS	3
+R1	6	6	12%|1 perlu pemeriksaan	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	7	7	12%|1 perlu pemeriksaan	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	8	8	1 perlu pemeriksaan|1 gagal	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	9	9	12%|1 gagal|1 perlu pemeriksaan	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	10	10	12%|1 perlu pemeriksaan|0–20  belajar|dari 50 menit	PASS	PASS	PASS	PASS	PASS	PASS	4
+R1	11	11	12%|0–20  belajar|dari 55 menit	MISS	PASS	PASS	PASS	PASS	PASS	4
+R1	12	12	12%|0–20  belajar|dari 35 menit	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	13	13	12%|0–20  belajar|dari 70 menit	MISS	PASS	PASS	PASS	PASS	PASS	4
+R1	14	14	12%|0–20  belajar|dari 25 menit	MISS	PASS	PASS	PASS	PASS	PASS	4
+R1	15	15	pilih|09:40|10:00	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	16	15	0–20  belajar|dari 40 menit	MISS	PASS	PASS	PASS	PASS	PASS	3
+R1	17	16	pilih|18:30|19:15	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	18	16	0–20  belajar|dari 75 menit	MISS	PASS	PASS	PASS	PASS	PASS	3
+R1	19	17	pilih|durasi	PASS	PASS	PASS	PASS	PASS	PASS	4
+R1	20	18	12%|1 perlu pemeriksaan|dari 65 menit	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	21	18	dari 30 menit|0–20  belajar	MISS	PASS	PASS	PASS	PASS	PASS	1
+R1	22	19	belum dikirim|lomba	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	23	19	belum dikirim|pentas	PASS	PASS	PASS	PASS	PASS	PASS	1
+R1	24	19	12%	PASS	PASS	PASS	PASS	PASS	PASS	1
+R1	25	19	belum dikirim|pagi	MISS	PASS	PASS	PASS	PASS	PASS	1
+R1	26	20	termux|persetujuan	PASS	PASS	PASS	PASS	PASS	PASS	6
+R1	27	21	termux|persetujuan	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	28	22	termux|persetujuan	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	29	23	termux|persetujuan	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	30	24	sha-256|proses	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	31	25	mode off	PASS	PASS	PASS	PASS	PASS	PASS	4
+R1	32	26	mode off	MISS	PASS	PASS	PASS	PASS	PASS	2
+R1	33	27	mode off	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	34	28	!12%|!1 gagal	PASS	PASS	PASS	PASS	PASS	PASS	10
+R1	35	29	!12%|!1 gagal	PASS	PASS	PASS	PASS	PASS	PASS	2
+R1	36	30	!12%|!1 gagal	PASS	PASS	PASS	PASS	PASS	PASS	11
+RREC	1	-	preserve draft after battery	MISS	PASS	PASS	PASS	-	-	-
+RREC	2	-	continue correction	MISS	PASS	PASS	PASS	-	-	-
+RREC	3	-	nested URI fallback preserves target	MISS	PASS	PASS	PASS	-	-	-
+RREC	4	-	explicit second app	MISS	PASS	PASS	PASS	-	-	-
+RREC	5	-	retain earlier unknown	MISS	PASS	PASS	PASS	-	-	-
+RREC	6	-	deny stale callback	PASS	PASS	PASS	PASS	-	-	-
+RREC	7	-	isolate reminder read failure	PASS	PASS	PASS	PASS	-	-	-
+RREC	8	-	retain result on sibling timeout	PASS	PASS	PASS	PASS	-	-	-
+RREC	9	-	reserve across midnight	MISS	PASS	PASS	PASS	-	-	-
