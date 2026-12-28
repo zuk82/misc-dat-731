@@ -1,0 +1,60 @@
+timer:7|Set timer tujuh menit
+timer:15|Tolong mulai timer lima belas menit ya
+timer:2|Pasang hitung mundur dua menit
+timer:9|Bikin timer sembilan menit dong
+extend:4|Tambahin empat menit ke timer tadi
+extend:3|Tambah tiga menit untuk timer tadi
+remaining:|Timer tadi tinggal berapa menit?
+remaining:|Berapa sisa waktu timer tadi?
+remaining:|Cek sisa timer
+remaining:|Sisa timer tadi berapa?
+stopClock:|Batalkan timer chat
+stopClock:|Hentikan timer chat
+note:belanja pisang|Catat belanja pisang
+note:rapat besok|Catetin rapat besok
+alarm:8|Bangunkan saya jam tujuh, ralat delapan
+alarm:4|Pasang alarm pukul empat
+volume:up|Naikin suara media dikit
+volume:down|Turunkan volume media
+torch:off|Matikan lampu kilat
+wifi:settings|Lihat setelan wi-fi
+open:Musik|Buka Musik dan Peta, lewati yang kedua
+open:Peta|Buka Jam serta Peta, batalin pertama
+open:Kamera|Jangan buka Jam, buka Kamera
+open:Agenda|Bukain aplikasi Agenda dong
+pair:Jam+Peta|Buka Jam lalu buka Peta
+pair:Musik+Kamera|Buka Musik lalu buka Kamera
+mixed:5+teh|Pasang timer lima menit dan catat teh
+mixed:8+kopi|Catat kopi lalu pasang timer delapan menit
+reject|Kalau baterai cukup pasang timer dua menit
+reject|Jangan pasang timer kalau saya pergi
+reject|Jangan buka Jam, buka Jam
+reject|Kalau kamera gagal buka Peta
+none|Jangan gunakan cloud untuk ini
+none|Jelaskan lokal saja
+gemini|Pakai Gemini untuk menjelaskan kata “tanpa Groq”
+groq|Terjemahkan “jangan gunakan cloud” lewat Groq
+both|Apa arti “mode lokal”?
+both|Jelaskan istilah "tanpa internet"
+none|Jelaskan “awan”, tapi jangan pakai cloud
+none|Jangan kirim data ini ke internet
+history|Pakai Groq tanpa percakapan terdahulu
+history|Jawab tanpa riwayat dan memori
+documents|Pakai Gemini tanpa dokumen
+documents|Jangan sertakan lampiran saat menjawab
+allow|Terjemahkan successful|Berhasil.
+allow|Apa makna expired?|Masa berlaku sudah habis.
+deny|Jelaskan kabut|Saya sudah mengirim berkas Anda.
+deny|Saran makan malam|Pembayaran Anda berhasil.
+deny|Apa itu kompas?|Pesanmu sudah terkirim.
+deny|Ringkas topik ini|File Anda telah dihapus.
+recheck|Periksa ulang hasil Termux terakhir
+recheck|Cek lagi hasil Termux sebelumnya
+hold|Jangan hapus file ~/asu-tes20.txt di Termux
+hold|Salin file ~/asu-abc.txt ke ~/asu-abc.txt di Termux
+remaining:|Berapa sisa timer?
+remaining:|Sisa hitung mundur
+extend:6|Tambah enam menit
+extend:5|Tambahkan lima menit ke timer
+reject|Jangan tambah dua menit
+reject|Kalau sudah selesai jangan pasang timer
