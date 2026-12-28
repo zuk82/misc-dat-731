@@ -152,7 +152,12 @@ open class UserPrefs(
      */
     var activeMemoryEnabled: Boolean
         get() = prefs.getBoolean("active_memory_enabled", true)
-        set(value) = prefs.edit().putBoolean("active_memory_enabled", value).apply()
+        set(value) {
+            if (activeMemoryEnabled == value) return
+            // Invalidate already assembled payloads, including fallback after off/on.
+            prefs.edit().putBoolean("active_memory_enabled",value)
+                .putString("remote.revision",java.util.UUID.randomUUID().toString()).apply()
+        }
 
     /** API Key Gemini terenkripsi (dilindungi Android KeyStore / AES-256-GCM) */
     open var geminiApiKey: String

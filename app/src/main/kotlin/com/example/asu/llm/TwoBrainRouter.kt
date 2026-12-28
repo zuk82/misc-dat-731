@@ -129,7 +129,9 @@ class TwoBrainRouter(
         if (original.localPlan || frame.localPlan || required.isEmpty() || !turn.current() ||
             (!payloadScope.documents && userPrompt != original.objective)) return@withContext unavailable()
         val memoryScopeBefore = currentScope?.invoke()
-        val retrievedMemory = if (payloadScope.memory && required.isNotEmpty()) memoryManager?.retrieveRelevantContext(safePrompt).orEmpty() else ""
+        // Derived tool output cannot select the facts to export.
+        val retrievedMemory = if (turn.mayRetrieveMemory() && (currentScope == null || memoryScopeBefore != null))
+            memoryManager?.retrieveForExport(Redactor.redact(original.objective)).orEmpty() else ""
         if (!turn.current() || currentScope?.invoke() != memoryScopeBefore) return@withContext unavailable()
         val activeMemoryContext =
             if (retrievedMemory.isBlank() || currentScope == null) retrievedMemory

@@ -50,6 +50,7 @@ class GeminiProvider(
                 writer.flush()
             }
 
+            (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode
             if (responseCode !in 200..299) {
                 val errorStream = conn.errorStream ?: throw LlmException("Gemini HTTP $responseCode")
@@ -106,6 +107,7 @@ class GeminiProvider(
                 writer.flush()
             }
 
+            (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode
             if (responseCode !in 200..299) {
                 val errorStream = conn.errorStream ?: throw LlmException("Gemini HTTP $responseCode")
@@ -120,6 +122,7 @@ class GeminiProvider(
                 var streamChars = 0L
                 var line = BoundedLlmResponseReader.readSseLine(reader, "Gemini")
                 while (line != null) {
+                    (connectionFactory as? GuardedTransport)?.check()
                     streamChars += line.length.toLong() + 1L
                     BoundedLlmResponseReader.enforceStreamLimit("Gemini", streamChars)
                     val trimmed = line.trim()

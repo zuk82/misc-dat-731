@@ -54,6 +54,8 @@ data class DVerifiedExperienceSummary(
  * never on Room-backed ActiveMemoryManager or its implementation package.
  */
 interface ActiveMemoryContext {
+    /** Opt-in projection. A local inspection implementation does not imply permission to export. */
+    suspend fun retrieveForExport(query: String, limit: Int = 8): String = ""
     suspend fun retrieveRelevantContext(query: String, limit: Int = 8): String
     suspend fun saveStructuredFact(
         key: String,

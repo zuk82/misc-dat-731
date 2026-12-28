@@ -49,6 +49,7 @@ class GroqProvider(
                 writer.flush()
             }
 
+            (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode
             if (responseCode !in 200..299) {
                 val errorStream = conn.errorStream ?: throw LlmException("Groq HTTP $responseCode")
@@ -104,6 +105,7 @@ class GroqProvider(
                 writer.flush()
             }
 
+            (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode
             if (responseCode !in 200..299) {
                 val errorStream = conn.errorStream ?: throw LlmException("Groq HTTP $responseCode")
@@ -119,6 +121,7 @@ class GroqProvider(
                 var streamChars = 0L
                 var line = BoundedLlmResponseReader.readSseLine(reader, "Groq")
                 while (line != null) {
+                    (connectionFactory as? GuardedTransport)?.check()
                     streamChars += line.length.toLong() + 1L
                     BoundedLlmResponseReader.enforceStreamLimit("Groq", streamChars)
                     val trimmed = line.trim()

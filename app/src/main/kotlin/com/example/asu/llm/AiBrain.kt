@@ -82,7 +82,9 @@ class AiBrain(
         val stamp = capture()
         val names = frame.providers intersect TurnPolicy.allowed(frame.payload) intersect
             TurnPolicy.allowed(frame.objective) intersect prefs.providerLimit(stamp.first)
-        return RemoteTurn(names,frame.payload.fallback,frame.payload) {
+        val payload = if (!frame.payload.memory || prefs.activeMemoryEnabled) frame.payload
+            else frame.payload.copy(memory=false)
+        return RemoteTurn(names,payload.fallback,payload) {
             current() && valid(stamp) && (stamp.first == null || prefs.remoteReasoning)
         }
     }
@@ -296,5 +298,6 @@ class AiBrain(
 // Carries the original restriction across cold flows, derived prompts and alternate models.
 internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val scope: PayloadScope, val current: () -> Boolean) :
     kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+    fun mayRetrieveMemory() = providers.isNotEmpty() && !scope.local && scope.memory && current()
     companion object Key : kotlin.coroutines.CoroutineContext.Key<RemoteTurn>
 }
