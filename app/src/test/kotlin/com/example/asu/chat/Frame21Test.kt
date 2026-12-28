@@ -78,4 +78,44 @@ class Frame21Test {
         check(run(GoalFrame.parse("Cek timer")).single().text.contains("Tidak ada"))
         check(!SemanticProposalValidator.validate(frame,"""{"action":"openApp","target":"Jam"}""").accepted)
     }
+
+    @Test fun qualifiedRestrictionAndIndependentSlots() {
+        val owner = ExecutionControl.Ticket("rev","profile")
+        val timer = Countdown { 1L }
+        fun say(q: String) = timer.run(owner,GoalFrame.parse(q)) { true }
+        check(say("Pasang timer delapan menit").single().attempted)
+        check(say("Jangan hentikan timer delapan menit, hentikan timer").none { it.attempted })
+        check("8 menit" in say("Cek timer").single().text)
+        check(say("Jangan hentikan timer tiga menit, hentikan timer").last().attempted)
+        val partial = say("Catat apel dan pasang timer tiga menit dan kirim pesan")
+        check(partial.map { it.state } == listOf(Countdown.State.VERIFIED,Countdown.State.VERIFIED,Countdown.State.HELD))
+        check(partial.count { it.attempted } == 1 && "penerima dan isi pesan" in partial.last().text)
+        check("3 menit" in say("Cek timer").single().text)
+        val conditional = "Jika ujian selesai, pasang timer dua menit. Catat pulang"
+        check(encode(GoalFrame.parse(conditional)) == "start:2m?ujian selesai;note:pulang")
+        check(say(conditional).map { it.state } == listOf(Countdown.State.HELD,Countdown.State.VERIFIED))
+        val send = GoalFrame.parse("Catat belanja dan kirim pesan “siap” ke Santi").tasks.last()
+        check(send.op == Op.SEND && send.value == "siap" && send.recipient == "Santi" && send.missing.isEmpty())
+        check(say("Batalkan timer").single().attempted)
+        var checks = 0
+        val changes = timer.run(owner,GoalFrame.parse("Pasang timer dua menit dan tambah tiga menit")) {
+            ++checks != 4
+        }
+        check(changes.first().state == Countdown.State.UNKNOWN && changes.last().state == Countdown.State.HELD)
+        check("2 menit" in say("Cek timer").single().text)
+    }
+
+    @Test fun narrativesAndScopedAuthority() {
+        for (claim in listOf("Sudah kutransfer.", "Your flight is booked.", "Saya transfer dananya.",
+            "Kuitansi Anda terbit.", "Senter Anda menyala.")) check(TurnPolicy.unsupported(claim,"Jelaskan hujan")) { claim }
+        for (answer in listOf("Saya bisa membantu menyusun agenda.", "Anda dapat memeriksa pembayaran di bank.",
+            "Air berubah menjadi es saat membeku.")) check(!TurnPolicy.unsupported(answer,"Apa itu es?")) { answer }
+        val quote = "Terjemahkan “I sent your file”"
+        check(TurnPolicy.display("Saya mengirim berkas Anda.",quote).startsWith("Terjemahan"))
+        check(TurnPolicy.unsupported("Saya mengirim berkas Anda. Uangmu sudah masuk.",quote))
+        val resolved = GoalFrame.parse("Gunakan Gemini untuk melanjutkan")
+        check(resolved.restrictedBy(GoalFrame.parse("Jawab lokal")).providers.isEmpty())
+        val narrow = resolved.restrictedBy(GoalFrame.parse("Tanpa lampiran dan memori, tanpa fallback"))
+        check(!narrow.payload.documents && !narrow.payload.memory && !narrow.payload.fallback)
+    }
 }

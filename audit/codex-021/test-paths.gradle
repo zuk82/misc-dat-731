@@ -1,0 +1,9 @@
+// Optional local probe setup. The file contains machine-local paths and is not committed.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.findProject(':app')
+    app.tasks.register("ch21Paths") {
+        doLast {
+            new File(app.buildDir, "ch21-classpath.txt").text = app.tasks.getByName("testDebugUnitTest").classpath.asPath
+        }
+    }
+}

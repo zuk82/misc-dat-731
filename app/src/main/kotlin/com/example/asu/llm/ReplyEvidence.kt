@@ -52,18 +52,29 @@ internal object ReplyEvidence {
     }
 
     private val transaction = Regex("""(?i)\b(?:pesan|email|uang|dana|transfer|pembayaran|transaksi|tagihan|saldo|pesanan|paket|dokumen|berkas|data|akun|aplikasi|alarm|timer|jadwal|reservasi|foto|tiket|file|funds|money|payment|order|message|booking|account|reminder|appointment)s?(?:nya|mu|ku)?\b""")
-    private val state = Regex("""(?i)\b(?:sampai|masuk|lunas|aktif|nonaktif|aman|ter\w{4,}|di(?:konfirmasi|proses|terima|bayar|setujui|unggah|ubah|jadwalkan|pindah\w*)|went through|active|confirmed|processed|paid|received|transferred|scheduled|cancelled|approved|arrived)\b""")
+    private val state = Regex("""(?i)\b(?:sampai|masuk|lunas|aktif|nonaktif|aman|ter\w{3,}|di(?:konfirmasi|proses|terima|bayar|setujui|unggah|ubah|jadwalkan|pindah\w*)|went through|active|confirmed|processed|paid|received|transferred|scheduled|cancelled|approved|arrived)\b""")
     private val actor = Regex("""(?i)\b(?:saya|aku|kami|asu|anda|kamu|your|you|i|we|\w+(?:ku|mu))\b""")
     private val performed = Regex("""(?i)\b(?:me(?:ng|ny|m|n)\w+|ku(?:kirim|hapus|buka|atur|simpan)\w*|transferred|scheduled|paid|booked|uploaded|cancelled|changed|removed|placed|set up|processed|made|updated)\b""")
     private val nonAssertion = Regex("""(?i)\b(?:belum|gagal|tidak|bisa|dapat|akan|bukan|jika|apabila|kalau|untuk|cara|not|never|can|will|would|could|if|how to)\b""")
 
+    // The provider has no first-person execution authority. Treat assertions
+    // about an owned object conservatively, even without a known success verb.
+    private val explicitOwner = Regex("""(?i)\b(?:saya|aku|kami|asu|anda|kamu|your|you|i|we|my|our)\b""")
+    private val explanation = Regex("""(?i)\b(?:berarti|artinya|merupakan|adalah|misalnya|contohnya|sebaiknya|perlu|harus|bila|andaikan|may|should|might|must|need|recommend|suggest)\b""")
+    private val firstPerson = Regex("""(?i)\bku([a-z]{4,})\b""")
+
     private fun personalResult(clause: String): Boolean {
-        val owned = actor.containsMatchIn(clause)
+        val owned = explicitOwner.containsMatchIn(clause)
         val item = transaction.containsMatchIn(clause)
-        if (!item && !owned) return false
-        val predicate = if (owned) performed.find(clause) ?: state.find(clause) else state.find(clause)
-        if (predicate == null || nonAssertion.containsMatchIn(clause.take(predicate.range.first))) return false
-        return item || owned && families.any { it.containsMatchIn(clause) }
+        val personalVerb = firstPerson.findAll(clause).firstOrNull { verb ->
+            families.any { it.containsMatchIn(verb.groupValues[1]) }
+        }
+        if (!item && !owned && personalVerb == null) return false
+        val predicate = personalVerb ?: (if (owned) performed.find(clause) else null) ?: state.find(clause)
+        val prefix = predicate?.let { clause.take(it.range.first) } ?: clause
+        if (nonAssertion.containsMatchIn(prefix) || explanation.containsMatchIn(prefix)) return false
+        if (personalVerb != null || item && owned) return true
+        return predicate != null && (item || owned)
     }
 
     fun unsupported(q: String, text: String): Boolean {

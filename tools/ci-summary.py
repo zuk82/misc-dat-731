@@ -135,7 +135,7 @@ new21 = {"app\tcom.example.asu.chat.Challenge21Test\tproductionTurns"}
 new21.add("app\tcom.example.asu.chat.Challenge21Test\toriginalAuthoritySurvivesDerivedPrompts")
 new21.add("app\tcom.example.asu.planner.MultiStepPlannerTest\tuncertainForegroundAndWebEffectsAreNotReplayed")
 new21.update("app\tcom.example.asu.chat.Frame21Test\t"+name for name in
-             ("semanticContract", "mutationAndEvidence"))
+             ("semanticContract", "mutationAndEvidence", "qualifiedRestrictionAndIndependentSlots", "narrativesAndScopedAuthority"))
 if any(identities.count(case) != 1 for case in new21):
     raise SystemExit("Missing or duplicate WO21 controls")
 prior60 = [entry for entry in identities if entry not in new21]

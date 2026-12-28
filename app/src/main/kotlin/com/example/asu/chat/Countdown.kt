@@ -65,7 +65,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 Op.REPLACE -> "ralat durasi"
                 Op.NOTE -> "draf"
                 Op.OPEN -> "buka"
-                Op.SEND -> "kirim"
+                Op.SEND -> if (task.recipient.isBlank()) "kirim" else "kirim ke ${task.recipient}"
                 Op.TORCH -> "senter"
                 Op.VOLUME -> "volume"
                 Op.WIFI -> "Wi-Fi"
@@ -77,6 +77,12 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 "" -> ""
                 else -> " " + task.qualifier
             }
+            // A bare stop and a stop qualified by duration can refer to the
+            // same clock. Resolve under the clock lock, before conflict checks.
+            val resolved = if (task.op == Op.STOP && task.value.isEmpty()) {
+                val minutes = read(owner,now())?.minutes
+                if (minutes == null) task else task.copy(value=minutes.toString(),qualifier="minutes")
+            } else task
             val dependency = task.dependency
             val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
             results += when {
@@ -84,17 +90,21 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 task.op == Op.CHOICE -> held("Yang ingin dihentikan ${task.value.replace("/"," atau ")}?")
                 task.denied -> held("Larangan dipertahankan • ${label.trim()}.")
                 task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.")
-                task.exception || frame.tasks.any(task::conflicts) -> held("$step ditahan karena larangan.")
+                task.exception || frame.tasks.any(resolved::conflicts) -> held("$step ditahan karena larangan.")
                 preview -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.")
                 dependency != null && results.getOrNull(dependency-1)?.state != State.VERIFIED ->
                     held("$step ditahan sampai langkah $dependency terverifikasi.")
+                task.op == Op.SEND && task.missing.isNotEmpty() ->
+                    held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
                 task.op == Op.NOTE -> Outcome(State.VERIFIED,
                     "Draf di Chat saja • ${task.value}\nBelum disimpan ke aplikasi catatan atau dikirim.")
                 task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
                 task.reference == "previous" && (priorReference == null || priorReference !== read(owner,now())) ->
                     held("Objek mana yang ingin dihentikan, timer Chat atau tugas lain?")
+                task.op in setOf(Op.START,Op.STOP,Op.EXTEND) && results.any { it.state == State.UNKNOWN } ->
+                    held("Hasil timer sebelumnya belum pasti. Periksa timer sebelum perubahan berikutnya.")
                 task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) ->
-                    change(owner,task,current)
+                    change(owner,resolved,current)
                 else -> held("Rencana • $step. Belum dijalankan di perangkat. Perlu bukti • ${task.op.completion}.")
             }
         }

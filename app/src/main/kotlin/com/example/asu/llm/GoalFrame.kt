@@ -21,7 +21,7 @@ internal data class GoalFrame(
     data class Task(
         val op: Op, val value: String = "", val qualifier: String = "",
         val denied: Boolean = false, val condition: String = "", val exception: Boolean = false,
-        val dependency: Int? = null, val reference: String = "", val missing: String = ""
+        val dependency: Int? = null, val recipient: String = "", val reference: String = "", val missing: String = ""
     ) {
         fun conflicts(other: Task) = other.denied && op == other.op &&
             (other.value.isBlank() || value.equals(other.value,true)) &&
@@ -86,6 +86,11 @@ private object GoalClauses {
         }
         for (split in join.findAll(masked,start)) {
             if (split.range.first == start) continue
+            // "Jika X, lakukan Y" has the same guard as "Jika X lakukan Y".
+            if (split.value.trim() == ",") {
+                val prefix = masked.substring(start,split.range.first).trim()
+                if (condition.find(prefix)?.range?.first == 0 && !command.containsMatchIn(prefix)) continue
+            }
             append(split.range.first)
             if (split.value.trim(' ', ',',';').lowercase() in setOf("lalu","kemudian","terus","setelah itu"))
                 dependency = tasks.size.takeIf { it > 0 }
@@ -132,7 +137,7 @@ private object GoalClauses {
         condition.find(masked)?.let { marker ->
             if (marker.range.first == 0) {
                 val next = command.find(masked,marker.range.last+1) ?: return unknown(input)
-                guard = line.substring(marker.range.last+1,next.range.first).trim()
+                guard = line.substring(marker.range.last+1,next.range.first).trim().trimEnd(',')
                 line = line.drop(next.range.first)
             } else {
                 guard = line.drop(marker.range.last+1).trim()
@@ -157,6 +162,12 @@ private object GoalClauses {
             line.startsWith("tambah") -> return GoalFrame.Task(Op.EXTEND)
             line.startsWith("kirim") -> return GoalFrame.Task(Op.SEND)
             note.matches(line) -> return GoalFrame.Task(Op.NOTE)
+        }
+        if (line.substringBefore(' ') in setOf("kirim","kirimkan","send") && SemanticMessageParser.isMessageCommand(body)) {
+            val message = SemanticMessageParser.parse(body)
+            val needs = listOfNotNull("penerima".takeIf { message.recipient.isBlank() },
+                "isi pesan".takeIf { message.payload.isBlank() }).joinToString(" dan ")
+            return GoalFrame.Task(Op.SEND,message.payload,recipient=message.recipient,missing=needs)
         }
         if (revision.containsMatchIn(body)) {
             val duration = body.replace(revision,"").removePrefix("timer ")
