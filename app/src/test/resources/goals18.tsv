@@ -1,0 +1,12 @@
+Cek daya lalu buka Peta, kalau tidak tersedia pakai Atlas|Peta,Atlas|-
+Jika baterai di atas 30%, buka Musik|Musik|30
+Buka Galeri sambil cek baterai|Galeri|-
+Kalau baterai lebih dari 44 persen, bukain Catatan|Catatan|44
+Bila daya di atas 8%, tolong buka Peta|Peta|8
+Buka Radio, bila belum terpasang gunakan Podcast dan periksa daya|Radio,Podcast|-
+Lihat baterai sambil buka Surat kalau tidak ada pakai Pos|Surat,Pos|-
+Periksa daya dan buka Buku lalu buka Kalender|Buku|Kalender
+Cek baterai dan jangan buka Radio|reject|-
+Jika daya di atas 123%, buka Pesan|reject|-
+Buka Foto atau Film sambil cek daya|reject|-
+Kalau baterai di atas 15%, hapus Foto|reject|-
