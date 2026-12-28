@@ -2,6 +2,7 @@ package com.example.asu.chat
 
 import android.os.SystemClock
 import com.example.asu.prefs.ChatHistoryScope
+import com.example.asu.llm.GoalFrame
 
 /** Read-only planning. Persist neither the battery claim nor the resulting plan. */
 internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRealtime) {
@@ -118,6 +119,15 @@ internal class FocusSession(private val now: () -> Long = SystemClock::elapsedRe
         return (preview(line) ||
             correction.containsMatchIn(line) && last?.let { owner == it.owner && now()-it.at in 0..300000 } == true) &&
             parse(text,owner) == null
+    }
+
+    /** Only a bare correction may inherit a live focus budget. Explicit timer
+     * references, guarded edits and compound turns stay with the local graph. */
+    fun budgetCorrection(frame: GoalFrame, owner: ChatHistoryScope?): BriefPlan? {
+        val task = frame.tasks.singleOrNull() ?: return null
+        if (frame.planOnly || task.op != GoalFrame.Op.REPLACE || task.reference != "previous" ||
+            task.denied || task.exception || task.condition.isNotEmpty()) return null
+        return parse(frame.objective,owner)?.takeIf { it.focus }
     }
 
     fun remember(owner: ChatHistoryScope?) { last = owner?.let { Context(it, now()) } }

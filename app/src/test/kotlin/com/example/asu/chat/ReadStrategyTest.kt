@@ -38,6 +38,17 @@ class ReadStrategyTest {
         val budget = "Lihat tugas aktif dan susun agenda 40 menit, koreksi 25 menit."
         check(!GoalFrame.parse(budget).localPlan)
         check(WorkReview().parse(budget,null)?.minutes == 25)
+        val owner = com.example.asu.prefs.ChatHistoryScope("p","s",1)
+        var time = 1L
+        val focus = FocusSession { time }
+        val edit = GoalFrame.parse("Ralat jadi 38 menit")
+        check(focus.budgetCorrection(edit,owner) == null)
+        focus.remember(owner)
+        check(focus.budgetCorrection(edit,owner)?.minutes == 38)
+        check(focus.budgetCorrection(edit,owner.copy(sessionId="other")) == null)
+        check(focus.budgetCorrection(GoalFrame.parse("Ralat timer jadi 8 menit"),owner) == null)
+        time += 300001
+        check(focus.budgetCorrection(edit,owner) == null)
         val clock = Countdown { 1L }
         fun say(input: String) = clock.run(ticket,GoalFrame.parse(input)) { true }
         check(say("Pasang timer 14 menit").single().attempted)

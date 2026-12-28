@@ -1703,7 +1703,12 @@ class AsuChatOrchestrator(
         // Only a closed, unqualified battery query can take that route.
         val adviceOnly = frame.tasks.singleOrNull() == GoalFrame.Task(GoalFrame.Op.POWER) &&
             !frame.planOnly && ModeStore(context).get() != AsuMode.ON && LocalAdvice.parse(text) is LocalAdvice.Battery
-        if (frame.localPlan && !adviceOnly) {
+        val budgetCorrection = focus.budgetCorrection(frame,scope)
+        if (frame.localPlan && !adviceOnly && budgetCorrection == null) {
+            // A new timer turn supersedes an earlier focus referent even if
+            // the requested change is held. Do not fall back to the old object.
+            if (frame.tasks.any { it.op in setOf(GoalFrame.Op.START, GoalFrame.Op.READ,
+                    GoalFrame.Op.REPLACE, GoalFrame.Op.STOP, GoalFrame.Op.EXTEND) }) focus.remember(null)
             val generation = AuthorizationGeneration.snapshot()
             val job = kotlinx.coroutines.currentCoroutineContext()
             fun current() = ExecutionControl.valid(context,entryTicket) && identity == prefs.recoveryScope() &&
@@ -2019,7 +2024,7 @@ class AsuChatOrchestrator(
             }
             return
         }
-        (chosenTime ?: focus.parse(text, scope) ?: review.parse(text, scope))?.let { plan ->
+        (budgetCorrection ?: chosenTime ?: focus.parse(text, scope) ?: review.parse(text, scope))?.let { plan ->
             val ticket = ExecutionControl.ticket(context)
             val answer = withContext(ExecutionControl.element(ticket)) { brief(plan, context, identity) }
             withContext(Dispatchers.Main) {
