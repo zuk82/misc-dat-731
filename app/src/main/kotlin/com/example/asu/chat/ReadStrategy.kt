@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import android.os.SystemClock
+import com.example.asu.awareness.DeviceObservation
 import com.example.asu.ExecutionControl
 import com.example.asu.policy.AuthorizationGeneration
 import kotlinx.coroutines.CancellationException
@@ -20,6 +21,18 @@ internal class ReadStrategy(private val now: () -> Long = { SystemClock.elapsedR
     enum class Status { VERIFIED, INVALID, UNAVAILABLE, DENIED, TEMPORARY, FAILED }
     data class Sample<T : Any>(val status: Status, val value: T? = null) {
         init { require((status == Status.VERIFIED) == (value != null)) }
+
+        companion object {
+            /** Device validation belongs to awareness. Method selection only consumes its verdict. */
+            fun <T : Any> from(fact: DeviceObservation<T>): Sample<DeviceObservation<T>> =
+                when (fact.status) {
+                    DeviceObservation.Status.VERIFIED -> Sample(Status.VERIFIED,fact)
+                    DeviceObservation.Status.INVALID -> Sample(Status.INVALID)
+                    DeviceObservation.Status.UNAVAILABLE -> Sample(Status.UNAVAILABLE)
+                    DeviceObservation.Status.TEMPORARY -> Sample(Status.TEMPORARY)
+                    DeviceObservation.Status.FAILED -> Sample(Status.FAILED)
+                }
+        }
     }
     private data class Scope(val ticket: ExecutionControl.Ticket, val generation: Long)
     private data class Hint(val method: Method, val since: Long)

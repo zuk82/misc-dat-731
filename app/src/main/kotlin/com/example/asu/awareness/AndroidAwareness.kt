@@ -151,7 +151,7 @@ internal class DeviceAwareness(
             throw e
         } catch (_: RuntimeException) {
             DeviceObservation<DeviceFacts.Battery>(DeviceObservation.Source.BATTERY_CHANGED,
-                com.example.asu.chat.ReadStrategy.Status.FAILED)
+                DeviceObservation.Status.FAILED)
         }
         val short = concise ?: conciseBatteryPreferred()
         val battery = sample.forUse(Use.REPORT) ?: return Report(sample,"Baterai tidak tersedia.")

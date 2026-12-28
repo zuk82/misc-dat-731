@@ -6,13 +6,14 @@ import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.SystemClock
-import com.example.asu.chat.ReadStrategy.Status
+import com.example.asu.awareness.DeviceObservation.Status
 
 /** Monotonic acquisition time is not the OEM sampling time. Never persist a reading as a grant. */
 internal data class DeviceObservation<T : Any>(
     val source: Source, val status: Status, val value: T? = null,
     val observedAt: Long = SystemClock.elapsedRealtime()
 ) {
+    enum class Status { VERIFIED, INVALID, UNAVAILABLE, TEMPORARY, FAILED }
     enum class Source { CAPACITY, BATTERY_CHANGED, MEDIA }
     enum class Use(val ttl: Long) { REPORT(30_000), DECISION(3_000) }
     init { require((status == Status.VERIFIED) == (value != null)) }

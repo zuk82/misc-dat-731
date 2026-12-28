@@ -56,7 +56,7 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
                     val primary = method == Method.PROPERTY
                     observer?.battery(if (primary) "P" else "B")
                     val fact = if (primary) DeviceFacts.capacity(ctx) else DeviceFacts.broadcast(ctx)
-                    Sample(fact.status,fact.takeIf { it.status == Status.VERIFIED })
+                    Sample.from(fact)
                 }
                 val level = sample?.forUse(Use.DECISION)?.percent
                     ?: return held("Baterai belum diketahui. Pembacaan tidak terverifikasi.")

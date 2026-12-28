@@ -102,7 +102,7 @@ class Contract25Test {
         check(manager.retrieveRelevantContext("jelaskan awan").isEmpty())
         check(manager.retrieveForExport("kota").let { "Surabaya" in it && "Jakarta" !in it && "Vim" !in it })
         check(manager.listMemorySummaries().size==3)
-        val fact = DeviceObservation(DeviceObservation.Source.CAPACITY,ReadStrategy.Status.VERIFIED,88,100L)
+        val fact = DeviceObservation(DeviceObservation.Source.CAPACITY,DeviceObservation.Status.VERIFIED,88,100L)
         check(fact.forUse(DeviceObservation.Use.DECISION,3100)==88)
         check(fact.forUse(DeviceObservation.Use.DECISION,3101)==null)
         check(fact.forUse(DeviceObservation.Use.REPORT,99)==null)
