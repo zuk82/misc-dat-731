@@ -46,7 +46,9 @@ internal object Reminders {
     private data class Entry(val id: String, val wall: Long, val elapsed: Long, val boot: Int, val local: String) {
         fun encode() = listOf(id,wall,elapsed,boot,local).joinToString("|")
         fun remaining(c: Context): Long = when {
-            local.isNotBlank() -> LocalDateTime.parse(local).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() -
+            local.isNotBlank() -> LocalDateTime.parse(local.substringBefore('@'))
+                .atZone(local.substringAfter('@',"").takeIf { it.isNotEmpty() }?.let(ZoneId::of) ?: ZoneId.systemDefault())
+                .toInstant().toEpochMilli() -
                 System.currentTimeMillis()
             boot >= 0 && boot == boot(c) -> elapsed - SystemClock.elapsedRealtime()
             else -> wall - System.currentTimeMillis()
@@ -137,10 +139,14 @@ internal object Reminders {
         val notifications = requireNotNull(c.getSystemService(NotificationManager::class.java))
         notifications.createNotificationChannel(NotificationChannel(CHANNEL,"Pengingat lokal",NotificationManager.IMPORTANCE_DEFAULT))
         if (!enabled(notifications)) return Outcome(State.HELD,"Aktifkan notifikasi pengingat dahulu.")
-        val local = if (task.op == Op.AT) {
-            val now = LocalDateTime.now()
+        val local = if (task.op == Op.AT || task.op == Op.RESCHEDULE && ':' in task.value) {
+            val zone = if (task.qualifier.isEmpty()) ZoneId.systemDefault() else ZoneId.of(task.qualifier)
+            val now = LocalDateTime.now(zone)
             val today = now.toLocalDate().atTime(LocalTime.parse(task.value))
-            (if (today > now) today else today.plusDays(1)).toString()
+            val at = if (today > now) today else today.plusDays(1)
+            if (zone.rules.getValidOffsets(at).size != 1)
+                return Outcome(State.HELD,"Waktu setempat tidak unik atau tidak ada. Pilih waktu lain.")
+            at.toString() + if (task.qualifier.isBlank()) "" else "@${zone.id}"
         } else ""
         val delay = if (local.isEmpty()) task.value.toLong()*60000 else 0L
         val next = Entry(UUID.randomUUID().toString(),System.currentTimeMillis()+delay,

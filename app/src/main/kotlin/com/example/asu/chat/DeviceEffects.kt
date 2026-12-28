@@ -55,7 +55,7 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
                 val level = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                 val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                 if (max <= 0 || level !in 0..max) return held("Volume belum terbaca.")
-                Outcome(State.VERIFIED,"Volume media terbaca $level/$max.",true)
+                Outcome(State.VERIFIED,"Volume media terbaca $level/$max.",true,"$level/$max")
             }
             Op.VOLUME -> {
                 if (task.qualifier != "media") return held("Sebutkan volume media agar kanalnya jelas.")

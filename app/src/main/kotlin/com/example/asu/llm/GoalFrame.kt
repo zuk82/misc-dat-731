@@ -88,7 +88,7 @@ private object GoalClauses {
     private val condition = Regex("""(?i)\b(?:kalau|kalo|jika|bila|asalkan|sesudah|setelah|sebelum|ketika|saat|asal)\b""")
     private val command = Regex("""(?i)\b(?:pasang|mulai|atur|setel|set|bikin|buat|tambah\w*|batal\w*|hentikan|matikan|stop|buka|cek|cat[ae]t\w*|nyalakan|jangan)\b""")
     private val join = Regex("""(?i)\s*([,;.!\n]+\s*(?:lalu\b|kemudian\b|dan\b|tapi\b)?|\b(?:dan|lalu|kemudian|setelah itu|serta|terus|tapi|namun|tetapi|sambil)\b|(?=\b(?:ralat|maksudku|koreksi|tanpa)\b))\s*""")
-    private val revision = Regex("""(?i)^(?:ralat|maksudku|koreksi|ganti)(?: jadi| menjadi)? """)
+    private val revision = Regex("""(?i)^(?:ralat|maksudku|koreksi|ganti)( timer)?(?: jadi| menjadi)? """)
     private val empty = emptyList<GoalFrame.Task>() to false
     private val remaining = Regex("""(?i)(?:cek |berapa )?sisa (?:waktu )?timer(?: tadi)?(?: berapa)?|timer(?: tadi)? (?:tinggal|sisa) berapa(?: menit)?|cek timer""")
 
@@ -112,11 +112,18 @@ private object GoalClauses {
             val part = text.substring(start,end).trim()
             if (part.isEmpty()) return
             val parsed = parsePart(part)
-            tasks += parsed.copy(dependency=dependency, denied=parsed.denied || coordinatedDenial)
+            val result = parsed.op == Op.NOTE && parsed.value.lowercase() in setOf("hasil","hasilnya","hasil tadi") &&
+                QuotedContent.segments(part).isEmpty() && dependency != null
+            tasks += parsed.copy(dependency=dependency, denied=parsed.denied || coordinatedDenial,
+                reference=if (result) "result" else parsed.reference)
             dependency = null
         }
         for (split in join.findAll(masked,start)) {
             if (split.range.first == start) continue
+            // Preserve a dot inside a wall time. Never reinterpret a second
+            // command or an invalid minute as a separate schedule.
+            if (split.value == "." && masked.getOrNull(split.range.first-1)?.isDigit() == true &&
+                masked.getOrNull(split.range.last+1)?.isDigit() == true) continue
             // "Jika X, lakukan Y" has the same guard as "Jika X lakukan Y".
             if (split.value.trim() == ",") {
                 val prefix = masked.substring(start,split.range.first).trim()
@@ -132,8 +139,8 @@ private object GoalClauses {
         append(text.length)
         val known = tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.STOP,Op.READ,Op.NOTE,Op.CHOICE) }
         if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
-        val device = tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
-            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
+        val device = tasks.singleOrNull()?.op == Op.POWER || tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
+            Op.REPLACE,Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
         val partialRead = PayloadScope.of(raw).local && tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
             tasks.any { it.op == Op.OTHER } && tasks.none { it.op == Op.OPEN }
         if (!partialRead && !device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
@@ -194,7 +201,10 @@ private object GoalClauses {
     private fun unknown(input: String) = GoalFrame.Task(Op.OTHER,input,missing="tindakan atau sasaran")
     private val arithmetic = mapOf("dibagi" to "bagi", "dikali" to "kali",
         "plus" to "+", "minus" to "-", "ditambah" to "tambah", "dikurangi" to "kurang")
-    private val expression = Regex("""(?:hitung|berapa) (-?\d{1,9}) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *(-?\d{1,9})""")
+    private val expression = Regex("""(?:hitung(?:kan)?|berapa) (-?\d{1,9}) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *(-?\d{1,9})""")
+    private val appointment = Regex("""(ingatkan(?: aku| saya)?|(?:ubah|geser|pindahkan) pengingat (?:jadi|menjadi|ke)) (?:pukul|jam) ([01]?\d|2[0-3])[:.]([0-5]\d)(?: (wib|wita|wit|utc))?""")
+    private val zones = mapOf("wib" to "Asia/Jakarta","wita" to "Asia/Makassar","wit" to "Asia/Jayapura","utc" to "UTC")
+
     private fun atom(body: String, denied: Boolean): GoalFrame.Task? {
         val line = clock.replace(body.trimEnd('?'),"timer").lowercase()
         expression.matchEntire(line)?.destructured?.let { (a,op,b) ->
@@ -211,8 +221,9 @@ private object GoalClauses {
                 it.groupValues[2],"persistent")
         }
         if (line in setOf("batalkan pengingat","hapus pengingat","stop pengingat")) return GoalFrame.Task(Op.CANCEL_REMINDER)
-        Regex("""ingatkan(?: aku| saya)? (?:pukul|jam) ([01]\d|2[0-3]):([0-5]\d)""").matchEntire(line)?.let {
-            return GoalFrame.Task(Op.AT,line.takeLast(5))
+        appointment.matchEntire(line)?.destructured?.let { (verb,hour,minute,zone) ->
+            return GoalFrame.Task(if (verb.startsWith("ingatkan")) Op.AT else Op.RESCHEDULE,
+                hour.padStart(2,'0') + ":" + minute,zones[zone].orEmpty())
         }
         Regex("""(ingatkan(?: aku| saya)? dalam|ubah pengingat (?:jadi|menjadi)|(?:setel|pasang|atur) timer android) ([1-9]\d{0,2}) menit""").matchEntire(line)?.let {
             val op = when {
@@ -240,9 +251,10 @@ private object GoalClauses {
             return GoalFrame.Task(Op.SEND,message.payload,recipient=message.recipient,missing=needs)
         }
         if (revision.containsMatchIn(body)) {
+            val named = revision.find(body)!!.groupValues[1].isNotBlank()
             val duration = body.replace(revision,"").removePrefix("timer ")
             val fixed = LocalGoal.parse("set timer $duration") ?: return null
-            return GoalFrame.Task(Op.REPLACE,fixed.value,"minutes",reference="previous")
+            return GoalFrame.Task(Op.REPLACE,fixed.value,"minutes",reference=if (named) "timer" else "previous")
         }
         val quote = QuotedContent.segments(body).singleOrNull()
         if (quote != null && quote.closed && quote.end == body.lastIndex && note.matches(body.take(quote.start).trim()))

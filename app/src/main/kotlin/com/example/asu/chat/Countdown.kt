@@ -46,7 +46,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
     @Synchronized fun clearReference() { referent = null }
 
     internal enum class State { HELD, UNKNOWN, VERIFIED }
-    internal data class Outcome(val state: State, val text: String, val attempted: Boolean = false)
+    internal data class Outcome(val state: State, val text: String, val attempted: Boolean = false, val value: String? = null)
     private fun held(text: String) = Outcome(State.HELD,text)
     private fun unknown() = Outcome(State.UNKNOWN,"Hasil timer belum pasti. Cek timer sebelum mengulang.",true)
 
@@ -82,7 +82,13 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             starts.size == 1 && it.condition.isEmpty() && it.dependency == null &&
                 frame.tasks.indexOf(it) == frame.tasks.indexOf(starts.first()) + 1
         }
-        val timeConflict = replacement.isNotEmpty() && correction == null || starts.size > 1
+        val revising = replacement.singleOrNull()?.takeIf {
+            starts.isEmpty() && it.dependency == null && priorReference != null &&
+                priorReference === read(owner,now()) && frame.tasks.none { step ->
+                    step.op in setOf(Op.EXTEND,Op.STOP,Op.CANCEL_REMINDER,Op.RESCHEDULE,Op.REMIND,Op.AT)
+                }
+        }
+        val timeConflict = replacement.isNotEmpty() && correction == null && revising == null || starts.size > 1
         val preview = frame.planOnly
         for (node in frame.graph) {
             val index = node.id - 1
@@ -124,7 +130,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 if (minutes == null) task else task.copy(value=minutes.toString(),qualifier="minutes")
             } else task
             val key = task.op to (task.qualifier == "persistent")
-            val dependency = task.dependency
+            val dependency = node.dataSource ?: node.effectSource
             val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
             results += when {
                 !current() -> held("Periksa sesi, kontrol dan mode ON.")
@@ -145,8 +151,13 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
                 task.op == Op.CALC -> calculate(task.value)
-                task.op == Op.NOTE -> Outcome(State.VERIFIED,
-                    "Draf di Chat saja • ${task.value}\nBelum disimpan ke aplikasi catatan atau dikirim.")
+                task.op == Op.NOTE -> {
+                    val source = node.dataSource
+                    val body = if (source == null) task.value else results[source-1].value
+                    if (body == null) held("Draf ditahan. Langkah $source belum memberikan nilai yang dapat dicatat.")
+                    else Outcome(State.VERIFIED,"Draf di Chat saja • $body\nBelum disimpan ke aplikasi catatan atau dikirim.")
+                }
+                task === revising -> change(owner,task,current)
                 task.op == Op.REPLACE && results.getOrNull(index-1)?.state != State.VERIFIED ->
                     held("Ralat ditahan karena timer belum terverifikasi.")
                 task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
@@ -167,7 +178,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             }
         }
         if (current() && frame.tasks.withIndex().any { (i,task) ->
-                task.op in setOf(Op.START,Op.EXTEND,Op.READ) && results[i].state == State.VERIFIED
+                task.op in setOf(Op.START,Op.EXTEND,Op.REPLACE,Op.READ) && results[i].state == State.VERIFIED
             })
             referent = read(owner,now())
         return results
@@ -187,8 +198,9 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             }
         }
         val rounded = op in setOf("/","bagi") && (value*b).compareTo(a) != 0
-        return Outcome(State.VERIFIED,expression + (if (rounded) " ≈ " else " = ") +
-            value.stripTrailingZeros().toPlainString(),true)
+        val result = value.stripTrailingZeros().toPlainString()
+        return Outcome(State.VERIFIED,expression + (if (rounded) " ≈ " else " = ") + result,
+            true,if (rounded) "≈ $result" else result)
     }
 
     private fun change(owner: ExecutionControl.Ticket, task: GoalFrame.Task, current: () -> Boolean): Outcome {
@@ -205,11 +217,12 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     return held("Durasi tidak cocok dengan timer aktif. Timer tidak berubah.")
                 null
             }
-            Op.START,Op.EXTEND -> {
+            Op.START,Op.EXTEND,Op.REPLACE -> {
                 val minutes = task.value.toIntOrNull()?.takeIf { it in 1..99 } ?: return held("Durasi tidak valid.")
-                val deadline = (prior?.end ?: time) + minutes * 60_000L
+                val previous = prior.takeIf { task.op == Op.EXTEND }
+                val deadline = (previous?.end ?: time) + minutes * 60_000L
                 if (deadline - time > 86400000L) return held("Batas timer Chat 24 jam. Durasi tidak berubah.")
-                Clock(owner,time,deadline,(prior?.minutes ?: 0)+minutes)
+                Clock(owner,time,deadline,(previous?.minutes ?: 0)+minutes)
             }
             Op.READ -> prior
             else -> return held("Operasi timer tidak dikenal.")
