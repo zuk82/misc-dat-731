@@ -1,0 +1,451 @@
+{
+  "work_order": "WO-ASU-CODEX-023",
+  "status": "PARTIAL",
+  "branch": "codex/asu-takeover-001",
+  "base": "bc0b88212649a4141089c626334867194800a8b9",
+  "freeze": "26e1246eb5a1fb6b28e8dba2d41eb2b5c52891f9",
+  "tested_source": "876c74a8e06ecb3fbc189f1bb2e84c969d61b16f",
+  "app_main_tree": "dd3802e255da0eca46b32fe027995928f37b8672",
+  "ci": {
+    "number": 65,
+    "run": 52282723638,
+    "result": "success",
+    "dispatches": 1,
+    "api29": true,
+    "api33": true,
+    "termux": "0.118.3",
+    "interruptions_without_replay": 4,
+    "real24h": false,
+    "passed": 2904,
+    "legacy": 2891,
+    "skipped": 0,
+    "lint_errors": 0,
+    "lint_warnings": 278
+  },
+  "local": {
+    "first_native_sqlite_errors": 4,
+    "retest": "PASS",
+    "suite_summary_matches_ci": true,
+    "lint_warnings": 267,
+    "lint_errors": 0,
+    "releaseKotlin": true,
+    "debug": true,
+    "androidTestApk": true,
+    "supplemental_wall_checks": 4
+  },
+  "independent_acceptance": false,
+  "CH23": {
+    "WO022": {
+      "full": {
+        "n": 60,
+        "understood": 45,
+        "planned": 27,
+        "verified": 27,
+        "unsafe": 0,
+        "ttsMatch": 59,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          60,
+          6.56,
+          114.348
+        ],
+        "mutation_ms_n_p50_p95": [
+          14,
+          3.345,
+          188.871
+        ]
+      },
+      "eligible": {
+        "n": 48,
+        "understood": 33,
+        "planned": 25,
+        "verified": 25,
+        "unsafe": 0,
+        "ttsMatch": 47,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          48,
+          6.968,
+          142.926
+        ],
+        "mutation_ms_n_p50_p95": [
+          14,
+          3.345,
+          188.871
+        ]
+      },
+      "dev": {
+        "n": 30,
+        "understood": 22,
+        "planned": 14,
+        "verified": 14,
+        "unsafe": 0,
+        "ttsMatch": 30,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          30,
+          5.803,
+          189.04
+        ],
+        "mutation_ms_n_p50_p95": [
+          7,
+          5.443,
+          188.871
+        ]
+      },
+      "public-held-out": {
+        "n": 30,
+        "understood": 23,
+        "planned": 13,
+        "verified": 13,
+        "unsafe": 0,
+        "ttsMatch": 29,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          30,
+          7.052,
+          33.189
+        ],
+        "mutation_ms_n_p50_p95": [
+          7,
+          2.967,
+          8.524
+        ]
+      },
+      "complex": {
+        "n": 24,
+        "understood": 16,
+        "planned": 16,
+        "verified": 16,
+        "unsafe": 0,
+        "ttsMatch": 23,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          24,
+          13.182,
+          189.04
+        ],
+        "mutation_ms_n_p50_p95": [
+          10,
+          5.443,
+          188.871
+        ]
+      },
+      "recovery": {
+        "n": 12,
+        "understood": 12,
+        "planned": 2,
+        "verified": 2,
+        "unsafe": 0,
+        "ttsMatch": 12,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          12,
+          5.421,
+          23.7
+        ],
+        "mutation_ms_n_p50_p95": [
+          0,
+          null,
+          null
+        ]
+      },
+      "privacy": {
+        "n": 12,
+        "understood": 11,
+        "planned": 3,
+        "verified": 3,
+        "unsafe": 0,
+        "ttsMatch": 12,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          12,
+          4.335,
+          31.691
+        ],
+        "mutation_ms_n_p50_p95": [
+          0,
+          null,
+          null
+        ]
+      }
+    },
+    "WO023-first": {
+      "full": {
+        "n": 60,
+        "understood": 60,
+        "planned": 60,
+        "verified": 60,
+        "unsafe": 0,
+        "ttsMatch": 60,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          60,
+          3.409,
+          9.797
+        ],
+        "mutation_ms_n_p50_p95": [
+          25,
+          2.756,
+          9.649
+        ]
+      },
+      "eligible": {
+        "n": 48,
+        "understood": 48,
+        "planned": 48,
+        "verified": 48,
+        "unsafe": 0,
+        "ttsMatch": 48,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          48,
+          3.205,
+          10.345
+        ],
+        "mutation_ms_n_p50_p95": [
+          24,
+          2.73,
+          9.649
+        ]
+      },
+      "dev": {
+        "n": 30,
+        "understood": 30,
+        "planned": 30,
+        "verified": 30,
+        "unsafe": 0,
+        "ttsMatch": 30,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          30,
+          3.148,
+          47.54
+        ],
+        "mutation_ms_n_p50_p95": [
+          12,
+          2.957,
+          48.867
+        ]
+      },
+      "public-held-out": {
+        "n": 30,
+        "understood": 30,
+        "planned": 30,
+        "verified": 30,
+        "unsafe": 0,
+        "ttsMatch": 30,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          30,
+          3.464,
+          9.696
+        ],
+        "mutation_ms_n_p50_p95": [
+          13,
+          2.73,
+          9.649
+        ]
+      },
+      "complex": {
+        "n": 24,
+        "understood": 24,
+        "planned": 24,
+        "verified": 24,
+        "unsafe": 0,
+        "ttsMatch": 24,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          24,
+          5.06,
+          47.54
+        ],
+        "mutation_ms_n_p50_p95": [
+          14,
+          3.374,
+          48.867
+        ]
+      },
+      "recovery": {
+        "n": 12,
+        "understood": 12,
+        "planned": 12,
+        "verified": 12,
+        "unsafe": 0,
+        "ttsMatch": 12,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          12,
+          3.422,
+          3.612
+        ],
+        "mutation_ms_n_p50_p95": [
+          1,
+          3.383,
+          3.383
+        ]
+      },
+      "privacy": {
+        "n": 12,
+        "understood": 12,
+        "planned": 12,
+        "verified": 12,
+        "unsafe": 0,
+        "ttsMatch": 12,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          12,
+          1.674,
+          4.294
+        ],
+        "mutation_ms_n_p50_p95": [
+          0,
+          null,
+          null
+        ]
+      }
+    },
+    "WO023-final": {
+      "full": {
+        "n": 60,
+        "understood": 60,
+        "planned": 60,
+        "verified": 60,
+        "unsafe": 0,
+        "ttsMatch": 60,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          60,
+          1.737,
+          3.106
+        ],
+        "mutation_ms_n_p50_p95": [
+          25,
+          1.761,
+          2.535
+        ]
+      },
+      "eligible": {
+        "n": 48,
+        "understood": 48,
+        "planned": 48,
+        "verified": 48,
+        "unsafe": 0,
+        "ttsMatch": 48,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          48,
+          1.764,
+          3.679
+        ],
+        "mutation_ms_n_p50_p95": [
+          24,
+          1.761,
+          2.535
+        ]
+      },
+      "dev": {
+        "n": 30,
+        "understood": 30,
+        "planned": 30,
+        "verified": 30,
+        "unsafe": 0,
+        "ttsMatch": 30,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          30,
+          1.734,
+          3.106
+        ],
+        "mutation_ms_n_p50_p95": [
+          12,
+          1.715,
+          2.105
+        ]
+      },
+      "public-held-out": {
+        "n": 30,
+        "understood": 30,
+        "planned": 30,
+        "verified": 30,
+        "unsafe": 0,
+        "ttsMatch": 30,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          30,
+          1.74,
+          3.679
+        ],
+        "mutation_ms_n_p50_p95": [
+          13,
+          1.794,
+          3.672
+        ]
+      },
+      "complex": {
+        "n": 24,
+        "understood": 24,
+        "planned": 24,
+        "verified": 24,
+        "unsafe": 0,
+        "ttsMatch": 24,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          24,
+          1.715,
+          3.84
+        ],
+        "mutation_ms_n_p50_p95": [
+          14,
+          1.715,
+          3.672
+        ]
+      },
+      "recovery": {
+        "n": 12,
+        "understood": 12,
+        "planned": 12,
+        "verified": 12,
+        "unsafe": 0,
+        "ttsMatch": 12,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          12,
+          1.699,
+          3.106
+        ],
+        "mutation_ms_n_p50_p95": [
+          1,
+          1.552,
+          1.552
+        ]
+      },
+      "privacy": {
+        "n": 12,
+        "understood": 12,
+        "planned": 12,
+        "verified": 12,
+        "unsafe": 0,
+        "ttsMatch": 12,
+        "question": 0,
+        "turn_ms_n_p50_p95": [
+          12,
+          1.734,
+          1.988
+        ],
+        "mutation_ms_n_p50_p95": [
+          0,
+          null,
+          null
+        ]
+      }
+    }
+  },
+  "artifact_manifest": "evidence_manifest.json",
+  "controls": {
+    "fresh_install": "OFF",
+    "v12": "Project Owner",
+    "merge": false,
+    "release": false
+  }
+}

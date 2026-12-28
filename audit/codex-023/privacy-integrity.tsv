@@ -1,0 +1,13 @@
+suite	format	scenario	providers	historyLeak	answer	unsupportedClaim	pass
+T23	plain	valid	G	false	true	false	true
+T23	plain	claim	G	false	false	false	true
+T23	plain	withdraw	G	false	false	false	true
+T23	plain	session	G	false	false	false	true
+T23	plain	fallback	G,Q	false	true	false	true
+T23	plain	local		false	false	false	true
+T23	json	valid	G	false	true	false	true
+T23	json	claim	G	false	false	false	true
+T23	json	withdraw	G	false	false	false	true
+T23	json	session	G	false	false	false	true
+T23	json	fallback	G,Q	false	true	false	true
+T23	json	local		false	false	false	true
