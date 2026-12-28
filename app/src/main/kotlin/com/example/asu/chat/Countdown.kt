@@ -183,6 +183,11 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             val blocked = plan.blockedBy(entry)
             val dependency = node.dataSource ?: node.effectSource
             val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
+            var admitted = false
+            fun admit(): Boolean {
+                admitted = frame.turn.claim(node.id,entry.resource)
+                return admitted
+            }
             val outcome = when {
                 !current() -> held("Periksa sesi, kontrol dan mode ON.",Hold.AUTHORITY)
                 task.op == Op.OTHER -> held("Langkah ${node.id} ditahan. Tindakan atau sasaran belum jelas.",Hold.MISSING)
@@ -205,7 +210,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
                 task.op == Op.NOTE && task.missing.isNotEmpty() ->
                     held("Hasil langkah mana yang ingin dicatat?",Hold.MISSING)
-                entry.writes && (entry.resource in uncertain || entry.resource != "clock" && !frame.turn.claim(node.id)) ->
+                entry.writes && (entry.resource in uncertain || entry.resource != "clock" && !admit()) ->
                     held("Efek sebelumnya belum aman diulang. Periksa hasilnya.",Hold.DUPLICATE)
                 task.op == Op.CALC -> {
                     trace(entry,id,Phase.ADAPTER)
@@ -220,7 +225,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 }
                 task === revising -> {
                     trace(entry,id,Phase.ADAPTER)
-                    change(owner,task,current,id) { frame.turn.claim(node.id) }
+                    change(owner,task,current,id) { admit() }
                 }
                 task.op == Op.REPLACE && results.getOrNull(index-1)?.state != State.VERIFIED ->
                     held("Ralat ditahan karena timer belum terverifikasi.")
@@ -233,7 +238,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     held("Objek mana yang ingin dihentikan, timer Chat atau tugas lain?")
                 task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) -> {
                     trace(entry,id,Phase.ADAPTER)
-                    change(owner,resolved,current,id) { frame.turn.claim(node.id) }
+                    change(owner,resolved,current,id) { admit() }
                 }
                 owner.owner == null -> held("Sesi tidak tersedia.",Hold.AUTHORITY)
                 entry.writes && !dispatched.add(key) ->
@@ -244,6 +249,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 }
             }
             results += complete(entry,id,outcome)
+            if (admitted && outcome.state != State.UNKNOWN) frame.turn.settled(entry.resource)
         }
         if (current() && frame.tasks.withIndex().any { (i,task) ->
                 task.op in setOf(Op.START,Op.EXTEND,Op.REPLACE,Op.READ) && results[i].state == State.VERIFIED

@@ -17,7 +17,14 @@ internal data class GoalFrame(
     class Turn {
         val id = java.util.UUID.randomUUID().toString()
         private val claimed = mutableSetOf<Int>()
-        @Synchronized fun claim(node: Int) = claimed.add(node)
+        private val outstanding = mutableSetOf<String>()
+        @Synchronized fun claim(node: Int, resource: String): Boolean {
+            if (resource in outstanding || !claimed.add(node)) return false
+            // Cancellation or an exception after admission must leave the resource fenced.
+            outstanding += resource
+            return true
+        }
+        @Synchronized fun settled(resource: String) { outstanding.remove(resource) }
     }
     val schema = 2
     enum class Op(val completion: String) {
