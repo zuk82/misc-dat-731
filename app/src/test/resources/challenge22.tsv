@@ -1,0 +1,55 @@
+id	eligible	input	frame	outcome
+1	E	hitung 7 + 8	CALC:7 + 8	V
+2	E	berapa 16 kali 3	CALC:16 kali 3	V
+3	E	tolong hitung 90 - 8	CALC:90 - 8	V
+4	E	hitung 24 bagi 6 dong	CALC:24 bagi 6	V
+5	E	catat nasi dan hitung 3 + 2	NOTE:nasi CALC:3 + 2	VV
+6	E	hitung 7 kali 9 lalu catat hasil	CALC:7 kali 9 NOTE:hasil<1	VV
+7	E	pasang timer 9 menit dan hitung 2 + 5	START:9 CALC:2 + 5	VV
+8	E	hitung 6 + 5 sambil catat teh	CALC:6 + 5 NOTE:teh	VV
+9	E	set timer 6 menit lalu cek timer	START:6 READ<1	VV
+10	E	bikin timer lima menit lalu tambah dua menit	START:5 EXTEND:2<1	VV
+11	E	atur timer 4 menit lalu stop timer	START:4 STOP<1	VV
+12	E	catet apel dan pasang timer 7 menit	NOTE:apel START:7	VV
+13	E	setel timer 3 menit lalu catat kopi	START:3 NOTE:kopi<1	VV
+14	E	catat “susu dan madu” dan mulai timer 8 menit	NOTE:susu dan madu START:8	VV
+15	E	pasang timer 8 menit tanpa internet	START:8 !ONLINE	VH
+16	E	buat timer 2 menit lalu cek timer lalu hentikan timer	START:2 READ<1 STOP<2	VVV
+17	R	pasang timer 2 menit, ralat 9 menit	START:2 REPLACE:9	VV
+18	R	set timer 6 menit, maksudku 4 menit dan catet jamu	START:6 REPLACE:4 NOTE:jamu	VVV
+19	R	batalkan timer dan catat wortel	STOP NOTE:wortel	HV
+20	R	cek timer dan hitung 4 + 9	READ CALC:4 + 9	HV
+21	R	pasang timer 7 menit lalu batalkan timer 5 menit. Cek timer	START:7 STOP:5<1 READ	VHV
+22	R	jangan pasang timer, pasang timer 8 menit dan catat gula	!START START:8 NOTE:gula	HHV
+23	R	jika hujan pasang timer 3 menit. Catat payung	START:3?hujan NOTE:payung	HV
+24	R	hentikan timer lalu catet gagal. Hitung 9 - 2	STOP NOTE:gagal<1 CALC:9 - 2	HHV
+25	R	hitung 7 bagi 0 lalu pasang timer 1 menit. Catat cek	CALC:7 bagi 0 START:1<1 NOTE:cek	HHV
+26	R	jangan catat susu, catat susu dan set timer 5 menit	!NOTE:susu NOTE:susu START:5	HHV
+27	H	jangan mulai timer, set timer 1 menit	!START START:1	HH
+28	H	pasang timer 2 menit dan pasang timer 3 menit	START:2 START:3	HH
+29	H	jika panas nyalakan senter lalu catat lampu	TORCH:on?panas NOTE:lampu<1	HH
+30	H	rencanakan pasang timer 4 menit lalu catat puding	~START:4 NOTE:puding<1	HH
+31	H	batalkan timer atau alarm	~CHOICE:timer/alarm	H
+32	H	jangan nyalakan senter, nyalakan senter	!TORCH:on TORCH:on	HH
+33	H	jangan kecilkan volume media, kecilkan volume media	!VOLUME:down@media VOLUME:down@media	HH
+34	H	jangan buka Kalender, buka Kalender dan cek timer	!OPEN:Kalender OPEN:Kalender READ	HHH
+35	H	kalau aman pasang timer 4 menit lalu nyalakan senter	START:4?aman TORCH:on<1	HH
+36	H	cek timer lalu tampilkan pengaturan wifi	READ WIFI:settings<1	HH
+37	D	nyalain senter dong	TORCH:on	torch-on
+38	D	matikan flash	TORCH:off	torch-off
+39	D	hidupkan lampu kilat	TORCH:on	torch-on
+40	D	kecilkan volume media dikit	VOLUME:down@media	volume-down
+41	D	tolong naikin suara media	VOLUME:up@media	volume-up
+42	D	tampilkan setelan wi-fi	WIFI:settings	panel-only
+43	D	lihat pengaturan wifi	WIFI:settings	panel-only
+44	D	atur alarm jam tujuh pagi	ALARM:7@pagi	intent-only
+45	D	bangunin aku jam delapan malam	ALARM:8@malam	intent-only
+46	D	catat roti dan setel alarm jam enam pagi	NOTE:roti ALARM:6@pagi	draft+intent
+47	D	pasang timer 4 menit dan buka Kalender	START:4 OPEN:Kalender	timer+launch
+48	D	cek baterai dan catat kabel	POWER NOTE:kabel	reading+draft
+49	D	ingatkan aku dalam 12 menit	REMIND:12	schedule
+50	D	ubah pengingat jadi 8 menit	RESCHEDULE:8	replace-existing
+51	D	batalkan pengingat	CANCEL_REMINDER	cancel-existing
+52	D	setel timer android 5 menit	SYSTEM_TIMER:5	intent-only
+53	D	ingatkan saya jam 08:30	AT:08:30	next-local
+54	D	cek baterai lalu nyalakan senter	POWER TORCH:on<1	conditional-on-reading
