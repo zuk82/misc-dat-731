@@ -16,7 +16,10 @@ internal data class SemanticProposalValidation(
  * expand the objective, or override a user restriction.
  */
 internal object SemanticProposalValidator {
-    fun validate(prompt: String, json: String): SemanticProposalValidation {
+    fun validate(prompt: String, json: String) = validate(GoalFrame.parse(prompt),json)
+
+    fun validate(frame: GoalFrame, json: String): SemanticProposalValidation {
+        val prompt = frame.objective
         val root = try {
             JSONObject(json)
         } catch (_: Exception) {
@@ -33,7 +36,10 @@ internal object SemanticProposalValidator {
             return SemanticProposalValidation(true, "bukan usulan aksi")
         }
         if (steps.isEmpty()) return SemanticProposalValidation(false, "⚠️ Rencana semantik kosong.")
-        val intent = RequestIntentClassifier.classify(prompt)
+        // Local steps have their own verifiers. External tools cannot stand in
+        // for them or turn a draft, condition or correction into authority.
+        if (frame.localPlan) return SemanticProposalValidation(false,"Usulan eksternal ditolak untuk rencana lokal.")
+        val intent = frame.intent
         if (intent.blocksConsequentialAction) {
             return SemanticProposalValidation(
                 false,
@@ -150,8 +156,7 @@ internal object SemanticProposalValidator {
         val planned = TargetNormalizer.normalize(target).lowercase(Locale.ROOT)
         val wanted = TargetNormalizer.normalize(requested).lowercase(Locale.ROOT)
         if (planned.isBlank() || wanted.isBlank()) return false
-        return planned == wanted || planned.contains(wanted) || wanted.contains(planned) ||
-            target.contains(wanted, ignoreCase = true)
+        return planned == wanted
     }
 
     private fun permittedEffects(intent: RequestIntent): Set<RequestedEffect> {

@@ -1,0 +1,175 @@
+package com.example.asu.llm
+import com.example.asu.llm.GoalFrame.Op
+
+import com.example.asu.policy.QuotedContent
+
+/** One user's instruction. Slots are data, never provider-issued execution grants. */
+internal data class GoalFrame(
+    val objective: String,
+    val payload: PayloadScope,
+    val providers: Set<String>,
+    val tasks: List<Task>,
+    val planOnly: Boolean
+) {
+    enum class Op(val completion: String) {
+        START("batas waktu tercatat"), EXTEND("batas waktu bertambah"), STOP("timer tidak aktif"),
+        READ("sisa waktu terbaca"), NOTE("draf tampil di Chat"), OPEN("aplikasi tujuan terverifikasi"),
+        ALARM("waktu alarm terbaca"), TORCH("status senter terbaca"), VOLUME("volume terbaca"),
+        ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
+        CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
+    }
+    data class Task(
+        val op: Op, val value: String = "", val qualifier: String = "",
+        val denied: Boolean = false, val condition: String = "", val exception: Boolean = false,
+        val dependency: Int? = null, val reference: String = "", val missing: String = ""
+    ) {
+        fun conflicts(other: Task) = other.denied && op == other.op &&
+            (other.value.isBlank() || value.equals(other.value,true)) &&
+            (other.qualifier.isBlank() || qualifier == other.qualifier)
+    }
+
+    val intent by lazy { RequestIntentClassifier.classify(objective) }
+    val localPlan get() = tasks.isNotEmpty()
+    companion object {
+        fun parse(text: String): GoalFrame {
+            val scope = PayloadScope.of(text)
+            val plan = GoalClauses.parse(text)
+            return GoalFrame(text,scope,TurnPolicy.allowed(scope),plan.first,plan.second)
+        }
+    }
+}
+
+/** Bounded clause grammar. Parse the entire instruction before deciding any effect.
+ * Quotes retain offsets so conjunctions and imperatives in data stay inert. */
+private object GoalClauses {
+    private val clock = Regex("""(?i)\b(?:timer(?:nya|ku)?|(?:peng)?hitung mundur)\b""")
+    private val note = Regex("""(?i)\bcat[ae]t(?:kan|in)?\b""")
+    private val polite = Regex("""(?i)^(?:tolong|coba|mohon) | (?:ya|dong|deh)$""")
+    private val cancel = Regex("""(?i)\b(?:batal(?:kan|in)?|hentikan|stop|matikan|akhiri|setop|cancel)\b""")
+    private val reference = Regex("""(?i)(?:(?:yang )?(?:tadi|itu|aktif|sekarang|sebelumnya)|chat|ini|saja|aja|yang)""")
+    private val planning = Regex("""(?i)^(?:buat(?:kan)? |susun(?:kan)? |bikin )?(?:rencana(?:kan)?|langkah-langkah)(?: untuk)? """)
+    private val information = Regex("""(?i)^(?:contoh|apa|cara|bagaimana|gimana|jelaskan|terangkan|terjemah\w*|translate|mengapa|kenapa|arti|makna|apakah|andaikan|misalnya)\b""")
+    private val negative = Regex("""(?i)^(?:jangan(?: pernah)?|tanpa|hindari|dilarang|tidak (?:boleh|usah|perlu)|nggak usah|tak usah) """)
+    private val condition = Regex("""(?i)\b(?:kalau|kalo|jika|bila|asalkan|sesudah|setelah|sebelum|ketika|saat|asal)\b""")
+    private val command = Regex("""(?i)\b(?:pasang|mulai|atur|setel|set|bikin|buat|tambah\w*|batal\w*|hentikan|matikan|stop|buka|cek|cat[ae]t\w*|nyalakan|jangan)\b""")
+    private val join = Regex("""(?i)\s*([,;.!\n]+\s*(?:lalu\b|kemudian\b|dan\b|tapi\b)?|\b(?:dan|lalu|kemudian|setelah itu|serta|terus|tapi|namun|tetapi|sambil)\b|(?=\b(?:ralat|maksudku|koreksi|tanpa)\b))\s*""")
+    private val revision = Regex("""(?i)^(?:ralat|maksudku|koreksi|ganti)(?: jadi| menjadi)? """)
+    private val empty = emptyList<GoalFrame.Task>() to false
+    private val remaining = Regex("""(?i)(?:cek |berapa )?sisa (?:waktu )?timer(?: tadi)?(?: berapa)?|timer(?: tadi)? (?:tinggal|sisa) berapa(?: menit)?|cek timer""")
+
+    fun parse(raw: String): Pair<List<GoalFrame.Task>,Boolean> {
+        if (raw.length !in 3..1600 || raw.trim().startsWith('/')) return empty
+        val text = raw.trim().trimEnd('.','!').replace(Regex("""[ \t]+""")," ").replace(polite,"")
+        val masked = text.toCharArray().apply {
+            for (quote in QuotedContent.segments(text)) fill('_',quote.start,quote.end+1)
+        }.concatToString()
+        if (information.containsMatchIn(masked)) return empty
+        val plan = planning.find(masked)
+        val hasClock = clock.containsMatchIn(masked)
+        val relative = stop(text) != null
+        val hasNote = note.containsMatchIn(masked)
+        if (!hasClock && !relative && !hasNote && plan == null && !masked.contains("tambah",true)) return empty
+        val tasks = mutableListOf<GoalFrame.Task>()
+        var start = plan?.range?.last?.plus(1) ?: 0
+        var dependency: Int? = null
+        fun append(end: Int) {
+            val part = text.substring(start,end).trim()
+            if (part.isEmpty()) return
+            tasks += parsePart(part).copy(dependency=dependency)
+            dependency = null
+        }
+        for (split in join.findAll(masked,start)) {
+            if (split.range.first == start) continue
+            append(split.range.first)
+            if (split.value.trim(' ', ',',';').lowercase() in setOf("lalu","kemudian","terus","setelah itu"))
+                dependency = tasks.size.takeIf { it > 0 }
+            start = split.range.last + 1
+        }
+        append(text.length)
+        val known = tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.STOP,Op.READ,Op.NOTE,Op.CHOICE) }
+        if (!known && !(hasClock && command.containsMatchIn(masked))) return empty
+        if (!hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
+        if (tasks.size == 1 && tasks.first().op == Op.NOTE && plan == null && !tasks.first().denied &&
+            tasks.first().condition.isEmpty()) return empty
+        // No execution from a broken quote, ambiguous alternative or unresolved guard.
+        val unsafe = QuotedContent.segments(text).any { !it.closed } ||
+            tasks.any { it.op == Op.OTHER } || ('?' in masked && tasks.any { it.op != Op.READ }) ||
+            tasks.any { it.op == Op.CHOICE } ||
+            tasks.any { it.condition.isNotBlank() && it.dependency == null } &&
+                Regex("""(?i)\b(?:dan|serta)\b""").containsMatchIn(masked.substringBefore('.'))
+        return tasks to (plan != null || unsafe)
+    }
+
+    private fun stop(raw: String): GoalFrame.Task? {
+        val line = raw.lowercase().replace(polite,"")
+        val verb = cancel.find(line) ?: return null
+        if (verb.range.first != 0 && verb.range.last != line.lastIndex) return null
+        val target = line.removeRange(verb.range).trim()
+        if (clock.containsMatchIn(target) && "atau" in target)
+            return GoalFrame.Task(Op.CHOICE,target.replace(" atau ","/"),missing="objek pembatalan")
+        val named = clock.containsMatchIn(target)
+        if (!named && !reference.matches(target)) return null
+        val rest = clock.replace(target,"").trim().split(" ").filterNot { reference.matches(it) }.joinToString(" ")
+        val minutes = if (rest.isBlank()) "" else LocalGoal.parse("set timer $rest")?.value ?: return null
+        return GoalFrame.Task(Op.STOP,minutes,if (minutes.isBlank()) "" else "minutes",
+            reference=if (named) "timer" else "previous")
+    }
+
+    private fun parsePart(input: String): GoalFrame.Task {
+        var line = input.replace(polite,"")
+        val exception = line.startsWith("kecuali ",true)
+        if (exception) line = line.drop(8)
+        var guard = ""
+        val masked = QuotedContent.mask(line)
+        condition.find(masked)?.let { marker ->
+            if (marker.range.first == 0) {
+                val next = command.find(masked,marker.range.last+1) ?: return unknown(input)
+                guard = line.substring(marker.range.last+1,next.range.first).trim()
+                line = line.drop(next.range.first)
+            } else {
+                guard = line.drop(marker.range.last+1).trim()
+                line = line.take(marker.range.first).trim()
+            }
+            if (guard.isEmpty()) return unknown(input)
+        }
+        val denied = negative.containsMatchIn(line)
+        val body = line.replace(negative,"").trim()
+        val task = atom(body,denied) ?: return unknown(input)
+        return task.copy(condition=guard,denied=denied,exception=exception)
+    }
+
+    private fun unknown(input: String) = GoalFrame.Task(Op.OTHER,input,missing="tindakan atau sasaran")
+    private fun atom(body: String, denied: Boolean): GoalFrame.Task? {
+        val line = clock.replace(body.trimEnd('?'),"timer").lowercase()
+        if (remaining.matches(line)) return GoalFrame.Task(Op.READ,reference="timer")
+        stop(body)?.let { return it }
+        if (denied) when {
+            line in setOf("internet","daring","online","cloud","jaringan") -> return GoalFrame.Task(Op.ONLINE)
+            line in setOf("pasang timer","mulai timer","buat timer","setel timer","atur timer","timer") -> return GoalFrame.Task(Op.START)
+            line.startsWith("tambah") -> return GoalFrame.Task(Op.EXTEND)
+            line.startsWith("kirim") -> return GoalFrame.Task(Op.SEND)
+            note.matches(line) -> return GoalFrame.Task(Op.NOTE)
+        }
+        if (revision.containsMatchIn(body)) {
+            val duration = body.replace(revision,"").removePrefix("timer ")
+            val fixed = LocalGoal.parse("set timer $duration") ?: return null
+            return GoalFrame.Task(Op.REPLACE,fixed.value,"minutes",reference="previous")
+        }
+        val quote = QuotedContent.segments(body).singleOrNull()
+        if (quote != null && quote.closed && quote.end == body.lastIndex && note.matches(body.take(quote.start).trim()))
+            return GoalFrame.Task(Op.NOTE,quote.content)
+        val goal = LocalGoal.parse(body) ?: return null
+        val op = when (goal.capability) {
+            "timer" -> Op.START
+            "extend" -> Op.EXTEND
+            "note" -> Op.NOTE
+            "open" -> Op.OPEN
+            "alarm" -> Op.ALARM
+            "volume" -> Op.VOLUME
+            "torch" -> Op.TORCH
+            "wifi" -> Op.WIFI
+            else -> return null
+        }
+        return GoalFrame.Task(op,goal.value,goal.qualifier,reference=if (op==Op.EXTEND) "timer" else "")
+    }
+}

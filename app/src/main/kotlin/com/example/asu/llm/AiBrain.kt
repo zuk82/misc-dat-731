@@ -71,24 +71,36 @@ class AiBrain(
         return rule intersect prefs.providerLimit(owner)
     }
 
+    internal fun authorized(frame: GoalFrame, current: () -> Boolean = { true }): RemoteTurn {
+        val stamp = capture()
+        val names = frame.providers intersect prefs.providerLimit(stamp.first)
+        return RemoteTurn(names,frame.payload.fallback) {
+            current() && valid(stamp) && (stamp.first == null || prefs.remoteReasoning)
+        }
+    }
+
     fun streamThink(
         prompt: String,
         systemInstruction: String? = null,
         forceJson: Boolean = false,
         meter: ProviderMeter = ProviderMeter(),
         requiredProvider: String? = null
-    ): Flow<String> {
+    ): Flow<String> = stream(prompt,systemInstruction,forceJson,meter,requiredProvider,
+        authorized(GoalFrame.parse(prompt)))
+
+    private fun stream(prompt: String, systemInstruction: String?, forceJson: Boolean, meter: ProviderMeter,
+                       requiredProvider: String?, turn: RemoteTurn): Flow<String> {
         val owner = prefs.recoveryScope()
         val revision = prefs.remoteRevision
         val initialGemini = prefs.geminiApiKey
         val initialGroq = prefs.groqApiKey
-        val allowed = TurnPolicy.allowed(prompt) intersect prefs.providerLimit(owner) intersect
+        val allowed = turn.providers intersect TurnPolicy.allowed(prompt) intersect prefs.providerLimit(owner) intersect
             (requiredProvider?.let { setOf(it) } ?: TurnPolicy.providers)
         return flow {
             if (allowed.isEmpty()) throw LlmException("Pengiriman ke penyedia dibatasi.")
             suspend fun checkAttempt(name: String) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                if (revision != prefs.remoteRevision || owner != null && !prefs.remoteReasoning)
+                if (!turn.current() || revision != prefs.remoteRevision || owner != null && !prefs.remoteReasoning)
                     throw LlmException("Izin penyedia berubah.")
                 if (owner != prefs.recoveryScope() || name !in allowed || name !in prefs.providerLimit(owner) ||
                     (if (name == "groq") initialGroq != prefs.groqApiKey else initialGemini != prefs.geminiApiKey))
@@ -134,7 +146,7 @@ class AiBrain(
                         if (e is CancellationException) throw e
 
                         val safeMsg = Redactor.redact(e.message ?: "Gemini API error")
-                        if (geminiProducedOutput || groqKey.isBlank()) {
+                        if (!turn.fallback || geminiProducedOutput || groqKey.isBlank()) {
                             if (geminiProducedOutput) {
                                 throw LlmException(
                                     "Gemini stream terputus setelah respons parsial; respons provider tidak digabung. $safeMsg"
@@ -168,7 +180,7 @@ class AiBrain(
                 throw cancelled
             } catch (e: Exception) {
                 val safeMsg = Redactor.redact(e.message ?: "Groq API error")
-                if (!groqProducedOutput && isRateLimitFailure(safeMsg) && PayloadScope.of(prompt).fallback) {
+                if (!groqProducedOutput && isRateLimitFailure(safeMsg) && turn.fallback && PayloadScope.of(prompt).fallback) {
                     var groqFallbackProducedOutput = false
                     var groqFallbackFailure: Throwable? = null
                     flow {
@@ -239,7 +251,15 @@ class AiBrain(
             throw LlmException("Dokumen dibatasi. Tidak mengirim konteks tambahan.")
         val permitted = mandate(goal, remember = false)
         if (permitted.isEmpty()) throw LlmException("Tujuan ini dibatasi ke perangkat.")
-        return think(prompt, systemInstruction, requiredProvider = permitted.singleOrNull())
+        return complete(authorized(GoalFrame.parse(goal)),prompt,systemInstruction,false,ProviderMeter())
+    }
+
+    internal suspend fun complete(turn: RemoteTurn, prompt: String, system: String?, json: Boolean,
+                                  meter: ProviderMeter): String {
+        val answer = StringBuilder()
+        stream(prompt,system,json,meter,null,turn).collect { answer.append(it) }
+        if (!turn.current()) throw LlmException("Izin atau sesi berubah.")
+        return answer.toString()
     }
 
     suspend fun think(
@@ -256,3 +276,7 @@ class AiBrain(
         return sb.toString()
     }
 }
+
+
+// Carries the original restriction across cold flows, derived prompts and alternate models.
+internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val current: () -> Boolean)

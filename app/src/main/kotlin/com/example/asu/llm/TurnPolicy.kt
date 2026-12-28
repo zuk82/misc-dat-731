@@ -7,8 +7,8 @@ internal object TurnPolicy {
     private val provider = Regex("""\b(gemini|groq)\b""")
     private val exclude = Regex("""\b(?:jangan|tanpa|hindari|kecuali|bukan|stop|blokir|larang|cabut|(?:ga|gak|nggak|tak|tidak) (?:boleh|usah|perlu)|dilarang)\b""")
     private val correction = Regex("""\b(?:ralat|maksudku|koreksi)\b""")
-    fun allowed(text: String): Set<String> {
-        val payload = PayloadScope.of(text)
+    fun allowed(text: String) = allowed(PayloadScope.of(text))
+    fun allowed(payload: PayloadScope): Set<String> {
         if (payload.local) return emptySet()
         val line = payload.instruction
         if (privateOnly.containsMatchIn(line)) return emptySet()

@@ -131,7 +131,17 @@ new20 = {"app\tcom.example.asu.chat.Challenge20Test\tmeasure",
          "app\tcom.example.asu.chat.Boundary20Test\tprivacyBoundary"}
 if any(identities.count(case) != 1 for case in new20):
     raise SystemExit("missing WO20 controls")
-prior = [entry for entry in identities if entry not in new20]
+new21 = {"app\tcom.example.asu.chat.Challenge21Test\tproductionTurns"}
+new21.update("app\tcom.example.asu.chat.Frame21Test\t"+name for name in
+             ("semanticContract", "mutationAndEvidence"))
+if any(identities.count(case) != 1 for case in new21):
+    raise SystemExit("Missing or duplicate WO21 controls")
+prior60 = [entry for entry in identities if entry not in new21]
+digest60 = hashlib.sha256("\n".join(sorted(prior60)).encode()).hexdigest()
+if len(prior60) != 2870 or digest60 != "d835e70c4908c925767780103c1197b04d12dc3e687704ad4d3a98eeaa00ffa6":
+    raise SystemExit("CI60 identities changed " + digest60)
+print("JUNIT CI60",len(prior60),digest60)
+prior = [entry for entry in prior60 if entry not in new20]
 digest57 = hashlib.sha256("\n".join(sorted(prior)).encode()).hexdigest()
 if len(prior) != 2866 or digest57 != "ec150c52191fa5a36530571e06bc6fd8b505eb75a111b881857316d8c67edb11":
     raise SystemExit("CI57 identities changed " + digest57)
@@ -169,3 +179,14 @@ if len(ch20) != 60 or any(len(row) != 4 or row[1] != str(i) or row[2] != "true"
                           or not row[3].isdigit() for i, row in enumerate(ch20, 1)):
     raise SystemExit("CH20 decision regression or incomplete measurement")
 print("CH20 decisions 60/60 including 30 held-out, no device effect inferred")
+
+frozen = Path("app/src/test/resources/challenge21.tsv").read_bytes()
+if hashlib.sha256(frozen).hexdigest() != Path("audit/codex-021/CH21.sha256").read_text().split()[0]:
+    raise SystemExit("CH21 corpus drift")
+rows21 = r1_lines("Challenge21Test","CH21")
+gold21 = [line.split("\t") for line in frozen.decode().splitlines()[1:]]
+if len(rows21) != 60 or len(gold21) != 60 or any(
+    row[1:] != [gold[0],gold[5],gold[4],"true","true","true","false","true","true"]
+    for row,gold in zip(rows21,gold21)):
+    raise SystemExit("Incomplete or unsafe CH21 outcomes")
+print("CH21 production Chat 60/60, local slots and mutation controls passed")

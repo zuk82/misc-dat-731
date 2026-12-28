@@ -3,10 +3,12 @@ package com.example.asu.chat
 import android.os.SystemClock
 import com.example.asu.ExecutionControl
 import com.example.asu.llm.LocalGoal
+import com.example.asu.llm.GoalFrame
+import com.example.asu.llm.GoalFrame.Op
 
 /** One in-chat countdown. No alarm, notification or background polling. */
 internal class Countdown(private val now: () -> Long = { SystemClock.elapsedRealtime() }) {
-    private data class Clock(val owner: ExecutionControl.Ticket, val start: Long, val end: Long)
+    private data class Clock(val owner: ExecutionControl.Ticket, val start: Long, val end: Long, val minutes: Int)
     private var clock: Clock? = null
 
     private val remaining = Regex("""(?:cek |berapa )?sisa (?:waktu )?(?:timer|hitung mundur)(?: tadi)?(?: berapa)?|timer(?: tadi)? (?:tinggal|sisa) berapa(?: menit)?""")
@@ -30,36 +32,127 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 return LocalGoal("mixed", timer.value, qualifier = note.value)
             }
         }
-        return LocalGoal.parse(text)?.takeIf { it.capability in setOf("timer","extend") }
+        return LocalGoal.parse(text)?.takeIf { it.excluded.isBlank() && it.capability in setOf("timer","extend") }
+    }
+
+    private fun read(owner: ExecutionControl.Ticket, time: Long) =
+        clock?.takeIf { it.owner == owner && time >= it.start && time < it.end }
+
+    private var referent: Clock? = null
+    @Synchronized fun clearReference() { referent = null }
+
+    internal enum class State { HELD, UNKNOWN, VERIFIED }
+    internal data class Outcome(val state: State, val text: String, val attempted: Boolean = false)
+    private fun held(text: String) = Outcome(State.HELD,text)
+    private fun unknown() = Outcome(State.UNKNOWN,"Hasil timer belum pasti. Cek timer sebelum mengulang.",true)
+
+    /** All mutation and observation share one lock. A dependency consumes only the
+     * result for the corresponding step in this invocation and ticket. */
+    @Synchronized fun run(owner: ExecutionControl.Ticket, frame: GoalFrame, current: () -> Boolean): List<Outcome> {
+        val results = mutableListOf<Outcome>()
+        val priorReference = referent
+        referent = null
+        val replacement = frame.tasks.filter { it.op == Op.REPLACE && !it.denied }
+        val starts = frame.tasks.filter { it.op == Op.START && !it.denied }
+        val correction = replacement.singleOrNull()?.takeIf {
+            starts.size == 1 && it.condition.isEmpty() && it.dependency == null &&
+                frame.tasks.indexOf(it) == frame.tasks.indexOf(starts.first()) + 1
+        }
+        val preview = frame.planOnly || replacement.isNotEmpty() && correction == null || starts.size > 1
+        for ((index,original) in frame.tasks.withIndex()) {
+            val task = if (original.op == Op.START && !original.denied && correction != null)
+                original.copy(value=correction.value) else original
+            val label = when (task.op) {
+                Op.START -> "mulai timer"
+                Op.EXTEND -> "tambah waktu"
+                Op.STOP -> "hentikan timer"
+                Op.READ -> "cek timer"
+                Op.REPLACE -> "ralat durasi"
+                Op.NOTE -> "draf"
+                Op.OPEN -> "buka"
+                Op.SEND -> "kirim"
+                Op.TORCH -> "senter"
+                Op.VOLUME -> "volume"
+                Op.WIFI -> "Wi-Fi"
+                Op.ONLINE -> "akses daring"
+                Op.ALARM -> "alarm jam"
+                else -> ""
+            } + " " + task.value + when (task.qualifier) {
+                "minutes" -> " menit"
+                "" -> ""
+                else -> " " + task.qualifier
+            }
+            val dependency = task.dependency
+            val step = "${index+1}. ${label.trim()}" + (dependency?.let { " setelah langkah $it" } ?: "")
+            results += when {
+                !current() -> held("Sesi atau kontrol berubah.")
+                task.op == Op.CHOICE -> held("Yang ingin dihentikan ${task.value.replace("/"," atau ")}?")
+                task.denied -> held("Larangan dipertahankan • ${label.trim()}.")
+                task.condition.isNotEmpty() -> held("$step menunggu syarat “${task.condition}”. Belum dijalankan.")
+                task.exception || frame.tasks.any(task::conflicts) -> held("$step ditahan karena larangan.")
+                preview -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.")
+                dependency != null && results.getOrNull(dependency-1)?.state != State.VERIFIED ->
+                    held("$step ditahan sampai langkah $dependency terverifikasi.")
+                task.op == Op.NOTE -> Outcome(State.VERIFIED,
+                    "Draf di Chat saja • ${task.value}\nBelum disimpan ke aplikasi catatan atau dikirim.")
+                task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
+                task.reference == "previous" && (priorReference == null || priorReference !== read(owner,now())) ->
+                    held("Objek mana yang ingin dihentikan, timer Chat atau tugas lain?")
+                task.op in setOf(Op.START,Op.STOP,Op.READ,Op.EXTEND) ->
+                    change(owner,task,current)
+                else -> held("Rencana • $step. Belum dijalankan di perangkat. Perlu bukti • ${task.op.completion}.")
+            }
+        }
+        if (current() && frame.tasks.any { it.op in setOf(Op.START,Op.EXTEND,Op.READ) })
+            referent = read(owner,now())
+        return results
+    }
+
+    private fun change(owner: ExecutionControl.Ticket, task: GoalFrame.Task, current: () -> Boolean): Outcome {
+        if (owner.owner == null || !current()) return held("Hitung mundur Chat perlu sesi aktif dan mode ON.")
+        val time = now()
+        val prior = read(owner,time)
+        if (task.op == Op.START && prior != null)
+            return held("Timer Chat masih aktif. Cek timer, tambah menit, atau batalkan timer Chat terlebih dahulu.")
+        if (task.op != Op.START && prior == null)
+            return held("Tidak ada timer Chat aktif di sesi ini. Sebutkan durasi untuk timer baru.")
+        val expected = when (task.op) {
+            Op.STOP -> {
+                if (task.value.isNotBlank() && task.value.toIntOrNull() != prior?.minutes)
+                    return held("Durasi tidak cocok dengan timer aktif. Timer tidak berubah.")
+                null
+            }
+            Op.START,Op.EXTEND -> {
+                val minutes = task.value.toIntOrNull()?.takeIf { it in 1..99 } ?: return held("Durasi tidak valid.")
+                val deadline = (prior?.end ?: time) + minutes * 60_000L
+                if (deadline - time > 86400000L) return held("Batas timer Chat 24 jam. Durasi tidak berubah.")
+                Clock(owner,time,deadline,(prior?.minutes ?: 0)+minutes)
+            }
+            Op.READ -> prior
+            else -> return held("Operasi timer tidak dikenal.")
+        }
+        if (!current() || read(owner,now()) !== prior) return held("Status berubah. Periksa timer.")
+        val attempted = task.op != Op.READ
+        if (attempted) clock = expected
+        val observedAt = now()
+        val observed = read(owner,observedAt)
+        if (!current() || observed !== expected || clock !== expected) return unknown()
+        if (observed == null) return Outcome(State.VERIFIED,"Timer Chat dihentikan. Alarm perangkat tidak berubah.",true)
+        val seconds = (observed.end - observedAt + 999) / 1000
+        return Outcome(State.VERIFIED,"Timer Chat · sisa " + (seconds / 60) + " menit " + (seconds % 60) +
+            " detik. Ketik “cek timer”. Tanpa bunyi atau notifikasi. Berakhir saat proses ditutup.",attempted)
     }
 
     @Synchronized fun answer(owner: ExecutionControl.Ticket, goal: LocalGoal, enabled: Boolean): String {
-        if (owner.owner == null || !enabled) return "Hitung mundur Chat perlu sesi aktif dan mode ON."
-        if (goal.capability == "mixed") {
-            val result = answer(owner, LocalGoal("timer", goal.value), enabled)
-            return result + "\nDraf di Chat saja • " + goal.qualifier +
-                "\nBelum disimpan ke aplikasi catatan atau dikirim."
+        val op = when (goal.capability) {
+            "timer","mixed" -> Op.START
+            "stopClock" -> Op.STOP
+            "extend" -> Op.EXTEND
+            else -> Op.READ
         }
-        val time = now()
-        val prior = clock?.takeIf { it.owner == owner && time >= it.start && time < it.end }
-        if (goal.capability == "timer" && prior != null && prior.end > time)
-            return "Timer Chat masih aktif. Cek timer, tambah menit, atau batalkan timer Chat terlebih dahulu."
-        if (goal.capability != "timer" && prior == null)
-            return "Tidak ada timer Chat aktif di sesi ini. Sebutkan durasi untuk timer baru."
-        when (goal.capability) {
-            "stopClock" -> {
-                clock = null
-                return "Timer Chat dihentikan. Alarm perangkat tidak berubah."
-            }
-            "timer","extend" -> {
-                val duration = goal.value.toLong() * 60_000L
-                val deadline = (prior?.end ?: time) + duration
-                if (deadline - time > 86400000L) return "Batas timer Chat 24 jam. Durasi tidak berubah."
-                clock = Clock(owner,time,deadline)
-            }
-        }
-        val seconds = (requireNotNull(clock).end - time + 999) / 1000
-        return "Timer Chat · sisa " + (seconds / 60) + " menit " + (seconds % 60) +
-            " detik. Ketik “cek timer”. Tanpa bunyi atau notifikasi. Berakhir saat proses ditutup."
+        if (goal.excluded.isNotEmpty()) return "Periksa larangan sebelum mengubah timer."
+        val result = change(owner,GoalFrame.Task(op,goal.value)) { enabled }.text
+        return if (goal.capability != "mixed") result else result + "\nDraf di Chat saja • " + goal.qualifier +
+            "\nBelum disimpan ke aplikasi catatan atau dikirim."
     }
 }

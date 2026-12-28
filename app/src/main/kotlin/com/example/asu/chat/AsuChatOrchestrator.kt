@@ -18,6 +18,8 @@ import com.example.asu.policy.AttemptRequest
 import com.example.asu.policy.TaskGrantStore
 import com.example.asu.policy.AuthorizationGeneration
 import com.example.asu.llm.AiBrain
+import com.example.asu.llm.GoalFrame
+import kotlinx.coroutines.ensureActive
 import com.example.asu.llm.BrainResponse
 import com.example.asu.llm.BrainSource
 import com.example.asu.llm.LocalCapabilityAdapter
@@ -489,12 +491,12 @@ class AsuChatOrchestrator(
         return PlannerStatus.RESULT_UNKNOWN
     }
 
-    private suspend fun persistConversationMessage(role: String, content: String) {
+    private suspend fun persistConversationMessage(role: String, content: String, eligible: Boolean = true) {
         val scope = historyScopeLocal.get() ?: return
         if (!prefs.isCurrentChatHistoryScope(scope)) return
         val id = chatDao.insertMessage(
             MessageEntity(role = role, content = content, ownerProfileId = scope.profileId,
-                conversationSessionId = scope.sessionId, promptEligible = true)
+                conversationSessionId = scope.sessionId, promptEligible = eligible)
         )
         if (!prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(id)
     }
@@ -1554,7 +1556,8 @@ class AsuChatOrchestrator(
     }
 
     private suspend fun buildConversationContext(currentText: String): Pair<String, String> {
-        if (!com.example.asu.llm.PayloadScope.of(currentText).history) return currentText to ""
+        if (com.example.asu.llm.TurnPolicy.allowed(currentText).isEmpty() ||
+            !com.example.asu.llm.PayloadScope.of(currentText).history) return currentText to ""
         val scope = historyScopeLocal.get() ?: return currentText to ""
         if (!prefs.isCurrentChatHistoryScope(scope)) return currentText to ""
         return withCancellationSafeFallback(fallback = currentText to "") {
@@ -1618,9 +1621,9 @@ class AsuChatOrchestrator(
     private val drafts = com.example.asu.specialist.DraftConversation()
     private val countdown = Countdown()
     internal fun isLocalConsultation(text: String) =
-        com.example.asu.llm.ReplyEvidence.statusInquiry(text) || countdown.match(text) != null ||
+        com.example.asu.llm.ReplyEvidence.statusInquiry(text) || GoalFrame.parse(text).localPlan ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
-        LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.suggestion(text) != null || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || drafts.interpret(text, prefs.recoveryScope()) != null || LocalAdvice.parse(text) != null
+        LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.suggestion(text) != null || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || (!com.example.asu.llm.SemanticConstraintPolicy.isTranslation(text) && drafts.interpret(text, prefs.recoveryScope()) != null) || LocalAdvice.parse(text) != null
 
     private val consulting = java.util.concurrent.atomic.AtomicBoolean()
 
@@ -1674,6 +1677,29 @@ class AsuChatOrchestrator(
             ExecutionControl.valid(context,it.ticket) &&
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
         }
+        val frame = GoalFrame.parse(text)
+        val entryTicket = ExecutionControl.ticket(context)
+        if (frame.localPlan) {
+            val generation = AuthorizationGeneration.snapshot()
+            val job = kotlinx.coroutines.currentCoroutineContext()
+            fun current() = ExecutionControl.valid(context,entryTicket) && identity == prefs.recoveryScope() &&
+                generation == AuthorizationGeneration.snapshot()
+            job.ensureActive()
+            val outcomes = countdown.run(entryTicket, frame) {
+                job.ensureActive()
+                current() && ModeStore(context).get() == AsuMode.ON
+            }
+            val reply = outcomes.joinToString("\n") { it.text }
+            withContext(Dispatchers.Main) {
+                if (current()) {
+                    listener.onUserMessageAdded(text)
+                    listener.onAiMessageAdded(reply)
+                    listener.onSpeechRequested(reply)
+                } else listener.onAiMessageAdded("Sesi atau kontrol berubah. Periksa status sebelum mengulang.")
+            }
+            return
+        }
+        countdown.clearReference()
         val localGoal = com.example.asu.llm.LocalGoal.parse(text)
         if (localGoal?.capability in setOf("missing","note","cancel")) {
             val ticket = ExecutionControl.ticket(context)
@@ -1692,15 +1718,6 @@ class AsuChatOrchestrator(
             withContext(Dispatchers.Main) {
                 if (ExecutionControl.valid(context,ticket)) listener.onAiMessageAdded(
                     "Saya belum bisa memastikan hasilnya dari pesan ini. Periksa riwayat transaksi atau status pengiriman di aplikasi tujuan sebelum mencoba lagi.")
-            }
-            return
-        }
-        countdown.match(text)?.let { goal ->
-            val ticket = ExecutionControl.ticket(context)
-            val reply = countdown.answer(ticket, goal, ModeStore(context).get() == AsuMode.ON &&
-                ExecutionControl.valid(context,ticket))
-            withContext(Dispatchers.Main) {
-                listener.onAiMessageAdded(if (ExecutionControl.valid(context,ticket)) reply else "Sesi berubah.")
             }
             return
         }
@@ -1966,7 +1983,7 @@ class AsuChatOrchestrator(
             }
             return
         }
-        val turn = drafts.interpret(text, identity)
+        val turn = if (com.example.asu.llm.SemanticConstraintPolicy.isTranslation(text)) null else drafts.interpret(text, identity)
         if (turn != null) {
             kotlinx.coroutines.coroutineScope { consultLocal(turn, context, listener) }
             return
@@ -1993,7 +2010,7 @@ class AsuChatOrchestrator(
             }
             return
         }
-        withContext(historyScopeLocal.asContextElement(scope) + com.example.asu.ExecutionControl.element(context)) {
+        withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket)) {
             handleMessageInHistoryScope(text, context, listener)
         }
     }
@@ -2005,6 +2022,8 @@ class AsuChatOrchestrator(
     ) {
         val requestHistoryScope = historyScopeLocal.get()
         val initialOwner = requestHistoryScope ?: prefs.recoveryScope()
+        val initialPermit = aiBrain.capture()
+        val ticketAtEntry = ExecutionControl.ticket(context)
         // Run privacy/session commands first. Normal turns recover only within the
         // currently active profile/session; D discards projections from stale scopes.
         if (!text.trimStart().startsWith("/konteks", ignoreCase = true)) {
@@ -2179,7 +2198,10 @@ class AsuChatOrchestrator(
             listener.onAiMessageAdded("") // placeholder loading
         }
 
-        persistConversationMessage("user", text)
+        val outbound = GoalFrame.parse(text)
+        val eligible = outbound.providers == com.example.asu.llm.TurnPolicy.providers &&
+            outbound.payload.history && outbound.payload.documents && outbound.payload.memory
+        persistConversationMessage("user", text, eligible)
 
         // Resolve short replies using the immediately preceding clarification before
         // asking either brain to reason. The raw user message remains unchanged in history.
@@ -2208,7 +2230,12 @@ class AsuChatOrchestrator(
         try {
             // Evaluasi via TwoBrainRouter. A superseded request must not dispatch stale output.
             if (stageChainJobs.isStopRequested(activeChainId)) return@withContext
-            val brainResponse = twoBrainRouter.routeAndExecute(effectiveRequestText, context, conversationHistory)
+            fun currentTurn() = !stageChainJobs.isStopRequested(activeChainId) &&
+                ExecutionControl.valid(context,ticketAtEntry) && prefs.recoveryScope() == initialOwner
+            val brainResponse = twoBrainRouter.routeAndExecute(effectiveRequestText, context, conversationHistory,
+                stillCurrent = { currentTurn() && aiBrain.valid(initialPermit) })
+            if (!currentTurn() || brainResponse.source == BrainSource.ONLINE && !aiBrain.valid(initialPermit))
+                return@withContext
             if (requestHistoryScope != null && !prefs.isCurrentChatHistoryScope(requestHistoryScope)) return@withContext
             if (stageChainJobs.isStopRequested(activeChainId)) return@withContext
             val requestIntent = RequestIntentClassifier.classify(effectiveRequestText)
@@ -3048,7 +3075,7 @@ class AsuChatOrchestrator(
             // Informational, conditional and ordinary conversation remain answerable;
             // action-bearing, state, negative and ambiguous requests cannot use prose
             // as a substitute for execution or proof.
-            if (!requestIntent.allowsProviderMessage) {
+            if (!requestIntent.allowsProviderMessage && !(brainResponse.source == BrainSource.LOCAL && brainResponse.providerInvocations > 0)) {
                 val message = requestIntent.safeMessage
                 withContext(Dispatchers.Main) {
                     listener.onAiMessageUpdated(message)
@@ -3065,10 +3092,13 @@ class AsuChatOrchestrator(
 
             val fullText = attribution + brainResponse.content
             withContext(Dispatchers.Main) {
-                listener.onAiMessageUpdated(fullText)
-                listener.onSpeechRequested(brainResponse.content)
+                if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))) {
+                    listener.onAiMessageUpdated(fullText)
+                    listener.onSpeechRequested(fullText)
+                }
             }
-            persistConversationMessage("ai", fullText)
+            if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit)))
+                persistConversationMessage("ai", fullText,eligible)
 
         } catch (cancelled: CancellationException) {
             throw cancelled

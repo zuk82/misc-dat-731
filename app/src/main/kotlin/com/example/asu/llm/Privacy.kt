@@ -8,6 +8,30 @@ internal data class PayloadScope(
     companion object {
         private val restrict = Regex("""(?i)\b(?:tanpa|jangan|hindari|kecuali|tidak usah|nggak usah|jangan pernah)(?: (?:ikut|ikutkan|pakai|gunakan|kirim|bawa|lampirkan|sertakan|menyertakan|memakai|membawa|mengirim|melihat|akses|membaca|melampirkan|memasukkan|memanfaatkan|isi|data|dari|juga|semua|ke))* ((?:riwayat|obrolan|percakapan|chat|konteks|memori|ingatan|lampiran|dokumen|berkas|file|fallback|cadangan|penyedia lain|layanan lain)\b(?: (?:dan|atau|maupun) (?:riwayat|obrolan|percakapan|chat|konteks|memori|ingatan|lampiran|dokumen|berkas|file)\b)*)""")
         private val onDevice = Regex("""(?i)\b(?:tetap|tinggal|simpan|biarkan|cukup|hanya)\b[^.!?;]{0,45}\bdi (?:hp|ponsel|perangkat|gawai)(?:ku| saya| ini)?\b""")
+        // Resolve scope over words within each instruction, before removing payload
+        // modifiers. A prohibition can precede or follow the channel it limits.
+        private val device = setOf("perangkat","hp","gawai","ponsel","telepon","device","handset")
+        private val remote = setOf("internet","jaringan","network","server","cloud","daring","online",
+            "web","eksternal","keluar","luar","unggah","upload","bagikan","teruskan","provider","penyedia")
+        private val limit = setOf("jangan","tanpa","dilarang","hindari","larang","stop","blokir","batasi",
+            "tidak","tak","nggak","gak","ga","never","no","without","jgn","usah")
+        private val process = setOf("proses","olah","pemrosesan","diproses","diolah","kerjakan","jawab",
+            "jalankan","gunakan","pakai","tetap","cukup","sebatas","hanya","khusus","cuma","saja","aja",
+            "doang","only","batasi","biarkan","secara","mode","keep")
+        private val boundaries = Regex("""[.!?;\n]""")
+        private val token = Regex("""[\p{L}\p{N}]+""")
+        private fun localInstruction(command: String): Boolean = boundaries.split(command).any { clause ->
+            val words = token.findAll(clause).map { it.value.removeSuffix("ku") }.toSet()
+            val processing = words.any(process::contains)
+            val excluded = words.any(limit::contains)
+            val confined = words.any(device::contains) && processing &&
+                words.any { it in setOf("di","ke","pada","dalam","on","ini","sini") }
+            val local = words.any { it in setOf("lokal","local","ondevice","offline","luring","locally") }
+            confined || local && (processing || words.size == 1) ||
+                excluded && (words.any(remote::contains) || "ai" in words ||
+                    words.any { it.startsWith("kirim") || it.startsWith("mengirim") || it.startsWith("dikirim") } &&
+                    words.any { it in setOf("data","pertanyaan","informasi","percakapan","konten","teks","mana","manapun","prompt") })
+        }
         private val minimal = Regex("""(?i)\b(?:hanya|cuma) (?:pesan|pertanyaan|permintaan) (?:ini|sekarang)\b""")
         // Only a single, closed language example can be data. Keep payload
         // limits on the full text even when provider selection ignores the example.
@@ -29,7 +53,7 @@ internal data class PayloadScope(
             val command = instruction(text)
             return PayloadScope(restrict.replace(command, " "), history,
                 history && permits("memori|ingatan"), permits("lampiran|dokumen|berkas|file"),
-                !Regex("fallback|cadangan|lain").containsMatchIn(limits), onDevice.containsMatchIn(command))
+                !Regex("fallback|cadangan|lain").containsMatchIn(limits), onDevice.containsMatchIn(command) || localInstruction(restrict.replace(command, " ")))
         }
     }
 }

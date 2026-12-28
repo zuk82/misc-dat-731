@@ -51,7 +51,8 @@ class TwoBrainRouter(
         userPrompt: String,
         context: Context? = null,
         history: String = "",
-        mandate: String? = null
+        mandate: String? = null,
+        stillCurrent: () -> Boolean = { true }
     ): BrainResponse = withContext(Dispatchers.Default) {
         val safePrompt = Redactor.redact(userPrompt.trim())
         // Follow-up/recovery prompts contain observations and step reports. They are
@@ -59,8 +60,12 @@ class TwoBrainRouter(
         // derived only from the original user mandate carried by the caller.
         val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
 
-        val permit = aiBrain.capture()
-        val required = aiBrain.mandate(safeMandate, remember = false)
+        val frame = GoalFrame.parse(mandate?.takeIf { it.isNotBlank() } ?: userPrompt)
+        val turn = aiBrain.authorized(frame,stillCurrent)
+        val required = turn.providers
+        val payloadScope = frame.payload
+        fun unavailable() = BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
+            "Pemrosesan daring dibatasi. Saya belum bisa menjawabnya dengan kemampuan lokal.")
 
         // Explicit specialist command uses the primary router, local-only providers and
         // the D-backed runtime. It is never sent to Gemini/Groq or added to chat history.
@@ -96,7 +101,7 @@ class TwoBrainRouter(
         }
 
         // 1. Evaluasi apakah dapat ditangani secara lokal (tugas ringan & perintah perangkat deterministik)
-        if (localAdapter.canHandle(safePrompt)) {
+        if (mandate == null && !frame.localPlan && stillCurrent() && localAdapter.canHandle(safePrompt)) {
             val localResult = localAdapter.execute(safePrompt, context)
             if (localResult.handled) {
                 return@withContext BrainResponse(
@@ -113,7 +118,8 @@ class TwoBrainRouter(
         // 2. Ambil konteks memori aktif yang relevan sebelum penalaran AI Online.
         // The scope captured before the read must still be current when the prompt is
         // assembled, otherwise the retrieved memory belongs to a previous profile.
-        val payloadScope = PayloadScope.of(safeMandate)
+        if (frame.localPlan || required.isEmpty() || !turn.current() ||
+            (!payloadScope.documents && safePrompt != safeMandate)) return@withContext unavailable()
         val memoryScopeBefore = currentScope?.invoke()
         val retrievedMemory = if (payloadScope.memory && required.isNotEmpty()) memoryManager?.retrieveRelevantContext(safePrompt).orEmpty() else ""
         val activeMemoryContext =
@@ -185,20 +191,20 @@ class TwoBrainRouter(
 
         val meter = ProviderMeter()
         // A restriction can narrow the configured set, never grant new access.
-        if (required.isEmpty() || !aiBrain.valid(permit) || (!payloadScope.documents && safePrompt != safeMandate))
+        if (!turn.current() || currentScope?.invoke() != memoryScopeBefore)
             return@withContext BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
-                "Tidak ada permintaan online. Pilih satu penyedia yang diizinkan atau gunakan kemampuan lokal.")
+                "Konteks atau izin berubah. Permintaan ditahan.")
 
         // 3. Eksekusi melalui Otak Online untuk penalaran kompleks atau perencanaan bertahap
         try {
-            val onlineResponse = aiBrain.think(safePrompt, systemInstruction, forceJson = true, meter = meter, requiredProvider = required.singleOrNull())
+            val onlineResponse = aiBrain.complete(turn,safePrompt,systemInstruction,true,meter)
             val clean = extractJson(onlineResponse)
-            if (clean.none { it in "{}[]" } && RequestIntentClassifier.classify(safeMandate).allowsProviderMessage) {
+            if (clean.none { it in "{}[]" } && frame.intent.allowsProviderMessage) {
                 return@withContext BrainResponse(BrainSource.ONLINE, "Otak Online", TurnPolicy.display(clean, safeMandate),
                     routingReason = "Informasi tanpa proposal tindakan",
                     providerInvocations = meter.usage.attempts, usage = meter.usage)
             }
-            val semanticValidation = SemanticProposalValidator.validate(safeMandate, clean)
+            val semanticValidation = SemanticProposalValidator.validate(frame, clean)
             if (!semanticValidation.accepted) {
                 return@withContext BrainResponse(
                     source = BrainSource.ONLINE,
@@ -237,7 +243,7 @@ class TwoBrainRouter(
                     } else if (json.optString("type") == "message" || json.has("content")) {
                         val message = json.optString("content", json.optString("message", "")).trim()
                         if (message.isNotBlank()) {
-                            val requestIntent = RequestIntentClassifier.classify(safeMandate)
+                            val requestIntent = frame.intent
                             return@withContext BrainResponse(
                                 source = BrainSource.ONLINE,
                                 providerName = "Otak Online",
@@ -271,25 +277,15 @@ class TwoBrainRouter(
             val safeErr = Redactor.redact(e.message ?: "Kesalahan koneksi ke AI Online")
             Log.w(TAG, "Otak Online gagal, mencoba fallback lokal: $safeErr")
 
-            // 4. Fallback ke Kemampuan Lokal jika relevan
-            val fallbackResult = localAdapter.execute(safePrompt, context)
-            if (fallbackResult.handled) {
-                return@withContext BrainResponse(
-                    source = BrainSource.LOCAL,
-                    providerName = "${fallbackResult.providerName} (Fallback)",
-                    content = fallbackResult.responseText,
-                    isPlan = false,
-                    singleActionJson = fallbackResult.actionJson,
-                    routingReason = "Beralih ke Kemampuan Lokal karena Otak Online tidak tersedia",
-                    providerInvocations = meter.usage.attempts, usage = meter.usage
-                )
-            }
+            // Never run the observation or retry a side effect as a local command.
+            val attempt = if (meter.usage.attempts > 0)
+                "Pengiriman ke penyedia sudah dicoba. Penerimaan data belum dapat dipastikan. " else ""
 
             // Fallback jujur dan transparan tanpa mengarang jawaban
             return@withContext BrainResponse(
                 source = BrainSource.LOCAL,
                 providerName = LocalCapabilityAdapter.PROVIDER_NAME,
-                content = if (safeErr.contains("429") || safeErr.contains("rate limit", ignoreCase = true)) {
+                content = attempt + if (safeErr.contains("429") || safeErr.contains("rate limit", ignoreCase = true)) {
                     "Otak Online tidak tersedia saat ini karena batas penggunaan layanan tercapai. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Coba lagi setelah kuota tersedia atau atur provider lain di Pengaturan."
                 } else {
                     "Otak Online tidak tersedia saat ini. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Periksa izin AI daring, koneksi dan kunci API di Pengaturan."

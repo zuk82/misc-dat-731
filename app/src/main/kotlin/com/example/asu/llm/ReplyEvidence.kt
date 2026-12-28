@@ -33,7 +33,39 @@ internal object ReplyEvidence {
             question.containsMatchIn(line) && !personal.containsMatchIn(line) &&
             !Regex("""(?i)\b(?:status|terkirim|transfer|pesanan|sudah|belum|terakhir|tadi)\b""").containsMatchIn(line)
     }
+    // Translation may contain first-person verbs. Only one complete example of the
+    // same action family can borrow that context. No appended personal outcome.
+    private val language = Regex("""(?i)^(?:tolong )?(?:terjemah\w*|translate|alihbahasakan)\b""")
+    private val families = listOf(
+        "kirim|sent|send|deliver|sampai|terima","hapus|delet|remov","bayar|paid|pay|transfer",
+        "buka|open","simpan|save","unggah|upload","batal|cancel","pasang|install"
+    ).map { Regex(it,RegexOption.IGNORE_CASE) }
+    private fun translated(q: String, text: String): Boolean {
+        if (!language.containsMatchIn(q.trim()) || more.containsMatchIn(q)) return false
+        val sample = com.example.asu.policy.QuotedContent.segments(q).singleOrNull()?.takeIf { it.closed }
+            ?: return false
+        if (Regex("""[.!?;,\n]|\b(?:dan|and|juga|also)\b""").containsMatchIn(text.trim().trimEnd('.','!','?').lowercase())) return false
+        val topic = families.filter { it.containsMatchIn(sample.content) }
+        return topic.size == 1 && topic == families.filter { it.containsMatchIn(text) }
+    }
+
+    private val transaction = Regex("""(?i)\b(?:pesan|email|uang|dana|transfer|pembayaran|transaksi|tagihan|saldo|pesanan|paket|dokumen|berkas|data|akun|aplikasi|alarm|timer|jadwal|reservasi|foto|tiket|file|funds|money|payment|order|message|booking|account|reminder|appointment)s?(?:nya|mu|ku)?\b""")
+    private val state = Regex("""(?i)\b(?:sampai|masuk|lunas|aktif|nonaktif|aman|ter\w{4,}|di(?:konfirmasi|proses|terima|bayar|setujui|unggah|ubah|jadwalkan|pindah\w*)|went through|active|confirmed|processed|paid|received|transferred|scheduled|cancelled|approved|arrived)\b""")
+    private val actor = Regex("""(?i)\b(?:saya|aku|kami|asu|anda|kamu|your|you|i|we|\w+(?:ku|mu))\b""")
+    private val performed = Regex("""(?i)\b(?:me(?:ng|ny|m|n)\w+|ku(?:kirim|hapus|buka|atur|simpan)\w*|transferred|scheduled|paid|booked|uploaded|cancelled|changed|removed|placed|set up|processed|made|updated)\b""")
+    private val nonAssertion = Regex("""(?i)\b(?:belum|gagal|tidak|bisa|dapat|akan|bukan|jika|apabila|kalau|untuk|cara|not|never|can|will|would|could|if|how to)\b""")
+
+    private fun personalResult(clause: String): Boolean {
+        val owned = actor.containsMatchIn(clause)
+        val item = transaction.containsMatchIn(clause)
+        if (!item && !owned) return false
+        val predicate = if (owned) performed.find(clause) ?: state.find(clause) else state.find(clause)
+        if (predicate == null || nonAssertion.containsMatchIn(clause.take(predicate.range.first))) return false
+        return item || owned && families.any { it.containsMatchIn(clause) }
+    }
+
     fun unsupported(q: String, text: String): Boolean {
+        if (translated(q,text)) return false
         val educational = teaching.containsMatchIn(q.trim()) && !more.containsMatchIn(q)
         return text.split(Regex("""(?i)[.!?;\n]|\b(?:namun|tapi|tetapi|lalu|kemudian)\b""")).any { raw ->
             val clause = raw.trim().trimStart('✅',' ','*')
@@ -41,7 +73,7 @@ internal object ReplyEvidence {
             if (report.containsMatchIn(clause) && !clause.contains(Regex("""(?i)\b(?:aku|saya|kami)\b"""))) return@any false
             if (asserted.containsMatchIn(clause)) return@any true
             if (proposal.matches(clause) && !Regex("""(?i)\b(?:sudah|telah|berhasil)\b""").containsMatchIn(clause)) return@any false
-            val personalClaim = personal.containsMatchIn(clause)
+            val personalClaim = personal.containsMatchIn(clause) || actor.containsMatchIn(clause)
             if (educational && !personalClaim && !clause.contains(',')) {
                 val mode = q.trim().lowercase()
                 val illustrates = mode.contains("contoh") || mode.startsWith("terjemah") || mode.startsWith("translate")
@@ -58,7 +90,7 @@ internal object ReplyEvidence {
             if (Regex("""(?i)^(?:contohnya|misalnya|contoh)\s+[“"‘]""").containsMatchIn(clause) &&
                 clause.last() in "”\"’" && !personalClaim) return@any false
             val facts = result.findAll(clause).any { !negative.containsMatchIn(clause.take(it.range.first)) }
-            facts || TurnPolicy.unqualified(clause) || clause.substringAfter(',', "").let {
+            facts || personalResult(clause) || TurnPolicy.unqualified(clause) || clause.substringAfter(',', "").let {
                 it.isNotBlank() && TurnPolicy.unqualified(it.trim())
             }
         }
