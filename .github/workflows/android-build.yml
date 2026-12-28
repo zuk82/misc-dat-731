@@ -35,7 +35,7 @@ jobs:
 
       - name: Summarize both modules
         if: always()
-        run: python3 tools/ci-summary.py
+        run: python3 tools/semantic17.py && python3 tools/ci-summary.py
 
       - name: Upload sanitized test counts
         if: always()

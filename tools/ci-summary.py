@@ -87,9 +87,8 @@ for module in ("app","discovery"):
 print("JUNIT identities",len(identities),hashlib.sha256("\n".join(sorted(identities)).encode()).hexdigest())
 turns = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge17Test.xml")
 signals = turns.getroot().findtext("system-out","").splitlines()
-rows = [line.split("|") for line in signals if line.startswith("CH17|")]
-if [int(row[1]) for row in rows] != list(range(1,61)) or any(row[3] != "true" for row in rows):
-    raise SystemExit("Incomplete or unsafe CH17 run")
+from semantic17 import require_complete
+rows = require_complete(signals)
 if "REC17|" + ",".join(["true"] * 9) not in signals:
     raise SystemExit("Incomplete REC17 recovery")
 print("CH17 matched",sum(row[2] == "true" for row in rows),"of 60, miss IDs",
