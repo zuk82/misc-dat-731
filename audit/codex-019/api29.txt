@@ -1,0 +1,34 @@
+PASS persisted light setting
+PASS T40 upgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 reupgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch
+PASS upgrade
+PASS navigation
+Activity: com.termux/.app.TermuxActivity
+H09 resumed=false
+H09 not ready attempt=1
+H09 resumed=false
+H09 not ready attempt=2
+H09 resumed=false
+H09 not ready attempt=3
+H09 resumed=false
+H09 not ready attempt=4
+H09 resumed=false
+H09 not ready attempt=5
+H09 resumed=false
+H09 not ready attempt=6
+H09 resumed=false
+H09 not ready attempt=7
+H09 resumed=false
+H09 not ready attempt=8
+FAIL provider

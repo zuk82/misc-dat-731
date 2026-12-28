@@ -1,0 +1,68 @@
+{
+  "source": "28c2c21389c0afbc02102381e3de2b0b7f4d1426",
+  "ci_artifacts_sha256_verified": [
+    {
+      "digest": "sha256:aa0ff369d94a9fcae09e12824fdedcca2931a52649bfdbea0cce0815ef1ced5b",
+      "expires_at": "2026-12-31T05:30:32Z",
+      "id": 18024940909,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16496882
+    },
+    {
+      "digest": "sha256:a19ded30da3034ca8d45ec01a3d4004cbdc5bc81c63c26f2fec00e36e62e644b",
+      "expires_at": "2027-01-04T05:30:31Z",
+      "id": 18023614836,
+      "name": "lint-index",
+      "size_in_bytes": 2123
+    },
+    {
+      "digest": "sha256:c11533387e5d20434f196d25c9335c732291444b6a1fa9731a800dfb37ff3d51",
+      "expires_at": "2027-01-04T05:20:42Z",
+      "id": 18023477738,
+      "name": "device-proof-33",
+      "size_in_bytes": 587820
+    },
+    {
+      "digest": "sha256:0672b5429c4fa4ecc7d50e852226189751ba9e945c2072393dbb0201fb5a952e",
+      "expires_at": "2027-01-04T05:23:38Z",
+      "id": 18023234994,
+      "name": "device-proof-29",
+      "size_in_bytes": 1088403
+    },
+    {
+      "digest": "sha256:b45457b8b855bdd14cc5b32d153e5078cbf80e856cb81a2f0aa527a66e5a6f82",
+      "expires_at": "2027-01-04T05:25:59Z",
+      "id": 18022769620,
+      "name": "test-summary",
+      "size_in_bytes": 3602
+    }
+  ],
+  "files": {
+    "H09.tsv": "a5e8e82dc5ccf8f3f2e6a34a59e35ad11096f2622e63a56164e6a426870e9698",
+    "HANDOFF.md": "414c9be40ba40b5137cadfdb1771cdec8db3d9e235c9b03b73efa53e9c996155",
+    "NEXT_ACTION.md": "715fb8e1f574fb87ca220657d0396dfad668d4baea599afed59fe79cad0bd4bd",
+    "README.md": "57665fafbb0ec8832043d5e50791d0b49dbb04e40d290871258bcd7094c70991",
+    "acceptance.tsv": "2fff715062e8ed0c2d2f5477e1a4a0109078df2c1f18608ec75363559ede928f",
+    "api29.txt": "4a799dc834c794c7b0317f1998062cbf26aa494213dcebe7ac4129dcb32b2ec6",
+    "api33.txt": "a881cfde713181c0ec1f16ab3a323b90db6b69508394c1d0a5159a0a61685a75",
+    "audit003-reconciliation.tsv": "cca6a71e61be55cbf8318c77d16541fb69727decae0f904b2d1c536ef47fdca5",
+    "behavioral-evaluation.tsv": "eb33d99a5226e09da909c65de20c91486a15cffd7b7f05d3e19ec2d9204c7d4f",
+    "blueprint-crosswalk.tsv": "ac7050db932191c0ca19b746721c4b8e3e1eb024a41638f317d3979b6a5ed251",
+    "ci-52225941875.json": "0237137925149cb34097e1da86d4b553963e9ed04eb6c0ba3b725b3077c4c6f0",
+    "ci-52227143091.json": "6d281c3c4e377fda9c332ee335e37ef3dcffcb38dfd837d37134cde63227a147",
+    "ci-52229967294.json": "9b0d573179af675a6854ed62423ea6ef0cae3014fee6340efa21f34d3ac03122",
+    "ci-apk.json": "42ef0814b82b50e0ead880448eaccc734a7e40523bb22255f19da15f1e12e646",
+    "ci57.txt": "00725d9ab1bbd11cf9d710c141b9846967e48b18031aadb14d20c5cc0c3378aa",
+    "dex-comparison.json": "a1fe678101233c20c2db4b2ec88712cf8603c2ce2297f7b2d2a1aa958848ce0a",
+    "execution-recovery.tsv": "c7faa38137b741a0021cf7301e3304bf16785c5955e0b48f3e571d763eb02b9a",
+    "local-apk.json": "b98e5bbc417c0a42adc7ea0c2983c3334c951fdc4469940ad957a82de640f4e5",
+    "local-suites.json": "789e72e65cbf6302453550a7f851830e8d74ae425dd61669e9a4781028dac031",
+    "local.txt": "8ea74c2adc36f4e6c9667d3163605803e01fea87ea48d26060bb16a8d1d1ddf3",
+    "nine-capabilities.tsv": "3a503d2f22dbe33ab7fe4a8a30dd40a89a2262381e8717a36f7d9449d1a42d0d",
+    "privacy-controls.tsv": "22619141e7c8004cbf45043c251cd02b3c01cba5b96bf5042c87114ee5e9d983",
+    "provider-governance.tsv": "4fd9e6fd8e25bb5f121dfc08c76c33630907a79da0c7b181ffc0b09ad2a1b74a",
+    "route-matrix.tsv": "9e38298fc5c632f2202e41961f843d26cda2dc26e42cef4373e2070f80164e11",
+    "truthfulness.tsv": "2835c0fdd54a3dc1b1c5efb6161817470196a969077ab9fd0c85b18e687b6727",
+    "validation.json": "9f95bbf3ec638a612217ade4b98e985d57b5d742f69b4038b46f335e36957148"
+  }
+}
