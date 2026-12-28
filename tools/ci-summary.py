@@ -98,3 +98,21 @@ extra = [s.split("|") for s in supp.getroot().findtext("system-out","").splitlin
 if [int(row[1]) for row in extra] != list(range(1,17)) or any(row[2:4] != ["true","true"] for row in extra):
     raise SystemExit("WO-016 supplemental regression")
 print("SUP16 matched 16 of 16")
+
+# Preserve the exact, unparameterized set measured on CI #51. Publish only digests.
+r1 = {"com.example.asu.chat." + name for name in
+      ("TransferR1Test", "RecoveryR1Test", "RecoveryBoundaryTest", "JournalRecoveryTest")}
+inherited = [entry for entry in identities if entry.split("\t")[1] not in r1]
+digest = hashlib.sha256("\n".join(sorted(inherited)).encode()).hexdigest()
+if len(inherited) != 2847 or digest != "466fb7a5f8826aaf9eb1da6e19802e081ea04f37a21b2b31bde254189d776d23":
+    raise SystemExit("CI 51 case identities differ: reconcile before changing the baseline " + digest)
+print("JUNIT inherited",len(inherited),digest)
+def r1_lines(suite, prefix):
+    root = ET.parse("app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat." + suite + ".xml")
+    return [row.split("|") for row in root.findtext("system-out", "").splitlines() if row.startswith(prefix+"|")]
+transfer = r1_lines("TransferR1Test","R1")
+if [row[1] for row in transfer] != list(map(str,range(1,37))) or any(row[2:4]!=["true","true"] for row in transfer):
+    raise SystemExit("R1 transfer failure")
+if r1_lines("RecoveryR1Test","RREC") != [["RREC",",".join(["true"]*9)]]:
+    raise SystemExit("R1 component recovery failure")
+print("R1 matched 36 of 36, component recovery 9 of 9")

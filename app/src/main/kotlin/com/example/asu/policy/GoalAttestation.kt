@@ -747,8 +747,9 @@ object AttestationAuthority {
  * the app's Room store: attestation durability must not depend on a schema migration of
  * unrelated user data.
  */
-internal class AttestationLedger(private val context: Context) :
-    SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
+internal class AttestationLedger(context: Context) :
+    SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
+    private val application = context.applicationContext as? android.app.Application
 
     private fun createRecoveryBindings(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE IF NOT EXISTS recovery_binding(
@@ -766,6 +767,16 @@ internal class AttestationLedger(private val context: Context) :
 
     // Consumed is historical. Only an acknowledged projection backed by a still
     // attested attempt may participate in a new decision.
+    internal fun liveProvider(app: Context, pkg: String, installedAt: Long?, version: String?,
+                              requireShell: Boolean): Boolean = try {
+        val current = app.packageManager.getPackageInfo(pkg,0)
+        installedAt != null && installedAt == current.firstInstallTime && version == current.versionName &&
+            current.applicationInfo?.enabled == true &&
+            (!requireShell || app.checkSelfPermission("com.termux.permission.RUN_COMMAND") ==
+                PackageManager.PERMISSION_GRANTED)
+    } catch (_: PackageManager.NameNotFoundException) { false }
+      catch (_: SecurityException) { false }
+
     fun liveProjection(profile: String, digest: String, at: Long, key: String): ConsumedAttestation? {
         val db = readableDatabase
         db.rawQuery("""SELECT a.handle FROM attestations a JOIN attempts t
@@ -776,15 +787,14 @@ internal class AttestationLedger(private val context: Context) :
                 AttestationAuthority.EXPERIENCE_MEMORY_CONSUMER_ID)).use { cursor ->
             while (cursor.moveToNext()) {
                 val claim = readClaims(db, cursor.getString(0)) ?: continue
-                // A process-local generation can recur after restart. Revalidate
-                // the live OS grant and installed provider before exposing file experience.
-                if (claim.providerPackage == "com.termux" && claim.target.startsWith("file-")) {
-                    if (context.checkSelfPermission("com.termux.permission.RUN_COMMAND") !=
-                        PackageManager.PERMISSION_GRANTED) continue
-                    val installed = AttestationAuthority.providerIdentityFor(context,claim.providerPackage)
-                    if (installed.installTime == null || installed.installTime != claim.providerInstallTime ||
-                        installed.version != claim.providerVersion ||
-                        !context.packageManager.getApplicationInfo("com.termux",0).enabled) continue
+                // Revalidate installed providers on every read. A package becoming
+                // invisible must not hide independent experiences in this query.
+                val pkg = claim.providerPackage
+                val file = pkg == "com.termux" && claim.target.startsWith("file-")
+                if (file || claim.providerInstallTime != null) {
+                    val app = application ?: continue
+                    if (pkg.isNullOrBlank() || !liveProvider(app,pkg,claim.providerInstallTime,
+                            claim.providerVersion,file)) continue
                 }
                 fun hash(value: String) = java.security.MessageDigest.getInstance("SHA-256")
                     .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }

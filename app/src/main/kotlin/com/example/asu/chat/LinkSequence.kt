@@ -16,6 +16,7 @@ internal class LinkSequence {
         val expires = SystemClock.elapsedRealtime() + 600_000L
         val verified = mutableListOf<String>()
         val providers = mutableListOf<AttestationAuthority.ProviderIdentity>()
+        val attempted = mutableSetOf<String>()
         var pending: ActionApprovalRequest? = null
         var sending = false
         var held = false
@@ -99,7 +100,7 @@ internal class LinkSequence {
             if (replacement == null || replacement.action != ToolRegistry.OPEN_URI ||
                 replacement.pkg.length > 80 || Policy.isCoreHardBlocked(replacement.pkg) ||
                 replacement.target.split('/').any { it == "." || it == ".." } ||
-                trip.plans.any { it.target == replacement.target })
+                replacement.target in trip.attempted || trip.plans.any { it.target == replacement.target })
                 return "Gunakan tujuan HTTPS baru yang berbeda dan sebutkan aplikasinya."
             trip.pending?.let { ActionApprovalManager.reject(it.requestId) }
             trip.pending = null
@@ -141,6 +142,7 @@ internal class LinkSequence {
         val trip = synchronized(this) {
             val t = active ?: return blocked()
             if (t.pending !== req || t.sending || !req.isValid || !t.current(ctx)) return blocked()
+            if (!t.attempted.add(t.plans[t.verified.size].target)) return blocked()
             t.sending = true
             t
         }

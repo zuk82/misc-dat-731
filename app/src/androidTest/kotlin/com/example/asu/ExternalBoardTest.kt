@@ -308,6 +308,12 @@ class ExternalBoardTest {
             check(alternative.target == "https://board.invalid/katalog")
             check("dibatalkan" in say("batalkan rangkaian tautan"))
             check(alternative.status == ApprovalRequestStatus.REJECTED)
+            val withFallback = itinerary.replace("via $target",
+                "via dev.fixture.absent, bila tidak terpasang gunakan $target")
+            val samePage = request(withFallback, target, ToolRegistry.OPEN_URI)
+            check(samePage.target == "https://board.invalid/katalog")
+            check("dibatalkan" in say("batalkan rangkaian tautan"))
+            check(samePage.status == ApprovalRequestStatus.REJECTED)
             val cancelled = request(itinerary, target, ToolRegistry.OPEN_URI)
             check("dibatalkan" in say("batalkan rangkaian tautan"))
             check(cancelled.status == ApprovalRequestStatus.REJECTED)

@@ -391,6 +391,17 @@ class ProviderDeviceTest {
             }
             authorize(create)
             authorize(create, "sudah sesuai")
+            // Same objective without a provider name. Preview must precede the read, and
+            // approval verifies that the postcondition already holds without writing.
+            val previousEffects = writes()
+            val previousJournal = jobs.getRecentJobs(10)
+            val implicitPreview = say("Buat berkas ~/asu-catatan.txt berisi Kenari")
+            check("home privat Termux" in implicitPreview && "Ketik setujui berkas" in implicitPreview)
+            check(jobs.getRecentJobs(10) == previousJournal)
+            val consent = implicitPreview.substringAfter("Ketik ")
+            check("sudah sesuai" in say(consent))
+            check("tidak berlaku" in say(consent))
+            check(writes() == previousEffects)
             authorize("Hapus file ~/asu-catatan.txt di Termux jika isinya Merak", "berbeda")
             authorize("Perbarui berkas ~/asu-catatan.txt di Termux dari Kenari menjadi Merak")
             authorize("Salin berkas ~/asu-catatan.txt ke ~/asu-duplikat.txt di Termux")

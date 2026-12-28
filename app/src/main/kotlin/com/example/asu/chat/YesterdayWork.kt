@@ -52,7 +52,28 @@ internal object YesterdayWork {
         return true
     }
 
+    // A READY snapshot can lag behind a provider receipt after process death.
+    // Never infer overall success, replay, or surface a command from the journal.
+    internal suspend fun priorReceipt(row: PlannerEntity,
+        lookup: suspend (String,String) -> com.example.asu.termux.TermuxJobEntity?): String? {
+        val steps = row.parseStepsStrict() ?: return "Checkpoint tidak dapat dibaca."
+        for (step in steps.drop(row.currentStepIndex)) {
+            val job = lookup(row.taskId,step.stepId) ?: continue
+            if (job.command != step.target || job.taskId != row.taskId || job.stepId != step.stepId ||
+                job.createdAt < row.createdAt) return "Catatan berbeda. Tinjau Aktivitas sebelum melanjutkan."
+            return when {
+                job.status == "SUCCEEDED" && job.exitCode == 0 ->
+                    "Proses baca telah melaporkan kode nol. Periksa kembali bukti tujuan."
+                job.status == "FAILED" && job.exitCode != null ->
+                    "Pemeriksaan sebelumnya gagal. Tinjau izin dan berkas."
+                else -> "Hasil terdahulu belum pasti. Tunggu atau periksa tujuan."
+            }
+        }
+        return null
+    }
+
     suspend fun continueChecks(ctx: Context, dao: PlannerDao, planner: MultiStepPlanner,
+                               journal: com.example.asu.termux.TermuxJobDao,
                                cancelled: (String) -> Boolean): String {
         val prefs = UserPrefs(ctx)
         val owner = prefs.currentChatHistoryScope() ?: return "Konteks sesi tidak aktif."
@@ -73,12 +94,19 @@ internal object YesterdayWork {
             fun stop() = !active() || cancelled(id) || !eligible(row,System.currentTimeMillis())
             if (stop() || !TaskUiActions.acquire(id)) continue
             try {
+                val held = priorReceipt(row,journal::latestForStep)
+                if (held != null) {
+                    reports += "$held Tidak dikirim ulang."
+                    continue
+                }
                 val result = planner.resumeSnapshot(row,ctx,::stop)
                 val after = dao.getTask(id)
                 reports += when {
                     after == null || !active() -> "Periksa ulang status di Aktivitas."
                     result.goalVerified && result.status == PlannerStatus.SUCCEEDED && after.status == result.status ->
                         "Tujuan pemeriksaan terverifikasi oleh perencana."
+                    after.status in setOf(PlannerStatus.WAITING_RESULT,PlannerStatus.RUNNING) ->
+                        "Menunggu hasil pemeriksaan. Periksa jurnal tanpa mengulang perintah."
                     after.status == PlannerStatus.WAITING_APPROVAL -> "Menunggu izin di Aktivitas."
                     after.status == PlannerStatus.FAILED -> "Pemeriksaan gagal. Periksa akses atau keberadaan berkas."
                     else -> "Hasil belum terverifikasi. Periksa jurnal sebelum melanjutkan."
@@ -87,6 +115,6 @@ internal object YesterdayWork {
             catch (_: Exception) { reports += "Hasil belum diketahui. Jangan ulangi otomatis." }
             finally { TaskUiActions.release(id) }
         }
-        return (reports + "Diperiksa ${reports.size} dari ${available.size} tugas baca siap. Sisanya tetap di Aktivitas.").joinToString("\n")
+        return (reports + "Diperiksa ${reports.size} dari ${available.size} tugas baca siap. Jumlah ini mencakup pemeriksaan yang ditahan. Lihat hasil akhir di Aktivitas.").joinToString("\n")
     }
 }

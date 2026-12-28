@@ -1672,7 +1672,8 @@ class AsuChatOrchestrator(
         val replacement = DeviceRequest.replacementName(text)
         val chosenTime = focus.beginTurn(text,scope)
         val yesterdayPlan = focus.parse(text, scope)?.takeIf { it.recoverYesterday }
-        val fileRequest = FileGoal.parse(text)
+        val checkedFile = FileGoal.withVerification(text)
+        val fileRequest = checkedFile ?: FileGoal.parse(text)
         if (fileRequest == null) fileEffects.clearPreview()
         val suggestion = if (fileRequest == null) FileGoal.suggestion(text) else null
         if (suggestion != null) {
@@ -1823,7 +1824,7 @@ class AsuChatOrchestrator(
                 val recovery = if (yesterdayPlan.continueReads && scope != null &&
                     prefs.currentChatHistoryScope() == scope && ExecutionControl.valid(context,ticket))
                     withCancellationSafeFallback("\nPemulihan belum pasti. Tinjau Aktivitas.") {
-                        "\n" + YesterdayWork.continueChecks(context,plannerDao,multiStepPlanner) { isTaskStopRequested(context,it) }
+                        "\n" + YesterdayWork.continueChecks(context,plannerDao,multiStepPlanner,database.termuxJobDao()) { isTaskStopRequested(context,it) }
                     }
                     else ""
                 val files = if (fileRequest != null && scope != null && prefs.currentChatHistoryScope() == scope &&
@@ -1843,7 +1844,13 @@ class AsuChatOrchestrator(
             val reply = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
                 withCancellationSafeFallback(fallback = "Efek berkas belum pasti. Jangan ulangi otomatis.") {
                     if (identity == null || prefs.recoveryScope() != identity) "Periksa sesi terlebih dahulu."
-                    else fileEffects.handle(context,request)
+                    else {
+                        val verification = if (checkedFile == null) ""
+                            else if (text.contains("hash",true) || text.contains("sha",true))
+                                "Penyalinan dan perbandingan hash sumber serta salinan. "
+                            else "Penulisan dan baca ulang melalui verifikasi SHA-256. "
+                        verification + fileEffects.handle(context,request)
+                    }
                 }
             }
             withContext(Dispatchers.Main) {
