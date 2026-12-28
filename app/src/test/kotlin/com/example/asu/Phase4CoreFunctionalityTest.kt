@@ -704,6 +704,9 @@ class Phase4CoreFunctionalityTest {
 
     @After
     fun tearDown() {
+        // A cancelled monitor now completes asynchronously. Keep its database
+        // attached until all manager callbacks have finished using the fixture.
+        runBlocking { kotlinx.coroutines.withTimeout(5_000L) { TermuxJobManager.awaitPendingCallbacksForTest() } }
         AppDatabase.setInstanceForTest(null)
         TermuxBridge.clearActiveCommandsForTest()
         TermuxJobManager.resetProcessReconciliationForTest()

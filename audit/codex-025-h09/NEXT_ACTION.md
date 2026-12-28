@@ -10,3 +10,5 @@ CI #73 on 803aba9. API 33 passed. API 29 first upgrade preserved 19+19 rows. Rol
 CI #74 launched once at 1e2fa9c9656f5574629c21e393a4dd53e328e264, run 52368864064. Two dispatches used, zero remaining. No retry. Targeted v18 tests passed including fresh Room connection and a masked callback. Finish local partitions, capture both CI outcomes and verify distribution.
 
 Checkpoint 1e2fa9c · API 33 lulus restart, rute eksternal dan reboot. AdmissionProbe lokal lulus 8 pasang, dua kegagalan penyimpanan dan retry setelah penolakan. Regresi lokal menemukan Phase4 test13 sekali, lulus tiga kali terpisah. Tunggu regresi terpadu ulang, API 29 dan build. Kuota tetap 0.
+
+Sesudah dispatch terakhir, koreksi hanya teardown Phase4CoreFunctionalityTest. Sebelum dan setelah, pengukuran 100 pengulangan menunjukkan 141 lalu 0 pelepasan fixture saat callback masih aktif. Periksa ulang lokal. Tidak ada perubahan aplikasi atau dispatch tambahan.
