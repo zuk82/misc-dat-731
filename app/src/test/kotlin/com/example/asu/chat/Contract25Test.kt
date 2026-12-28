@@ -118,6 +118,13 @@ class Contract25Test {
         check(manager.retrieveRelevantContext("jelaskan awan").isEmpty())
         check(manager.retrieveForExport("kota").let { "Surabaya" in it && "Jakarta" !in it && "Vim" !in it })
         check(manager.listMemorySummaries().size==3)
+        val focus = FocusSession { 10L }
+        val scope = ChatHistoryScope("p","s",1L)
+        val work = requireNotNull(focus.parse("Prioritaskan tugas tertunda selama 30 menit",scope))
+        check(work.topics == setOf(BriefPlan.Topic.WORK,BriefPlan.Topic.PLAN))
+        val report = GoalFrame.parse("Cek pekerjaan tersisa dan lihat hasil Termux sebelumnya dan periksa baterai")
+        check(BriefPlan.coversRemainder(report))
+        check(!BriefPlan.coversRemainder(GoalFrame.parse("Cek baterai dan gunakan aplikasi Komet")))
         val fact = DeviceObservation(DeviceObservation.Source.CAPACITY,DeviceObservation.Status.VERIFIED,88,100L)
         check(fact.forUse(DeviceObservation.Use.DECISION,3100)==88)
         check(fact.forUse(DeviceObservation.Use.DECISION,3101)==null)
