@@ -20,6 +20,11 @@ foreground() {
         timeout 6 adb -e shell dumpsys activity top | python3 tools/terminal-state.py top || return 1
     timeout 8 adb -e shell dumpsys window | python3 tools/terminal-focus.py
 }
+same_terminal() {
+    local now
+    now=$(timeout 5 adb -e shell pidof com.termux | tr -d '\r') || return 1
+    [[ $now =~ ^[0-9]+$ && $now == "$input_host" ]] && foreground
+}
 ready() {
     local xml=/sdcard/asu-h09.xml
     local blocked=0
@@ -35,13 +40,20 @@ ready() {
     timeout 5 adb -e shell rm -f "$xml" || return 1
     timeout 15 adb -e shell uiautomator dump "$xml" >/dev/null || { echo 'H09 dump=false'; return 1; }
     timeout 5 adb -e exec-out cat "$xml" | python3 tools/terminal-ready.py || return 1
-    (( blocked == 0 )) && foreground
+    (( blocked == 0 )) || return 1
+    input_host=$host
+    same_terminal
 }
 typed=0
 source tools/terminal-bootstrap.sh
-await_bootstrap || exit 1
+if ! await_bootstrap; then
+    # Diagnostics cannot turn a failed bootstrap into a successful scenario.
+    timeout 5 adb -e logcat -b events -d -v brief 2>/dev/null |
+        python3 tools/terminal-events.py || echo "H09 lifecycle unavailable"
+    exit 1
+fi
 terminal() {
-    local deadline=$((SECONDS+85)) n=0
+    local deadline=$((SECONDS+85)) n=0 input_host=""
     until ready; do
         n=$((n+1))
         echo "H09 not ready attempt=$n"
@@ -51,9 +63,10 @@ terminal() {
     done
     (( SECONDS < deadline )) || exit 1
     typed=1
-    adb -e shell "input text '$1'"
-    foreground || exit 1
-    adb -e shell input keyevent ENTER
+    adb -e shell "input text '$1'" || exit 1
+    # Never submit to a replacement process or retry a partially typed line.
+    same_terminal || { echo "H09 terminal changed before Enter"; exit 1; }
+    adb -e shell input keyevent ENTER || exit 1
     sleep 2
 }
 terminal 'mkdir%s-p%s.termux'

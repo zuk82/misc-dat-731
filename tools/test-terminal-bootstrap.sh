@@ -51,13 +51,19 @@ done
 
 # Exercise the actual readiness chain through its first call with a fake
 # transport. No fixture may enter a dialog, even with an interactive shell.
-for testcase in visible dialog missing; do
+for testcase in visible dialog missing changed_host input_error; do
     : > "$tmp/calls"
     timeout() { shift; "$@"; }
     adb() {
         echo "$*" >> "$tmp/calls"
         case "$*" in
-            '-e shell pidof com.termux') [[ $testcase != missing ]] || return 1; echo 55 ;;
+            '-e shell pidof com.termux')
+                [[ $testcase != missing ]] || return 1
+                if [[ $testcase == changed_host ]] && grep -q 'shell input text' "$tmp/calls"; then
+                    echo 66
+                else
+                    echo 55
+                fi ;;
             '-e shell ps -A -o PID,PPID,NAME') printf '55 1 com.termux\n56 55 bash\n' ;;
             '-e shell dumpsys activity activities') echo 'mResumedActivity: ActivityRecord{abc u0 com.termux/.app.TermuxActivity t2}' ;;
             '-e shell dumpsys window') echo '  mCurrentFocus=Window{abc u0 com.termux/com.termux.app.TermuxActivity}' ;;
@@ -67,7 +73,8 @@ for testcase in visible dialog missing; do
                 echo '<hierarchy><node package="com.termux" resource-id="com.termux:id/terminal_view" enabled="true" bounds="[0,0][300,500]"/>'
                 if [[ $testcase == dialog ]]; then echo '<node resource-id="android:id/button1"/>'; fi
                 echo '</hierarchy>' ;;
-            '-e shell input text '*|'-e shell input keyevent ENTER') : ;;
+            '-e shell input text '*) [[ $testcase != input_error ]] ;;
+            '-e shell input keyevent ENTER') : ;;
             *) return 99 ;;
         esac
     }
@@ -75,6 +82,12 @@ for testcase in visible dialog missing; do
     rc=0
     ( source <(sed -n '/^foreground() {/,/^terminal .*mkdir/p' tools/check-provider.sh) ) >/dev/null || rc=$?
     inputs=$(grep -c ' shell input ' "$tmp/calls" || true)
+    if [[ $testcase == changed_host || $testcase == input_error ]]; then
+        [[ $rc == 1 && $inputs == 1 ]]
+        ! grep -Eq 'keyevent ENTER| am start ' "$tmp/calls" || exit 1
+        echo "PASS integrated $testcase"
+        continue
+    fi
     if [[ $testcase == missing ]]; then
         [[ $rc == 1 && $inputs == 0 ]]
         ! grep -q uiautomator "$tmp/calls" || exit 1
@@ -90,3 +103,9 @@ for testcase in visible dialog missing; do
     fi
     echo "PASS integrated $testcase"
 done
+
+counts=$(printf '%s\n' 'I/am_crash: [0,52,com.termux,PRIVATE_FIXTURE]' \
+    'I/am_proc_died: [0,60,com.termux,3]' 'I/am_anr: [0,51,com.termux.other,PRIVATE_FIXTURE]' \
+    'I/am_kill: [1,60,com.termux,PRIVATE_FIXTURE]' | python3 tools/terminal-events.py)
+[[ $counts == 'H09 lifecycle am_crash=1 am_anr=0 am_proc_died=1 am_kill=0' ]]
+echo 'PASS lifecycle counters only'
