@@ -61,7 +61,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         // distinct sensors and keep presentation in the original order.
         if (owner.owner != null && !frame.planOnly && frame.tasks.size == 2 &&
             frame.tasks.map { it.op }.toSet() == setOf(Op.POWER,Op.MEDIA_LEVEL) &&
-            frame.tasks.all { !it.denied && !it.exception && it.condition.isEmpty() && it.dependency == null }) {
+            frame.graph.all { it.independent && !it.task.denied && !it.task.exception && it.task.condition.isEmpty() }) {
             return@withLock coroutineScope {
                 frame.tasks.map { task ->
                     async {
@@ -139,6 +139,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 task.op == Op.CALC -> calculate(task.value)
                 task.op == Op.NOTE -> Outcome(State.VERIFIED,
                     "Draf di Chat saja • ${task.value}\nBelum disimpan ke aplikasi catatan atau dikirim.")
+                task.op == Op.REPLACE && results.getOrNull(index-1)?.state != State.VERIFIED ->
+                    held("Ralat ditahan karena timer belum terverifikasi.")
                 task.op == Op.REPLACE -> results[index-1].copy(text="Durasi yang diminta direvisi ke ${task.value} menit.",attempted=false)
                 task.reference == "previous" && (priorReference == null || priorReference !== read(owner,now())) ->
                     held("Objek mana yang ingin dihentikan, timer Chat atau tugas lain?")

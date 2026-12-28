@@ -76,7 +76,8 @@ class AiBrain(
 
     internal fun authorized(frame: GoalFrame, current: () -> Boolean = { true }): RemoteTurn {
         val stamp = capture()
-        val names = frame.providers intersect prefs.providerLimit(stamp.first)
+        val names = frame.providers intersect TurnPolicy.allowed(frame.payload) intersect
+            TurnPolicy.allowed(frame.objective) intersect prefs.providerLimit(stamp.first)
         return RemoteTurn(names,frame.payload.fallback) {
             current() && valid(stamp) && (stamp.first == null || prefs.remoteReasoning)
         }

@@ -65,8 +65,9 @@ class TwoBrainRouter(
         // derived only from the original user mandate carried by the caller.
         val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
 
-        val frame = if (mandate != null || original.objective == userPrompt) original
-            else GoalFrame.parse(userPrompt).restrictedBy(original)
+        val frame = if (original.objective == userPrompt) original
+            else if (mandate == null) GoalFrame.parse(userPrompt).restrictedBy(original)
+            else original.restrictedBy(GoalFrame.parse(userPrompt))
         val turn = aiBrain.authorized(frame,stillCurrent)
         val required = turn.providers
         val payloadScope = frame.payload

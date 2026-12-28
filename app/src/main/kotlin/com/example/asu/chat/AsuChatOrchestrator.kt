@@ -2251,7 +2251,9 @@ class AsuChatOrchestrator(
             postAi(listener, clarification, speak = true)
             return@withContext
         }
-        val (effectiveRequestText, conversationHistory) = buildConversationContext(text)
+        val (effectiveRequestText, conversationHistory) =
+            if (outbound.providers.isEmpty() || !outbound.payload.history) text to ""
+            else buildConversationContext(text)
 
         val activeRequestSequence = requestSequence ?: return@withContext
         val activeChainId = initialChainId ?: return@withContext

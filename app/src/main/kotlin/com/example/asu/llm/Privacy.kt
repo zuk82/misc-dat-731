@@ -12,9 +12,9 @@ internal data class PayloadScope(
         // modifiers. A prohibition can precede or follow the channel it limits.
         private val device = setOf("perangkat","hp","gawai","ponsel","telepon","device","handset")
         private val remote = setOf("internet","jaringan","network","server","cloud","daring","online",
-            "web","eksternal","keluar","luar","unggah","upload","bagikan","teruskan","provider","penyedia")
+            "web","eksternal","keluar","luar","unggah","upload","bagikan","teruskan","provider","penyedia","dibagikan","disebarkan","sebarkan","diunggah","diteruskan","share","koneksi")
         private val limit = setOf("jangan","tanpa","dilarang","hindari","larang","stop","blokir","batasi",
-            "tidak","tak","nggak","gak","ga","never","no","without","jgn","usah")
+            "tidak","tak","nggak","gak","ga","never","no","without","jgn","usah","enggak","ngga","janganlah")
         private val process = setOf("proses","olah","pemrosesan","diproses","diolah","kerjakan","jawab",
             "jalankan","gunakan","pakai","tetap","cukup","sebatas","hanya","khusus","cuma","saja","aja",
             "doang","only","batasi","biarkan","secara","mode","keep")
@@ -27,7 +27,9 @@ internal data class PayloadScope(
             val confined = words.any(device::contains) && processing &&
                 words.any { it in setOf("di","ke","pada","dalam","on","ini","sini") }
             val local = words.any { it in setOf("lokal","local","ondevice","offline","luring","locally") }
-            confined || local && (processing || words.size == 1) ||
+            confined || "sini" in words && processing && "di" in words ||
+                words.any { it in setOf("rahasiakan","offline","luring") } ||
+                local && (processing || words.size == 1) ||
                 excluded && (words.any(remote::contains) || "ai" in words ||
                     words.any { it.startsWith("kirim") || it.startsWith("mengirim") || it.startsWith("dikirim") } &&
                     words.any { it in setOf("data","pertanyaan","informasi","percakapan","konten","teks","mana","manapun","prompt") })
@@ -51,9 +53,16 @@ internal data class PayloadScope(
             fun permits(terms: String) = !only && !Regex(terms).containsMatchIn(limits)
             val history = permits("riwayat|obrolan|percakapan|chat|konteks")
             val command = instruction(text)
-            return PayloadScope(restrict.replace(command, " "), history,
+            val stripped = restrict.replace(command, " ")
+            // Removing a data restriction must never erase a ban on transmission.
+            val transferBan = Regex("""\b(?:jangan|jgn|dilarang|tanpa|tidak boleh|gak usah|nggak usah|hindari)\s+(?:pernah |sampai )?(?:(?:dikirim|kirim|ngirim|mengirim)\w*(?!\w| (?:pesan|sms|email|wa|dulu|ke [a-z]+ (?:via|lewat)))|(?:di)?(?:bagikan|sebar|unggah|upload|share)\w*)\b""")
+            val local = onDevice.containsMatchIn(command) || localInstruction(stripped) ||
+                transferBan.containsMatchIn(command) ||
+                Regex("""\b(?:jangan|tanpa) (?:mengirim|kirim)(?:kan)? (?:pesan|sms|email) ke (?:server|cloud|internet)\b""").containsMatchIn(command)
+            if (local) return PayloadScope(stripped,false,false,false,false,true)
+            return PayloadScope(stripped, history,
                 history && permits("memori|ingatan"), permits("lampiran|dokumen|berkas|file"),
-                !Regex("fallback|cadangan|lain").containsMatchIn(limits), onDevice.containsMatchIn(command) || localInstruction(restrict.replace(command, " ")))
+                !Regex("fallback|cadangan|lain").containsMatchIn(limits), false)
         }
     }
 }

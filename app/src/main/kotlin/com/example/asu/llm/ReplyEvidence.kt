@@ -54,7 +54,7 @@ internal object ReplyEvidence {
     private val transaction = Regex("""(?i)\b(?:pesan|email|uang|dana|transfer|pembayaran|transaksi|tagihan|saldo|pesanan|paket|dokumen|berkas|data|akun|aplikasi|alarm|timer|jadwal|reservasi|foto|tiket|file|funds|money|payment|order|message|booking|account|reminder|appointment)s?(?:nya|mu|ku)?\b""")
     private val state = Regex("""(?i)\b(?:sampai|masuk|lunas|aktif|nonaktif|aman|ter\w{3,}|di(?:konfirmasi|proses|terima|bayar|setujui|unggah|ubah|jadwalkan|pindah\w*)|went through|active|confirmed|processed|paid|received|transferred|scheduled|cancelled|approved|arrived)\b""")
     private val actor = Regex("""(?i)\b(?:saya|aku|kami|asu|anda|kamu|your|you|i|we|\w+(?:ku|mu))\b""")
-    private val performed = Regex("""(?i)\b(?:me(?:ng|ny|m|n)\w+|ku(?:kirim|hapus|buka|atur|simpan)\w*|transferred|scheduled|paid|booked|uploaded|cancelled|changed|removed|placed|set up|processed|made|updated)\b""")
+    private val performed = Regex("""(?i)\b(?:me(?:ng|ny|m|n|lunasi)\w+|ku(?:kirim|hapus|buka|atur|simpan)\w*|transferred|scheduled|paid|booked|uploaded|cancelled|changed|removed|placed|set up|processed|made|updated)\b""")
     private val nonAssertion = Regex("""(?i)\b(?:belum|gagal|tidak|bisa|dapat|akan|bukan|jika|apabila|kalau|untuk|cara|not|never|can|will|would|could|if|how to)\b""")
 
     // The provider has no first-person execution authority. Treat assertions
@@ -80,8 +80,14 @@ internal object ReplyEvidence {
     fun unsupported(q: String, text: String): Boolean {
         if (translated(q,text)) return false
         val educational = teaching.containsMatchIn(q.trim()) && !more.containsMatchIn(q)
+        if (educational) {
+            val source = com.example.asu.policy.QuotedContent.segments(q).singleOrNull()
+            val echo = com.example.asu.policy.QuotedContent.segments(text).singleOrNull()
+            if (source?.closed == true && echo?.closed == true && source.content == echo.content &&
+                text.take(echo.start).isBlank() && text.drop(echo.end+1).trim() in setOf("", ".")) return false
+        }
         val singleExample = text.trim().trimEnd('.', '!', '?').none { it in ".!?;\n" }
-        return text.split(Regex("""(?i)[.!?;\n]|\b(?:namun|tapi|tetapi|lalu|kemudian)\b""")).any { raw ->
+        return text.split(Regex("""(?i)[.!?;\n]|\b(?:namun|tapi|tetapi|lalu|kemudian|dan(?=\s+(?:saya|aku|kami|i|we)\b))\b""")).any { raw ->
             val clause = raw.trim().trimStart('✅',' ','*')
             if (clause.isEmpty()) return@any false
             if (report.containsMatchIn(clause) && !clause.contains(Regex("""(?i)\b(?:aku|saya|kami)\b"""))) return@any false

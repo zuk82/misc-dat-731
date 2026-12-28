@@ -146,7 +146,17 @@ new22.add("app\tcom.example.asu.chat.Guard22Test\trestrictions")
 new22.update("app\tcom.example.asu.chat.ChatProbe22Test\teffects"+suffix for suffix in ("[29]",""))
 if any(identities.count(case) != 1 for case in new22):
     raise SystemExit("Missing or duplicate WO22 controls")
-prior62 = [entry for entry in identities if entry not in new22]
+new23 = {"app\tcom.example.asu.chat.Challenge23Test\teffects"}
+new23.update("app\tcom.example.asu.chat.Scheduler23Test\t"+method+suffix
+             for method in ("interruptedClaim","lostAcknowledgement","blockedAndExpired","replacementAndOwner","modeOff")
+             for suffix in ("[29]",""))
+new23.update("app\tcom.example.asu.chat.Privacy23Test\t"+method for method in ("scope","boundary"))
+prior64 = [entry for entry in identities if entry not in new23]
+digest64 = hashlib.sha256("\n".join(sorted(prior64)).encode()).hexdigest()
+if any(identities.count(case) != 1 for case in new23) or len(prior64)!=2891 or digest64!="9dd1ecad9f054f082c037d812f24aa225a433ed076d4994358e1f473b87e2ec9":
+    raise SystemExit("WO23 controls or CI64 identities changed " + digest64)
+print("JUNIT CI64",len(prior64),digest64)
+prior62 = [entry for entry in prior64 if entry not in new22]
 if len(prior62) != 2877:
     raise SystemExit("CI62 identity count changed")
 print("JUNIT CI62",len(prior62),hashlib.sha256("\n".join(sorted(prior62)).encode()).hexdigest())
@@ -213,3 +223,10 @@ rows22 = r1_lines("Challenge22Test","CH22")
 if len(rows22) != 54 or any(r[1] != str(i) or r[-1] != "true" for i,r in enumerate(rows22,1)):
     raise SystemExit("CH22 incomplete or failed")
 print("CH22 matched 54 frames, 26 controlled completions including 10 recovery cases")
+
+rows23 = r1_lines("Challenge23Test","CH23")
+if hashlib.sha256(open("app/src/test/resources/challenge23.tsv","rb").read()).hexdigest() != "0ce620cbc7a3910a18a944152bd41910092d57325304b5b86d868544396f692b":
+    raise SystemExit("CH23 corpus changed")
+if len(rows23)!=60 or any(r[1]!=str(i) or r[2:7]!=["true","true","true","false","true"] for i,r in enumerate(rows23,1)):
+    raise SystemExit("CH23 contract failed")
+print("CH23 matched 60 contracts including 12 partial recovery cases")

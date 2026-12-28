@@ -127,7 +127,7 @@ private object GoalClauses {
         if (plan != null && tasks.size > 1 && tasks.any { it.op != Op.OTHER }) return tasks to true
         val device = tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
             Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
-        val partialRead = tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
+        val partialRead = PayloadScope.of(raw).local && tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
             tasks.any { it.op == Op.OTHER } && tasks.none { it.op == Op.OPEN }
         if (!partialRead && !device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
         if (!partialRead && !device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
