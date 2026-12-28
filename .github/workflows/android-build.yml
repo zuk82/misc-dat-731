@@ -2,6 +2,11 @@ name: Android debug build
 
 on:
   workflow_dispatch:
+    inputs:
+      compare_ch24:
+        description: Replay frozen CH24 before and after the initial WO-024 fixes
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +51,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('candidate.tsv') != ''
+        with:
+          name: ch24-candidate
+          path: candidate.tsv
+          retention-days: 7
       - name: Create temporary debug signing key
         run: |
           keytool -genkeypair -v \
@@ -134,4 +145,45 @@ jobs:
           name: device-proof-${{ matrix.api }}
           path: device-proof/
           if-no-files-found: warn
+          retention-days: 7
+
+  historical:
+    if: inputs.compare_ch24
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: baseline
+            source: 8fec0a9f3e44be3a2c7a218a5b192ab0b1278269
+          - stage: checkpoint
+            source: 7bd4b999b32500a66a81e0ed6b396dcae3d1814d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: historical
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Measure historical misses with the original assertions
+        working-directory: historical
+        run: |
+          sha256sum -c audit/codex-024/CH24.sha256
+          bash tools/ci-native-runtime.sh
+          status=0
+          bash gradlew -I tools/ci-native-runtime.gradle :app:testDebugUnitTest --tests '*Challenge24Test' --no-daemon || status=$?
+          test "$status" = 1
+          python3 ../tools/ch24-report.py ${{ matrix.stage }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ch24-${{ matrix.stage }}
+          path: historical/${{ matrix.stage }}.tsv
+          if-no-files-found: error
           retention-days: 7
