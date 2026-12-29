@@ -14,7 +14,8 @@ enum class ActionStatus {
 
 /** Positive signals from the adapter boundary, never inferred from localized messages. */
 enum class FailureSignal { UNSPECIFIED, MISSING_HANDLER, BUSY, MISSING_LABEL, EMPTY_SEARCH,
-    SEARCH_TRANSIENT, SEARCH_EXCEPTION, EXPORT_DENIED, INVALID_INPUT }
+    SEARCH_TRANSIENT, SEARCH_EXCEPTION, EXPORT_DENIED, INVALID_INPUT,
+    EXPORT_INTERRUPTED, EXPORT_REVOKED_AFTER_RESPONSE }
 
 data class ActionResult(
     val status: ActionStatus,

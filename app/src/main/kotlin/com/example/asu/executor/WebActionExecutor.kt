@@ -73,11 +73,18 @@ internal class WebActionExecutor(
         }
         val ticket = ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.WEB_SEARCH, safeQuery, false)?.let { return it.copy(failureSignal = FailureSignal.EXPORT_DENIED) }
+        val live = { ExecutionControl.valid(context, ticket) }
+        // An expired ticket proves nothing about an invocation already in flight.
+        // Suppress both results and exception details on every revocation path.
+        var revoked = FailureSignal.EXPORT_DENIED
+        fun withheld() = ActionResult(ActionStatus.FAILED, "Pencarian ditahan karena sesi berubah.",
+            action = ToolRegistry.WEB_SEARCH, target = safeQuery, failureSignal = revoked)
         return try {
-            val live = { ExecutionControl.valid(context, ticket) }
-            check(live()) { "Permintaan web ditahan." }
+            if (!live()) return withheld()
+            revoked = FailureSignal.EXPORT_INTERRUPTED
             val hits = searchWeb?.invoke(safeQuery) ?: WebSearchClient.search(safeQuery, admit = live)
-            check(live()) { "Hasil web dibuang karena sesi berubah." }
+            revoked = FailureSignal.EXPORT_REVOKED_AFTER_RESPONSE
+            if (!live()) return withheld()
             if (hits.isEmpty()) {
                 ActionResult(
                     ActionStatus.FAILED,
@@ -87,6 +94,7 @@ internal class WebActionExecutor(
                 )
             } else {
                 val text = formatSearchResults(safeQuery, hits).take(2_000)
+                if (!live()) return withheld()
                 ActionResult(
                     ActionStatus.SUCCEEDED,
                     text,
@@ -99,13 +107,13 @@ internal class WebActionExecutor(
             throw e
         } catch (e: Exception) {
             if (e is InterruptedException) Thread.currentThread().interrupt()
+            if (!live()) return withheld()
             ActionResult(
                 ActionStatus.FAILED,
                 "Pencarian web gagal: ${Redactor.redact(e.message.orEmpty())}",
                 action = ToolRegistry.WEB_SEARCH,
                 target = safeQuery,
                 failureSignal = when {
-                    !ExecutionControl.valid(context, ticket) -> FailureSignal.EXPORT_DENIED
                     e is java.net.SocketTimeoutException || e is java.net.ConnectException ||
                         e is com.example.asu.web.TemporarySearchFailure -> FailureSignal.SEARCH_TRANSIENT
                     else -> FailureSignal.SEARCH_EXCEPTION

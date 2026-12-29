@@ -89,7 +89,9 @@ internal object PlannerCompletionPolicy {
     }
 
     fun pending(context: android.content.Context, task: PlannerEntity, steps: List<PlanStep>): Boolean {
-        if (RecoveryPolicy.history(task).pending || needsVerification(steps,task.userGoal,task.taskId)) return true
+        val history = RecoveryPolicy.history(task)
+        if (history.pending || RecoveryPolicy.incompleteSearch(task.userGoal,history,steps) ||
+            needsVerification(steps,task.userGoal,task.taskId)) return true
         val proofs = steps.filter { ToolRegistry.isTermuxBacked(it.action) && it.status == PlannerStatus.SUCCEEDED }
             .mapNotNull { OutcomeEvidence.fromJson(it.outcomeEvidence) }
             .filter { it.source == OutcomeEvidencePolicy.SOURCE_TERMUX_INDEPENDENT }

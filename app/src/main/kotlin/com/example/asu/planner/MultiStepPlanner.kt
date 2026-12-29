@@ -752,7 +752,7 @@ class MultiStepPlanner(
             // Re-evaluate the resolved target before even a pre-action probe. No model
             // can supply a failure signal or clear the parent's checkpoint.
             val safety = RecoveryPolicy.history(currentTask)
-            fun eligible() = RecoveryPolicy.permits(context,currentTask.userGoal,safety,step)
+            fun eligible() = RecoveryPolicy.permits(context,currentTask.userGoal,safety,step,steps)
             if (!eligible()) {
                 step.status = PlannerStatus.BLOCKED
                 step.result = "Metode ditahan. Perlu bukti atau prasyarat baru."

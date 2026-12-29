@@ -97,7 +97,7 @@ internal object RecoveryPolicy {
             success -> Delivery.SENT
             signal in setOf(FailureSignal.MISSING_HANDLER,FailureSignal.MISSING_LABEL,FailureSignal.BUSY,
                 FailureSignal.EXPORT_DENIED,FailureSignal.INVALID_INPUT) -> Delivery.NOT_SENT
-            signal==FailureSignal.EMPTY_SEARCH -> Delivery.SENT
+            signal==FailureSignal.EMPTY_SEARCH || signal==FailureSignal.EXPORT_REVOKED_AFTER_RESPONSE -> Delivery.SENT
             else -> Delivery.UNKNOWN
         }
         val effect = when {
@@ -177,7 +177,8 @@ internal object RecoveryPolicy {
                 !PayloadScope.of(goal).local && (failed.cause==FailureSignal.SEARCH_TRANSIENT &&
                     log.entries.count { it.target==failed.target }==1 ||
                     explicitPage(goal,failed)!=null || alternatives(goal,failed).any { q -> log.entries.none { it.target==MandateEvidence.sha256(q) } })
-            FailureSignal.INVALID_INPUT, FailureSignal.EXPORT_DENIED, FailureSignal.BUSY -> false
+            FailureSignal.INVALID_INPUT, FailureSignal.EXPORT_DENIED, FailureSignal.EXPORT_INTERRUPTED,
+            FailureSignal.EXPORT_REVOKED_AFTER_RESPONSE, FailureSignal.BUSY -> false
             // No proven new method for generic exceptions or a spent local navigation retry.
             else -> false
         }
@@ -191,7 +192,71 @@ internal object RecoveryPolicy {
         else -> false // Shell reconciliation belongs to the bound journal/probe, never arbitrary AI shell.
     }
 
-    fun permits(ctx: Context, goal: String, log: RecoveryLog, step: PlanStep): Boolean {
+    // Only an explicit ordered list of distinct literal searches can be resumed
+    // locally. Never treat an alternative, a condition or arbitrary prose as a tail.
+    private val separator = Regex("""(?i)\s+(?:dan|lalu|kemudian|serta)\s+(?=cari(?:kan)?\s)""")
+    private val searchClause = Regex("""(?i)cari(?:kan)?\s+([\p{L}\p{N} ]{1,100})""")
+    private val qualified = Regex("""(?i)\b(?:atau|jika|bila|kalau|kecuali|sesudah|sebelum|setelah|hasilnya|itu|tadi|tersebut|berdasarkan)\b""")
+
+    private fun orderedSearches(goal: String): List<String> {
+        val parts = goal.trim().removeSuffix(".").replaceFirst(Regex("(?i)^tolong +"),"").split(separator)
+        if (parts.size !in 2..8 || qualified.containsMatchIn(goal) || exclusive.containsMatchIn(goal)) return emptyList()
+        return parts.map { part ->
+            val term = searchClause.matchEntire(part)?.groupValues?.get(1)?.trim() ?: return emptyList()
+            if (term.isEmpty() || Redactor.redact(term)!=term) return emptyList()
+            term
+        }
+    }
+
+    private fun recorded(log: RecoveryLog, term: String) = log.entries.any {
+        it.method == Tool.WEB_SEARCH && it.target == MandateEvidence.sha256(query(term)) && it.proof == Proof.RECORDED
+    }
+
+    // Also revalidate previously shortened successors before accepting a terminal row.
+    fun incompleteSearch(goal: String, log: RecoveryLog, steps: List<PlanStep>): Boolean {
+        if (steps.none { it.action==Tool.WEB_SEARCH } && log.entries.none { it.method==Tool.WEB_SEARCH }) return false
+        return orderedSearches(goal).any { term ->
+            !recorded(log,term) && steps.none { it.action==Tool.WEB_SEARCH && it.status==PlannerStatus.SUCCEEDED &&
+                it.target==term && it.result.isNotBlank() }
+        }
+    }
+
+    private fun matchesSearchSuffix(goal: String, log: RecoveryLog, steps: List<PlanStep>): Boolean {
+        val terms = orderedSearches(goal)
+        if (steps.size !in 2..terms.size || terms.map(::query).distinct().size!=terms.size) return false
+        val offset = terms.size-steps.size
+        return terms.take(offset).all { recorded(log,it) } && steps.withIndex().all { (i,s) ->
+            s.action==Tool.WEB_SEARCH && s.target==terms[offset+i] && s.details.isEmpty() &&
+                s.verifyPackage.isEmpty() && s.verifyText.isEmpty() && !s.stopAfterResult &&
+                s.dependencies.all { dep -> steps.take(i).any { it.stepId==dep } }
+        }
+    }
+
+    /** Keep the original unattempted work in the same queued repair as the retry.
+     * No query is synthesized from the prompt and no prior success is reissued. */
+    fun retainedRetry(goal: String, log: RecoveryLog, steps: List<PlanStep>): List<PlanStep>? {
+        if (!matchesSearchSuffix(goal,log,steps) || log.pending || log.legacy || log.reserved) return null
+        val i = steps.indexOfFirst { it.status!=PlannerStatus.SUCCEEDED }
+        if (i !in 0 until steps.lastIndex) return null
+        val failed = steps[i]
+        if (failed.status!=PlannerStatus.FAILED || failed.failureSignal!=FailureSignal.SEARCH_TRANSIENT ||
+            log.entries.lastOrNull()?.target!=key(failed) || log.entries.count { it.target==key(failed) }!=1) return null
+        if (steps.drop(i+1).any { tail -> tail.status!=PlannerStatus.PLANNED || tail.dispatchStarted==true ||
+                tail.retryCount!=0 || log.entries.any { it.target==key(tail) } }) return null
+        return steps.drop(i).map { PlanStep(it.stepId,"Pencarian",Tool.WEB_SEARCH,it.target) }
+    }
+
+    private fun followsRetry(goal: String, log: RecoveryLog, step: PlanStep, sequence: List<PlanStep>): Boolean {
+        val prior = log.entries.lastOrNull() ?: return false
+        if (prior.method!=Tool.WEB_SEARCH || prior.cause!=FailureSignal.SEARCH_TRANSIENT || prior.count!=1 ||
+            step.action!=Tool.WEB_SEARCH || !matchesSearchSuffix(goal,log,sequence)) return false
+        val i = sequence.indexOfFirst { it===step }
+        return i>0 && key(sequence.first())==prior.target &&
+            sequence.take(i).all { it.status==PlannerStatus.SUCCEEDED && it.result.isNotBlank() }
+    }
+
+    fun permits(ctx: Context, goal: String, log: RecoveryLog, step: PlanStep,
+                sequence: List<PlanStep> = emptyList()): Boolean {
         if (log.legacy || log.reserved) return false
         if (step.action in setOf(Tool.WEB_SEARCH,Tool.WEB_OPEN) && PayloadScope.of(goal).local) return false
         if (log.pending) {
@@ -205,6 +270,7 @@ internal object RecoveryPolicy {
             else -> false
         }
         val failure = log.entries.lastOrNull { it.proof==Proof.UNPROVEN } ?: return true
+        if (followsRetry(goal,log,step,sequence)) return true
         if (failure.method==Tool.WEB_SEARCH && failure.cause in setOf(FailureSignal.EMPTY_SEARCH,
                 FailureSignal.SEARCH_TRANSIENT,FailureSignal.SEARCH_EXCEPTION))
             return step.action==Tool.WEB_SEARCH && query(step.target) in alternatives(goal,failure) ||

@@ -733,6 +733,14 @@ class AsuChatOrchestrator(
                 postAi(listener,"Checkpoint dipertahankan. Tujuan belum terbukti."+detail)
                 return
             }
+            // A one-step REPAIR must not silently discard unattempted work.
+            val needsTail = kind==StageFollowUp.Kind.REPAIR && !history.pending &&
+                steps.any { it.status==PlannerStatus.PLANNED }
+            val retained = if (needsTail && !wantsContinue) RecoveryPolicy.retainedRetry(goal,history,steps) else null
+            if (needsTail && retained==null) {
+                postAi(listener,"Masih ada langkah yang belum dijalankan. Periksa sisa tugas sebelum melanjutkan. Checkpoint dipertahankan.")
+                return
+            }
             val isUiRecovery = kind == StageFollowUp.Kind.INSPECT && StageFollowUp.hasUnknownUiStep(steps)
             val recoveryDigest = if (isUiRecovery) {
                 try { actionExecutor.observeScreen() } catch (error: Exception) {
@@ -798,7 +806,8 @@ class AsuChatOrchestrator(
             if (!stageCurrent() || plannerDao.getTask(taskId)!=taskSnapshot ||
                 !ManagedPlan.admitted(context,taskSnapshot) || prefs.recoveryScope()!=stageOwner) return
             val localLaunch = if (kind==StageFollowUp.Kind.REPAIR) RecoveryPolicy.restoredLaunch(goal,steps) else null
-            val brain = localLaunch?.let { BrainResponse(BrainSource.LOCAL,"Android","",true,planJson=it) }
+            val localRetry = retained?.let { """{"type":"plan","steps":${PlannerEntity.serializeSteps(it)}}""" }
+            val brain = (localRetry ?: localLaunch)?.let { BrainResponse(BrainSource.LOCAL,"Android","",true,planJson=it) }
                 ?: followUpBrainOverride?.invoke(prompt)
                 ?: run {
                 val conversation = buildConversationContext(GoalFrame.parse(goal),prompt,::stageCurrent).second
@@ -870,6 +879,8 @@ class AsuChatOrchestrator(
             }
             if (!stageCurrent()) return
             fun allowedProposal(proposal: List<PlanStep>): Boolean {
+                if (retained!=null) return proposal==retained &&
+                    RecoveryPolicy.permits(context,goal,history,proposal.first())
                 if (history.entries.isNotEmpty() && (history.pending || history.entries.any {
                         it.proof == com.example.asu.planner.Proof.UNPROVEN }) && proposal.size!=1) return false
                 return proposal.all { RecoveryPolicy.permits(context,goal,history,it) }

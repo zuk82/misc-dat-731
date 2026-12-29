@@ -1,0 +1,14 @@
+Robolectric API 33, Gradle
+AC01|during|1|EXPORT_INTERRUPTED|UNKNOWN
+AC01|post|1|EXPORT_REVOKED_AFTER_RESPONSE|SENT
+AC01|pre|0|EXPORT_DENIED|NOT_SENT
+AC10|n=2|last=false|attempts=3|hits=1|proposals=0|success=0|claim=false
+AC10|n=2|last=true|attempts=3|hits=2|proposals=0|success=1|claim=true
+AC10|n=3|last=true|attempts=4|hits=3|proposals=0|success=1|claim=true
+Challenge28Test 27 passed
+Continuity28Test 6 passed
+R1TerminalTest 4 passed
+Recovery28Test 9 passed
+RetryGuard28Test 3 passed
+PackageDependencyArchitectureTest 2 passed
+Failures 0 errors 0 skipped 0

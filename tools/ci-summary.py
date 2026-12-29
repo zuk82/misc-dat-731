@@ -201,6 +201,8 @@ new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
 ) for case in cases}
 continuity28 = {"app\tcom.example.asu.chat.Continuity28Test\t"+case for case in (
     "beforeSearch","interruptedSearch","returnedSearch","retryRetainsTail","emptyTailCannotClaimSuccess","heldOutSequence")}
+continuity28.update("app\tcom.example.asu.chat.RetryGuard28Test\t"+case for case in (
+    "noNewTargetOrAuthority","completedPrefixAndDispatchCheck","partialSnapshotIsNotTerminalEvidence"))
 prior80 = [entry for entry in identities if entry not in continuity28]
 digest80 = hashlib.sha256("\n".join(sorted(prior80)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in continuity28) or len(prior80)!=2988 or digest80!="e36ce07956d894b834b08c86820f5f318e8c565743c689bb04befcc3c0225761":
