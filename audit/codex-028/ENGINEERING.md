@@ -1,6 +1,8 @@
 # aSu · WO-028 · Pemulihan adaptif dan kontinuitas eksekusi
 
-## Putusan engineering
+## READY_FOR_INDEPENDENT_AUDIT
+
+[CI #81](https://github.com/zuk82/misc-dat-731/actions/runs/52601247415) lulus tiga job wajib pada abba947f9369e9699afb62a9cae85e1771df66f1. Sebanyak 2.997 tes lulus di lokal dan CI. API 29 dengan Termux 0.118.3 dan API 33 lulus. Empat interupsi H09 tidak memicu replay. Lint CI 0 error dan 279 peringatan. Seluruh 13 kriteria lulus dalam cakupan uji internal. Penerimaan tetap menunggu audit independen.
 
 Sumber awal GitHub b6c8218 sudah memuat R1 dan bukti CI #80. Koreksi abba947 menutup dua kasus yang lolos dari CH28. Setelah pemanggilan pencarian, pencabutan akses tidak lagi dianggap bukti bahwa tidak ada pengiriman. Setelah timeout dan pembukaan ulang Room, sukses pada satu kueri tidak lagi menghapus sisa pencarian eksplisit yang didukung. Pengukuran berikut bersifat internal.
 

@@ -35,4 +35,4 @@ D, I dan X turun dari 8.056, 8.078 dan 8.049 ms ke 39, 40 dan 48 ms. Waktu R pad
 
 ## Penyerahan
 
-Lihat [regresi dan CI](REGRESSION_SUMMARY.md), [pemetaan R1](ACCEPTANCE_MATRIX.tsv), [keterbatasan](LIMITATIONS.md), [handoff](HANDOFF.md) dan [identitas APK](apk.txt). Nomor AC adalah rekonstruksi kerja karena teks asli tidak tersedia. Penerimaan formal tetap menunggu audit.
+Lihat [regresi dan CI](REGRESSION_R1.md), [pemetaan R1](ACCEPTANCE_R1.tsv), [keterbatasan](LIMITATIONS.md), [handoff](HANDOFF_R1.md) dan [identitas APK](apk-R1.txt). Nomor AC adalah rekonstruksi kerja karena teks asli tidak tersedia. Penerimaan formal tetap menunggu audit.

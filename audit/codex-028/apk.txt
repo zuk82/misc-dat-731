@@ -1,10 +1,14 @@
-3fa825e782e7a0e72701ec8b1eb6bb0a66f24ffadb2e27c920e4e7e5eebde3b4  ../aSu-WO028-debug.apk
-Verifies
-Verified using v2 scheme (APK Signature Scheme v2): true
-Signer #1 certificate DN: CN=Android Debug, O=Android, C=US
-Signer #1 certificate SHA-256 digest: 9666b14cc7feaaba02faeb963b469b51e5a9ad14177f7d42099cb3637f10b573
+517f2f7d648ff58d1402ad05e26a9c5c234ee2a1c27747d8cbd44570ec324011  asu-wo028-ci-debug.apk
+Source abba947f9369e9699afb62a9cae85e1771df66f1
+CI #81 · https://github.com/zuk82/misc-dat-731/actions/runs/52601247415
+Artifact 18177564869 · expires UTC 2027-01-01T20:10:40Z
+Artifact ZIP sha256:f7bbfd076162745abbb221ce60704af43509610daf807408aa2144af947c24dc
+APK 32992420 bytes
+APK Signature Scheme v2 PASS
+Certificate SHA-256 ede73969636973e58387566c6e046c3008f086f9d63f8dd74ffac06fe24f3c7b
+zipalign -c 4 PASS
+ZIP CRC PASS
 package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
 sdkVersion:'29'
 targetSdkVersion:'33'
-zipalign PASS
-No errors detected in compressed data of ../aSu-WO028-debug.apk.
+application-debuggable

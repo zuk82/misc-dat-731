@@ -1,3 +1,3 @@
-# WO-028 · PARTIAL
+# WO-028 · READY_FOR_INDEPENDENT_AUDIT
 
-[CI #81](https://github.com/zuk82/misc-dat-731/actions/runs/52601247415) dimulai pada abba947f9369e9699afb62a9cae85e1771df66f1. Dispatch WO-028 terpakai 3/3 termasuk #79 dan #80. Jangan dispatch lagi. Status lokal 51/51 terarah dan 2.997/2.997 regresi termasuk seluruh CI #80 dan #78. Build debug, release Kotlin, instrumentation dan lint 0/268 lulus. Menunggu CI dan validasi artefak. Bukti CI #80 dan apk.txt masih merujuk R1.
+[CI #81](https://github.com/zuk82/misc-dat-731/actions/runs/52601247415) lulus 3/3 job wajib pada abba947f9369e9699afb62a9cae85e1771df66f1. Regresi lokal dan CI 2.997/2.997. CH28 internal 27/27. Sembilan tes tambahan lulus. Enam arsip dan APK diverifikasi. Kuota dispatch 3/3 habis. Belum ada penerimaan independen. Baca [laporan](ENGINEERING.md), [batas](LIMITATIONS.md) dan [handoff](HANDOFF.md).

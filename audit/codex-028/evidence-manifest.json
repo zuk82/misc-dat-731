@@ -1,54 +1,60 @@
 {
-  "run": "52573151418",
+  "run": "52601247415",
+  "headSha": "abba947f9369e9699afb62a9cae85e1771df66f1",
   "artifacts": [
     {
-      "id": 18168760274,
+      "digest": "sha256:0655e7ec984c069536337e4f61976828e639ecec3b188980e939f7ea14a7aa4b",
+      "expires_at": "2027-01-05T20:07:03Z",
+      "id": 18180170524,
       "name": "test-summary",
-      "size_in_bytes": 3830,
-      "expires_at": "2027-01-05T17:29:39Z",
-      "digest": "sha256:942f73d37d5681dffe4c8a8888524ca7dadb66802ceb168d65d5ef3b420daf69",
+      "size_in_bytes": 3855,
+      "members": 1,
       "retrieved_crc_sha256": "PASS"
     },
     {
-      "id": 18167257898,
+      "digest": "sha256:59882fd7036989db054e1851a452cbeae62dc09540ad8cf0aed656c8f7d3bbea",
+      "expires_at": "2027-01-05T20:05:44Z",
+      "id": 18179621082,
+      "name": "device-proof-29",
+      "size_in_bytes": 1092595,
+      "members": 26,
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "digest": "sha256:62a587acb282cd30cce01117f8a806f7af17e189cf796008a3b59eaf4f653d40",
+      "expires_at": "2027-01-05T20:02:00Z",
+      "id": 18179532049,
       "name": "device-proof-33",
-      "size_in_bytes": 587813,
-      "expires_at": "2027-01-05T17:25:16Z",
-      "digest": "sha256:96fb566ff9d257159fb622961276b7f04f84d81c22a096def0ae5db79cc8957f",
+      "size_in_bytes": 588572,
+      "members": 12,
       "retrieved_crc_sha256": "PASS"
     },
     {
-      "id": 18167087447,
+      "digest": "sha256:0527ce9e291998d00ea8708e6861fd1cda0571f39289c3c27f2f8263020e537f",
+      "expires_at": "2027-01-05T20:07:04Z",
+      "id": 18178363376,
       "name": "ch24-candidate",
-      "size_in_bytes": 1399,
-      "expires_at": "2027-01-05T17:29:40Z",
-      "digest": "sha256:db631e2747baa4e508861f3c2b8935ecc4153ae9fbbebc169814b7e0f175d9a6",
+      "size_in_bytes": 1413,
+      "members": 2,
       "retrieved_crc_sha256": "PASS"
     },
     {
-      "id": 18166993119,
+      "digest": "sha256:45e98493567e98344ed2d0172bb9b5863fb8166a61c98d118b4a1a4aeba1613c",
+      "expires_at": "2027-01-05T20:10:39Z",
+      "id": 18178328830,
       "name": "lint-index",
       "size_in_bytes": 2162,
-      "expires_at": "2027-01-05T17:32:19Z",
-      "digest": "sha256:243f913d03e83eed0227b8527d543b1403747afccaf65741d40e6222be778f70",
+      "members": 1,
       "retrieved_crc_sha256": "PASS"
     },
     {
-      "id": 18166099019,
-      "name": "device-proof-29",
-      "size_in_bytes": 1093808,
-      "expires_at": "2027-01-05T17:30:26Z",
-      "digest": "sha256:718f5dd21fde3097a24f8b0e28f36ef567712d58eb0a8bdd3a861fd3012409de",
-      "retrieved_crc_sha256": "PASS"
-    },
-    {
-      "id": 18166089696,
+      "digest": "sha256:f7bbfd076162745abbb221ce60704af43509610daf807408aa2144af947c24dc",
+      "expires_at": "2027-01-01T20:10:40Z",
+      "id": 18177564869,
       "name": "misc-dat-731-debug-apk",
-      "size_in_bytes": 16703651,
-      "expires_at": "2027-01-01T17:32:20Z",
-      "digest": "sha256:ced6a5cf0c67d431f1e7f3f4ae0dac91e886022e3174b0cb352f97e37e384e83",
-      "retrieved_crc_sha256": "PASS",
-      "apk_sha256": "3fa825e782e7a0e72701ec8b1eb6bb0a66f24ffadb2e27c920e4e7e5eebde3b4"
+      "size_in_bytes": 16707230,
+      "members": 1,
+      "retrieved_crc_sha256": "PASS"
     }
   ]
 }
