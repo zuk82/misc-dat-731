@@ -1,2 +1,2 @@
-# WO-028 • freeze
-Base GitHub 1e2ea08, production 320b10e, CI #78. CH28 internal, 22 development + 5 final. No production delta. Dispatch 0/3. Next measure baseline.
+# WO-028 • baseline
+148e5ea frozen harness, source unchanged from 1e2ea08. 9/27 pass. Identical empty search dispatched 3 times. 2 requests per stalled pair P/B/C. U/W alternative sent after uncertainty. R did not reach target. CI 0/3. Next implement guard, ledger, P1.
