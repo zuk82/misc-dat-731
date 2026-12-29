@@ -190,7 +190,17 @@ new26 = {"app\tcom.example.asu.chat.Controls26Test\tscopeAndCost",
          "app\tcom.example.asu.chat.Strategy26Test\tpermissionDenialCannotSwitchMethods",
          "app\tcom.example.asu.chat.Router26Test\tmeasuredRoutes",
          "app\tcom.example.asu.termux.TermuxReliabilityPhase4Test\tpreflight26"}
-prior76 = [entry for entry in identities if entry not in new26]
+new27 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
+    ("Challenge27Test", ("paired","profile","independentVersions")),
+    ("Consent27Test", ("barriersAndCost","migrationExpiryAndContention")),
+    ("Bounds27Test", ("wrongInputCannotReleaseTimer","authorityAndFreshness"))
+) for case in cases}
+prior77 = [entry for entry in identities if entry not in new27]
+digest77 = hashlib.sha256("\n".join(sorted(prior77)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in new27) or len(prior77)!=2944 or digest77!="625a08f85ff722b0199865c5c9e1c120f96823c82162c61a4ba21bc750fdc094":
+    raise SystemExit("WO27 controls or CI77 identities changed "+digest77)
+print("JUNIT CI77",len(prior77),digest77)
+prior76 = [entry for entry in prior77 if entry not in new26]
 digest76 = hashlib.sha256("\n".join(sorted(prior76)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new26) or len(prior76)!=2938 or digest76!="3502a39aaeb1b76f32e6cba74dadc542d121d5a85726a323475223d1c448d07e":
     raise SystemExit("WO26 controls or CI76 identities changed " + digest76)
@@ -332,3 +342,11 @@ for row in rows26:
     if not all(re.fullmatch(r"[a-zA-Z0-9_,]*",cell) for cell in row):
         raise SystemExit("Unsafe measurement field")
     print("|".join(row))
+
+subprocess.run(["sha256sum","-c","audit/codex-027/CH27.sha256"],check=True)
+rows27 = r1_lines("Challenge27Test","CH27")
+if sorted(row[1] for row in rows27)!=list("ABCDEFGHI") or any(
+    row[-1]!="true" for row in rows27 if row[1]!="H"
+) or len(r1_lines("Bounds27Test","MUT27"))!=8 or len(r1_lines("Consent27Test","COST27"))!=40:
+    raise SystemExit("Missing CH27 controls")
+print("CH27 A-I matched, 8 adapter controls and 40 samples")

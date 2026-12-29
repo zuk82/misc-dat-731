@@ -34,6 +34,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
         if (plan.tasks.size == 2) {
             val timer = plan.tasks.singleOrNull { it.op == Op.START } ?: return null
             val note = plan.tasks.singleOrNull { it.op == Op.NOTE } ?: return null
+            if (note.missing.isNotBlank() || note.reference.isNotBlank()) return null
             return LocalGoal("mixed",timer.value,qualifier=note.value)
         }
         val step = plan.tasks.singleOrNull() ?: return null
@@ -103,8 +104,12 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     is com.example.asu.awareness.DeviceFacts.Media -> "${raw.level}/${raw.maximum}".takeIf {
                         entry.node.task.op in setOf(Op.MEDIA_LEVEL,Op.VOLUME)
                     }
-                    else -> value.value.takeIf { sample==null && entry.node.task.op in setOf(
-                        Op.CALC,Op.POWER,Op.MEDIA_LEVEL,Op.STORAGE,Op.VOLUME) }
+                    else -> value.value.takeIf { sample==null && when(entry.node.task.op) {
+                        Op.CALC -> true // computed in this invocation, never routed
+                        Op.STORAGE -> value.text=="Ruang internal tersedia $it."
+                        Op.POWER,Op.MEDIA_LEVEL -> value.text==it
+                        else -> false
+                    } }
                 }
                 if (observed==value.value) plan.publish(entry,receipt,observed,sample?.observedAt ?: now())
             }

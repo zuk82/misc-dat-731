@@ -22,13 +22,15 @@ internal data class NoteReference(val source: Int?) {
             val kinds = concepts.filterValues { names -> words.any { it in names } }.keys
             val ops = words.mapNotNull(operators::get)
             val ordinal = words.filter { it in order }
-            if (tokens.first() !in labels && tokens.first()!="langkah" &&
-                kinds.isEmpty() && ops.isEmpty() && tokens.first() !in setOf("itu","tadi","yang")) return null
+            val explicit = tokens.first() in labels || tokens.first() in setOf("langkah","itu","tadi","yang") ||
+                tokens.any { it in setOf("itu","tadi","sebelumnya","terakhir") } && (kinds.isNotEmpty() || ops.isNotEmpty())
+            if (!explicit && kinds.isEmpty() && ops.isEmpty()) return null
             val unresolved = NoteReference(null)
-            if (kinds.size>1 || ops.size>1 || ordinal.size>1 || words.any { word ->
+            if (words.any { word ->
                     word !in operators && word !in order && word!="langkah" && concepts.values.none { word in it } &&
                         word.toIntOrNull()==null
-                }) return unresolved
+                }) return if (explicit) unresolved else null
+            if (kinds.size>1 || ops.size>1 || ordinal.size>1) return unresolved
             val kind = kinds.singleOrNull() ?: if (ops.isNotEmpty()) Op.CALC else null
             fun matches(t: GoalFrame.Task) = !t.denied && (kind==null || t.op==kind) &&
                 (ops.isEmpty() || t.op==Op.CALC && t.value.split(" ").getOrNull(1) in ops.single())

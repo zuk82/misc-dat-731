@@ -48,6 +48,21 @@ class Bounds27Test {
             check(out.size==3 && out[1].state==(if(delay==3000L) VERIFIED else HELD))
             check((timer.reference(owner)!=null)==(delay==3000L))
         }
+        val wrong=Countdown { 1 }.execute(owner,frame.copy(turn=GoalFrame.Turn()),{true}) {
+            Countdown.Outcome(VERIFIED,"49%",true,"50%")
+        }
+        check(wrong[1].state==HELD && wrong[2].state==HELD)
+        val flow=GoalFrame.parse("Naikkan volume media lalu hitung 12 tambah 5")
+        val uncertain=Countdown { 10 }
+        var calls=0
+        repeat(2) {
+            val states=uncertain.execute(owner,flow,{true}) {
+                calls++
+                Countdown.Outcome(UNKNOWN,"?",true)
+            }
+            check(states.last().value=="17" && states.first().state==(if(it==0) UNKNOWN else HELD))
+        }
+        check(calls==1)
         val t=Countdown { 1 }
         t.run(owner,GoalFrame.parse("Pasang timer 9 menit")) { true }
         val initial=t.reference(owner)!!

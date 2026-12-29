@@ -97,7 +97,13 @@ internal data class GoalFrame(
                 (prior.op in independentReads || prior.op == Op.VOLUME && task.op == Op.MEDIA_LEVEL) &&
                 task.op in independentReads && task.reference.isEmpty() &&
                 tasks.none { it.after == index+1 }
-            Node(index+1,task,methods.filter { it.blocks(task) },spans[index],orderOnly)
+            // A terminal arithmetic expression cannot touch the failed resource.
+            // Keep all evidence edges for consumers and chains leading to effects.
+            val pureTail = task.op==Op.CALC && prior!=null && !prior.denied && !prior.exception &&
+                prior.condition.isEmpty() && task.condition.isEmpty() && task.reference.isEmpty() &&
+                prior.op in setOf(Op.NOTE,Op.START,Op.EXTEND,Op.REPLACE,Op.VOLUME,Op.POWER,Op.STORAGE,Op.MEDIA_LEVEL,Op.CALC) &&
+                tasks.none { it.after==index+1 || it.dependency==index+1 }
+            Node(index+1,task,methods.filter { it.blocks(task) },spans[index],orderOnly || pureTail)
         }
     }
 
