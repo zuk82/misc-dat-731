@@ -1,0 +1,15 @@
+{
+  "origin": "ci",
+  "sha": "320b10e252d2b12e2b903644ca8e23ace450519b",
+  "bytes": 32899720,
+  "sha256": "0ee805552adb7ddb6bb03b7f3774085775d8218e946a6d4500a83dac385bce72",
+  "certificateSHA256": "32190eb11687fb1cbb211e62280f105dfc5b1d71a18bfe4fe976869715fb8379",
+  "v2": true,
+  "zipalign4": true,
+  "identity": [
+    "package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'",
+    "sdkVersion:'29'",
+    "targetSdkVersion:'33'",
+    "application-debuggable"
+  ]
+}

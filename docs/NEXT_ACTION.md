@@ -1,5 +1,11 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-027 · READY_FOR_INDEPENDENT_AUDIT
+
+[Handoff](../audit/codex-027/HANDOFF.md) · [Validasi](../audit/codex-027/validation.json) · [Tindak lanjut](../audit/codex-027/NEXT_ACTION.md) · [CI #78](https://github.com/zuk82/misc-dat-731/actions/runs/52511850156)
+
+Sumber teruji 320b10e. F01, F02 dan F10 lulus dalam cakupan terukur. 2951 tes lulus, API 29 dengan H09 dan API 33 lulus. Dua status awal Termux tetap UNKNOWN. Satu dispatch dipakai. Tunggu audit dan penerimaan Owner. ACC-01 OFF dan V12 milik Owner.
+
 ## WO-026 · PARTIAL · menunggu audit independen Owner
 
 [Handoff](../audit/codex-026/HANDOFF.md) · [Validasi](../audit/codex-026/validation.json) · [CI #77](https://github.com/zuk82/misc-dat-731/actions/runs/52439440423)

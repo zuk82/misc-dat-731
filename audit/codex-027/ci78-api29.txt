@@ -1,0 +1,103 @@
+BUILD SUCCESSFUL in 2m 20s
+BUILD SUCCESSFUL in 2m 32s
+PASS persisted light setting
+PASS T40 upgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 reupgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch
+PASS upgrade
+PASS navigation
+H09 process 1 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 process 1 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 bootstrap shell observed
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+PASS lease
+PASS legacy
+PASS E1 hidden across restart without RUN_COMMAND, exact identities verified after regrant
+PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot
+PASS workflow
+PASS cold26
+PASS stopped26
+PASS yesterday
+PASS terminal-r1
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay
+PASS appdeath
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 2
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay
+PASS late
+H09 resumed_records 3 target True
+H09 process 1 interactive_candidates 1 fifo_bound True wrapper_depth 0
+H09 lock_indicator False
+H09 terminal_count 1 dialog False
+H09 resumed_records 3 target True
+H09 resumed_records 3 target True
+PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay
+PASS revoke
+PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay
+PASS provider
+H09 lifecycle am_crash=0 am_anr=0 am_proc_died=0 am_kill=1
+PASS revoked
+PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job
+PASS provider
