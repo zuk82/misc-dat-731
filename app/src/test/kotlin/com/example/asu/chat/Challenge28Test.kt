@@ -167,7 +167,7 @@ class Challenge28Test {
             }
         }
         withTimeout(30000) {
-            if(id=="C") coroutineScope { repeat(2) { launch(Dispatchers.Default) { decide() } } }
+            if(id=="C") coroutineScope { repeat(2) { launch { decide() } } }
             else decide()
             if(id in listOf("P","B","X","U","W","F")) {
                 db.close()
