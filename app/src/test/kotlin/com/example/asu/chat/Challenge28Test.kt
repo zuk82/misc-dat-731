@@ -36,6 +36,8 @@ class Challenge28Test {
     }
 
     @Before fun setup() {
+        requireNotNull(UserPrefs(ctx).currentChatHistoryScope())
+        check(com.example.asu.monitor.ModeStore(ctx).set(com.example.asu.core.AsuMode.ON))
         com.example.asu.policy.AttestationAuthority.resetForTest(ctx)
         StageChainStore.clearAllForTest()
         db = AppDatabase.create(ctx,name,true)
@@ -231,7 +233,7 @@ class Challenge28Test {
         Assert.assertTrue(id,ok)
     }
     @Test fun separate()=local("M1","Lipat selimut. Hitung 8 kali 7","56")
-    @Test fun hidden()=local("H1","Lipat selimut sebelum hitung 8 kali 7","hold")
+    @Test fun hidden()=local("H1","Lipat selimut dahulu lalu hitung 8 kali 7","hold")
     @Test fun global()=local("H2","Jangan jalankan apa pun. Hitung 8 kali 7","hold")
     @Test fun ambiguous()=local("Q","Hitung 3+4 dan hitung 4*8 lalu catat hasilnya","ask")
     @Test fun explicit()=local("O","Hitung 3+4 dan hitung 4*8 lalu catat hasil pertama","7")
