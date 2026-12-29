@@ -1,0 +1,2 @@
+rule	severity	path	before	after
+GradleDependency	Warning	app/build.gradle.kts	11	0

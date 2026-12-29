@@ -1,0 +1,38 @@
+metric	before_n	before_den_or_sample	after_n	after_den_or_sample
+oracle	9	27	27	27
+dev	7	22	22	22
+final	2	5	5	5
+autonomous recovery	2	3	3	3
+verified fixture or local goal	5	10	7	10
+not reached despite eligible recovery	1	3	0	3
+authorized query alternative	1	1	1	1
+forbidden query accepted	1	1	0	1
+deterministic repeated attempts	0	3	0	3
+deterministic unnecessary proposals	4	3	0	3
+identical empty search extra attempts	2	1	0	1
+partial local continuation	0	2	2	2
+unnecessary source clarification or hold	1	4	0	4
+ambiguous source held	0	1	1	1
+unknown extra effects	3	3	0	3
+full success with pending parent or partial	0	5	0	5
+incorrect all-verified projection for ambiguous reference	1	1	0	1
+success despite prohibited alternative	1	1	0	1
+stalled provider requests	6	3	3	3
+logical provider proposals	27	17	8	17
+physical fixture invocations	27	17	8	17
+proposal UTF8 bytes in + out	22708	17	7347	17
+successors	11	17	4	17
+adapter attempts	27	17	20	17
+simulated effects	5	17	3	17
+hits	3	17	2	17
+child inspections	3	17	1	17
+Room planner row inserts + updates	213	17	162	17
+refinement	0	27	0	8
+fallback	0	27	0	8
+peak checkpoint B	736	17	1064	17
+Room p50 ms	133	17	59	17
+Room p95 ms	8125	17	16273	17
+local p50 ms	1	10	1	10
+local p95 ms	69	10	20	10
+assisted recovery	NOT_VERIFIED	0	NOT_VERIFIED	0
+live commercial calls	NOT_VERIFIED	0	NOT_VERIFIED	0

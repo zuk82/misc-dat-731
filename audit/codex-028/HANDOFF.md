@@ -6,3 +6,5 @@ Implementation checkpoint follows 4712796. Inspect git log for the commit bearin
 
 c5bd6cf passed directed checks. Candidate includes additional controls for stale success, types, conditional local proposals and history. Preserve changes in this commit. Use tools/ch28_metrics.py after exporting CH28_FINAL.tsv. Verify remote HEAD and all tests before dispatch.
 4044fa5 failed the inherited package graph test. Keep the planner envelope fix and run the entire partitioned regression after it. The architecture assertion and the CH28 corpus remain unchanged.
+
+Local validation green at b6618a8. CI #79 sent exactly once, https://github.com/zuk82/misc-dat-731/actions/runs/52560064146. Check progress before any further action. Job IDs build 162624650060, API 29 162624650711, API 33 162624650734. Do not rerun an unchanged successful candidate. Next retrieve CI evidence, verify APK and update Draft #1.
