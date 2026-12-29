@@ -54,7 +54,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import org.json.JSONObject
 import com.example.asu.core.FailureSignal
-import com.example.asu.chat.StageChainStore
 
 /**
  * Hasil eksekusi sebuah rencana multi-langkah.
@@ -1166,16 +1165,10 @@ class MultiStepPlanner(
                     val local = DynamicReplanner.localAlternativeTarget(step.target,visibleTexts)
                     // Reserve before a dynamic model call too. A new label must still
                     // pass the screen, intent, owner and attempt guards.
-                    val state = currentTask.stageChainState.takeIf { it.isNotBlank() }?.let {
-                        StageChainStore.fromJson(JSONObject(it))
-                    }
-                    val modelAlternativeTarget = if (local!=null || state==null || state.repairsLeft<=0 ||
-                        state.recovery.entries.size>=8 || state.recovery.reserved) null else try {
-                        val failure = RecoveryPolicy.describe(currentTask,step.copy(status=PlannerStatus.FAILED,
-                            failureSignal=FailureSignal.MISSING_LABEL),false)
-                        val debit = state.copy(repairsLeft=state.repairsLeft-1,
-                            recovery=state.recovery.copy(entries=state.recovery.entries+failure))
-                        currentTask = currentTask.copy(stageChainState=StageChainStore.toJson(debit).toString())
+                    val debit = if (local==null) RecoveryPolicy.debitNavigation(currentTask,
+                        step.copy(failureSignal=result.failureSignal)) else null
+                    val modelAlternativeTarget = if (debit==null) null else try {
+                        currentTask = debit
                         checkpoint(currentTask)
                         verifyOwner()
                         val suggestion = aiBrain.thinkForGoal(currentTask.userGoal, replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION) {

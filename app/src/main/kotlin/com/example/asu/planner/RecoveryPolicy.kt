@@ -1,7 +1,6 @@
 package com.example.asu.planner
 
 import android.content.Context
-import com.example.asu.chat.StageChainStore
 import com.example.asu.core.FailureSignal
 import com.example.asu.executor.ToolRegistry as Tool
 import com.example.asu.llm.PayloadScope
@@ -213,8 +212,24 @@ internal object RecoveryPolicy {
         return false
     }
 
+    /** Prepare a new value for the planner's existing full-row CAS. Preserve
+     * every envelope field owned by the chat lifecycle, including stop flags. */
+    fun debitNavigation(row: PlannerEntity, step: PlanStep): PlannerEntity? {
+        val log = history(row)
+        if (log.legacy || log.reserved || log.pending || log.entries.size>=8 || row.stageChainState.isBlank() ||
+            step.action!=Tool.CLICK_TEXT || step.failureSignal!=FailureSignal.MISSING_LABEL) return null
+        val envelope = JSONObject(row.stageChainState)
+        val left = envelope.get("repairsLeft") as? Int ?: return null
+        if (left !in 1..2 || envelope.get("taskId")!=row.taskId || envelope.get("goal")!=row.userGoal) return null
+        val entry = describe(row,step.copy(status=PlannerStatus.FAILED),false)
+        if (log.entries.any { it.method==entry.method && it.target==entry.target }) return null
+        envelope.put("repairsLeft",left-1)
+        RecoveryLog.write(envelope,log.copy(entries=log.entries+entry))
+        return row.copy(stageChainState=envelope.toString())
+    }
+
     fun history(row: PlannerEntity): RecoveryLog = if (row.stageChainState.isBlank()) RecoveryLog()
-        else runCatching { StageChainStore.fromJson(JSONObject(row.stageChainState)).recovery }
+        else runCatching { RecoveryLog.read(JSONObject(row.stageChainState)) }
             .getOrElse { RecoveryLog(legacy=true) }
 
     fun prompt(log: RecoveryLog) = when {

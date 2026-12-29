@@ -143,4 +143,19 @@ class Recovery28Test {
         check(Countdown().run(ticket,frame) { false }.none { it.attempted })
         check(Countdown().run(ticket,frame) { true }.last().value=="42")
     }
+
+    @Test fun debitSurvivesReconstruction() {
+        val state=ChainState(root.taskId,root.userGoal,false,1,2,2,"",requestSequence=7)
+        val row=root.copy(stageChainState=StageChainStore.toJson(state).toString())
+        val step=PlanStep("nav","","clickText","first")
+        check(RecoveryPolicy.debitNavigation(row,step)==null)
+        val missing=step.copy(failureSignal=FailureSignal.MISSING_LABEL)
+        val next=RecoveryPolicy.debitNavigation(row,missing)!!
+        check(RecoveryPolicy.debitNavigation(next,missing.copy(stepId="alias",target=" FIRST "))==null)
+        val parsed=StageChainStore.fromJson(JSONObject(next.stageChainState))
+        check(parsed.repairsLeft==1 && parsed.checksLeft==2 && parsed.requestSequence==7L)
+        val last=RecoveryPolicy.debitNavigation(next,missing.copy(target="second"))!!
+        check(RecoveryPolicy.debitNavigation(last,missing.copy(target="third"))==null)
+        check(RecoveryPolicy.history(last).entries.size==2)
+    }
 }

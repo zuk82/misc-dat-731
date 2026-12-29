@@ -5,3 +5,4 @@ Valid baseline 148e5ea after initializing fixture profile, observable dependency
 Implementation checkpoint follows 4712796. Inspect git log for the commit bearing this note. Run tools/ci-regression.sh with staged native runtime, tools/semantic17.py and tools/ci-summary.py. Export sanitized counters via python3 tools/ch28.py. Do not edit frozen fixtures. Validate build, lint, API 29/33, Termux and artifacts before delivery.
 
 c5bd6cf passed directed checks. Candidate includes additional controls for stale success, types, conditional local proposals and history. Preserve changes in this commit. Use tools/ch28_metrics.py after exporting CH28_FINAL.tsv. Verify remote HEAD and all tests before dispatch.
+4044fa5 failed the inherited package graph test. Keep the planner envelope fix and run the entire partitioned regression after it. The architecture assertion and the CH28 corpus remain unchanged.
