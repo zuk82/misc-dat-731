@@ -1,0 +1,9 @@
+AC	level	scope	result	boundary
+AC1	VERIFIED_INTEGRATION	Chat sintetis A–G	3/3 rujukan positif dan 1/1 kutipan tepat, 4/4 timer aktif dengan durasi benar. 3/3 kasus D–F tanpa timer.	candidate.tsv, bukan alarm sistem
+AC2	VERIFIED_COMPONENT	Bounds27Test	1/1 kontrol lulus, 7/7 masukan rusak ditahan tanpa draf atau timer, komputasi terpisah tetap lulus 8/8.	adapter.tsv, identitas proses tanpa isi pada receipt
+AC3	VERIFIED_INTEGRATION	CH27 D/E, Contract25Test, Android25Test, CH26	2/2 klarifikasi tunggal, 0/4 pertanyaan positif. Perubahan versi terikat objek. Perubahan otoritas menahan revisi. Komet tidak diganti.	Metode dan versi juga diuji komponen
+AC4	VERIFIED_COMPONENT	Bounds27Test dan Contract25Test	Hasil belum pasti tak dikirim ulang, 1 pemanggilan pada 2 evaluasi. Dua kalkulasi terminal lulus. Pembatalan menahan tulisan. D/F menghasilkan 45.	Tidak memperluas penjadwalan UI, shell atau web
+AC5	VERIFIED_INTEGRATION	Room, berkas privat dan profil sintetis	H sebelum 0 1 1 1 1 0 1 menjadi 0 0 0 1 1 0 0. Berkas v1 tidak memberikan izin. Cabut pada baca atau commit memblokir preferensi atau tulisan.	Sinkronisasi melalui callback, bukan klaim semua interleaving
+AC6	VERIFIED_COMPONENT	Strategy26Test, Consent27Test dan I	Konflik lintas keluarga ditutup. Pengganti serupa mendapat ID baru. 59999 ms sah, 60000 ms kedaluwarsa. Boot, pergeseran jam, rollback, lock sibuk dan penulis lama diuji.	Satu pembacaan keadaan pada invalidasi. Kontensi tidak dipaksa menunggu.
+AC7	VERIFIED_INTEGRATION	Android25Test, Router26Test, CH24–26 dan suite D/E1	CH25 32/32. Tubuh terlarang 0 byte. Permintaan diizinkan 296 byte. Router lokal 0 panggilan.	Jalur uji sintetis dan regresi, bukan provider nyata
+AC8	VERIFIED_COMPONENT	20 pasangan setelah pemanasan	Baterai bermasalah 10 vs 20 probe. Pulih 10 vs 10. Jalur strategi lebih lambat pada kedua kondisi.	cost.tsv dan cost-raw.tsv, tanpa klaim energi atau p95
