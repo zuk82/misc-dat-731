@@ -1,10 +1,12 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
-## WO-026 · validasi kandidat
+## WO-026 · PARTIAL · menunggu audit independen Owner
 
-[Checkpoint](../audit/codex-026/NEXT_ACTION.md) · [CI #77](https://github.com/zuk82/misc-dat-731/actions/runs/52439440423) · [Pengukuran](../audit/codex-026/measurement.md)
+[Handoff](../audit/codex-026/HANDOFF.md) · [Validasi](../audit/codex-026/validation.json) · [CI #77](https://github.com/zuk82/misc-dat-731/actions/runs/52439440423)
 
-H09-R1 sudah disetujui dalam cakupan teruji. Instruksi historis di bawah telah diganti. A008 belum dimulai. V12 tetap milik Owner.
+Tiga job wajib lulus di 9b65650. Lokal dan CI masing-masing 2.944 uji lulus. Empat interupsi tanpa replay. Start dingin dan force-stop Termux masih RESULT_UNKNOWN. Satu dispatch digunakan, sisa satu khusus koreksi berbukti. A008 belum dimulai. V12 tetap milik Owner.
+
+H09-R1 disetujui dalam cakupan teruji. Instruksi menunggu di arsip lama telah diganti.
 
 ## Arsip WO-025-H09-R1 · Diterima dalam cakupan teruji
 
