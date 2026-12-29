@@ -1,0 +1,6 @@
+9dc24b8a78235b444326ae8132c85e995cf3552c050ac369d783525449b1b04a  audit/codex-029/10_ACCEPTANCE_CRITERIA.tsv
+edd96750ca2e209d3859f418dea7c96028cc6cbad94682c52ca9c7c7a0869c36  audit/codex-029/CH29_FROZEN.tsv
+10e3d7c46e06dbc51e2af6d006b4111a7be645cc94163ade8b196a8ed33b130b  audit/codex-029/PROTOCOL.md
+edd96750ca2e209d3859f418dea7c96028cc6cbad94682c52ca9c7c7a0869c36  app/src/test/resources/challenge29.tsv
+949d20e3ccf30464a7a5c56a1b0b21abd66109ac078da7b998e42ca4a31b952e  app/src/test/kotlin/com/example/asu/chat/Challenge29Test.kt
+351cc3e5f6cef5a304effde147fab676a533e1e9dfbd189fa2877269ec124111  tools/ch29.py
