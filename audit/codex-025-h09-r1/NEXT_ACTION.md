@@ -1,3 +1,11 @@
+## WO-025-H09-R1 · Validasi terarah lulus, menunggu audit independen
+
+[Handoff](../audit/codex-025-h09-r1/HANDOFF.md) · [Bukti](../audit/codex-025-h09-r1/validation.json) · [CI #76](https://github.com/zuk82/misc-dat-731/actions/runs/52421168314)
+
+Kandidat 4b4840a lulus tiga job wajib, 2.938 uji dan empat interupsi tanpa replay. Kuota 2/2 habis. Append Android tidak didukung. Tinjau kontensi Room dan penundaan pemulihan tugas aktif. Pertahankan V12 milik Owner. Jangan mulai WO-026.
+
+## Riwayat checkpoint
+
 # H09-R1 · checkpoint awal
 HEAD b194176 hanya menambah mandat atas 04a81e4. CI 74 lulus pada 1e2fa9c. Tidak ada run aktif. Kuota R1 2 tersisa. Bekukan kontrol lalu jalankan reproduksi sebelum koreksi.
 

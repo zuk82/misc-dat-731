@@ -1,0 +1,81 @@
+{
+  "scope": "H09-R1",
+  "decision": "PASS scoped, independent review pending",
+  "source": "4b4840a6ed641b9a1523b910eedde84de1e2668c",
+  "remaining_dispatches": 0,
+  "ci75": {
+    "id": 52417605411,
+    "build": "FAIL",
+    "api29": "PASS",
+    "api33": "PASS"
+  },
+  "ci76": {
+    "id": 52421168314,
+    "build": "PASS",
+    "api29": "PASS",
+    "api33": "PASS",
+    "historical": "skipped",
+    "app": 2645,
+    "discovery": 293,
+    "failed": 0,
+    "skipped": 0,
+    "retained": 2935,
+    "lint_errors": 0,
+    "lint_warnings": 278,
+    "CH25": "32/32",
+    "forbidden_bytes": 0,
+    "authorized_bytes": 296
+  },
+  "apk_sha256": "05e8ce1355237be3b2a29d136def5455b7180d2b51448174ec741a70b41dc2b9",
+  "cert_sha256": "97e8fccf28f68d990e58c2144d76172390c509b68b5da06569f60dd9b979b8bd",
+  "inventory": [
+    142,
+    147,
+    28,
+    9
+  ],
+  "brief": [
+    80,
+    30
+  ],
+  "physical_24h": false,
+  "physical_audio": false,
+  "wo026_started": false,
+  "findings": [
+    {
+      "id": "N01/F1",
+      "status": "LULUS_TERARAH",
+      "sebelum": "Planner sukses tetapi Chat kehilangan konteks dan menghasilkan dua pesan tanpa klaim saat kuota nol.",
+      "sesudah": "Pengambilan keputusan memakai tujuan dan snapshot tugas. Bukti diikat ke pemilik, revisi, target, langkah dan waktu. Validasi publikasi membaca bukti tanpa mengeksekusi alat.",
+      "bukti_dan_batas": "baseline.txt dan targeted-final.txt. Satu pengiriman, satu efek, empat probe primer, satu pesan dan satu klaim setelah buka ulang. Tujuh kontrol negatif. TTS berupa permintaan sintetis."
+    },
+    {
+      "id": "N02",
+      "status": "TIDAK_DIDUKUNG",
+      "sebelum": "Python ditolak kebijakan sebelum Intent meskipun Safe Mode mati, sempat menulis satu jurnal.",
+      "sesudah": "ToolRegistry dan executor menyatakan batas sebelum bertindak. Tidak ada pekerjaan dibuat atau dikirim.",
+      "bukti_dan_batas": "append-control.txt mengukur generator pada host. Tidak ada bukti Android append, pemulihan setelah efek append atau pembacaan berkas pribadi. Tidak memperluas shell."
+    },
+    {
+      "id": "F4",
+      "status": "LULUS_TERARAH",
+      "sebelum": "Pemulihan sesaat sebelum callback pernah mengubah tugas aktif pada probe tambahan, sekali gagal dan ulang lulus.",
+      "sesudah": "Peta token aktif menahan pemulihan tugas terkait hingga selesai tanpa memberi izin atau hasil. Hasil terlambat dan gagal simpan tidak mengulang pengiriman.",
+      "bukti_dan_batas": "targeted-final.txt dan ReceiptProbe.kt. Dua urutan dan satu perlombaan stop. Lease dapat diperoleh kembali. Penyebab persis kegagalan intermiten awal tidak diketahui."
+    },
+    {
+      "id": "N03",
+      "status": "LULUS_TERARAH",
+      "sebelum": "Metadata tersisa setelah penghapusan dan dapat diwarisi ID sama.",
+      "sesudah": "Pemicu INSERT dan DELETE serta pembersihan yatim bersyarat. INSERT yang diabaikan tetap mempertahankan metadata.",
+      "bukti_dan_batas": "Room 18. Rollback memakai data sintetis. Migrasi selanjutnya harus mempertahankan pemicu serta menguji penggunaan ulang ID tanpa menciptakan bukti."
+    },
+    {
+      "id": "F2/R1",
+      "status": "LULUS_TERARAH",
+      "sebelum": "Dua admission pada database yang terganti saat kontensi buka.",
+      "sesudah": "Hindari penulisan pembersihan yang tidak diperlukan dan propagasikan kesalahan inisialisasi tanpa pemulihan destruktif AndroidX.",
+      "bukti_dan_batas": "connection.txt dan ConnectionProbe.kt. 600 basis lokal. Tidak ada bukti dua efek fisik. Log CI 75 tidak merekam inode."
+    }
+  ]
+}
