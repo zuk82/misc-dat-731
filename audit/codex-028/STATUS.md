@@ -1,3 +1,3 @@
-# READY_FOR_INDEPENDENT_AUDIT
+# WO-028 · PARTIAL
 
-WO-028-R1. [CI #80](https://github.com/zuk82/misc-dat-731/actions/runs/52573151418) lulus 3/3 job wajib. Sumber ed1ad9ea9a6cd11dfeeb0a347e2bc3e284e9eb34. 2.988 uji, CH28 27/27 dan terminal-r1 lulus. Dua dari tiga dispatch WO-028 terpakai. Satu tidak digunakan. Jangan dispatch ulang atau mulai WO-029. [Handoff](HANDOFF.md) dan [batas pemetaan AC](LIMITATIONS.md).
+Pemeriksaan terhadap teks AC01–AC13 asli. HEAD awal b6c8218687fd2b8283bd66658f0c6a0e3b09da5e, sumber R1 ed1ad9ea9a6cd11dfeeb0a347e2bc3e284e9eb34. CI #80 lulus. SHA-256 enam arsip serta APK, signature v2 dan zipalign telah diperiksa ulang. Riwayat ada di [status R1](STATUS_R1.md). Dua dispatch terpakai, satu tersisa. Jalankan Continuity28Test terhadap R1 sebelum koreksi. CH28 tidak diubah.
