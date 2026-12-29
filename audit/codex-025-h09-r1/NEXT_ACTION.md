@@ -1,0 +1,8 @@
+# H09-R1 · checkpoint awal
+HEAD b194176 hanya menambah mandat atas 04a81e4. CI 74 lulus pada 1e2fa9c. Tidak ada run aktif. Kuota R1 2 tersisa. Bekukan kontrol lalu jalankan reproduksi sebelum koreksi.
+
+## Ekspektasi
+- N01/F1. Satu mutasi dengan bukti sebelum dan sesudah pada target tepat harus lolos validasi planner dan Chat sekali tanpa inspeksi tambahan, termasuk setelah buka ulang. Bukti kosong, salah, usang, sesi atau izin dicabut, sublangkah gagal harus ditahan. Pisahkan panggilan alat, Intent, penerimaan, perubahan target, publikasi, TTS dan D/E1. Bedakan kontrol sintetis dari provider asli.
+- N02. Periksa dukungan nyata adapter. Jika tersedia, pertahankan prefix dan verifikasi seluruh hasil prefix + tambahan termasuk bila akhiran sama. Tolak bukti lintas target, perubahan bersamaan, hasil terpotong dan bukti hilang. Pemulihan tidak mengulang tindakan. Mandat baru boleh membuat efek baru.
+- N03. Jaga Room 18. Periksa buka ulang, rollback dan upgrade ulang, transaksi gagal, penghapusan dan penggunaan ulang ID. Riwayat lama tidak memperoleh bukti baru.
+- F4. Hasil sebelum checkpoint, stop dan callback bersamaan, hasil terlambat dan gagal simpan harus melepaskan monitor tanpa replay. Hitung Intent dan lease. Pertahankan pengujian #74, identitas, batas sesi dan privasi.
