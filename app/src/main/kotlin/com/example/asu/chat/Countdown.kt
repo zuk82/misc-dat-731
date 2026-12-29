@@ -111,7 +111,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                         else -> false
                     } }
                 }
-                if (observed==value.value) plan.publish(entry,receipt,observed,sample?.observedAt ?: now())
+                if (observed==value.value) plan.publish(entry,receipt,observed,now())
             }
             if (value.state==State.UNKNOWN) uncertain += entry.resource
             return value.copy(receipt=receipt).also { trace(entry,actual,Phase.EVIDENCE,it) }
@@ -247,9 +247,14 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     trace(entry,id,Phase.ADAPTER)
                     val expected = plan.input(entry)
                     val input = expected?.let(draftAdapter)
+                    // The sensor owns its acquisition clock. Measure projection latency
+                    // separately on this invocation's clock, never subtract unlike epochs.
+                    val reading = node.dataSource?.let { results[it-1].observation }
+                    val fresh = reading==null ||
+                        reading.forUse(com.example.asu.awareness.DeviceObservation.Use.DECISION)!=null
                     val body = if (node.dataSource==null) task.value else input?.body
                     when {
-                        body.isNullOrBlank() || !current() || !permitted(task) ||
+                        body.isNullOrBlank() || !fresh || !current() || !permitted(task) ||
                             node.dataSource!=null && (input==null || !plan.accept(entry,input,now())) ->
                             held("Draf ditahan. Nilai atau sumber belum terverifikasi.",Hold.DEPENDENCY)
                         else -> Outcome(State.VERIFIED,"Draf di Chat saja • $body\nBelum disimpan ke aplikasi catatan atau dikirim.")
