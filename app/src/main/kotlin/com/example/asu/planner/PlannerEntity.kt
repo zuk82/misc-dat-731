@@ -82,7 +82,8 @@ data class PlanStep(
     var dAttestationProfileSessionId: String = "",
     var dAttestationProfileGeneration: Long = 0L,
     /** Scoped cancellation of a pending send. This digest never grants dispatch. */
-    var pendingSendScope: String = ""
+    var pendingSendScope: String = "",
+    var failureSignal: com.example.asu.core.FailureSignal = com.example.asu.core.FailureSignal.UNSPECIFIED
 ) {
     fun toJson(): JSONObject {
         return JSONObject().apply {
@@ -105,6 +106,7 @@ data class PlanStep(
             put("preOutcomeObservation", preOutcomeObservation)
             put("preScreenText", preScreenText)
             dispatchStarted?.let { put("dispatchStarted", it) }
+            if (failureSignal != com.example.asu.core.FailureSignal.UNSPECIFIED) put("failureSignal", failureSignal.name)
             if (pendingSendScope.isNotEmpty()) put("pendingSendScope", pendingSendScope)
             if (stopAfterResult) put("stopAfterResult", true)
             if (dAttestationAttemptId.isNotBlank()) put("dAttestationAttemptId", dAttestationAttemptId)
@@ -148,6 +150,7 @@ data class PlanStep(
                 preScreenText = json.optString("preScreenText", ""),
                 dispatchStarted = json.opt("dispatchStarted") as? Boolean,
                 stopAfterResult = json.optBoolean("stopAfterResult"),
+                failureSignal = com.example.asu.core.FailureSignal.valueOf(json.optString("failureSignal","UNSPECIFIED")),
                 pendingSendScope = json.opt("pendingSendScope") as? String ?: "",
                 dAttestationAttemptId = json.optString("dAttestationAttemptId", ""),
                 dAttestationOperationId = json.optString("dAttestationOperationId", ""),

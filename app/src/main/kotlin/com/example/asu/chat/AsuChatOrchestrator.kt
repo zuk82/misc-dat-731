@@ -43,6 +43,8 @@ import com.example.asu.core.ModeGateDecision
 import com.example.asu.core.ModeAction
 import com.example.asu.monitor.OneShotGrantStore
 import com.example.asu.planner.MultiStepPlanner
+import com.example.asu.planner.RecoveryPolicy
+import com.example.asu.planner.RecoveryLog
 import com.example.asu.planner.cancelObserved
 import com.example.asu.observe.ScreenGuard
 import com.example.asu.observe.MusicPlaybackEvidence
@@ -594,6 +596,13 @@ class AsuChatOrchestrator(
 
             val steps = taskSnapshot?.parseSteps().orEmpty()
             if (taskSnapshot == null || taskSnapshot.userGoal != goal) return
+            val saved = if (taskSnapshot.stageChainState.isBlank()) null else
+                stageChainCheckpoints.inspect(taskSnapshot).chain ?: return
+            if (saved != null && (saved.chainId != chainId || saved.stage != stage ||
+                    saved.requestSequence != requestSequence || saved.wantsContinue != wantsContinue ||
+                    saved.repairsLeft > StageFollowUp.MAX_REPAIRS || saved.checksLeft > StageFollowUp.MAX_CHECKS)) return
+            val repairBudget = minOf(repairsLeft, saved?.repairsLeft ?: repairsLeft)
+            val checkBudget = minOf(checksLeft, saved?.checksLeft ?: checksLeft)
             val ledger = MandateEvidence.ledger(taskSnapshot, context)
             val currentBinding = ledger.current?.takeIf { it.chainId == chainId && it.sourceStage == stage }
             val evidenceMatches = currentBinding != null && ledger.source != null
@@ -641,9 +650,14 @@ class AsuChatOrchestrator(
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
                 return
             }
-            val kind = StageFollowUp.decide(
-                status, wantsContinue, stage, repairsLeft,
-                needsVerification, StageFollowUp.hasUnknownStep(steps), checksLeft,
+            val parentPending = saved?.recovery?.pending == true
+            val kind = if (parentPending) {
+                // A failed or inconclusive observation never becomes an action repair.
+                if (stage >= StageFollowUp.MAX_STAGES || checkBudget <= 0) StageFollowUp.Kind.VERIFY_BLOCKED
+                else StageFollowUp.Kind.INSPECT
+            } else StageFollowUp.decide(
+                status, wantsContinue, stage, repairBudget,
+                needsVerification, StageFollowUp.hasUnknownStep(steps), checkBudget,
                 effectiveGoalState
             )
             if (kind == StageFollowUp.Kind.VERIFY_BLOCKED) {
@@ -701,6 +715,16 @@ class AsuChatOrchestrator(
                 return
             }
 
+            if (taskSnapshot.status in setOf(PlannerStatus.CANCELLED, PlannerStatus.BLOCKED,
+                    PlannerStatus.WAITING_APPROVAL, PlannerStatus.WAITING_RESULT)) return
+            val history = RecoveryPolicy.collect(saved?.recovery ?: RecoveryLog(),taskSnapshot,
+                taskSnapshot.parseStepsStrict() ?: return, needsVerification)
+            if (history == null || !RecoveryPolicy.canPlan(context,goal,history,steps)) {
+                val detail = if (needsVerification || history?.pending==true)
+                    " Verifikasi belum lengkap. Tindakan yang mengubah keadaan ditahan." else " Periksa prasyarat atau hasil sebelumnya."
+                postAi(listener,"Checkpoint dipertahankan. Tujuan belum terbukti."+detail)
+                return
+            }
             val isUiRecovery = kind == StageFollowUp.Kind.INSPECT && StageFollowUp.hasUnknownUiStep(steps)
             val recoveryDigest = if (isUiRecovery) {
                 try { actionExecutor.observeScreen() } catch (error: Exception) {
@@ -733,11 +757,24 @@ class AsuChatOrchestrator(
             }
 
             val isCheck = kind == StageFollowUp.Kind.VERIFY || (kind == StageFollowUp.Kind.INSPECT && !isUiRecovery)
-            val prompt = if (isUiRecovery && recoveryDigest != null) {
+            val nextRepairs = repairBudget - if (kind == StageFollowUp.Kind.REPAIR) 1 else 0
+            val nextChecks = checkBudget - if (isCheck || isUiRecovery) 1 else 0
+            if (nextRepairs < 0 || nextChecks < 0 || !stageCurrent()) return
+            // The Room winner alone owns this proposal, including refinement and any fallback.
+            // No refund on cancellation, malformed response, rejected plan or process death.
+            if (saved != null) {
+                val debit = saved.copy(repairsLeft=nextRepairs, checksLeft=nextChecks,
+                    recovery=history.copy(reserved=true))
+                val spent = taskSnapshot.copy(stageChainState=stageChainCheckpoints.encode(debit))
+                if (plannerDao.compareAndSet(taskSnapshot,spent)!=1) return
+                taskSnapshot = spent
+                StageChainStore.save(context,debit)
+            } else if (kind == StageFollowUp.Kind.REPAIR || followUpBrainOverride == null) return
+            val prompt = (if (isUiRecovery && recoveryDigest != null) {
                 StageFollowUp.buildUiRecoveryPrompt(goal, steps, recoveryDigest, notes)
             } else {
                 StageFollowUp.buildPrompt(goal, steps, status, kind, stage, notes, effectiveGoalState)
-            }
+            }) + RecoveryPolicy.prompt(history)
             postAi(listener, when (kind) {
                 StageFollowUp.Kind.REPAIR -> "🔧 Mencoba memperbaiki dengan cara lain..."
                 StageFollowUp.Kind.VERIFY -> "🔍 Membuktikan hasil dengan pemeriksaan nyata..."
@@ -745,10 +782,14 @@ class AsuChatOrchestrator(
                 else -> "➡️ Melanjutkan ke tahap berikutnya..."
             })
 
-            val brain = followUpBrainOverride?.invoke(prompt)
+            if (!stageCurrent() || plannerDao.getTask(taskId)!=taskSnapshot ||
+                !ManagedPlan.admitted(context,taskSnapshot) || prefs.recoveryScope()!=stageOwner) return
+            val localLaunch = if (kind==StageFollowUp.Kind.REPAIR) RecoveryPolicy.restoredLaunch(goal,steps) else null
+            val brain = localLaunch?.let { BrainResponse(BrainSource.LOCAL,"Android","",true,planJson=it) }
+                ?: followUpBrainOverride?.invoke(prompt)
                 ?: run {
-                val history = buildConversationContext(GoalFrame.parse(goal),prompt,::stageCurrent).second
-                twoBrainRouter.routeAndExecute(prompt, context, history, mandate = goal, stillCurrent = ::stageCurrent)
+                val conversation = buildConversationContext(GoalFrame.parse(goal),prompt,::stageCurrent).second
+                twoBrainRouter.routeAndExecute(prompt, context, conversation, mandate = goal, stillCurrent = ::stageCurrent)
             }
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
@@ -815,6 +856,22 @@ class AsuChatOrchestrator(
                 return
             }
             if (!stageCurrent()) return
+            fun allowedProposal(proposal: List<PlanStep>): Boolean {
+                if (history.entries.isNotEmpty() && (history.pending || history.entries.any {
+                        it.proof == com.example.asu.planner.Proof.UNPROVEN }) && proposal.size!=1) return false
+                return proposal.all { RecoveryPolicy.permits(context,goal,history,it) }
+            }
+            val candidate = com.example.asu.planner.PlannerPlanParser.parsePlan(nextPlanJson)
+            if (candidate != null && isCheck && !StageFollowUp.isReadOnlyPlan(candidate.parseSteps())) {
+                val message = "Rencana pemeriksaan memuat aksi yang mengubah keadaan. Usulan ditahan."
+                postAi(listener,message)
+                demoteSucceededTask(taskSnapshot,message)
+                return
+            }
+            if (candidate != null && !allowedProposal(candidate.parseSteps())) {
+                postAi(listener,"Usulan ditahan. Metode, sasaran atau bukti tidak sesuai. Tujuan belum terbukti.")
+                return
+            }
             val (next, nextJson) = refinePlan(nextPlanJson, goal, context, current = ::stageCurrent)
             if (!stageCurrent() && !stageChainJobs.isStopRequested(chainId)) return
             if (stageChainJobs.isStopRequested(chainId)) {
@@ -840,6 +897,10 @@ class AsuChatOrchestrator(
                 } else if (!isUiRecovery && goalVerified) {
                     stageChainCheckpoints.clear(context, chainId)
                 }
+                return
+            }
+            if (!allowedProposal(next.parseSteps())) {
+                postAi(listener,"Revisi ditahan. Tujuan belum terbukti.")
                 return
             }
             if (isUiRecovery && !StageFollowUp.isValidUiRecoveryPlan(steps, next.parseSteps())) {
@@ -890,8 +951,6 @@ class AsuChatOrchestrator(
                     return
                 }
             }
-            val nextRepairs = if (kind == StageFollowUp.Kind.REPAIR) repairsLeft - 1 else repairsLeft
-            val nextChecks = if (isCheck || isUiRecovery) checksLeft - 1 else checksLeft
             val nextChain = ChainState(
                 next.taskId, goal, nextWants, stage + 1, nextRepairs, nextChecks, nextNotes,
                 chainId = chainId,
@@ -902,11 +961,12 @@ class AsuChatOrchestrator(
                 application = currentBinding?.appIdentity.orEmpty(),
                 attachmentHash = currentBinding?.attachmentHash.orEmpty(),
                 evidenceBinding = currentBinding,
-                dAttestationOperationIds = dAttestationOperationIds + chainId + next.taskId
+                recovery = history,
+                dAttestationOperationIds = (saved?.dAttestationOperationIds ?: dAttestationOperationIds) + chainId + next.taskId
             )
             // Room durably links the parsed plan to its chain before queue execution can advance.
             val persistedNext = next.copy(stageChainState = stageChainCheckpoints.encode(nextChain))
-            if (currentBinding == null || !ManagedPlan.publish(database, context, persistedNext, stageOwner, taskSnapshot)) {
+            if (!stageCurrent() || currentBinding == null || !ManagedPlan.publish(database, context, persistedNext, stageOwner, taskSnapshot)) {
                 postAi(listener, "Tahap ditahan. Periksa profil pemilik dan status tugas sebelum melanjutkan.")
                 return
             }
@@ -1277,6 +1337,7 @@ class AsuChatOrchestrator(
             if (!ManagedPlan.admitted(context, task)) continue
             if (task.taskId in handled || !StageFollowUp.hasUnknownStep(task.parseSteps())) continue
             val saved = chains.firstOrNull { it.taskId == task.taskId }
+            if (saved == null && task.stageChainState.isNotBlank()) continue
             val inspectionChain = saved ?: ChainState(
                 taskId = task.taskId,
                 goal = task.userGoal,
@@ -1454,7 +1515,7 @@ class AsuChatOrchestrator(
                 goal = task.userGoal,
                 wantsContinue = false,
                 repairsLeft = 0,
-                checksLeft = StageFollowUp.MAX_CHECKS,
+                checksLeft = previousChain.checksLeft,
                 savedAt = System.currentTimeMillis()
             ) ?: ChainState(
                 taskId = task.taskId,

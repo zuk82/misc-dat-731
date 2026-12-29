@@ -1,3 +1,5 @@
 # WO-028
 Branch codex/asu-takeover-001, Draft #1. Check STATUS.md and git log. Verify sha256sum -c audit/codex-028/CH28.sha256 from root. Run Challenge28Test on WO-027 before production edits. Preserve tests and SQLite partitions, fresh OFF and V12 owner. Never merge or release.
 Valid baseline 148e5ea after initializing fixture profile, observable dependency and concurrent decisions on the Robolectric event loop. No production edits. Recheck CH28.sha256 before final paired run.
+
+Implementation checkpoint follows 4712796. Inspect git log for the commit bearing this note. Run tools/ci-regression.sh with staged native runtime, tools/semantic17.py and tools/ci-summary.py. Export sanitized counters via python3 tools/ch28.py. Do not edit frozen fixtures. Validate build, lint, API 29/33, Termux and artifacts before delivery.

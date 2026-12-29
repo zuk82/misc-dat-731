@@ -1,5 +1,6 @@
 package com.example.asu.executor
 
+import com.example.asu.core.FailureSignal
 import android.content.Context
 import com.example.asu.ExecutionControl
 import com.example.asu.policy.Redactor
@@ -67,11 +68,11 @@ internal class WebActionExecutor(
                 ActionStatus.REJECTED,
                 "Kueri pencarian kosong.",
                 action = ToolRegistry.WEB_SEARCH,
-                target = query
+                target = query, failureSignal = FailureSignal.INVALID_INPUT
             )
         }
         val ticket = ExecutionControl.ticket(context)
-        modeGateResult(context, ToolRegistry.WEB_SEARCH, safeQuery, false)?.let { return it }
+        modeGateResult(context, ToolRegistry.WEB_SEARCH, safeQuery, false)?.let { return it.copy(failureSignal = FailureSignal.EXPORT_DENIED) }
         return try {
             val live = { ExecutionControl.valid(context, ticket) }
             check(live()) { "Permintaan web ditahan." }
@@ -82,7 +83,7 @@ internal class WebActionExecutor(
                     ActionStatus.FAILED,
                     "Pencarian tidak menemukan hasil untuk: $safeQuery",
                     action = ToolRegistry.WEB_SEARCH,
-                    target = safeQuery
+                    target = safeQuery, failureSignal = FailureSignal.EMPTY_SEARCH
                 )
             } else {
                 val text = formatSearchResults(safeQuery, hits).take(2_000)
@@ -102,7 +103,13 @@ internal class WebActionExecutor(
                 ActionStatus.FAILED,
                 "Pencarian web gagal: ${Redactor.redact(e.message.orEmpty())}",
                 action = ToolRegistry.WEB_SEARCH,
-                target = safeQuery
+                target = safeQuery,
+                failureSignal = when {
+                    !ExecutionControl.valid(context, ticket) -> FailureSignal.EXPORT_DENIED
+                    e is java.net.SocketTimeoutException || e is java.net.ConnectException ||
+                        e is com.example.asu.web.TemporarySearchFailure -> FailureSignal.SEARCH_TRANSIENT
+                    else -> FailureSignal.SEARCH_EXCEPTION
+                }
             )
         }
     }

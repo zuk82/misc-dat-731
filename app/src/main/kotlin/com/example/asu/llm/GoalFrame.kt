@@ -86,6 +86,18 @@ internal data class GoalFrame(
         }
     }
     val methods by lazy { tasks.mapIndexedNotNull(MethodScope::resolve) }
+    // A closed physical object plus a literal, unordered arithmetic expression.
+    // This exception only removes an unresolved method constraint from CALC.
+    // No other sibling or downstream consumer may inherit it.
+    private val separateArithmetic by lazy {
+        val chore = tasks.singleOrNull { it.op==Op.OTHER }
+        !planOnly && tasks.size==2 && chore!=null && tasks.any { it.op==Op.CALC } &&
+            tasks.all { !it.denied && !it.exception && it.condition.isEmpty() && it.dependency==null &&
+                it.after==null && it.reference.isBlank() } &&
+            physical.matches(chore.value.lowercase()) &&
+            objective.substring(spans[0].last+1,spans[1].first).trim().lowercase() in
+                setOf(".",";","dan","serta",", dan")
+    }
     val graph by lazy {
         tasks.mapIndexed { index, task ->
             // A fresh sensor read or self-contained calculation can follow a
@@ -103,7 +115,7 @@ internal data class GoalFrame(
                 prior.condition.isEmpty() && task.condition.isEmpty() && task.reference.isEmpty() &&
                 prior.op in setOf(Op.NOTE,Op.START,Op.EXTEND,Op.REPLACE,Op.VOLUME,Op.POWER,Op.STORAGE,Op.MEDIA_LEVEL,Op.CALC) &&
                 tasks.none { it.after==index+1 || it.dependency==index+1 }
-            Node(index+1,task,methods.filter { it.blocks(task) },spans[index],orderOnly || pureTail)
+            Node(index+1,task,methods.filter { it.blocks(task) && !(task.op==Op.CALC && separateArithmetic) },spans[index],orderOnly || pureTail)
         }
     }
 
@@ -112,6 +124,7 @@ internal data class GoalFrame(
         payload.memory && payload.documents && !payload.local && payload.fallback
     val localPlan get() = tasks.isNotEmpty()
     companion object {
+        private val physical = Regex("""(?:cuci|bersihkan|lipat|jemur|setrika|susun|sapu|pel|siram|rapikan|potong|angkat) (?:baju|pakaian|celana|handuk|kain|selimut|seprai|sprei|piring|gelas|sendok|meja|kursi|lantai|halaman|tanaman|bunga|rumput|sayur|buah|buku)(?: (?:bersih|kotor|kering|basah|dapur|taman))?""")
         private val independentReads = setOf(Op.CALC, Op.POWER, Op.STORAGE, Op.MEDIA_LEVEL)
         fun parse(text: String): GoalFrame {
             val scope = PayloadScope.of(text)
@@ -176,7 +189,7 @@ private object GoalClauses {
             spans += offsets[first]..offsets[first+part.lastIndex]
             val parsed = parsePart(part)
             val noteInput = parsed.op == Op.NOTE && QuotedContent.segments(part).isEmpty()
-            val link = if (noteInput) NoteReference.resolve(parsed.value,tasks) else null
+            val link = if (noteInput) NoteReference.resolve(parsed.value,tasks,dependency) else null
             val data = link?.source
             tasks += parsed.copy(dependency=data ?: dependency, after=dependency,
                 denied=parsed.denied || coordinatedDenial,

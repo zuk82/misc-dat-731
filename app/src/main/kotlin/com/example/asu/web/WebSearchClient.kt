@@ -7,6 +7,8 @@ import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
 
+internal class TemporarySearchFailure(cause: Throwable? = null) : java.io.IOException("Transient search failure", cause)
+
 data class WebSearchHit(val title: String, val url: String, val snippet: String)
 
 /**
@@ -48,6 +50,8 @@ object WebSearchClient {
         } catch (e: Exception) {
             if (e is java.util.concurrent.CancellationException || e is InterruptedException) throw e
             if (primaryFailure != null) {
+                fun transient(t: Exception) = t is TemporarySearchFailure || t is java.net.SocketTimeoutException || t is java.net.ConnectException
+                if (transient(primaryFailure) && transient(e)) throw TemporarySearchFailure(e)
                 throw IllegalStateException("Pencarian utama dan cadangan gagal.", e)
             }
             throw e
@@ -69,6 +73,7 @@ object WebSearchClient {
             conn.setRequestProperty("User-Agent", USER_AGENT)
             conn.setRequestProperty("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
             val code = conn.responseCode
+            if (code == 408 || code in 500..504) throw TemporarySearchFailure()
             if (code !in 200..299) throw IllegalStateException("Mesin pencari membalas HTTP $code")
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { readBounded(it, MAX_RESPONSE_CHARS) }
         } finally {

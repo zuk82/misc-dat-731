@@ -12,6 +12,10 @@ enum class ActionStatus {
     RESULT_UNKNOWN
 }
 
+/** Positive signals from the adapter boundary, never inferred from localized messages. */
+enum class FailureSignal { UNSPECIFIED, MISSING_HANDLER, BUSY, MISSING_LABEL, EMPTY_SEARCH,
+    SEARCH_TRANSIENT, SEARCH_EXCEPTION, EXPORT_DENIED, INVALID_INPUT }
+
 data class ActionResult(
     val status: ActionStatus,
     val message: String,
@@ -23,7 +27,8 @@ data class ActionResult(
     val stderr: String = "",
     val modeGateDecision: ModeGateDecision? = null,
     val evidence: ActionEvidence? = null,
-    val missingBeforeLaunch: Boolean = false
+    val missingBeforeLaunch: Boolean = false,
+    val failureSignal: FailureSignal = FailureSignal.UNSPECIFIED
 ) {
     val isSuccess: Boolean get() = status == ActionStatus.SUCCEEDED
     val isDispatched: Boolean get() = status == ActionStatus.DISPATCHED

@@ -195,7 +195,16 @@ new27 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
     ("Consent27Test", ("barriersAndCost","migrationExpiryAndContention")),
     ("Bounds27Test", ("wrongInputCannotReleaseTimer","authorityAndFreshness"))
 ) for case in cases}
-prior77 = [entry for entry in identities if entry not in new27]
+new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
+    ("Challenge28Test", ('deterministic', 'irrelevant', 'installed', 'temporary', 'alternative', 'restricted', 'unavailable', 'twoWorkers', 'uncertain', 'wrongObject', 'full', 'corrupt', 'legacy', 'paused', 'empty', 'finalInvalid', 'finalReopen', 'separate', 'hidden', 'global', 'ambiguous', 'explicit', 'literal', 'skipDraft', 'finalSeparate', 'finalScreen', 'finalLatest')),
+    ("Recovery28Test", ('signalProvenance', 'boundsAndIntegrity', 'linkedObservation', 'queryAndLocality', 'explicitMethodSwitch', 'packageIdentity'))
+) for case in cases}
+prior78 = [entry for entry in identities if entry not in new28]
+digest78 = hashlib.sha256("\n".join(sorted(prior78)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in new28) or len(prior78)!=2951 or digest78!="0f5963cb45a60908caa1c2d173fac92e42d502b6060cfdf80f44d15ee4fb115f":
+    raise SystemExit("WO28 controls or CI78 identities changed "+digest78)
+print("JUNIT CI78",len(prior78),digest78)
+prior77 = [entry for entry in prior78 if entry not in new27]
 digest77 = hashlib.sha256("\n".join(sorted(prior77)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new27) or len(prior77)!=2944 or digest77!="625a08f85ff722b0199865c5c9e1c120f96823c82162c61a4ba21bc750fdc094":
     raise SystemExit("WO27 controls or CI77 identities changed "+digest77)
@@ -350,3 +359,12 @@ if sorted(row[1] for row in rows27)!=list("ABCDEFGHI") or any(
 ) or len(r1_lines("Bounds27Test","MUT27"))!=8 or len(r1_lines("Consent27Test","COST27"))!=40:
     raise SystemExit("Missing CH27 controls")
 print("CH27 A-I matched, 8 adapter controls and 40 samples")
+
+subprocess.run(["sha256sum","-c","audit/codex-028/CH28.sha256"],check=True)
+paired = subprocess.check_output(["python3","tools/ch28.py"],text=True).splitlines()[1:]
+if len(paired)!=27 or any(row.split("\t")[1]!="true" for row in paired):
+    raise SystemExit("CH28 incomplete or failed")
+bounds = r1_lines("Recovery28Test","HISTORY28")
+if len(bounds)!=1 or bounds[0][1]!="8" or not 0<int(bounds[0][2])<=4096:
+    raise SystemExit("Missing recovery capacity check")
+print("CH28 internal 27/27, recovery bytes at 8 entries",bounds[0][2])

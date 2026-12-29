@@ -4,6 +4,7 @@ import com.example.asu.core.StructuredErrorLogger
 import android.content.Context
 import com.example.asu.policy.Redactor
 import com.example.asu.planner.EvidenceBinding
+import com.example.asu.planner.RecoveryLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -37,7 +38,8 @@ data class ChainState(
     val application: String = "",
     val attachmentHash: String = "",
     /** All D operation IDs allocated by this logical stage chain, retained for revocation after recovery. */
-    val dAttestationOperationIds: Set<String> = setOf(taskId.ifBlank { chainId })
+    val dAttestationOperationIds: Set<String> = setOf(taskId.ifBlank { chainId }),
+    val recovery: RecoveryLog = RecoveryLog()
 ) {
     /**
      * D's attempt operation identity follows the active planner task. Before the first
@@ -135,6 +137,7 @@ object StageChainStore {
         put("draftProven", state.draftProven)
         put("recipientSelected", state.recipientSelected)
         put("evidenceBinding", state.evidenceBinding?.toJson() ?: JSONObject.NULL)
+        RecoveryLog.write(this,state.recovery)
     }
 
     /**
@@ -149,6 +152,7 @@ object StageChainStore {
      * `attachmentHash`, `evidenceBinding`).
      */
     internal fun fromJson(o: JSONObject): ChainState = ChainState(
+        recovery = RecoveryLog.read(o),
         taskId = o.strictString("taskId")?.takeIf { it.isNotBlank() } ?: invalid("taskId"),
         goal = o.strictString("goal") ?: invalid("goal"),
         wantsContinue = o.strictBoolean("wantsContinue") ?: invalid("wantsContinue"),

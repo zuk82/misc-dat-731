@@ -287,7 +287,13 @@ internal object RequestIntentClassifier {
                 .find(structural)?.groupValues?.getOrNull(1)?.trim()
                 ?.let(TargetNormalizer::normalize)
         } else null
-        val application = openTarget ?: explicitTarget ?: appMentionTarget ?: negativeOpenTarget.orEmpty()
+        // A full Android package is one target. Clause splitting would truncate
+        // its identity at the first dot. Never extend this to a compound command.
+        val exactPackage = LocalAppCommandParser.parseTarget(structural)?.takeIf {
+            it.matches(Regex("""[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+""")) &&
+                structural.endsWith(it,ignoreCase=true)
+        }
+        val application = exactPackage ?: openTarget ?: explicitTarget ?: appMentionTarget ?: negativeOpenTarget.orEmpty()
         val parameters = mutableMapOf<String, String>()
         var targetObject = ""
         if (executable) when (action) {

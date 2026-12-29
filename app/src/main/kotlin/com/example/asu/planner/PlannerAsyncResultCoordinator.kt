@@ -56,6 +56,7 @@ internal class PlannerAsyncResultCoordinator(
         // A completed Accessibility gesture is not proof of its app-level effect.
         // Keep the same post-condition guard as the synchronous execution path.
         val effectiveResult = PlannerImpactPolicy.unverifiedImpactResult(step, result) ?: result
+        step.failureSignal = effectiveResult.failureSignal
         var nextStepStatus = when (effectiveResult.status) {
             ActionStatus.SUCCEEDED -> PlannerStatus.SUCCEEDED
             ActionStatus.FAILED -> PlannerStatus.FAILED

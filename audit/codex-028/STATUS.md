@@ -1,2 +1,2 @@
-# WO-028 • baseline
-148e5ea frozen harness, source unchanged from 1e2ea08. 9/27 pass. Identical empty search dispatched 3 times. 2 requests per stalled pair P/B/C. U/W alternative sent after uncertainty. R did not reach target. CI 0/3. Next implement guard, ledger, P1.
+# WO-028 • implementation
+Baseline 4712796, harness 148e5ea. Shared policy, typed web/launch signals, Room CAS, bounded history, parent fence, scoped arithmetic and references implemented. 191 directed cases green incl. 22 dev cases and WO-027 controls. Capacity test +1682 B. Final variants, full regression, packaging pending. CI 0/3.

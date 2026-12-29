@@ -1,5 +1,6 @@
 package com.example.asu.executor
 
+import com.example.asu.core.FailureSignal
 import android.content.Context
 import com.example.asu.policy.OpenClaim
 import com.example.asu.policy.ActionApprovalRequest
@@ -700,7 +701,8 @@ class ActionExecutor(
             if (legacy && direct != null && launch.boundHandler == null && resume == null && active()) {
                 verifyPolicy(action, target, direct, context, details, task, step, risk)?.let { return it }
                 if (service == null && task.isNotBlank()) return ActionResult(ActionStatus.FAILED,
-                    "Service aksesibilitas tidak aktif dan aplikasi tujuan belum terlihat.", action, target, direct)
+                    "Service aksesibilitas tidak aktif dan aplikasi tujuan belum terlihat.", action, target, direct,
+                    missingBeforeLaunch = result.missingBeforeLaunch)
             }
             return result
         } catch (_: Exception) {
@@ -841,7 +843,7 @@ class ActionExecutor(
         if (action == ToolRegistry.CLICK_TEXT && !ScreenGuard.containsVisibleTarget(digest, target)) {
             return ActionResult(ActionStatus.FAILED,
                 "Teks \"$target\" tidak ditemukan pada layar aktif setelah observasi. Gunakan hanya label yang benar-benar terlihat.",
-                action = action, target = target, packageName = digest.packageName)
+                action = action, target = target, packageName = digest.packageName, failureSignal = FailureSignal.MISSING_LABEL)
         }
         return null
     }
@@ -937,7 +939,7 @@ class ActionExecutor(
 
         if (!acquired) {
             Log.w(TAG, "Aksi dibatalkan: Traversal lock sedang digunakan aksi lain (timeout).")
-            return ActionResult(ActionStatus.FAILED, "Aksi dibatalkan: Antrean eksekusi sibuk (timeout lock).")
+            return ActionResult(ActionStatus.FAILED, "Aksi dibatalkan: Antrean eksekusi sibuk (timeout lock).", failureSignal = FailureSignal.BUSY)
         }
 
         try {

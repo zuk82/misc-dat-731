@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import org.json.JSONObject
+import com.example.asu.core.FailureSignal
+import com.example.asu.chat.StageChainStore
 
 /**
  * Hasil eksekusi sebuah rencana multi-langkah.
@@ -748,6 +750,21 @@ class MultiStepPlanner(
                 step.result = "AI mengusulkan aplikasi '$rejectedTarget' yang tidak disebut pengguna; target dialihkan ke resolver aplikasi musik."
             }
 
+            // Re-evaluate the resolved target before even a pre-action probe. No model
+            // can supply a failure signal or clear the parent's checkpoint.
+            val safety = RecoveryPolicy.history(currentTask)
+            fun eligible() = RecoveryPolicy.permits(context,currentTask.userGoal,safety,step)
+            if (!eligible()) {
+                step.status = PlannerStatus.BLOCKED
+                step.result = "Metode ditahan. Perlu bukti atau prasyarat baru."
+                if (step.action in setOf(ToolRegistry.WEB_SEARCH,ToolRegistry.WEB_OPEN) &&
+                    com.example.asu.llm.PayloadScope.of(currentTask.userGoal).local)
+                    step.failureSignal = FailureSignal.EXPORT_DENIED
+                val held = currentTask.copy(status=step.status,checkpoint=step.result,
+                    stepsJson=PlannerEntity.serializeSteps(steps))
+                checkpoint(held)
+                return@withContext resultFromPersistedState(task.taskId,held.checkpoint,null)
+            }
             // Capture an independent target state before dispatch so no-op actions
             // cannot be confused with a real deletion/write/commit.
             if (ToolRegistry.isTermuxBacked(step.action)) {
@@ -923,7 +940,9 @@ class MultiStepPlanner(
                     operationId = observationOperation.toString(),
                     attemptId = "1"
                 ) { awarenessLease ->
-                    val actionResult = screenBlock ?: (
+                    val actionResult = screenBlock ?: if (!eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
+                        ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
+                    else (
                         actionDispatchOverride?.invoke(
                             finalAction,
                             finalTarget,
@@ -1045,7 +1064,8 @@ class MultiStepPlanner(
                 }
             }
             // SMART RETRY: hanya openApp saat traversal lock timeout; aksi non-idempoten tidak diulang.
-            while (SmartRetryPolicy.shouldRetry(step, result)) {
+            while (SmartRetryPolicy.shouldRetry(step, result) &&
+                (currentTask.stageChainState.isBlank() || result.failureSignal==FailureSignal.BUSY)) {
                 step.retryCount += 1
                 step.result = "Lock eksekusi sedang sibuk; percobaan ulang ${step.retryCount}/${step.maxRetries.coerceIn(0, SmartRetryPolicy.MAX_RETRIES)}."
                 currentTask = currentTask.copy(
@@ -1065,7 +1085,9 @@ class MultiStepPlanner(
                 val retryScreenBlock = if (finalAction in UI_GUARDED_ACTIONS) {
                     guardScreen(finalAction, finalTarget, context, currentTask.userGoal)
                 } else null
-                if (retryScreenBlock != null) {
+                if (!eligible() || stale() || stopRequested(shouldStopBeforeNextStep)) {
+                    result = ActionResult(ActionStatus.REJECTED,"Prasyarat retry berubah.")
+                } else if (retryScreenBlock != null) {
                     result = retryScreenBlock
                 } else {
                     val retryObservationToken = if (needsScreenObservation(finalAction)) {
@@ -1131,7 +1153,8 @@ class MultiStepPlanner(
 
             // DYNAMIC REPLANNING: hanya pulihkan clickText ketika target memang tidak ada.
             // Tidak berlaku untuk typeText, klik yang gagal dieksekusi, aksi final, atau Termux.
-            if (!MessageContinuation.required(currentTask.userGoal, step) && DynamicReplanner.canReplan(step, result)) {
+            if (!MessageContinuation.required(currentTask.userGoal, step) && DynamicReplanner.canReplan(step, result) &&
+                result.failureSignal==FailureSignal.MISSING_LABEL && !safety.pending) {
                 val visibleTexts = actionExecutor.getCurrentScreenTexts()
                 if (visibleTexts.isNotEmpty()) {
                     val replanPrompt = DynamicReplanner.buildPrompt(
@@ -1140,7 +1163,21 @@ class MultiStepPlanner(
                         failureMessage = result.message,
                         visibleTexts = visibleTexts
                     )
-                    val modelAlternativeTarget = try {
+                    val local = DynamicReplanner.localAlternativeTarget(step.target,visibleTexts)
+                    // Reserve before a dynamic model call too. A new label must still
+                    // pass the screen, intent, owner and attempt guards.
+                    val state = currentTask.stageChainState.takeIf { it.isNotBlank() }?.let {
+                        StageChainStore.fromJson(JSONObject(it))
+                    }
+                    val modelAlternativeTarget = if (local!=null || state==null || state.repairsLeft<=0 ||
+                        state.recovery.entries.size>=8 || state.recovery.reserved) null else try {
+                        val failure = RecoveryPolicy.describe(currentTask,step.copy(status=PlannerStatus.FAILED,
+                            failureSignal=FailureSignal.MISSING_LABEL),false)
+                        val debit = state.copy(repairsLeft=state.repairsLeft-1,
+                            recovery=state.recovery.copy(entries=state.recovery.entries+failure))
+                        currentTask = currentTask.copy(stageChainState=StageChainStore.toJson(debit).toString())
+                        checkpoint(currentTask)
+                        verifyOwner()
                         val suggestion = aiBrain.thinkForGoal(currentTask.userGoal, replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION) {
                             !stale() && shouldStopBeforeNextStep?.invoke() != true
                         }
@@ -1151,10 +1188,11 @@ class MultiStepPlanner(
                         Log.w(TAG, "Dynamic replanning AI tidak tersedia; mencoba pemetaan label lokal yang konservatif", e)
                         null
                     }
-                    val alternativeTarget = modelAlternativeTarget
-                        ?: DynamicReplanner.localAlternativeTarget(step.target, visibleTexts)
+                    val alternativeTarget = local ?: modelAlternativeTarget
 
-                    if (alternativeTarget != null && !GoalCoveragePolicy.isSendControl(alternativeTarget)) {
+                    if (alternativeTarget != null && !GoalCoveragePolicy.isSendControl(alternativeTarget) &&
+                        eligible() && !stale() && !stopRequested(shouldStopBeforeNextStep) &&
+                        RecoveryPolicy.permits(context,currentTask.userGoal,safety,step.copy(target=alternativeTarget))) {
                         val originalTarget = step.target
                         step.target = alternativeTarget
                         step.retryCount += 1
@@ -1262,6 +1300,8 @@ class MultiStepPlanner(
                 persistInterruptedAction(context, currentTask, steps, index, totalSteps)
                 throw LostCheckpoint()
             }
+            step.failureSignal = if (result.missingBeforeLaunch && finalAction==ToolRegistry.OPEN_APP &&
+                result.status==ActionStatus.FAILED) FailureSignal.MISSING_HANDLER else result.failureSignal
             lastResult = result
 
             when (result.status) {
@@ -1966,7 +2006,7 @@ class MultiStepPlanner(
             return ActionResult(
                 ActionStatus.FAILED,
                 "Teks \"$target\" tidak ditemukan pada layar aplikasi aktif setelah INSPECT Quick Settings. Gunakan hanya label yang benar-benar terlihat.",
-                action = action, target = target, packageName = digest.packageName
+                action = action, target = target, packageName = digest.packageName, failureSignal = FailureSignal.MISSING_LABEL
             )
         }
         return null
