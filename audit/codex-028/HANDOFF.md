@@ -1,3 +1,14 @@
+# Serah terima WO-028-R1 · READY_FOR_INDEPENDENT_AUDIT
+
+Branch codex/asu-takeover-001, [Draft PR #1](https://github.com/zuk82/misc-dat-731/pull/1). Tunggu audit independen. WO-029 belum dimulai. ACC-01 OFF dan V12 milik Owner.
+
+- Baseline produksi 320b10e252d2b12e2b903644ca8e23ace450519b. Beku 38c69f6 dengan penyesuaian harness sebelum baseline 148e5ea. Pengukuran baseline 4712796.
+- Kandidat awal b6618a8dec5e88b739d8a4ab66c462ecc3d2e45e dan checkpoint 1098b536c75cc8ef2019bdaa095317b5beeef91c. #79 gagal API 29. Reproduksi 942f354.
+- Implementasi R1 dan sumber teruji ed1ad9ea9a6cd11dfeeb0a347e2bc3e284e9eb34. [CI #80](https://github.com/zuk82/misc-dat-731/actions/runs/52573151418) berhasil. Hanya audit/codex-028 berubah setelahnya. HEAD penyerahan tercatat eksplisit di Draft PR dan DISTRIBUTION.txt dalam ZIP. Pada klon serah terima gunakan git rev-parse HEAD.
+- Dua dispatch total, satu tersisa. Jangan pakai tanpa kebutuhan. Bandingkan APK debug dengan apk.txt dan manifest enam artefak GitHub. Kunci penanda tangan tidak disertakan.
+- Tinjau khusus CAS sebelum pesan, potensi kehilangan notifikasi saat proses mati dan batas cakupan AC01–AC13. [Reproduksi](README.md), [analisis](ENGINEERING.md) dan [regresi](REGRESSION_SUMMARY.md).
+
+## Catatan historis sebelum R1, sudah digantikan
 # WO-028
 Branch codex/asu-takeover-001, Draft #1. Check STATUS.md and git log. Verify sha256sum -c audit/codex-028/CH28.sha256 from root. Run Challenge28Test on WO-027 before production edits. Preserve tests and SQLite partitions, fresh OFF and V12 owner. Never merge or release.
 Valid baseline 148e5ea after initializing fixture profile, observable dependency and concurrent decisions on the Robolectric event loop. No production edits. Recheck CH28.sha256 before final paired run.

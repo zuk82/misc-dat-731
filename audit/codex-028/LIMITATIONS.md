@@ -1,0 +1,7 @@
+# Batas penilaian
+
+- Naskah AC01–AC13 awal tidak ditemukan pada checkout 1098b53 atau dalam instruksi R1. ACCEPTANCE_MATRIX.tsv mengelompokkan bukti menjadi tiga belas area menurut mandat lanjutan. Penomoran adalah pemetaan kerja. Auditor perlu mencocokkan rumusan aslinya sebelum menyatakan penerimaan formal.
+- CH28 memakai 27 kasus internal dengan 22 kasus pengembangan dan lima variasi akhir. Tidak ada pengujian buta, korpus privat, perangkat fisik, pengukuran baterai, audio fisik, provider cloud komersial atau pengamatan 24 jam. Recovery dengan bantuan tambahan pengguna tidak diukur. Tidak ada klaim sembilan rute diuji langsung pada perangkat secara terpisah.
+- Panggilan dan byte dihitung pada batas proposal sintetis. Biaya uang, token serta transport tidak diketahui. Pengukuran penyimpanan hanya mencakup penulisan baris planner dan puncak ukuran checkpoint. Database lain, pembacaan dan write amplification tidak dihitung.
+- Jaminan publikasi tunggal berlaku pada snapshot terkelola yang sama. Saat proses mati di antara CAS dan callback, notifikasi bisa hilang. Status pekerjaan yang tersimpan dapat diperiksa. Efek UNKNOWN tetap memerlukan bukti baru yang sah. Pemeriksaan, pemulihan atau laporan tidak memberikan izin eksekusi.
+- ACC-01 tetap OFF pada instalasi baru. V12 dan kebijakan F-10 tetap di bawah kewenangan Owner. Tidak ada merge, rilis, atau pekerjaan WO-029. Sertifikat debug khusus runner dapat berbeda dari instalasi lama. Jangan menghapus data pengguna untuk memasang APK ini.
