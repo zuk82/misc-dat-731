@@ -18,6 +18,8 @@ import com.example.asu.llm.GoalFrame.Op
 internal class Countdown(private val now: () -> Long = { SystemClock.elapsedRealtime() }) {
     private data class Clock(val owner: ExecutionControl.Ticket, val start: Long, val end: Long, val minutes: Int, val identity: Identity)
     val strategy = ReadStrategy(now)
+    // An in-process adapter, never supplied by a planner or a provider.
+    internal var draftAdapter: (LocalProjection.Input) -> LocalProjection.Input = { it }
     internal var observer: LocalObserver? = null
     @Volatile private var clock: Clock? = null
         set(value) {
@@ -93,6 +95,19 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             val actual = if (entry.resource=="clock" && value.state==State.VERIFIED)
                 clock?.identity ?: id.copy(version=id.version+1) else id
             val receipt = plan.record(entry,actual,value.state==State.VERIFIED,value.attempted)
+            if (value.value!=null && receipt.verified) {
+                val sample=value.observation
+                val raw=sample?.forUse(com.example.asu.awareness.DeviceObservation.Use.DECISION)
+                val observed=when(raw) {
+                    is com.example.asu.awareness.DeviceFacts.Battery -> "${raw.percent}%".takeIf { entry.node.task.op==Op.POWER }
+                    is com.example.asu.awareness.DeviceFacts.Media -> "${raw.level}/${raw.maximum}".takeIf {
+                        entry.node.task.op in setOf(Op.MEDIA_LEVEL,Op.VOLUME)
+                    }
+                    else -> value.value.takeIf { sample==null && entry.node.task.op in setOf(
+                        Op.CALC,Op.POWER,Op.MEDIA_LEVEL,Op.STORAGE,Op.VOLUME) }
+                }
+                if (observed==value.value) plan.publish(entry,receipt,observed,sample?.observedAt ?: now())
+            }
             if (value.state==State.UNKNOWN) uncertain += entry.resource
             return value.copy(receipt=receipt).also { trace(entry,actual,Phase.EVIDENCE,it) }
         }
@@ -225,10 +240,15 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 }
                 task.op == Op.NOTE -> {
                     trace(entry,id,Phase.ADAPTER)
-                    val source = node.dataSource
-                    val body = if (source == null) task.value else results[source-1].value
-                    if (body == null) held("Draf ditahan. Langkah $source belum memberikan nilai yang dapat dicatat.")
-                    else Outcome(State.VERIFIED,"Draf di Chat saja • $body\nBelum disimpan ke aplikasi catatan atau dikirim.")
+                    val expected = plan.input(entry)
+                    val input = expected?.let(draftAdapter)
+                    val body = if (node.dataSource==null) task.value else input?.body
+                    when {
+                        body.isNullOrBlank() || !current() || !permitted(task) ||
+                            node.dataSource!=null && (input==null || !plan.accept(entry,input,now())) ->
+                            held("Draf ditahan. Nilai atau sumber belum terverifikasi.",Hold.DEPENDENCY)
+                        else -> Outcome(State.VERIFIED,"Draf di Chat saja • $body\nBelum disimpan ke aplikasi catatan atau dikirim.")
+                    }
                 }
                 task === revising -> {
                     trace(entry,id,Phase.ADAPTER)

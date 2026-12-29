@@ -170,23 +170,11 @@ private object GoalClauses {
             spans += offsets[first]..offsets[first+part.lastIndex]
             val parsed = parsePart(part)
             val noteInput = parsed.op == Op.NOTE && QuotedContent.segments(part).isEmpty()
-            val named = if (noteInput) when (parsed.value.lowercase()) {
-                "hasil hitungan","hasil perhitungan" -> Op.CALC
-                "hasil baterai" -> Op.POWER
-                "hasil penyimpanan" -> Op.STORAGE
-                "hasil volume media" -> Op.MEDIA_LEVEL
-                else -> null
-            } else null
-            val adjacent = noteInput && parsed.value.lowercase() in setOf("hasil","hasilnya","hasil tadi")
-            val data = when {
-                named != null -> tasks.indices.singleOrNull { tasks[it].op == named && !tasks[it].denied }?.plus(1)
-                adjacent ->
-                    tasks.size.takeIf { it > 0 }
-                else -> null
-            }
+            val link = if (noteInput) NoteReference.resolve(parsed.value,tasks) else null
+            val data = link?.source
             tasks += parsed.copy(dependency=data ?: dependency, after=dependency,
                 denied=parsed.denied || coordinatedDenial,
-                missing=if ((named != null || adjacent) && data == null) "sumber hasil" else parsed.missing,
+                missing=if (link != null && data == null) "sumber hasil" else parsed.missing,
                 reference=if (data != null) "result" else parsed.reference)
             dependency = null
         }
