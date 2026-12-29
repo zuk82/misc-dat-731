@@ -115,9 +115,12 @@ internal class StrategyBook(
     // An alternative that stopped working loses priority, including in the undo slot.
     fun invalidate(base: Snapshot, method: Method, valid: () -> Boolean) {
         locked { s ->
-            if (base.file==path && base.owner==scope && s.version==base.version && s.enabled && valid()) {
-                save(Snapshot(s.version+1,true,s.current.filterNot { it.method==method },
-                    s.previous.filterNot { it.method==method }),valid)
+            // locked() performs one current read. A change to the other family
+            // need not invalidate this decision. Never match a relearned hint.
+            val failed = base.current.singleOrNull { it.method==method } ?: return@locked
+            if (base.file==path && base.owner==scope && s.enabled && failed in s.current && valid()) {
+                save(Snapshot(s.version+1,true,s.current.filterNot { it==failed },
+                    s.previous.filterNot { it==failed }),valid)
             }
         }
     }
