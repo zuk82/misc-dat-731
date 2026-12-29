@@ -1,0 +1,2 @@
+R1 host generator exact_prefix=true identical_suffix_added_twice=true other_unchanged=true
+R1 host external_change_exit_zero=true suffix_insufficient=true partial_mismatch=true
