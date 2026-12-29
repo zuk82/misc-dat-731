@@ -1313,7 +1313,7 @@ class MultiStepPlanner(
                         actionStartedAt = actionStartedAt,
                         observedAt = System.currentTimeMillis(),
                         actionPackage = preActionDigest?.packageName
-                    )
+                    )?.let { PlannerCompletionPolicy.bind(it,context,currentTask) }
                     if (outcomeEvidence != null) {
                         step.outcomeEvidence = outcomeEvidence.toJson().toString()
                     }
@@ -1658,7 +1658,7 @@ class MultiStepPlanner(
             currentTask.userGoal, steps, currentTask.taskId, priorDraftAvailable = stageLedger.draftProven
         ) + stageLedger.provenOutcomes
         val missingOutcomes = requiredOutcomes - provenOutcomes
-        val needsVerification = PlannerCompletionPolicy.needsVerification(steps,currentTask.userGoal,currentTask.taskId)
+        val needsVerification = PlannerCompletionPolicy.pending(context,currentTask,steps)
 
         // A stage that still wants continuation, or still needs a read-only
         // verification step, is progress, not terminal goal completion. Persist the
@@ -1798,6 +1798,7 @@ class MultiStepPlanner(
 
     private suspend fun persistVerifiedPlannerExperience(context: Context, task: PlannerEntity, steps: List<PlanStep>) {
         val memory = memoryManager ?: return
+        if (PlannerCompletionPolicy.pending(context,task,steps)) return
         if (GoalCoveragePolicy.requiredOutcomes(task.userGoal).isEmpty()) return
         val scope = try { UserPrefs(context).currentChatHistoryScope() } catch (_: Exception) { null } ?: return
         for (step in steps) {
@@ -2415,7 +2416,7 @@ class MultiStepPlanner(
                 reconcileSteps = false
             )
         }
-        if (PlannerCompletionPolicy.needsVerification(strictSteps,task.userGoal,task.taskId)) {
+        if (PlannerCompletionPolicy.pending(context,task,strictSteps)) {
             return reconcileTerminalNonSuccess(
                 task = task,
                 context = context,
@@ -2693,9 +2694,9 @@ class MultiStepPlanner(
     ): List<PlannerEntity> = taskRecoveryCoordinator.recoverInterruptedTasks(termuxJobLookup)
 
 
-    internal suspend fun recoverOwned(admitted: (PlannerEntity) -> Boolean,
+    internal suspend fun recoverOwned(context: Context, admitted: (PlannerEntity) -> Boolean,
         lookup: suspend (String, String) -> TermuxJobEntity?) =
-        taskRecoveryCoordinator.recoverInterruptedTasks(lookup, admitted)
+        taskRecoveryCoordinator.recoverInterruptedTasks(lookup, admitted, context)
 
     suspend fun pruneOldHistory(keep: Int = HISTORY_RETENTION): Int =
         queueCoordinator.pruneOldHistory(keep)

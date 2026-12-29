@@ -33,7 +33,8 @@ internal data class OutcomeEvidence(
     val reason: String = "",
     val detail: String = "",
     /** v2 binds the evidence to the authoritative user mandate, not only the step. */
-    val goalFingerprint: String = ""
+    val goalFingerprint: String = "",
+    val operationBinding: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("version", version)
@@ -49,6 +50,7 @@ internal data class OutcomeEvidence(
         put("reason", reason)
         put("detail", detail)
         put("goalFingerprint", goalFingerprint)
+        if (operationBinding.isNotEmpty()) put("operationBinding", operationBinding)
     }
 
     companion object {
@@ -77,7 +79,8 @@ internal data class OutcomeEvidence(
                     valid = json.optBoolean("valid", false),
                     reason = json.optString("reason", ""),
                     detail = json.optString("detail", ""),
-                    goalFingerprint = json.optString("goalFingerprint", "")
+                    goalFingerprint = json.optString("goalFingerprint", ""),
+                    operationBinding = json.optString("operationBinding", "")
                 )
             } catch (_: Exception) {
                 null
@@ -343,7 +346,8 @@ internal object OutcomeEvidencePolicy {
         // Source binding is part of the contract: a Termux step can only be proven
         // by an independent target probe, and a data change only by provider read.
         // This also rejects legacy records created before this hardening.
-        if (ToolRegistry.isTermuxBacked(step.action) && evidence.source != SOURCE_TERMUX_INDEPENDENT) return false
+        if (ToolRegistry.isTermuxBacked(step.action) &&
+            (evidence.source != SOURCE_TERMUX_INDEPENDENT || evidence.target != step.target)) return false
         if (outcomes.contains(GoalCoveragePolicy.RequiredOutcome.COMMIT) &&
             GoalCoveragePolicy.commitKind(goal, step) == GoalCoveragePolicy.CommitKind.DATA_CHANGE &&
             evidence.source != SOURCE_PERSISTENCE_PROVIDER
@@ -862,6 +866,9 @@ internal object OutcomeEvidencePolicy {
             .distinct()
 
     private fun actionFingerprint(step: PlanStep): String =
+        if (ToolRegistry.isTermuxBacked(step.action)) MandateEvidence.sha256(
+            JSONArray(listOf(step.stepId,step.action,step.target,step.details,step.verifyText)).toString()
+        ) else
         normalize("${step.stepId}|${step.action}|${step.target}|${step.verifyText}")
 
     private fun goalFingerprint(goal: String): String {

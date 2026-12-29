@@ -50,7 +50,8 @@ internal class PlannerAsyncResultCoordinator(
         // A late gesture result cannot resolve an uncertain send. Preserve the
         // original checkpoint, including the dispatch fence and cancellation state.
         if (task.status == PlannerStatus.RESULT_UNKNOWN &&
-            MessageContinuation.required(task.userGoal, step)) return@withContext null
+            (MessageContinuation.required(task.userGoal, step) ||
+                com.example.asu.executor.ToolRegistry.isTermuxBacked(step.action))) return@withContext null
 
         // A completed Accessibility gesture is not proof of its app-level effect.
         // Keep the same post-condition guard as the synchronous execution path.
@@ -71,7 +72,7 @@ internal class PlannerAsyncResultCoordinator(
         // authoritative reader (including context == null) the outcome is unknown.
         val independentEvidence = when {
             nextStepStatus != PlannerStatus.SUCCEEDED -> null
-            dataChange -> capturedEvidence
+            dataChange || com.example.asu.executor.ToolRegistry.isTermuxBacked(step.action) -> capturedEvidence
             else -> capturedEvidence ?: effectiveResult.evidence
         }
         val evidenceActionAt = when (independentEvidence) {
@@ -94,7 +95,7 @@ internal class PlannerAsyncResultCoordinator(
                 actionEvidence = independentEvidence,
                 actionStartedAt = evidenceActionAt,
                 observedAt = evidenceObservedAt
-            )
+            )?.let { PlannerCompletionPolicy.bind(it,context,task) }
         } else null
         if (outcomeEvidence != null) {
             step.outcomeEvidence = outcomeEvidence.toJson().toString()

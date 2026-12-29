@@ -63,6 +63,7 @@ import com.example.asu.planner.PlannerEntity
 import com.example.asu.planner.PlannerExecutionEvent
 import com.example.asu.planner.PlannerResultSemantics
 import com.example.asu.planner.PlannerStatus
+import com.example.asu.planner.PlannerCompletionPolicy
 import com.example.asu.policy.ActionApprovalManager
 import com.example.asu.policy.ActionApprovalNotifier
 import com.example.asu.policy.Policy
@@ -160,7 +161,7 @@ class AsuChatOrchestrator(
 
     /** Reconcile interrupted work through the same planner instance used by live UI tasks. */
     suspend fun recoverInterruptedTasks(context: Context): List<PlannerEntity> =
-        multiStepPlanner.recoverOwned({ ManagedPlan.admitted(context, it) }) { taskId, stepId ->
+        multiStepPlanner.recoverOwned(context, { ManagedPlan.admitted(context, it) }) { taskId, stepId ->
             val row = plannerDao.getTask(taskId) ?: return@recoverOwned null
             val step = row.parseStepsStructural()?.getOrNull(row.currentStepIndex) ?: return@recoverOwned null
             if (step.stepId != stepId || step.status !in setOf(PlannerStatus.WAITING_RESULT,PlannerStatus.RUNNING) ||
@@ -495,12 +496,15 @@ class AsuChatOrchestrator(
         if (!prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(id)
     }
 
-    private suspend fun postAi(listener: ChatOrchestratorListener, msg: String, speak: Boolean = false) {
-        withContext(Dispatchers.Main) {
+    private suspend fun postAi(listener: ChatOrchestratorListener, msg: String, speak: Boolean = false,
+                               current: () -> Boolean = { true }) {
+        val sent = withContext(Dispatchers.Main) {
+            if (!current()) return@withContext false
             listener.onAiMessageAdded(msg)
-            if (speak) listener.onSpeechRequested(msg)
+            if (speak && current()) listener.onSpeechRequested(msg)
+            true
         }
-        persistConversationMessage("ai", msg)
+        if (sent && current()) persistConversationMessage("ai", msg)
     }
 
     /**
@@ -565,7 +569,7 @@ class AsuChatOrchestrator(
                     if (canContinueStage) {
                         status = terminalFailure.status
                         effectiveGoalState = when {
-                            StageFollowUp.needsVerification(reconciledSteps) ->
+                            reconciled != null && PlannerCompletionPolicy.pending(context,reconciled,reconciledSteps) ->
                                 GoalExecutionState.VERIFICATION_PENDING
                             wantsContinue -> GoalExecutionState.STAGE_COMPLETED_PENDING_CONTINUATION
                             else -> PlannerResultSemantics.stateForPersistedTask(reconciled)
@@ -577,8 +581,6 @@ class AsuChatOrchestrator(
                     }
                 } else {
                     effectiveGoalState = when {
-                        StageFollowUp.needsVerification(taskSnapshot.parseSteps()) ->
-                            GoalExecutionState.VERIFICATION_PENDING
                         wantsContinue -> GoalExecutionState.STAGE_COMPLETED_PENDING_CONTINUATION
                         else -> GoalExecutionState.GOAL_VERIFIED
                     }
@@ -602,14 +604,19 @@ class AsuChatOrchestrator(
             val chainProven = stageProven + if (evidenceMatches) ledger.provenOutcomes else emptySet()
             val chainProvenNames = chainProven.map { it.name }.toSet()
             val missingProven = GoalCoveragePolicy.missingProvenOutcomes(goal, chainProven)
-            val needsVerification = StageFollowUp.needsVerification(steps)
+            val needsVerification = PlannerCompletionPolicy.pending(context,taskSnapshot,steps)
             // A successful stage is not a successful goal. The planner persists SUCCEEDED
             // only for a verified terminal goal; provisional stages stay RESULT_UNKNOWN.
             val goalVerified = effectiveGoalState == GoalExecutionState.GOAL_VERIFIED &&
                 status == PlannerStatus.SUCCEEDED &&
                 taskSnapshot.status == PlannerStatus.SUCCEEDED &&
                 !wantsContinue && missingProven.isEmpty() && !needsVerification
-            if (plannerDao.getTask(taskId) != taskSnapshot) return
+            if (plannerDao.getTask(taskId) != taskSnapshot || !ExecutionControl.valid(context,stageTicket) ||
+                !ManagedPlan.admitted(context,taskSnapshot) || prefs.recoveryScope() != stageOwner) return
+            val publicationRow = taskSnapshot
+            fun mayPublish() = ExecutionControl.valid(context,stageTicket) &&
+                !stageChainJobs.isStopRequested(chainId) && ManagedPlan.admitted(context,publicationRow) &&
+                (!goalVerified || !PlannerCompletionPolicy.pending(context,publicationRow,steps))
             if (awaited) {
                 val summary = taskSnapshot?.errorSummary.orEmpty()
                 postAi(listener, when {
@@ -626,7 +633,7 @@ class AsuChatOrchestrator(
                     status == PlannerStatus.RESULT_UNKNOWN ->
                         "⚠️ Hasil tahap $stage tidak dapat dipastikan; tidak diulang otomatis. ${Redactor.redact(summary)}"
                     else -> "ℹ️ Tahap $stage berhenti dengan status $status."
-                })
+                }, current = ::mayPublish)
             }
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
@@ -634,7 +641,7 @@ class AsuChatOrchestrator(
             }
             val kind = StageFollowUp.decide(
                 status, wantsContinue, stage, repairsLeft,
-                StageFollowUp.needsVerification(steps), StageFollowUp.hasUnknownStep(steps), checksLeft,
+                needsVerification, StageFollowUp.hasUnknownStep(steps), checksLeft,
                 effectiveGoalState
             )
             if (kind == StageFollowUp.Kind.VERIFY_BLOCKED) {
@@ -678,7 +685,7 @@ class AsuChatOrchestrator(
                     return
                 }
                 if (!awaited && goalVerified) {
-                    postAi(listener, ChatExecutionFeedback.goalVerified("Tujuan pengguna telah terpenuhi."))
+                    postAi(listener, ChatExecutionFeedback.goalVerified("Tujuan pengguna telah terpenuhi."), current = ::mayPublish)
                 }
                 // Failed/cancelled terminal stages cannot leave an unconsumed D operation spendable.
                 if (status in setOf(PlannerStatus.CANCELLED, PlannerStatus.FAILED, PlannerStatus.BLOCKED)) {
@@ -2479,12 +2486,18 @@ class AsuChatOrchestrator(
                         throw error
                     }
 
-                    val doneSteps = plannerDao.getTask(task.taskId)?.parseSteps().orEmpty()
+                    val completedRow = plannerDao.getTask(task.taskId)
+                    val doneSteps = completedRow?.parseStepsStrict().orEmpty()
+                    val pendingProof = completedRow == null || doneSteps.isEmpty() ||
+                        PlannerCompletionPolicy.pending(context,completedRow,doneSteps)
                     val goalVerified = planResult.goalState == GoalExecutionState.GOAL_VERIFIED &&
-                        planResult.status == PlannerStatus.SUCCEEDED && planResult.goalVerified
+                        planResult.status == PlannerStatus.SUCCEEDED && planResult.goalVerified &&
+                        completedRow?.status == PlannerStatus.SUCCEEDED && completedRow.userGoal == task.userGoal &&
+                        !pendingProof && doneSteps.all { it.status == PlannerStatus.SUCCEEDED } &&
+                        ManagedPlan.admitted(context,completedRow) && currentTurn()
                     val finalMsg = when {
-                        goalVerified && StageFollowUp.needsVerification(doneSteps) ->
-                            ChatExecutionFeedback.planAwaitingVerification(planResult.message)
+                        planResult.goalVerified && !goalVerified ->
+                            ChatExecutionFeedback.planAwaitingVerification("Bukti atau izin tidak lagi sesuai.")
                         goalVerified ->
                             ChatExecutionFeedback.goalVerified(planResult.message)
                         planResult.goalState == GoalExecutionState.STAGE_COMPLETED_PENDING_CONTINUATION ->
@@ -2497,12 +2510,11 @@ class AsuChatOrchestrator(
                             ChatExecutionFeedback.planResult(planResult.status, planResult.message)
                     }
 
-                    withContext(Dispatchers.Main) {
-                        listener.onAiMessageAdded(finalMsg)
-                        listener.onSpeechRequested(finalMsg)
-                    }
-                    persistConversationMessage("ai", finalMsg)
-                    if (goalVerified) {
+                    fun publishable() = currentTurn() && (!goalVerified ||
+                        (completedRow != null && ManagedPlan.admitted(context,completedRow) &&
+                            !PlannerCompletionPolicy.pending(context,completedRow,doneSteps)))
+                    postAi(listener, finalMsg, speak = true, current = ::publishable)
+                    if (goalVerified && publishable()) {
                         val findings = plannerDao.getTask(task.taskId)?.parseSteps().orEmpty()
                             .filter { it.action == ToolRegistry.WEB_SEARCH && it.status == PlannerStatus.SUCCEEDED && it.result.isNotBlank() }
                             .joinToString("\n\n") { it.result }
@@ -2512,7 +2524,7 @@ class AsuChatOrchestrator(
                         planResult.status == PlannerStatus.WAITING_APPROVAL ||
                         StageFollowUp.decide(
                             planResult.status, wantsContinue, 1, StageFollowUp.MAX_REPAIRS,
-                            StageFollowUp.needsVerification(doneSteps), StageFollowUp.hasUnknownStep(doneSteps),
+                            pendingProof, StageFollowUp.hasUnknownStep(doneSteps),
                             StageFollowUp.MAX_CHECKS, planResult.goalState
                         ) != StageFollowUp.Kind.NONE
 

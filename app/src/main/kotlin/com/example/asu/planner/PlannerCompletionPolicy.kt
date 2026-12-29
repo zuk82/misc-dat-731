@@ -69,6 +69,35 @@ internal object PlannerCompletionPolicy {
             last.action == ToolRegistry.RUN_TESTS)
     }
 
+    // A saved shell proof belongs to one authorization and one task incarnation.
+    // Revalidation never dispatches a command or acquires another permission.
+    private fun binding(context: android.content.Context, task: PlannerEntity): String? {
+        val ticket = com.example.asu.ExecutionControl.ticket(context)
+        if (!com.example.asu.ExecutionControl.valid(context,ticket) ||
+            !com.example.asu.termux.TermuxBridge.permissionCurrent(context)) return null
+        val owner = ticket.owner ?: return null
+        return MandateEvidence.sha256(org.json.JSONArray(listOf(owner,ticket.revision,
+            task.taskId,task.createdAt,task.userGoal)).toString())
+    }
+
+    fun bind(evidence: OutcomeEvidence, context: android.content.Context?, task: PlannerEntity): OutcomeEvidence {
+        if (context == null || evidence.source != OutcomeEvidencePolicy.SOURCE_TERMUX_INDEPENDENT ||
+            context.applicationContext !is android.app.Application) return evidence
+        val key = binding(context,task)
+            ?: return evidence.copy(valid=false,reason="Izin atau sesi Termux berubah.")
+        return evidence.copy(operationBinding=key)
+    }
+
+    fun pending(context: android.content.Context, task: PlannerEntity, steps: List<PlanStep>): Boolean {
+        if (needsVerification(steps,task.userGoal,task.taskId)) return true
+        val proofs = steps.filter { ToolRegistry.isTermuxBacked(it.action) && it.status == PlannerStatus.SUCCEEDED }
+            .mapNotNull { OutcomeEvidence.fromJson(it.outcomeEvidence) }
+            .filter { it.source == OutcomeEvidencePolicy.SOURCE_TERMUX_INDEPENDENT }
+        if (proofs.isEmpty() || context.applicationContext !is android.app.Application) return false
+        val expected = binding(context,task) ?: return true
+        return proofs.any { it.operationBinding != expected }
+    }
+
     fun isReadOnlyPlan(steps: List<PlanStep>): Boolean =
         steps.isNotEmpty() && steps.all { isReadOnlyStep(it) }
 

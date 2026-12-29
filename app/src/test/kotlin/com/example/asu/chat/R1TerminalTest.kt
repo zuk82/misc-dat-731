@@ -39,16 +39,14 @@ class R1TerminalTest {
         val old=TermuxJobDispatcherRegistry.dispatcher
         TermuxJobDispatcherRegistry.dispatcher=com.example.asu.data.TermuxJobManagerAdapter
         try {
-        val result=ActionExecutor().executeDeveloperAppend(path,"x",ctx,"append","s")
-        TermuxJobManager.awaitPendingCallbacksForTest()
-        val jobs=db.termuxJobDao().getRecentJobs()
-        println("R1 append rows=${jobs.size} state=${jobs.firstOrNull()?.status}")
-        println("R1 append adapter=${result.status} bridge=false")
-        check(shadow.nextStartedService==null && jobs.isEmpty())
-        check(result.status==ActionStatus.REJECTED && result.message.contains("appendFile"))
-    }
-
-        finally {
+            val result=ActionExecutor().executeDeveloperAppend(path,"x",ctx,"append","s")
+            TermuxJobManager.awaitPendingCallbacksForTest()
+            val jobs=db.termuxJobDao().getRecentJobs()
+            println("R1 append rows=${jobs.size} state=${jobs.firstOrNull()?.status}")
+            println("R1 append adapter=${result.status} bridge=false")
+            check(shadow.nextStartedService==null && jobs.isEmpty())
+            check(result.status==ActionStatus.REJECTED && result.message.contains("appendFile"))
+        } finally {
             TermuxJobDispatcherRegistry.dispatcher=old
             AppDatabase.setInstanceForTest(null)
             db.close()
@@ -64,6 +62,8 @@ class R1TerminalTest {
             val second=AppDatabase.create(ctx,"attempts.db",true)
             try { check(TermuxJobManager.binding(second,row)==first) } finally { second.close() }
             val dao=db.termuxJobDao()
+            check(dao.insertJob(row)==-1L)
+            check(TermuxJobManager.binding(db,row)==first)
             dao.deleteJobById(row.jobId)
             check(dao.insertJob(row)>0)
             val stale=TermuxJobManager.binding(db,row)
@@ -128,6 +128,36 @@ class R1TerminalTest {
             val claims=msgs.count { "Tujuan selesai" in it }
             println("R1 reopened=${row.status} claims=$claims messages=${msgs.size}")
             check(row.status=="SUCCEEDED" && claims==1 && sends==1 && effects==1 && probes==4)
+            val completed=row.parseSteps().single()
+            suspend fun held(label:String,step:PlanStep=completed, candidate:PlannerEntity=row) {
+                val input=candidate.copy(stepsJson=PlannerEntity.serializeSteps(listOf(step)))
+                dao.insertOrUpdateTask(input)
+                msgs.clear()
+                chat.withCurrentConversationScope {
+                    chat.runStageFollowUp("t",1,"t","SUCCEEDED",goal,false,1,0,0,"",ctx,listener)
+                }
+                val stored=requireNotNull(dao.getTask("t"))
+                check(msgs.none { "Tujuan selesai" in it })
+                check(stored.status!="SUCCEEDED") { label }
+                check(probes==4 && effects==1 && sends==1)
+                println("R1 negative $label status=${stored.status} claims=0")
+            }
+            held("target",completed.copy(target="rm ~/Fixture.bin"))
+            held("process",completed.copy(outcomeEvidence=""))
+            held("failed",completed.copy(status=PlannerStatus.FAILED))
+            held("revision",candidate=row.copy(createdAt=row.createdAt-1))
+            val old=System.currentTimeMillis()-3_600_000
+            held("expired",completed.copy(outcomeEvidence=org.json.JSONObject(completed.outcomeEvidence)
+                .put("actionAt",old-100).put("observedAt",old).toString()))
+            shadow.denyPermissions(permission)
+            held("revoked")
+            shadow.grantPermissions(permission)
+            check(prefs.rotateChatHistorySession())
+            held("session")
+            dao.insertOrUpdateTask(row.copy(status=PlannerStatus.RUNNING))
+            check(chat.recoverInterruptedTasks(ctx).single().status==PlannerStatus.RESULT_UNKNOWN)
+            check(chat.recoverInterruptedTasks(ctx).isEmpty())
+            check(sends==1 && probes==4 && effects==1)
         } finally { db.close(); ctx.deleteDatabase(name); target.delete() }
     }
 }

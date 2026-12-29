@@ -229,6 +229,54 @@ class ProviderDeviceTest {
             if (initial) identities.writeText(ids.joinToString("\n"))
             else check(ids == identities.readLines()) { "Experience identity mismatch. $diagnostic" }
         }
+        if (phase == "terminal-r1") {
+            val db = AppDatabase.getInstance(ctx)
+            val dao = db.plannerDao()
+            val id = "r1-terminal"
+            val file = "~/asu-r1-proof.txt"
+            val goal = "Hapus file $file di Termux"
+            val step = PlanStep("remove",goal,"runTermux","rm $file")
+            prefs.termuxSafeMode = false
+            try {
+                // Disposable AVD only. Never overwrite a pre-existing object.
+                val prepared = CompletableDeferred<ActionResult>()
+                val setup = executor.executeRunTermuxScript(ctx,
+                    "set -euC\n[ ! -e $file ] && [ ! -L $file ] || exit 42\nprintf R1 > $file",
+                    "Fixture R1","h09","prepare-r1") { prepared.complete(it) }
+                check(setup.isDispatched || prepared.isCompleted)
+                check(withTimeout(25000) { prepared.await() }.isSuccess)
+                val row = PlannerEntity(id,goal,PlannerStatus.READY,PlannerEntity.serializeSteps(listOf(step)),
+                    stageChainState=StageChainStore.toJson(ChainState(id,goal,false,1,0,0,"")).toString())
+                check(ManagedPlan.publish(db,ctx,row,prefs.currentChatHistoryScope()))
+                val planner = MultiStepPlanner(dao,actionExecutor=executor)
+                val result = planner.executeQueuedPlan(row,ctx)
+                check(result.status == PlannerStatus.WAITING_RESULT || result.goalVerified) { "R1 initial ${result.status}" }
+                withTimeout(45000) {
+                    chat.withCurrentConversationScope {
+                        chat.runStageFollowUp(id,1L,id,result.status,goal,false,1,0,0,"",ctx,listener)
+                    }
+                }
+                val saved = requireNotNull(dao.getTask(id))
+                val journal = jobs.getRecentJobs(30).filter { it.taskId == id }
+                val effects = journal.filter { it.stepId == step.stepId }
+                val checks = journal.filter { it.stepId.startsWith("remove:probe:") }
+                check(saved.status == PlannerStatus.SUCCEEDED && messages.size == 1 &&
+                    messages.single().contains("Tujuan selesai")) {
+                    "R1 stored=${saved.status} probes=${checks.size} mutations=${effects.size} publications=${messages.size}"
+                }
+                check(effects.single().exitCode == 0 && checks.size == 4 && journal.size == 5)
+                check(checks.single { it.stepId == "remove:probe:before" }.exitCode == 0)
+                check(checks.single { it.stepId == "remove:probe:after" }.exitCode == 1)
+                check(planner.validateTerminalSuccess(saved,ctx) == null)
+                check(jobs.getRecentJobs(30).filter { it.taskId == id } == journal)
+                val absent = runCommand("test -e $file","audit-r1")
+                check(absent.status == ActionStatus.FAILED && absent.exitCode == 1)
+            } finally {
+                prefs.termuxSafeMode=true
+                check(ModeStore(ctx).set(AsuMode.OFF))
+            }
+            return@runBlocking
+        }
         if (phase == "resume-read") {
             val db = AppDatabase.getInstance(ctx)
             val dao = db.plannerDao()

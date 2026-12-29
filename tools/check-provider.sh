@@ -151,6 +151,7 @@ resume_read() {
     instrument resume-read
 }
 scenario yesterday resume_read
+scenario terminal-r1 instrument terminal-r1
 # Observe the actual direct-exec child before interrupting either process.
 # A queued Room row alone is not evidence of external process start.
 fifo_child() {

@@ -16,7 +16,8 @@ internal class PlannerTaskRecoveryCoordinator(
 ) {
     suspend fun recoverInterruptedTasks(
         termuxJobLookup: (suspend (taskId: String, stepId: String) -> TermuxJobEntity?)? = null,
-        admitted: (PlannerEntity) -> Boolean = { true }
+        admitted: (PlannerEntity) -> Boolean = { true },
+        context: android.content.Context? = null
     ): List<PlannerEntity> = withContext(Dispatchers.IO) {
         val recovered = mutableListOf<PlannerEntity>()
         val activeTasks = plannerDao.getActiveTasks()
@@ -50,7 +51,12 @@ internal class PlannerTaskRecoveryCoordinator(
             ) ?: continue
             // (WO#6) The database write boundary is the only place a stale snapshot can be
             // rejected: a concurrent cancel, progress write or stage-chain clear must win.
-            val next = updated.honorStop(task)
+            val candidate = updated.honorStop(task)
+            val next = if (context != null && candidate.status == PlannerStatus.SUCCEEDED &&
+                PlannerCompletionPolicy.pending(context,candidate,candidate.parseSteps())) {
+                val reason = "Bukti lama tidak berlaku untuk sesi atau izin saat ini. Periksa target tanpa mengulang tindakan."
+                candidate.copy(status=PlannerStatus.RESULT_UNKNOWN,checkpoint=reason,errorSummary=reason)
+            } else candidate
             if (admitted(task) && !PlannerOwnership.active(task.taskId) && plannerDao.compareAndSet(task, next) == 1) recovered.add(next)
         }
         pruneOldHistory()

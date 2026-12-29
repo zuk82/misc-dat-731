@@ -872,7 +872,12 @@ class ActionExecutor(
         taskId: String = "",
         stepId: String = "",
         onAsyncResult: ((ActionResult) -> Unit)? = null
-    ): ActionResult = developerWorkspaceExecutor.executeAppend(path, content, context, taskId, stepId, onAsyncResult)
+    ): ActionResult = ActionResult(
+        ActionStatus.REJECTED,
+        "appendFile belum didukung oleh jalur Termux ini. Tidak ada perintah dikirim. " +
+            "Jika hasil sebelumnya belum pasti, periksa berkas dengan izin baca sebelum melanjutkan.",
+        action = ToolRegistry.APPEND_FILE, target = path
+    )
 
     fun executeDeveloperGit(
         workspace: String,

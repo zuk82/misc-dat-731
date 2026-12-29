@@ -48,6 +48,16 @@ class RollbackRowsTest {
             }
             check(db.plannerDao().getTask(key) == row) { "T40 $phase task $i changed" }
             check(db.termuxJobDao().getJobById(key) == job)
+            // One synthetic companion and eleven unbound legacy jobs travel through
+            // the same old APK. No job can become authorized by this fixture.
+            if (i == 0 && phase == "upgrade") {
+                db.openHelper.writableDatabase.execSQL(
+                    "INSERT INTO shell_attempt_v1(job_id,operation_key,attempt_no) VALUES (?,?,1)",
+                    arrayOf(key,"fixture-only"))
+            }
+            val binding = com.example.asu.data.TermuxJobManager.binding(db,job)
+            if (i == 0) check(binding?.key=="fixture-only" && binding.attempt==1L)
+            else check(binding == null)
             check(AttestationAuthority.binding(ctx,row)?.profile == scope.profileId)
             check(row.parseSteps().last().dependencies.single() == job.stepId)
             check(ManagedPlan.admitted(ctx,row))
@@ -80,6 +90,7 @@ class RollbackRowsTest {
             }
             check(db.plannerDao().getTask(row.taskId) == row) { "T40 mixed $state changed at $phase" }
             check(db.termuxJobDao().getJobById(row.taskId) == job)
+            check(com.example.asu.data.TermuxJobManager.binding(db,job) == null)
             check(AttestationAuthority.binding(ctx,row)?.profile == scope.profileId)
             check(row.parseSteps().last().dependencies.single() == job.stepId)
         }

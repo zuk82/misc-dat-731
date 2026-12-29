@@ -516,6 +516,18 @@ abstract class AppDatabase : RoomDatabase() {
                             job_id TEXT NOT NULL UNIQUE,
                             operation_key TEXT NOT NULL,
                             attempt_no INTEGER NOT NULL)""")
+                        // Also survive writes from the v18 rollback APK. REPLACE may
+                        // bypass DELETE triggers. An ignored INSERT must keep its binding.
+                        db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_remove_v1
+                            AFTER DELETE ON termux_jobs BEGIN
+                            DELETE FROM shell_attempt_v1 WHERE job_id=OLD.jobId;
+                            END""")
+                        db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_reset_v1
+                            AFTER INSERT ON termux_jobs BEGIN
+                            DELETE FROM shell_attempt_v1 WHERE job_id=NEW.jobId;
+                            END""")
+                        db.execSQL("""DELETE FROM shell_attempt_v1 WHERE NOT EXISTS
+                            (SELECT 1 FROM termux_jobs WHERE jobId=shell_attempt_v1.job_id)""")
                     }
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         // Only a genuinely new DB receives the historical default grant.

@@ -182,7 +182,14 @@ newH09 = {"app\tcom.example.asu.termux.H09ReliabilityTest\t"+case for case in
           ("rollbackRace","unrelatedRead","maskedRecovery","evidenceTarget","monitorStop","cancelAndFence")}
 newH09.update("app\tcom.example.asu.termux.ScriptExitTest\t"+case for case in ("middleFailure","failedPipeline"))
 newH09.add("app\tcom.example.asu.memory.RoomMigration16Test\tmigration18Journal")
-prior72 = [entry for entry in identities if entry not in newH09]
+newR1 = {"app\tcom.example.asu.chat.R1TerminalTest\t"+case for case in
+         ("terminal","appendTransport","metadata")}
+prior74 = [entry for entry in identities if entry not in newR1]
+digest74 = hashlib.sha256("\n".join(sorted(prior74)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in newR1) or len(prior74)!=2935 or digest74!="f86789af013671e63988e09cde039f339e7ad894b393c12de830d546369385a6":
+    raise SystemExit("R1 controls or CI74 identities changed " + digest74)
+print("JUNIT CI74",len(prior74),digest74)
+prior72 = [entry for entry in prior74 if entry not in newH09]
 digest72 = hashlib.sha256("\n".join(sorted(prior72)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in newH09) or len(prior72)!=2926 or digest72!="1b8e866eae12185dbd2e9f1d8d827b9e3e2af2cb68ada9c749454a0892565e90":
     raise SystemExit("H09 controls or CI72 identities changed " + digest72)
