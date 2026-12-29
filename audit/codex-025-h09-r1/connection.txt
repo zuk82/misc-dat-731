@@ -1,0 +1,9 @@
+CI 75 build / DurableShellTest.atomicStepAcrossConnectionsAndReopen FAILED IllegalArgumentException line 70
+Robolectric 33 ConnectionProbe before / winners=2 visible=1 second=1
+Diagnostic mutex only / writers 3 and 2 accepted, database inode changed, both handles see writer 2
+Deletion trace / RoomDatabase.internalBeginTransaction > FrameworkSQLiteOpenHelper.innerGetDatabase:221 > ContextImpl.deleteDatabase > SQLiteDatabase.deleteDatabase
+Diagnostic onOpen exception / SQLiteDatabaseLockedException SQLITE_BUSY during unconditional DELETE (AppDatabase.kt diagnostic line 530)
+AndroidX sqlite-framework 2.4.0 / innerGetDatabase bytecode OnOpen SQLiteException can reach deleteDatabase even with allowDataLossOnRecovery false
+After conditional cleanup + exception guard / 4 independent JVMs x 150 fresh databases x 10 writers
+600 single winners, 600 reopen/UNKNOWN duplicate refusals, 600 independent steps accepted
+No provider invoked in this probe. No physical device inference.

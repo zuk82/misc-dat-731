@@ -511,23 +511,32 @@ abstract class AppDatabase : RoomDatabase() {
                     // Keep Room v18 readable by the supported rollback APK. Only new
                     // attempts have a binding. Historical journal rows are never rewritten.
                     override fun onOpen(db: SupportSQLiteDatabase) {
-                        db.execSQL("""CREATE TABLE IF NOT EXISTS shell_attempt_v1 (
-                            sequence INTEGER PRIMARY KEY AUTOINCREMENT,
-                            job_id TEXT NOT NULL UNIQUE,
-                            operation_key TEXT NOT NULL,
-                            attempt_no INTEGER NOT NULL)""")
-                        // Also survive writes from the v18 rollback APK. REPLACE may
-                        // bypass DELETE triggers. An ignored INSERT must keep its binding.
-                        db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_remove_v1
-                            AFTER DELETE ON termux_jobs BEGIN
-                            DELETE FROM shell_attempt_v1 WHERE job_id=OLD.jobId;
-                            END""")
-                        db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_reset_v1
-                            AFTER INSERT ON termux_jobs BEGIN
-                            DELETE FROM shell_attempt_v1 WHERE job_id=NEW.jobId;
-                            END""")
-                        db.execSQL("""DELETE FROM shell_attempt_v1 WHERE NOT EXISTS
-                            (SELECT 1 FROM termux_jobs WHERE jobId=shell_attempt_v1.job_id)""")
+                        // AndroidX SQLite 2.4 can delete the database after repeated
+                        // SQLiteExceptions from onOpen. Never report contention as
+                        // corruption, and avoid taking a writer lock on clean opens.
+                        try {
+                            db.execSQL("""CREATE TABLE IF NOT EXISTS shell_attempt_v1 (
+                                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                                job_id TEXT NOT NULL UNIQUE,
+                                operation_key TEXT NOT NULL,
+                                attempt_no INTEGER NOT NULL)""")
+                            // Also survive writes from the v18 rollback APK. REPLACE may
+                            // bypass DELETE triggers. An ignored INSERT must keep its binding.
+                            db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_remove_v1
+                                AFTER DELETE ON termux_jobs BEGIN
+                                DELETE FROM shell_attempt_v1 WHERE job_id=OLD.jobId;
+                                END""")
+                            db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_reset_v1
+                                AFTER INSERT ON termux_jobs BEGIN
+                                DELETE FROM shell_attempt_v1 WHERE job_id=NEW.jobId;
+                                END""")
+                            val orphan = "NOT EXISTS (SELECT 1 FROM termux_jobs WHERE jobId=shell_attempt_v1.job_id)"
+                            if (db.query("SELECT 1 FROM shell_attempt_v1 WHERE $orphan LIMIT 1").use { it.moveToFirst() }) {
+                                db.execSQL("DELETE FROM shell_attempt_v1 WHERE $orphan")
+                            }
+                        } catch (failure: android.database.sqlite.SQLiteException) {
+                            throw IllegalStateException("Cannot initialize shell journal safely", failure)
+                        }
                     }
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         // Only a genuinely new DB receives the historical default grant.

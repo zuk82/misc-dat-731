@@ -33,7 +33,12 @@ object TermuxJobManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingCallbacks = java.util.concurrent.atomic.AtomicInteger()
     // Cover both gaps around the dynamic receiver, from Room admission through final CAS.
-    private val inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val inFlight = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    // A failed journal lookup cannot establish that this process has stopped
+    // monitoring a task. This guard may only defer recovery, never grant success.
+    internal fun monitoringTask(taskId: String): Boolean =
+        taskId.isNotBlank() && inFlight.containsValue(taskId)
 
     // The task/step slot is deliberately stricter than the evidence identity:
     // a changed command, method or ticket must not evade an unresolved dispatch.
@@ -235,7 +240,7 @@ object TermuxJobManager {
             updatedAt = System.currentTimeMillis()
         )
 
-        if (!inFlight.add(token)) return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name,
+        if (inFlight.putIfAbsent(token, jobEntity.taskId) != null) return@withContext jobEntity.copy(status = TermuxStatus.DISPATCH_FAILED.name,
             summary = "Identitas sedang digunakan.")
         val lease = JobLease.acquire(appContext, token)
         var retained = false
@@ -299,7 +304,7 @@ object TermuxJobManager {
         }
 
         val admission = synchronized(admissions) {
-            if (!inFlight.add(job.token)) return@withContext job
+            if (inFlight.putIfAbsent(job.token, job.taskId) != null) return@withContext job
             admissions.remove(jobId)
         }
         val lease = admission?.lease ?: JobLease.acquire(appContext, job.token)
@@ -327,7 +332,7 @@ object TermuxJobManager {
         requireNotNull(admission)
         val dispatchResult = ExecutionControl.bound(admission.ticket) {
             TermuxBridge.executeGuarded(appContext, original ?: job.command, job.token, null,
-                { job.token in inFlight && System.nanoTime() - admission.at in 0L..120_000_000_000L }) { result: TermuxResult ->
+                { inFlight.containsKey(job.token) && System.nanoTime() - admission.at in 0L..120_000_000_000L }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
                         val updated = finish(appContext, job, admission.ticket, result, lease, original ?: job.command)
@@ -403,7 +408,7 @@ object TermuxJobManager {
         val lease = JobLease.acquire(appContext, token)
             ?: return initialJob.copy(status = TermuxStatus.DISPATCH_FAILED.name,
                 summary = "Identitas atau pemantauan tidak tersedia.")
-        if (!inFlight.add(token)) {
+        if (inFlight.putIfAbsent(token, initialJob.taskId) != null) {
             lease.close()
             return initialJob.copy(status = TermuxStatus.DISPATCH_FAILED.name)
         }
@@ -427,7 +432,7 @@ object TermuxJobManager {
         remember(appContext, owner, initialJob)
         val dispatchResult = ExecutionControl.bound(owner) {
             TermuxBridge.executeGuarded(appContext, command, token, timeoutOverrideMs,
-                { token in inFlight }) { result: TermuxResult ->
+                { inFlight.containsKey(token) }) { result: TermuxResult ->
                 if (result.status != TermuxStatus.DISPATCHED && result.status != TermuxStatus.CREATED) {
                     launchCallback {
                         val updated = finish(appContext, recorded, owner, result, lease, command)
@@ -606,7 +611,7 @@ object TermuxJobManager {
      * PENTING: Perintah TIDAK PERNAH dijalankan ulang secara otomatis saat pemulihan!
      */
     internal fun monitored(context: Context, job: TermuxJobEntity): Boolean {
-        if (job.token in inFlight || TermuxBridge.isCommandMonitored(job.token)) return true
+        if (inFlight.containsKey(job.token) || TermuxBridge.isCommandMonitored(job.token)) return true
         // The dispatch can belong to a sibling process. Probe without waiting.
         val free = JobLease.acquire(context,job.token) ?: return true
         free.close()
@@ -630,7 +635,7 @@ object TermuxJobManager {
                 !activelyMonitoredTokens.contains(job.token) &&
                     synchronized(admissions) {
                         val local = admissions[job.jobId]
-                        job.token !in inFlight && (local == null || local.row.token != job.token ||
+                        !inFlight.containsKey(job.token) && (local == null || local.row.token != job.token ||
                             System.nanoTime() - local.at !in 0L..120_000_000_000L)
                     }
             }.forEach { dangling ->

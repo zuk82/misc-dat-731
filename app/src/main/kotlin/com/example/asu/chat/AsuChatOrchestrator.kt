@@ -161,7 +161,9 @@ class AsuChatOrchestrator(
 
     /** Reconcile interrupted work through the same planner instance used by live UI tasks. */
     suspend fun recoverInterruptedTasks(context: Context): List<PlannerEntity> =
-        multiStepPlanner.recoverOwned(context, { ManagedPlan.admitted(context, it) }) { taskId, stepId ->
+        multiStepPlanner.recoverOwned(context, {
+            ManagedPlan.admitted(context, it) && !TermuxJobManager.monitoringTask(it.taskId)
+        }) { taskId, stepId ->
             val row = plannerDao.getTask(taskId) ?: return@recoverOwned null
             val step = row.parseStepsStructural()?.getOrNull(row.currentStepIndex) ?: return@recoverOwned null
             if (step.stepId != stepId || step.status !in setOf(PlannerStatus.WAITING_RESULT,PlannerStatus.RUNNING) ||
