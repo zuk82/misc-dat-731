@@ -67,5 +67,6 @@ if [[ "$AVD_API" == 33 ]]; then
     adb -e shell settings delete secure enabled_accessibility_services
     stage storage tools/check-seal-restart.sh storage
     stage reboot tools/check-seal-restart.sh reboot
+    stage strategy26 bash tools/check-strategy26.sh
 fi
 exit "$failed"

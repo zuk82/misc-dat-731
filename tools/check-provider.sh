@@ -143,6 +143,22 @@ effects() {
 scenario lease instrument lease
 scenario legacy diagnose
 scenario workflow effects
+probe26() {
+    local method=$1 state=cold
+    if [[ $method == stopped26 ]]; then
+        adb -e shell am force-stop com.termux
+        state=force-stopped
+        [[ -z $(adb -e shell pidof com.termux || true) ]]
+    elif [[ -n $(adb -e shell pidof com.termux || true) ]]; then
+        state=idle
+    fi
+    echo "TERM26 $method initial=$state" | tee "device-proof/$method.txt"
+    instrument "$method"
+    adb -e shell run-as "$app" cat "files/$method.txt" | tr -d '\r' |
+        grep -Ex "TERM26 $method status=[A-Z_]+ ms=[0-9]+" | tee -a "device-proof/$method.txt"
+}
+scenario cold26 probe26 cold26
+scenario stopped26 probe26 stopped26
 resume_read() {
     # Reboot ended the Termux foreground service. Reopen the controlled
     # provider explicitly, as for the other post-reboot interruption tests.

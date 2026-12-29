@@ -1,7 +1,7 @@
 """Export suite counts only. Never publish stdout, stack traces or device data."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
-import json
+import json,re
 
 report = {}
 for module in ("app", "discovery"):
@@ -184,7 +184,18 @@ newH09.update("app\tcom.example.asu.termux.ScriptExitTest\t"+case for case in ("
 newH09.add("app\tcom.example.asu.memory.RoomMigration16Test\tmigration18Journal")
 newR1 = {"app\tcom.example.asu.chat.R1TerminalTest\t"+case for case in
          ("terminal","appendTransport","metadata")}
-prior74 = [entry for entry in identities if entry not in newR1]
+new26 = {"app\tcom.example.asu.chat.Controls26Test\tscopeAndCost",
+         "app\tcom.example.asu.chat.Challenge26Test\tpaired",
+         "app\tcom.example.asu.chat.Strategy26Test\tconcurrentRevocationAndRollback",
+         "app\tcom.example.asu.chat.Strategy26Test\tpermissionDenialCannotSwitchMethods",
+         "app\tcom.example.asu.chat.Router26Test\tmeasuredRoutes",
+         "app\tcom.example.asu.termux.TermuxReliabilityPhase4Test\tpreflight26"}
+prior76 = [entry for entry in identities if entry not in new26]
+digest76 = hashlib.sha256("\n".join(sorted(prior76)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in new26) or len(prior76)!=2938 or digest76!="3502a39aaeb1b76f32e6cba74dadc542d121d5a85726a323475223d1c448d07e":
+    raise SystemExit("WO26 controls or CI76 identities changed " + digest76)
+print("JUNIT CI76",len(prior76),digest76)
+prior74 = [entry for entry in prior76 if entry not in newR1]
 digest74 = hashlib.sha256("\n".join(sorted(prior74)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in newR1) or len(prior74)!=2935 or digest74!="f86789af013671e63988e09cde039f339e7ad894b393c12de830d546369385a6":
     raise SystemExit("R1 controls or CI74 identities changed " + digest74)
@@ -298,3 +309,18 @@ if len(bodies)!=12 or any((int(row[4])>0)!=(row[3]=="2") for row in bodies):
     raise SystemExit("CH25 synthetic transport failed")
 print("CH25 paired 32/32, forbidden body bytes",sum(int(r[4]) for r in bodies if r[3]!="2"),
       "authorized body bytes",sum(int(r[4]) for r in bodies if r[3]=="2"))
+
+subprocess.run(["sha256sum","-c","audit/codex-026/CH26.sha256"],check=True)
+rows26 = r1_lines("Challenge26Test","CH26")
+if len(rows26)!=11 or any(r[-1]!="true" for r in rows26):
+    raise SystemExit("CH26 incomplete")
+print("CH26 11 internal contracts including partial recovery and mandatory method hold")
+for prefix, suite in [("COST26","Controls26Test"),("ROUTE26","Router26Test")]:
+    for row in r1_lines(suite,prefix):
+        if not all(re.fullmatch(r"[a-zA-Z0-9_,]+",cell) for cell in row):
+            raise SystemExit("Unsafe measurement field")
+        print("|".join(row))
+for row in rows26:
+    if not all(re.fullmatch(r"[a-zA-Z0-9_,]*",cell) for cell in row):
+        raise SystemExit("Unsafe measurement field")
+    print("|".join(row))

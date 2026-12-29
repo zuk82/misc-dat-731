@@ -191,7 +191,11 @@ class TermuxReliabilityPhase4Test {
         override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?): Intent? =
             rememberReceiver(receiver, filter)
 
+        var registrations = 0
+        var faults = 0
+        var starts = 0
         private fun rememberReceiver(receiver: BroadcastReceiver?, filter: IntentFilter?): Intent? {
+            if (++registrations <= faults) throw IllegalStateException("fixture")
             val action = if (filter != null && filter.countActions() > 0) filter.getAction(0) else "default_action"
             if (receiver != null) {
                 registeredReceivers[action] = receiver
@@ -221,6 +225,7 @@ class TermuxReliabilityPhase4Test {
         }
 
         override fun startService(service: Intent?): ComponentName? {
+            starts++
             if (startServiceThrows) {
                 throw SecurityException("Termux service permission denied")
             }
@@ -735,6 +740,27 @@ class TermuxReliabilityPhase4Test {
         assertFalse("Pekerjaan yang baru di-dispatch tidak boleh berstatus SUCCEEDED", dispatched.status == TermuxStatus.SUCCEEDED.name)
         assertNull("Pekerjaan yang baru di-dispatch belum memiliki exitCode", dispatched.exitCode)
         assertTrue("Summary harus mencerminkan bahwa proses sedang menunggu respons", dispatched.summary.contains("menunggu respons") || dispatched.summary.contains("Terkirim"))
+    }
+
+    @Test fun preflight26() {
+        fun trial(faults: Int, admit: Boolean, ipc: Boolean, status: TermuxStatus, registers: Int, starts: Int) {
+            val ctx = FakeTermuxContext(serviceAvailable=true,initialSafeMode=true)
+            ctx.faults = faults
+            ctx.startServiceThrows = ipc
+            val token = "preflight26"
+            val replies = mutableListOf<TermuxStatus>()
+            val result = TermuxBridge.executeGuarded(ctx,"uptime",token,null,{ admit }) { replies.add(it.status) }
+            try {
+                assertEquals(status,result.status)
+                assertEquals(registers,ctx.registrations)
+                assertEquals(starts,ctx.starts)
+                assertEquals(if (status==TermuxStatus.DISPATCHED) emptyList() else listOf(status),replies)
+            } finally { TermuxBridge.cancelCommand(ctx,token) }
+        }
+        trial(1,true,false,TermuxStatus.DISPATCHED,2,1)
+        trial(2,true,false,TermuxStatus.DISPATCH_FAILED,2,0)
+        trial(1,false,false,TermuxStatus.DISPATCH_FAILED,1,0)
+        trial(0,true,true,TermuxStatus.RESULT_UNKNOWN,1,1)
     }
 
     @Test fun staleReceiverCannotFinishReplacement() {

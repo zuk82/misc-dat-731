@@ -29,6 +29,7 @@ class ProviderDeviceTest {
         requireNotNull(prefs.currentChatHistoryScope())
         prefs.termuxSafeMode = true
 
+        val probe26 = phase in setOf("cold26","stopped26")
         val executor = ActionExecutor()
         suspend fun runCommand(command: String, step: String): ActionResult {
             val reply = CompletableDeferred<ActionResult>()
@@ -41,8 +42,22 @@ class ProviderDeviceTest {
                 check(ActionApprovalManager.approve(request.requestId))
                 first = send()
             }
+            if (probe26 && !first.isDispatched && !reply.isCompleted) return first
             check(first.isDispatched || reply.isCompleted) { "$step initial ${first.status}" }
             return withTimeout(25000) { reply.await() }
+        }
+        if (probe26) {
+            // Distinct one-shot observations. Never repeat a missing acknowledgement.
+            val started = android.os.SystemClock.elapsedRealtime()
+            val status = withTimeoutOrNull(22000) {
+                runCommand("test -e ~/asu-copy.txt",phase).also {
+                    check(!it.isDispatched && it.status!=ActionStatus.NEED_APPROVAL)
+                    if (it.isSuccess) check(it.exitCode==0)
+                }.status.name
+            } ?: "UNOBSERVED"
+            val ms = android.os.SystemClock.elapsedRealtime()-started
+            java.io.File(ctx.filesDir,"$phase.txt").writeText("TERM26 $phase status=$status ms=$ms\n")
+            return@runBlocking
         }
         if (phase == "lease") {
             val ready = CompletableDeferred<android.os.IBinder>()

@@ -1648,6 +1648,7 @@ class AsuChatOrchestrator(
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal val countdown = Countdown()
     internal fun isLocalConsultation(text: String) =
+        StrategyBook.matches(text) ||
         com.example.asu.llm.ReplyEvidence.statusInquiry(text) || GoalFrame.parse(text).localPlan ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.suggestion(text) != null || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || (!com.example.asu.llm.SemanticConstraintPolicy.isTranslation(text) && drafts.interpret(text, prefs.recoveryScope()) != null) || LocalAdvice.parse(text) != null
@@ -1698,6 +1699,17 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
+        if (StrategyBook.matches(text)) {
+            val ticket = ExecutionControl.ticket(context)
+            val result = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
+                AdaptiveReads(context,database,prefs,scope,ticket).control(text)
+            }
+            withContext(Dispatchers.Main) {
+                listener.onAiMessageAdded(if (scope==prefs.currentChatHistoryScope() && ExecutionControl.valid(context,ticket))
+                    result else "Sesi berubah.")
+            }
+            return
+        }
         // Only a fresh user turn can establish durable restrictions.
         val parsed = GoalFrame.parse(text)
         val frame = parsed.copy(providers = aiBrain.mandate(parsed, remember = true))
@@ -1779,6 +1791,9 @@ class AsuChatOrchestrator(
                                 Countdown.Outcome(Countdown.State.VERIFIED,result)
                             }
                         }
+                    } else if (task.op in setOf(GoalFrame.Op.POWER,GoalFrame.Op.STORAGE)) {
+                        AdaptiveReads(context,database,prefs,scope,entryTicket)
+                            .read(task,frame.payload.memory,countdown.observer,::allowed)
                     } else if (task.op != GoalFrame.Op.OPEN) {
                         DeviceRoutes.perform(context,entryTicket,task,::allowed,countdown.observer,strategy)
                     } else if (scope == null || !opening.tryLock()) {

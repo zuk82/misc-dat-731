@@ -595,27 +595,28 @@ object TermuxBridge {
                 .also(onResult)
         }
 
-        try {
-            ContextCompat.registerReceiver(
-                appContext,
-                receiver,
-                IntentFilter(action),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Gagal mendaftarkan receiver untuk token $token", e)
-            activeCommands.remove(token, execution)
-            val failMsg = Redactor.redact("Gagal: Tidak dapat mendaftarkan receiver Termux (${e.message})")
-            val failedResult = TermuxResult(
-                status = TermuxStatus.DISPATCH_FAILED,
-                message = failMsg,
-                token = token
-            )
-            onResult(failedResult)
-            return failedResult
-        }
-
+        // Only repair local preparation. The same token, monitor and (for
+        // journaled commands) in-flight lease remain claimed across both tries.
+        fun admittedNow() = com.example.asu.ExecutionControl.valid(appContext, admission) &&
+            permissionCurrent(appContext) && stillAdmitted() && activeCommands[token] === execution &&
+            android.os.SystemClock.elapsedRealtime() - started in 0L until timeoutMs
+        var enteredServiceCall = false
         return try {
+            fun register() {
+                ContextCompat.registerReceiver(appContext,receiver,IntentFilter(action),
+                    ContextCompat.RECEIVER_NOT_EXPORTED)
+            }
+            try {
+                register()
+            } catch (first: IllegalStateException) {
+                // Clear any partial registration before rebuilding it. No
+                // PendingIntent or service request exists at this point.
+                try { appContext.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {
+                    // Registration never completed.
+                }
+                if (!admittedNow() || !validateCommand(appContext,trimmed).first) throw first
+                register()
+            }
             mainHandler.postDelayed(timeoutRunnable, timeoutMs)
 
             val pendingIntent = PendingIntent.getBroadcast(
@@ -636,10 +637,11 @@ object TermuxBridge {
                 putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pendingIntent)
             }
 
-            val admitted = com.example.asu.ExecutionControl.valid(appContext, admission) &&
-                permissionCurrent(appContext) && stillAdmitted() && activeCommands[token] === execution
-            val component = if (admitted)
-                appContext.startService(intent) else null
+            val admitted = admittedNow()
+            val component = if (admitted) {
+                enteredServiceCall = true
+                appContext.startService(intent)
+            } else null
             if (component == null) {
                 mainHandler.removeCallbacks(timeoutRunnable)
                 val failMsg = if (admitted) "Gagal mengirim ke Termux: Layanan Termux tidak tersedia."
@@ -659,14 +661,12 @@ object TermuxBridge {
                 )
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Gagal memulai RunCommandService Termux", e)
-            mainHandler.removeCallbacks(timeoutRunnable)
-            val failMsg = "Gagal mengirim ke Termux. " + TermuxReadiness.inspect(appContext)
-            val failed = TermuxResult(
-                status = TermuxStatus.DISPATCH_FAILED,
-                message = failMsg,
-                token = token
-            )
+            // Exception class cannot establish whether Binder delivered the request.
+            val failed = if (enteredServiceCall)
+                TermuxResult(TermuxStatus.RESULT_UNKNOWN, token=token,
+                    message="Pengiriman belum pasti. Periksa target sebelum mengulang.")
+            else TermuxResult(TermuxStatus.DISPATCH_FAILED, token=token,
+                    message="Persiapan gagal. Perintah belum dikirim.")
             deliver(appContext, token, execution, failed)
             failed
         }

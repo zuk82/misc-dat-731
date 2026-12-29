@@ -169,6 +169,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 Op.SHELL_STATUS -> "periksa status Termux"
                 Op.WORK -> "periksa pekerjaan"
                 Op.POWER -> "cek baterai"
+                Op.STORAGE -> "cek penyimpanan internal"
                 Op.MEDIA_LEVEL -> "cek volume media"
                 else -> ""
             } + " " + task.value + when (task.qualifier) {

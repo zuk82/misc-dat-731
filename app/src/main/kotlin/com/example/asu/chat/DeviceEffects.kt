@@ -32,7 +32,7 @@ private val effects = java.util.concurrent.locks.ReentrantLock()
 internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket, task: GoalFrame.Task,
                                   current: () -> Boolean, observer: LocalObserver? = null,
                                   strategy: ReadStrategy = ReadStrategy()): Outcome? {
-    val reading = task.op in setOf(Op.POWER,Op.MEDIA_LEVEL)
+    val reading = task.op in setOf(Op.POWER,Op.STORAGE,Op.MEDIA_LEVEL)
     if (!reading && !effects.tryLock()) return held("Perangkat sedang digunakan. Tidak ada percobaan baru.")
     var sent = false
     fun admit(): Boolean {
@@ -61,6 +61,22 @@ internal fun DeviceRoutes.perform(ctx: Context, ticket: ExecutionControl.Ticket,
                 val level = sample?.forUse(Use.DECISION)?.percent
                     ?: return held("Baterai belum diketahui. Pembacaan tidak terverifikasi.")
                 Outcome(State.VERIFIED,"Baterai terbaca $level%.",true,"$level%",observation=sample)
+            }
+            Op.STORAGE -> {
+                val path = ctx.filesDir
+                val free = strategy.read<Long>(Goal.STORAGE,ticket,current,
+                    setOf(Method.STAT,Method.FILE),{ method,status -> observer?.probe(method,status) }
+                ) { method ->
+                    val (total,available) = if (method == Method.STAT) {
+                        android.os.StatFs(path.absolutePath).run { totalBytes to availableBytes }
+                    } else path.totalSpace to path.usableSpace
+                    when {
+                        total <= 0 || available !in 0L..total -> Sample(Status.INVALID)
+                        else -> Sample(Status.VERIFIED,available)
+                    }
+                } ?: return held("Ruang penyimpanan belum terverifikasi.")
+                val value = "${free / 1_048_576L} MiB"
+                Outcome(State.VERIFIED,"Ruang internal tersedia $value.",true,value)
             }
             Op.MEDIA_LEVEL -> {
                 val audio = ctx.getSystemService(AudioManager::class.java) ?: return held("Audio tidak tersedia.")

@@ -32,7 +32,7 @@ internal data class GoalFrame(
         READ("sisa waktu terbaca"), NOTE("draf tampil di Chat"), OPEN("aplikasi tujuan terverifikasi"),
         ALARM("waktu alarm terbaca"), TORCH("status senter terbaca"), VOLUME("volume terbaca"),
         ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
-        SHELL_STATUS("status pekerjaan Termux terbaca"), WORK("pekerjaan profil diperiksa"), CALC("hasil lokal"), POWER("persentase teramati"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
+        SHELL_STATUS("status pekerjaan Termux terbaca"), WORK("pekerjaan profil diperiksa"), CALC("hasil lokal"), POWER("persentase teramati"), STORAGE("ruang tersedia terbaca"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
         REMIND("jadwal tercatat"), AT("jadwal kalender tercatat"), RESCHEDULE("jadwal berubah"),
         CHECK_SCHEDULE("jadwal terbaca"), CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
     }
@@ -106,7 +106,7 @@ internal data class GoalFrame(
         payload.memory && payload.documents && !payload.local && payload.fallback
     val localPlan get() = tasks.isNotEmpty()
     companion object {
-        private val independentReads = setOf(Op.CALC, Op.POWER, Op.MEDIA_LEVEL)
+        private val independentReads = setOf(Op.CALC, Op.POWER, Op.STORAGE, Op.MEDIA_LEVEL)
         fun parse(text: String): GoalFrame {
             val scope = PayloadScope.of(text)
             val spans = mutableListOf<IntRange>()
@@ -173,6 +173,7 @@ private object GoalClauses {
             val named = if (noteInput) when (parsed.value.lowercase()) {
                 "hasil hitungan","hasil perhitungan" -> Op.CALC
                 "hasil baterai" -> Op.POWER
+                "hasil penyimpanan" -> Op.STORAGE
                 "hasil volume media" -> Op.MEDIA_LEVEL
                 else -> null
             } else null
@@ -225,14 +226,14 @@ private object GoalClauses {
             }
         val device = work || scopedRead || single == Op.POWER || single == Op.REPLACE || hasClock && tasks.any { it.op == Op.REPLACE } ||
             tasks.any { it.op in setOf(Op.TORCH,Op.WIFI,Op.VOLUME,Op.ALARM,Op.SYSTEM_TIMER,
-            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.MEDIA_LEVEL) }
+            Op.REMIND,Op.AT,Op.RESCHEDULE,Op.CANCEL_REMINDER,Op.CHECK_SCHEDULE,Op.CALC,Op.STORAGE,Op.MEDIA_LEVEL) }
         val partialRead = scope.local && tasks.size > 1 && tasks.any { it.op == Op.POWER } &&
             tasks.any { it.op == Op.OTHER } && tasks.none { it.op == Op.OPEN }
         if (!partialRead && !device && !known && !(hasClock && command.containsMatchIn(masked))) return empty
         if (!partialRead && !device && !hasClock && !relative && !hasNote && tasks.none { it.op == Op.EXTEND }) return empty
         // No execution from a broken quote, ambiguous alternative or unresolved guard.
         val unsafe = QuotedContent.segments(text).any { !it.closed } ||
-            ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.WORK,Op.SHELL_STATUS,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
+            ('?' in masked && tasks.any { it.op !in setOf(Op.READ,Op.POWER,Op.WORK,Op.SHELL_STATUS,Op.STORAGE,Op.MEDIA_LEVEL,Op.CALC,Op.CHECK_SCHEDULE) }) ||
             tasks.any { it.op == Op.CHOICE } ||
             tasks.any { it.condition.isNotBlank() && it.dependency == null } &&
                 Regex("""(?i)\b(?:dan|serta)\b""").containsMatchIn(masked.substringBefore('.'))
@@ -372,6 +373,8 @@ internal object StatusClauses {
     private val battery = Regex("""(?:(?:cek|lihat|periksa) (?:sisa )?|berapa (?:persen )?(?:sisa )?|status )(?:baterai|batre|daya)(?:ku|nya)?(?: saya| hp| ponsel)?(?: sekarang)?""")
     fun isShell(line: String) = shell.matches(line)
     fun parse(line: String): GoalFrame.Task? {
+        if (Regex("""(?:cek|lihat|periksa|berapa) (?:(?:sisa |ruang kosong )?penyimpanan|ruang kosong) internal""").matches(line))
+            return GoalFrame.Task(Op.STORAGE)
         if (battery.matches(line)) return GoalFrame.Task(Op.POWER)
         if (isShell(line)) return GoalFrame.Task(Op.SHELL_STATUS)
         if (line in setOf("status pekerjaan","cek status pekerjaan","periksa status tugas","cek status tugas","status tugas"))
