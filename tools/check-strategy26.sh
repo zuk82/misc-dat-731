@@ -10,4 +10,4 @@ for stage in before after; do
         -e strategy26 "$stage" "$app.test/androidx.test.runner.AndroidJUnitRunner" |
         tee /dev/stderr | grep -F 'OK (1 test)'
 done
-echo 'PASS CH26 two method hints survived process death, fresh synthetic observations, delete' | tee device-proof/strategy26.txt
+echo 'PASS CH26 two method hints survived process death, fresh synthetic observations, paired control, simulated expiry, primary recovery, delete' | tee device-proof/strategy26.txt

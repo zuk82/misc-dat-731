@@ -33,9 +33,26 @@ class StrategyRestart26Test {
             if(first) {
                 check(trace==listOf(pair.first,pair.second))
                 check(book.learn(state,pair.second,Status.INVALID))
-            } else check(trace==listOf(pair.second))
+            } else {
+                check(trace==listOf(pair.second))
+                val control=ReadStrategy()
+                check(control.read<Int>(pair.first.goal,ticket,{true},setOf(pair.first,pair.second)) {
+                    if(it==pair.first) Sample(Status.INVALID) else Sample(Status.VERIFIED,fresh)
+                }==fresh && control.attempts.map { it.first }==listOf(pair.first,pair.second))
+            }
         }
         if(!first) {
+            // Shift only the two clocks used for expiry. No claim of continuous execution.
+            val later=StrategyBook(ctx.noBackupFilesDir,"fixture26","fixture",
+                { android.os.SystemClock.elapsedRealtime()+61_000L },{ System.currentTimeMillis()+61_000L })
+            for (pair in listOf(PROPERTY to BROADCAST,STAT to FILE)) {
+                val recovered=ReadStrategy()
+                recovered.preferred=checkNotNull(later.load()).pick(pair.first.goal)
+                check(recovered.read<Int>(pair.first.goal,ticket,{true},setOf(pair.first,pair.second)) {
+                    check(it==pair.first)
+                    Sample(Status.VERIFIED,72)
+                }==72)
+            }
             book.command("hapus")
             check(book.load()!!.pick(Goal.BATTERY)==null && book.load()!!.pick(Goal.STORAGE)==null)
             pid.delete()
