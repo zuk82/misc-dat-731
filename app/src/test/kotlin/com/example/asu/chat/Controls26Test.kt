@@ -59,6 +59,7 @@ class Controls26Test {
                         check(probes.joinToString(",")==expected && outcome?.value==value)
                         println("COST26|$memory|$expected|$ns")
                     }
+                    command("aktif")
                     val both = "PROPERTY,BROADCAST"
                     read(both)
                     check("BROADCAST" in command("status"))
@@ -77,6 +78,7 @@ class Controls26Test {
                     check(prefs.rotateChatHistorySession())
                     read(both)
                     check(prefs.selectChatHistoryProfile(java.util.UUID.randomUUID().toString()))
+                    command("aktif")
                     read(both)
                     read("BROADCAST")
                     command("cabut")

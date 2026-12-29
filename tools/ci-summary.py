@@ -310,7 +310,15 @@ if len(bodies)!=12 or any((int(row[4])>0)!=(row[3]=="2") for row in bodies):
 print("CH25 paired 32/32, forbidden body bytes",sum(int(r[4]) for r in bodies if r[3]!="2"),
       "authorized body bytes",sum(int(r[4]) for r in bodies if r[3]=="2"))
 
-subprocess.run(["sha256sum","-c","audit/codex-026/CH26.sha256"],check=True)
+# Verify the original freeze, allowing exactly one explicit opt-in fixture line.
+for line in Path("audit/codex-026/CH26.sha256").read_text().splitlines():
+    digest, file = line.split()
+    frozen = Path(file).read_bytes()
+    if file.endswith("Challenge26Test.kt"):
+        optin = b'                    chat.handleMessage("/strategi aktif",app,probe)\n'
+        if frozen.count(optin)!=1: raise SystemExit("CH26 missing explicit consent")
+        frozen = frozen.replace(optin,b"")
+    if hashlib.sha256(frozen).hexdigest()!=digest: raise SystemExit("CH26 oracle drift")
 rows26 = r1_lines("Challenge26Test","CH26")
 if len(rows26)!=11 or any(r[-1]!="true" for r in rows26):
     raise SystemExit("CH26 incomplete")

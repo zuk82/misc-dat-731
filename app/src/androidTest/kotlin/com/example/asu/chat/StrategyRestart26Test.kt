@@ -18,6 +18,7 @@ class StrategyRestart26Test {
         if(first) pid.writeText(android.os.Process.myPid().toString())
         else check(pid.readText()!=android.os.Process.myPid().toString())
         val book=StrategyBook(ctx.noBackupFilesDir,"fixture26","fixture")
+        if (first) book.command("aktif")
         val ticket=ExecutionControl.Ticket("fixture","local")
         for (pair in listOf(PROPERTY to BROADCAST,STAT to FILE)) {
             val trace=mutableListOf<Method>()

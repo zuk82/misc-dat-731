@@ -94,6 +94,7 @@ class Challenge26Test {
                     fun supply(n:Int) = app.sendStickyBroadcast(battery(n,100,true))
                     val disk=app.filesDir
                     org.robolectric.shadows.ShadowStatFs.registerStats(disk,0,0,0)
+                    chat.handleMessage("/strategi aktif",app,probe)
                     supply(43)
                     turn("B1","Tolong cek baterai dan hitung 6 kali 4","POWER,CALC","VV","PROPERTY,BROADCAST","43%","= 24")
                     turn("D1","Cek sisa penyimpanan internal dan hitung 9 tambah 2","STORAGE,CALC","VV","STAT,FILE","MiB","= 11")

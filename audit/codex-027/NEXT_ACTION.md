@@ -1,1 +1,2 @@
 WO-027 · Dasar 0e5e998, protokol b4a86d2. Perintah :app:testDebugUnitTest --tests "*Challenge27Test". Tiga metode merah. A/B/D/E menampilkan rujukan dan memicu timer, H izin tersirat, I invalidasi hilang. J/K belum diukur. Dispatch 0/3. Berikutnya F02.
+F02 · baseline 0143c47. Uji terarah kompilasi parsial Kotlin dan KSP. H [false,false,false,true,true,false,false], Consent27 dan kontrol positif 26 lulus. Metode paired masih baseline. Konstruktor lama I perlu kompilasi ulang. I belum ditutup. Dispatch 0/3.

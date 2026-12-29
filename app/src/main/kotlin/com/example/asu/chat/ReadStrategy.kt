@@ -35,8 +35,10 @@ internal class ReadStrategy(private val now: () -> Long = { SystemClock.elapsedR
                 }
         }
     }
-    private data class Scope(val ticket: ExecutionControl.Ticket, val generation: Long)
+    private data class Scope(val ticket: ExecutionControl.Ticket, val generation: Long, val epoch: String?)
     private data class Hint(val method: Method, val since: Long)
+    var epoch: String? = null
+    var select: (() -> Method?)? = null
     var preferred: Method? = null
     val attempts = mutableListOf<Pair<Method,Status>>()
     private var scope: Scope? = null
@@ -49,7 +51,7 @@ internal class ReadStrategy(private val now: () -> Long = { SystemClock.elapsedR
                        eligible: Set<Method>, observe: (Method, Status) -> Unit = { _, _ -> },
                        probe: (Method) -> Sample<T>): T? {
         attempts.clear()
-        val owner = Scope(ticket, AuthorizationGeneration.snapshot())
+        val owner = Scope(ticket, AuthorizationGeneration.snapshot(),epoch)
         fun authorized() = ticket.owner != null && current() && owner.generation == AuthorizationGeneration.snapshot()
         if (!authorized()) return null
         if (scope != owner) {
@@ -61,7 +63,7 @@ internal class ReadStrategy(private val now: () -> Long = { SystemClock.elapsedR
         // A successful fallback never extends the primary's cool-down.
         val preferred = successes[goal]?.takeIf { time - it.since in 0L until 60_000L }?.method
         val methods = eligible.filter { it.goal == goal }.sortedBy { it.cost }
-        val external = this.preferred?.takeIf { it in methods }
+        val external = (select?.invoke() ?: this.preferred)?.takeIf { it in methods }
         val ordered = if (external != null) methods.sortedBy { it != external }
         else if (preferred != null && preferred in methods && methods.any { method ->
             failures[method]?.let { time - it in 0L until 60_000L } == true && method.cost < preferred.cost

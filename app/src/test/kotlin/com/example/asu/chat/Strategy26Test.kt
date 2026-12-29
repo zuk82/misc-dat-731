@@ -21,6 +21,7 @@ class Strategy26Test {
         var wall=100000L
         fun open(binding:String="s") = StrategyBook(dir,"profile",binding,{now},{wall})
         val book=open()
+        book.command("aktif")
         val base=checkNotNull(book.load())
         val pool=Executors.newFixedThreadPool(2)
         try {
@@ -30,12 +31,12 @@ class Strategy26Test {
             check(tasks.count { it.get() }==1)
         } finally { pool.shutdownNow() }
         val first=checkNotNull(open().load())
-        check(first.version==1L)
+        check(first.version==base.version+1L)
         val next=if(first.pick(BATTERY)==null) BROADCAST else FILE
         check(book.learn(first,next,TEMPORARY))
         check(book.command("pulihkan").contains("dipulihkan"))
         val restored=checkNotNull(open().load())
-        check(restored.version==3L && restored.pick(next.goal)==null)
+        check(restored.version==base.version+3L && restored.pick(next.goal)==null)
         check(open("new").load()!!.pick(BATTERY)==null)
         check(open("new").load()!!.pick(STORAGE)==null)
         wall-=10000
