@@ -30,9 +30,9 @@ Room planner row inserts + updates	213	17	162	17
 refinement	0	27	0	8
 fallback	0	27	0	8
 peak checkpoint B	736	17	1064	17
-Room p50 ms	133	17	59	17
-Room p95 ms	8125	17	16273	17
+Room p50 ms	133	17	48	17
+Room p95 ms	8125	17	8125	17
 local p50 ms	1	10	1	10
-local p95 ms	69	10	20	10
+local p95 ms	69	10	8	10
 assisted recovery	NOT_VERIFIED	0	NOT_VERIFIED	0
 live commercial calls	NOT_VERIFIED	0	NOT_VERIFIED	0

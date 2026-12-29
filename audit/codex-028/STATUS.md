@@ -1,5 +1,3 @@
-# WO-028-R1 · Validasi lokal
+# WO-028-R1 · CI #80 berjalan
 
-HEAD awal 1098b536c75cc8ef2019bdaa095317b5beeef91c. CI #79 build dan API 33 lulus. API 29 gagal pada fixture terminal-r1. Lihat R1_BEFORE.txt. Kuota tersisa dua. Validasi koreksi terarah dan regresi sebelum dispatch berikutnya. Berkas local-* serta CH28_FINAL dan RECOVERY_METRICS masih merujuk kandidat b6618a8.
-
-Validasi terarah lulus. 40 kasus R1TerminalTest, Challenge28Test dan Recovery28Test. Pengiriman ganda terkelola menghasilkan satu publikasi. Semua kolom CH28 selain milidetik identik dengan kandidat awal. Regresi penuh berjalan, belum ada dispatch R1.
+Sumber ed1ad9ea9a6cd11dfeeb0a347e2bc3e284e9eb34. Lokal 2.988/2.988, 2.987 dan 2.951 identitas warisan cocok. CH28 27/27, p95 Room 8125 ms. Debug, release Kotlin, instrumentasi dan lint 0/268 lulus. CI #79 gagal API 29. CI #80 run 52573151418. Kuota WO-028 2/3 terpakai. Satu tersisa hanya jika ada koreksi yang diperlukan.

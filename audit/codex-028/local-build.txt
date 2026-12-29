@@ -1,11 +1,10 @@
-> Task :testboard:assembleDebug UP-TO-DATE
-> Task :secondboard:assembleDebug UP-TO-DATE
-> Task :thirdboard:assembleDebug UP-TO-DATE
+> Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
+BUILD SUCCESSFUL in 34s
+> Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
 > Task :app:assembleDebug
-> Task :app:compileReleaseKotlin
-> Task :app:compileDebugAndroidTestKotlin
-> Task :app:compileReleaseKotlin
 > Task :app:assembleDebugAndroidTest
+> Task :app:compileReleaseKotlin
 > Task :app:lintDebug
-BUILD SUCCESSFUL in 2m 20s
+> Task :app:compileReleaseKotlin
+BUILD SUCCESSFUL in 11m 16s
 0 errors, 268 warnings

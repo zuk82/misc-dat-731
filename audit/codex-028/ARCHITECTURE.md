@@ -30,3 +30,13 @@ Pengalaman D/E1 dan pilihan StrategyBook tetap terpisah dari riwayat rantai sert
 ## Bahasa dan kelanjutan
 
 GoalFrame hanya melepaskan batasan tak dikenal untuk satu pasangan pekerjaan fisik berobjek terbatas dan aritmetika literal tanpa urutan wajib, kondisi, larangan, konsumen atau tindakan turunan. Countdown tetap memeriksa sesi, izin dan preview. Chat merangkai setiap hasil termasuk bagian yang ditahan. NoteReference membatasi kandidat pada produsen nilai, tipe, ordinal, operator, versi media dan penunjuk terakhir. Dua kalkulasi dengan hasil berbeda tanpa pembeda ditahan. Bacaan sensor tunggal yang diikuti langsung instruksi berurutan tetap dapat dipilih di samping kalkulasi terpisah. Isi kutipan tetap literal. LocalProjection memeriksa receipt, operasi, versi, sumber, umur dan otorisasi saat konsumsi.
+
+## WO-028-R1 · Publikasi terminal
+
+Permintaan awal memasok requestSequence yang sama pada pendingChain dan firstChain. nextChain mewarisinya. StageChainStore menyimpan long dan memulihkan nilai lama 0. launchChain meneruskan identitas yang dibaca. Rekonstruksi inspeksi tanpa riwayat memakai nilai bawaan pada kedua sisi. Jalur resume-read membuat baris kemarin dan memakai resume produksi, tanpa menyuntikkan sequence baru ke callback. Pertahankan fixture itu untuk kompatibilitas.
+
+Pada terminal-r1 lama checkpoint 0 bertemu argumen 1. Penolakan identitas benar. Fixture baru memakai satu variabel 37 untuk penulisan dan pemanggilan, tanpa mengganti sequence produksi. Assertion file tetap mengukur satu entri mutasi, exit code, empat probe, satu pesan, validasi ulang tanpa jurnal tambahan dan pembacaan terpisah untuk memastikan target tidak ada.
+
+Dua pemanggil yang cocok sebelumnya bisa melampaui pemeriksaan snapshot sebelum salah satunya menutup rantai. Untuk sukses terverifikasi dengan checkpoint, clear sekarang menerima baris persis yang diperiksa. Ia menolak pencabutan tertunda, penutupan terdahulu, korupsi dan snapshot berbeda. CAS atas baris tersebut harus menang sebelum publikasi. Kemudian pengirim masih memeriksa tiket, izin, pemilik dan bukti. Penutupan mempertahankan bukti ledger sesuai aturan lama. Tidak ada grant baru. Crash atau pencabutan sesudah CAS dapat meniadakan pesan UI. Tidak ada jaminan transaksi atomik antara UI dan SQLite.
+
+Untuk openApp yang mengembalikan FAILED dan missingBeforeLaunch, tidak ada layar akibat peluncuran untuk ditunggu. Percobaan pertama dan retry melewati awaitPostActionDigest hanya pada kondisi itu. Seluruh pengamatan setelah peluncuran nyata dan hasil tidak pasti tetap berlangsung.
