@@ -1,0 +1,32 @@
+# Keputusan pemulihan WO-028
+
+## Jalur produksi
+
+1. WebActionExecutor membedakan input kosong, gerbang ekspor, nol hasil, kegagalan sementara bertipe dan exception lain. WebSearchClient mempertahankan fallback mesin pencari yang sudah ada. Dua kegagalan sementara bisa menghasilkan sinyal sementara. Respons 429 tidak menjadi izin melanggar batas layanan. LocalLaunch sudah memberi missingBeforeLaunch saat resolusi gagal sebelum peluncuran. ActionExecutor meneruskan sinyal, termasuk pada cabang tanpa layanan aksesibilitas. Kesalahan bebas tidak membuktikan bahwa pengiriman belum dimulai.
+2. MultiStepPlanner dan PlannerAsyncResultCoordinator menyimpan FailureSignal di JSON langkah milik aplikasi. PlannerPlanParser membuang sinyal dari usulan model. RecoveryPolicy.describe memisahkan pengiriman, penyebab, efek dan bukti. OBSERVED mencatat keberhasilan langkah menurut adapter. Hanya gerbang bukti tujuan yang boleh memberikan GOAL_VERIFIED.
+3. RecoveryPolicy.collect mengambil langkah dari baris Room yang sama. Riwayat memuat metode, sidik target, referensi asal terikat task, waktu pembuatan, ID langkah, metode dan target, serta jumlah upaya lokal per kejadian. ID teknis membedakan sumber bukti. Keputusan kesetaraan memakai metode dan target dalam mandat yang sama. Untuk kueri digunakan bentuk terbatas yang sudah disensor, dinormalisasi spasi dan huruf kecil. Path tetap peka huruf. UNKNOWN memagari seluruh metode penghasil efek dalam rantai.
+4. AsuChatOrchestrator.runStageFollowUp memeriksa pemilik, revisi, tiket, penghentian, snapshot, ketersediaan metode dan anggaran sebelum meminta usulan. Satu compareAndSet PlannerDao atas seluruh baris mendebit REPAIR atau pemeriksaan serta menandai versi itu sudah dipakai. CONTINUE juga memakai penanda supaya dua pemilik tidak meminta usulan yang sama. Provider gagal, cancellation, respons rusak atau rencana ditolak tidak mengembalikan slot. Hanya snapshot penerus yang mendapatkan kembali hak menilai keadaan. Permintaan lokal untuk paket yang telah tersedia juga menghabiskan satu slot REPAIR tanpa memanggil model.
+5. Parser, pemeriksaan baca-saja, validasi usulan sebelum dan sesudah refinement, aturan mandat, cakupan tujuan dan ManagedPlan.publish tetap berurutan. advanceStage memperbarui pendahulu dan penerus dalam transaksi, disertai pengikatan otoritas D. MultiStepPlanner menguji lagi target setelah resolusi dan sebelum masuk adapter. Pemeriksaan ini tidak mengeluarkan grant. Jalur lock tetap terbatas. Pemetaan label yang memang tidak terlihat memprioritaskan pemetaan lokal dan mencadangkan anggaran sebelum meminta model.
+6. Pemeriksaan anak tidak menutup induk. Setelah anak gagal atau sekadar menghasilkan bacaan, kewajiban tetap OPEN. PlannerCompletionPolicy.pending memagari penyelesaian normal dan validasi ulang. Untuk file hanya pembacaan path yang sama dapat diajukan. UI dibatasi pada pengamatan. Perintah shell bebas tidak diterima untuk merekonsiliasi efek. Pemeriksaan Termux asli tetap berada pada jurnal dan probe terikat yang sudah ada. Tidak ada konversi bukti lintas objek berdasarkan teks sukses.
+
+## Keputusan yang dapat dibedakan
+
+| Bukti saat ini | Pilihan | Alasan |
+|---|---|---|
+| Paket hilang | Tahan selama handler belum ada | ID, waktu dan instalasi aplikasi lain tidak membuka retry |
+| Handler untuk paket yang sama kembali | Rencana lokal untuk permintaan buka tunggal, periksa kembali paket | Seluruh kebijakan peluncuran tetap berlaku |
+| Timeout pencarian bertipe | Maksimal satu pengulangan ekuivalen dalam jatah | Pencarian merupakan observasi |
+| Hasil kosong | Tolak kueri setara, periksa alternatif eksplisit | Data dapat berubah, nol hasil bukan vonis permanen |
+| Kueri atau halaman HTTPS alternatif | Terima hanya opsi yang dinyatakan dan lolos validasi | Tidak menebak URL atau izin ekspor |
+| Penolakan, otoritas berubah, sebab umum tanpa alternatif terbukti | Tahan | Tidak menafsirkan exception sebagai izin |
+| Pengiriman tak pasti | Inspeksi terbatas, lalu tahan bila belum ada bukti yang cocok | Tidak ada metode kedua yang boleh memberi efek yang sama |
+
+## Persistensi dan privasi
+
+Format v1 menambahkan recovery, recoveryVersion dan recoverySeal pada stage_chain_state. Checksum mendeteksi ketidakutuhan dan ketidakcocokan bidang inti. Ini bukan autentikasi terhadap penulis database jahat. Batas delapan entri dan 3.900 byte untuk isi menyisakan ruang bagi pembungkus dalam 4 KiB. Jika penuh, tidak ada eviksi. Baris dan langkah asli tetap menjadi bukti. State lama tanpa riwayat masih dapat dibaca, tetapi tidak berotoritas untuk dispatch otomatis. Versi tidak dikenal, hilang sebagian atau tidak konsisten ditolak. Cache preferensi hanya membantu UI. TTL tidak menambah jatah. Tidak ada tabel produksi, migrasi, retensi atau isi perintah mentah tambahan di riwayat.
+
+Pengalaman D/E1 dan pilihan StrategyBook tetap terpisah dari riwayat rantai serta izin aktif. F-10 tetap keputusan Owner. Mematikan memori umum menonaktifkan penggunaan efektif strategi. Flag khusus dapat tetap tersimpan dan berlaku kembali saat memori umum diaktifkan. Pengguna yang ingin mencabut strategi secara khusus harus menggunakan kontrol tersebut. Pengalaman lama tidak dapat membuktikan hasil saat ini. Fresh install tetap OFF.
+
+## Bahasa dan kelanjutan
+
+GoalFrame hanya melepaskan batasan tak dikenal untuk satu pasangan pekerjaan fisik berobjek terbatas dan aritmetika literal tanpa urutan wajib, kondisi, larangan, konsumen atau tindakan turunan. Countdown tetap memeriksa sesi, izin dan preview. Chat merangkai setiap hasil termasuk bagian yang ditahan. NoteReference membatasi kandidat pada produsen nilai, tipe, ordinal, operator, versi media dan penunjuk terakhir. Dua kalkulasi dengan hasil berbeda tanpa pembeda ditahan. Bacaan sensor tunggal yang diikuti langsung instruksi berurutan tetap dapat dipilih di samping kalkulasi terpisah. Isi kutipan tetap literal. LocalProjection memeriksa receipt, operasi, versi, sumber, umur dan otorisasi saat konsumsi.

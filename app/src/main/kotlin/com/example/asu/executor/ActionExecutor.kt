@@ -773,7 +773,9 @@ class ActionExecutor(
         riskContext: String = "",
         onAsyncResult: ((ActionResult) -> Unit)? = null
     ): ActionResult {
-        modeGateResult(context, action, target)?.let { return it }
+        modeGateResult(context, action, target)?.let {
+            return if (action==ToolRegistry.WEB_SEARCH) it.copy(failureSignal=FailureSignal.EXPORT_DENIED) else it
+        }
         return dispatchAction(action, target, context, details, taskId, stepId, onAsyncResult, riskContext)
     }
 

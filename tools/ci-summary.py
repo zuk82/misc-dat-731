@@ -197,7 +197,7 @@ new27 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
 ) for case in cases}
 new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
     ("Challenge28Test", ('deterministic', 'irrelevant', 'installed', 'temporary', 'alternative', 'restricted', 'unavailable', 'twoWorkers', 'uncertain', 'wrongObject', 'full', 'corrupt', 'legacy', 'paused', 'empty', 'finalInvalid', 'finalReopen', 'separate', 'hidden', 'global', 'ambiguous', 'explicit', 'literal', 'skipDraft', 'finalSeparate', 'finalScreen', 'finalLatest')),
-    ("Recovery28Test", ('signalProvenance', 'boundsAndIntegrity', 'linkedObservation', 'queryAndLocality', 'explicitMethodSwitch', 'packageIdentity'))
+    ("Recovery28Test", ('signalProvenance', 'boundsAndIntegrity', 'linkedObservation', 'queryAndLocality', 'explicitMethodSwitch', 'packageIdentity', 'noStaleSuccessOrFreeRetry', 'typedAndConditional'))
 ) for case in cases}
 prior78 = [entry for entry in identities if entry not in new28]
 digest78 = hashlib.sha256("\n".join(sorted(prior78)).encode()).hexdigest()

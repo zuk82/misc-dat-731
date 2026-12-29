@@ -116,4 +116,31 @@ class Recovery28Test {
         check(IntentConstraintPolicy.violations(RequestIntentClassifier.classify("Buka $pkg"),
             listOf(PlanStep("r","","openApp","com.test.other"))).isNotEmpty())
     }
+    @Test fun noStaleSuccessOrFreeRetry() {
+        val log=RecoveryPolicy.collect(RecoveryLog(),root,listOf(search.copy(status=PlannerStatus.SUCCEEDED)),false)!!
+        check(!RecoveryPolicy.permits(context,root.userGoal,log,search.copy(stepId="repeat")))
+        check(!RecoveryPolicy.permits(context,root.userGoal,log.copy(reserved=true),parent))
+        val generic=RecoveryPolicy.collect(RecoveryLog(),root,listOf(search),false)!!
+        check(!RecoveryPolicy.canPlan(context,"Cari atlas atau peta",generic,listOf(search)))
+        val forged=JSONObject(StageChainStore.toJson(ChainState("root","goal",false,1,2,2,"")).toString())
+        forged.getJSONObject("recovery").put("spent","false")
+        check(runCatching { StageChainStore.fromJson(forged) }.isFailure)
+    }
+
+    @Test fun typedAndConditional() {
+        fun last(text:String)=GoalFrame.parse(text).tasks.last()
+        check(last("Hitung 7+3 dan cek baterai dan catat persentase").dependency==2)
+        check(last("Hitung 2*3 dan hitung 7+8 dan catat hasil perkalian").dependency==1)
+        check(last("Catat biru dan hitung 6+7 dan catat hasil langkah pertama").missing.isNotBlank())
+        val ticket=com.example.asu.ExecutionControl.ticket(context)
+        for (text in listOf("Lipat kain jika kering. Hitung 1+2","Cuci baju lalu hitung 1+2",
+                "Jangan lipat baju. Hitung 1+2","Cuci baju. Hitung 1+2 lalu catat hasilnya",
+                "Gunakan kalkulator online. Hitung 1+2","Cuci baju dari layar. Hitung 1+2")) {
+            val out=Countdown().run(ticket,GoalFrame.parse(text)) { true }
+            check(out.size>=2 && out.none { it.state==Countdown.State.VERIFIED })
+        }
+        val frame=GoalFrame.parse("Siram tanaman. Hitung 44-2")
+        check(Countdown().run(ticket,frame) { false }.none { it.attempted })
+        check(Countdown().run(ticket,frame) { true }.last().value=="42")
+    }
 }

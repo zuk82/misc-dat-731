@@ -111,7 +111,7 @@ internal object RecoveryPolicy {
             success -> Proof.RECORDED
             else -> Proof.UNPROVEN
         }
-        val origin = MandateEvidence.sha256(JSONArray(listOf(row.taskId,row.createdAt,step.stepId)).toString())
+        val origin = MandateEvidence.sha256(JSONArray(listOf(row.taskId,row.createdAt,step.stepId,step.action,key(step))).toString())
         return Attempt(step.action,key(step),origin,signal,delivery,effect,proof,
             step.retryCount.coerceIn(0,SmartRetryPolicy.MAX_RETRIES)+1)
     }
@@ -122,7 +122,10 @@ internal object RecoveryPolicy {
         val history = base.entries.toMutableList()
         for (step in steps) {
             if (step.status !in setOf(PlannerStatus.RESULT_UNKNOWN,PlannerStatus.FAILED,PlannerStatus.SUCCEEDED)) continue
-            if (!base.pending && step.status==PlannerStatus.SUCCEEDED && PlannerCompletionPolicy.isReadOnlyPlan(listOf(step))) continue
+            // Screen refreshes and probes are deliberately repeatable outside
+            // a parent fence. Don't reissue a completed search as "continue".
+            if (!base.pending && step.status==PlannerStatus.SUCCEEDED && step.action!=Tool.WEB_SEARCH &&
+                PlannerCompletionPolicy.isReadOnlyPlan(listOf(step))) continue
             if (Tool.find(step.action)==null) return null
             val entry = describe(row,step,verify && Tool.isTermuxBacked(step.action))
             if (history.none { it.origin==entry.origin }) history += entry
@@ -176,7 +179,8 @@ internal object RecoveryPolicy {
                     log.entries.count { it.target==failed.target }==1 ||
                     explicitPage(goal,failed)!=null || alternatives(goal,failed).any { q -> log.entries.none { it.target==MandateEvidence.sha256(q) } })
             FailureSignal.INVALID_INPUT, FailureSignal.EXPORT_DENIED, FailureSignal.BUSY -> false
-            else -> !exclusive.containsMatchIn(goal)
+            // No proven new method for generic exceptions or a spent local navigation retry.
+            else -> false
         }
     }
 
@@ -191,20 +195,22 @@ internal object RecoveryPolicy {
     fun permits(ctx: Context, goal: String, log: RecoveryLog, step: PlanStep): Boolean {
         if (log.legacy || log.reserved) return false
         if (step.action in setOf(Tool.WEB_SEARCH,Tool.WEB_OPEN) && PayloadScope.of(goal).local) return false
-        if (log.pending) return log.entries.filter { it.proof==Proof.OPEN }.all { observation(it,step) } &&
-            log.entries.none { it.proof==Proof.UNPROVEN && it.method==step.action && it.target==key(step) }
+        if (log.pending) {
+            val parent = log.entries.singleOrNull { it.proof==Proof.OPEN } ?: return false
+            return log.entries.last()==parent && observation(parent,step) && step.details.isEmpty()
+        }
         val same = log.entries.filter { it.method==step.action && it.target==key(step) }
-        if (same.isNotEmpty()) return same.size==1 && when (same.single().cause) {
+        if (same.isNotEmpty()) return same.size==1 && log.entries.last()==same.single() && when (same.single().cause) {
             FailureSignal.SEARCH_TRANSIENT -> step.action==Tool.WEB_SEARCH && same.single().count==1
             FailureSignal.MISSING_HANDLER -> step.action==Tool.OPEN_APP && installed(ctx,step.target)
             else -> false
         }
         val failure = log.entries.lastOrNull { it.proof==Proof.UNPROVEN } ?: return true
-        if (failure.method==Tool.WEB_SEARCH)
+        if (failure.method==Tool.WEB_SEARCH && failure.cause in setOf(FailureSignal.EMPTY_SEARCH,
+                FailureSignal.SEARCH_TRANSIENT,FailureSignal.SEARCH_EXCEPTION))
             return step.action==Tool.WEB_SEARCH && query(step.target) in alternatives(goal,failure) ||
                 step.action==Tool.WEB_OPEN && step.target==explicitPage(goal,failure)
-        return failure.method!=Tool.OPEN_APP && PlannerCompletionPolicy.isReadOnlyPlan(listOf(step)) &&
-            failure.method==step.action && !exclusive.containsMatchIn(goal)
+        return false
     }
 
     fun history(row: PlannerEntity): RecoveryLog = if (row.stageChainState.isBlank()) RecoveryLog()

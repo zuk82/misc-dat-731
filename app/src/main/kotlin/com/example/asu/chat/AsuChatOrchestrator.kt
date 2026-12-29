@@ -598,7 +598,8 @@ class AsuChatOrchestrator(
             if (taskSnapshot == null || taskSnapshot.userGoal != goal) return
             val saved = if (taskSnapshot.stageChainState.isBlank()) null else
                 stageChainCheckpoints.inspect(taskSnapshot).chain ?: return
-            if (saved != null && (saved.chainId != chainId || saved.stage != stage ||
+            if (saved != null && (System.currentTimeMillis()-saved.savedAt > StageChainStore.MAX_AGE_MS ||
+                    saved.chainId != chainId || saved.stage != stage ||
                     saved.requestSequence != requestSequence || saved.wantsContinue != wantsContinue ||
                     saved.repairsLeft > StageFollowUp.MAX_REPAIRS || saved.checksLeft > StageFollowUp.MAX_CHECKS)) return
             val repairBudget = minOf(repairsLeft, saved?.repairsLeft ?: repairsLeft)
@@ -648,6 +649,10 @@ class AsuChatOrchestrator(
             }
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
+                return
+            }
+            if (saved?.recovery?.reserved == true) {
+                postAi(listener,"Checkpoint dipertahankan. Usulan sudah diminta. Tujuan belum terbukti.")
                 return
             }
             val parentPending = saved?.recovery?.pending == true
@@ -769,7 +774,12 @@ class AsuChatOrchestrator(
                 if (plannerDao.compareAndSet(taskSnapshot,spent)!=1) return
                 taskSnapshot = spent
                 StageChainStore.save(context,debit)
-            } else if (kind == StageFollowUp.Kind.REPAIR || followUpBrainOverride == null) return
+            } else if (kind == StageFollowUp.Kind.REPAIR || followUpBrainOverride == null) {
+                // An unmanaged legacy row cannot publish a successor. Only local
+                // conclusion fixtures can evaluate their supplied response here.
+                postAi(listener,"Checkpoint tidak tersedia. Tujuan belum terbukti.")
+                return
+            }
             val prompt = (if (isUiRecovery && recoveryDigest != null) {
                 StageFollowUp.buildUiRecoveryPrompt(goal, steps, recoveryDigest, notes)
             } else {

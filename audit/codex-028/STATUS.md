@@ -1,2 +1,2 @@
-# WO-028 • implementation
-Baseline 4712796, harness 148e5ea. Shared policy, typed web/launch signals, Room CAS, bounded history, parent fence, scoped arithmetic and references implemented. 191 directed cases green incl. 22 dev cases and WO-027 controls. Capacity test +1682 B. Final variants, full regression, packaging pending. CI 0/3.
+# WO-028 • kandidat lokal
+Implementasi c5bd6cf lulus 191 tes terarah. Kandidat ini menutup pemakaian ulang reservasi, membatasi langkah yang tak punya bukti dan menambah dua kontrol. Partisi SQLite terisolasi lulus. Partisi utama, CH28 final, build, lint dan CI masih menunggu. Dispatch 0/3.

@@ -1182,6 +1182,8 @@ class MultiStepPlanner(
                             !stale() && shouldStopBeforeNextStep?.invoke() != true
                         }
                         DynamicReplanner.parseAlternativeTarget(suggestion, step.target, visibleTexts)
+                    } catch (lost: LostCheckpoint) {
+                        throw lost
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (e: Exception) {
