@@ -1,6 +1,12 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
-## WO-025-H09-R1 · Validasi terarah lulus, menunggu audit independen
+## WO-026 · validasi kandidat
+
+[Checkpoint](../audit/codex-026/NEXT_ACTION.md) · [CI #77](https://github.com/zuk82/misc-dat-731/actions/runs/52439440423) · [Pengukuran](../audit/codex-026/measurement.md)
+
+H09-R1 sudah disetujui dalam cakupan teruji. Instruksi historis di bawah telah diganti. A008 belum dimulai. V12 tetap milik Owner.
+
+## Arsip WO-025-H09-R1 · Diterima dalam cakupan teruji
 
 [Handoff](../audit/codex-025-h09-r1/HANDOFF.md) · [Bukti](../audit/codex-025-h09-r1/validation.json) · [CI #76](https://github.com/zuk82/misc-dat-731/actions/runs/52421168314)
 
