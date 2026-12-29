@@ -199,7 +199,13 @@ new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
     ("Challenge28Test", ('deterministic', 'irrelevant', 'installed', 'temporary', 'alternative', 'restricted', 'unavailable', 'twoWorkers', 'uncertain', 'wrongObject', 'full', 'corrupt', 'legacy', 'paused', 'empty', 'finalInvalid', 'finalReopen', 'separate', 'hidden', 'global', 'ambiguous', 'explicit', 'literal', 'skipDraft', 'finalSeparate', 'finalScreen', 'finalLatest')),
     ("Recovery28Test", ('signalProvenance', 'boundsAndIntegrity', 'linkedObservation', 'queryAndLocality', 'explicitMethodSwitch', 'packageIdentity', 'noStaleSuccessOrFreeRetry', 'typedAndConditional', 'debitSurvivesReconstruction'))
 ) for case in cases}
-prior78 = [entry for entry in identities if entry not in new28]
+delivery28 = "app\tcom.example.asu.chat.R1TerminalTest\tcheckpointDelivery"
+prior79 = [entry for entry in identities if entry != delivery28]
+digest79 = hashlib.sha256("\n".join(sorted(prior79)).encode()).hexdigest()
+if identities.count(delivery28)!=1 or len(prior79)!=2987 or digest79!="21e32204b879c96d16df059a627d05d6e269c2035923b35bc7c8247cf5882b92":
+    raise SystemExit("WO28-R1 delivery or CI79 identities changed "+digest79)
+print("JUNIT CI79",len(prior79),digest79)
+prior78 = [entry for entry in prior79 if entry not in new28]
 digest78 = hashlib.sha256("\n".join(sorted(prior78)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new28) or len(prior78)!=2951 or digest78!="0f5963cb45a60908caa1c2d173fac92e42d502b6060cfdf80f44d15ee4fb115f":
     raise SystemExit("WO28 controls or CI78 identities changed "+digest78)

@@ -962,7 +962,10 @@ class MultiStepPlanner(
                             onAsyncResult = asyncResultCallback
                         )
                     )
-                    val postActionDigest = observationToken?.let { awaitPostActionDigest(it) }
+                    val postActionDigest = observationToken?.takeUnless {
+                        finalAction == ToolRegistry.OPEN_APP && actionResult.status == ActionStatus.FAILED &&
+                            actionResult.missingBeforeLaunch
+                    }?.let { awaitPostActionDigest(it) }
                     // The separate post-action snapshot can explicitly rebind the event ledger
                     // when the observed foreground application has changed.
                     if (awarenessLease != null && postActionDigest?.packageName?.isNotBlank() == true) {
@@ -1132,7 +1135,10 @@ class MultiStepPlanner(
                             riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step),
                             onAsyncResult = retryAsyncResultCallback
                         )
-                            val retryPostActionDigest = retryObservationToken?.let { awaitPostActionDigest(it) }
+                            val retryPostActionDigest = retryObservationToken?.takeUnless {
+                                finalAction == ToolRegistry.OPEN_APP && retryActionResult.status == ActionStatus.FAILED &&
+                                    retryActionResult.missingBeforeLaunch
+                            }?.let { awaitPostActionDigest(it) }
                             if (awarenessLease != null && retryPostActionDigest?.packageName?.isNotBlank() == true) {
                                 PlannerAwarenessRegistry.current?.switchTarget(awarenessLease, retryPostActionDigest.packageName)
                             }

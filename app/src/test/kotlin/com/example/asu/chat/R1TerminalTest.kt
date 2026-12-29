@@ -77,14 +77,19 @@ class R1TerminalTest {
         } finally { db.close() }
     }
 
-    @Test fun terminal() = runBlocking {
+    @Test fun terminal() = runBlocking { terminalCase(false) }
+    @Test fun checkpointDelivery() = runBlocking { terminalCase(true) }
+
+    private suspend fun terminalCase(managed:Boolean) {
         start()
         val name="r1.db"
         val db=AppDatabase.create(ctx,name,true)
         val dao=db.plannerDao()
         val goal="Hapus file ~/fixture.bin"
-        val task=PlannerEntity("t",goal,"READY",PlannerEntity.serializeSteps(listOf(
+        val base=PlannerEntity("t",goal,"READY",PlannerEntity.serializeSteps(listOf(
             PlanStep("s",goal,"runTermux","rm ~/fixture.bin"))))
+        val task=if (!managed) base else base.copy(stageChainState=
+            StageChainStore.toJson(ChainState("t",goal,false,1,0,0,"")).toString())
         val target=java.io.File(ctx.cacheDir,"fixture.bin").apply { writeText("fixture") }
         var probes=0
         var sends=0
@@ -107,7 +112,8 @@ class R1TerminalTest {
             }
         }
         try {
-            dao.insertOrUpdateTask(task)
+            if (managed) check(ManagedPlan.publish(db,ctx,task,prefs.currentChatHistoryScope()))
+            else dao.insertOrUpdateTask(task)
             val result=planner.executeQueuedPlan(task,ctx)
             println("R1 planner=${result.status} sends=$sends effects=$effects probes=$probes")
             check(result.goalVerified)
@@ -120,7 +126,38 @@ class R1TerminalTest {
                 override fun onSpeechRequested(text:String) { error("private") }
                 override fun onProcessingStateChanged(isProcessing:Boolean) {}
             }
-            chat.withCurrentConversationScope {
+            if (managed) {
+                val proven=requireNotNull(dao.getTask("t"))
+                chat.withCurrentConversationScope {
+                    chat.runStageFollowUp("t",1L,"t","SUCCEEDED",goal,false,1,0,0,"",ctx,listener)
+                }
+                println("R1 stored="+proven.status+" saved=0 supplied=1 publications="+msgs.size)
+                check(msgs.isEmpty() && dao.getTask("t")==proven)
+                val chain=ChainState("t",goal,false,1,0,0,"",requestSequence=37L)
+                suspend fun deliver() = chat.withCurrentConversationScope {
+                    chat.runStageFollowUp("t",37L,"t","SUCCEEDED",goal,false,1,0,0,"",ctx,listener)
+                }
+                suspend fun checkpoint(state:ChainState,closed:Boolean=false):PlannerEntity {
+                    val json=StageChainStore.toJson(state)
+                    if(closed) json.put("closed",true)
+                    return proven.copy(stageChainState=json.toString()).also { dao.insertOrUpdateTask(it) }
+                }
+                for (bad in listOf(chain.copy(requestSequence=0),chain.copy(requestSequence=36),
+                    chain.copy(chainId="other"),chain.copy(stage=2),chain.copy(taskId="wrong"),
+                    chain.copy(savedAt=System.currentTimeMillis()-StageChainStore.MAX_AGE_MS-1000))) {
+                    val original=checkpoint(bad)
+                    deliver()
+                    check(msgs.isEmpty() && dao.getTask("t")==original)
+                }
+                val retired=checkpoint(chain,closed=true)
+                deliver()
+                check(msgs.isEmpty() && dao.getTask("t")==retired) { "closed checkpoint published" }
+                checkpoint(chain)
+                coroutineScope { repeat(2) { launch { deliver() } } }
+                println("R1 concurrent publications="+msgs.size)
+                check(msgs.size==1)
+                println("R1 rejected=7 deliveries=2 publications="+msgs.size)
+            } else chat.withCurrentConversationScope {
                 chat.runStageFollowUp("t",1,"t","SUCCEEDED",goal,false,1,0,0,"",ctx,listener)
             }
             val again=AppDatabase.create(ctx,name,true)
@@ -128,6 +165,7 @@ class R1TerminalTest {
             val claims=msgs.count { "Tujuan selesai" in it }
             println("R1 reopened=${row.status} claims=$claims messages=${msgs.size}")
             check(row.status=="SUCCEEDED" && claims==1 && sends==1 && effects==1 && probes==4)
+            if (managed) return
             val completed=row.parseSteps().single()
             suspend fun held(label:String,step:PlanStep=completed, candidate:PlannerEntity=row) {
                 val input=candidate.copy(stepsJson=PlannerEntity.serializeSteps(listOf(step)))

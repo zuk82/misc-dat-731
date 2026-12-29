@@ -260,15 +260,16 @@ class ProviderDeviceTest {
                     "Fixture R1","h09","prepare-r1") { prepared.complete(it) }
                 check(setup.isDispatched || prepared.isCompleted)
                 check(withTimeout(25000) { prepared.await() }.isSuccess)
+                val sequence = 37L
                 val row = PlannerEntity(id,goal,PlannerStatus.READY,PlannerEntity.serializeSteps(listOf(step)),
-                    stageChainState=StageChainStore.toJson(ChainState(id,goal,false,1,0,0,"")).toString())
+                    stageChainState=StageChainStore.toJson(ChainState(id,goal,false,1,0,0,"",requestSequence=sequence)).toString())
                 check(ManagedPlan.publish(db,ctx,row,prefs.currentChatHistoryScope()))
                 val planner = MultiStepPlanner(dao,actionExecutor=executor)
                 val result = planner.executeQueuedPlan(row,ctx)
                 check(result.status == PlannerStatus.WAITING_RESULT || result.goalVerified) { "R1 initial ${result.status}" }
                 withTimeout(45000) {
                     chat.withCurrentConversationScope {
-                        chat.runStageFollowUp(id,1L,id,result.status,goal,false,1,0,0,"",ctx,listener)
+                        chat.runStageFollowUp(id,sequence,id,result.status,goal,false,1,0,0,"",ctx,listener)
                     }
                 }
                 val saved = requireNotNull(dao.getTask(id))

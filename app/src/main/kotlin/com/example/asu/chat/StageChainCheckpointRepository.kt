@@ -236,7 +236,7 @@ internal class StageChainCheckpointRepository(
         return live
     }
 
-    suspend fun clear(context: Context, chainId: String): Boolean {
+    suspend fun clear(context: Context, chainId: String, expectedTerminal: PlannerEntity? = null): Boolean {
         if (chainId.isBlank()) return true
         val rows = try {
             plannerDao.getTasksWithStageChainState()
@@ -265,6 +265,14 @@ internal class StageChainCheckpointRepository(
             // Keep at least one durable pending marker until every ordinary snapshot is retired.
             try { if (JSONObject(task.stageChainState).optBoolean("revocationPending")) 1 else 0 }
             catch (_: Exception) { 0 }
+        }
+        // Exactly one callback may consume the verified snapshot. The first
+        // write must compare against the caller's row, never a refreshed one.
+        if (expectedTerminal != null) {
+            if (expectedTerminal !in matching || matching.any {
+                    JSONObject(it.stageChainState).optBoolean("revocationPending")
+                } || JSONObject(expectedTerminal.stageChainState).optBoolean("closed")) return false
+            matching.sortBy { it != expectedTerminal }
         }
         for (task in matching) {
             val state = decode(task.stageChainState) ?: continue

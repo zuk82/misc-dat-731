@@ -629,6 +629,9 @@ class AsuChatOrchestrator(
             fun mayPublish() = ExecutionControl.valid(context,stageTicket) &&
                 !stageChainJobs.isStopRequested(chainId) && ManagedPlan.admitted(context,publicationRow) &&
                 (!goalVerified || !PlannerCompletionPolicy.pending(context,publicationRow,steps))
+            val consumeTerminal = saved != null && goalVerified
+            if (consumeTerminal && (!mayPublish() ||
+                !stageChainCheckpoints.clear(context,chainId,publicationRow))) return
             if (awaited) {
                 val summary = taskSnapshot?.errorSummary.orEmpty()
                 postAi(listener, when {
@@ -714,7 +717,7 @@ class AsuChatOrchestrator(
                         context, chainId, dAttestationOperationIds,
                         "terminal stage ended without verified success"
                     )
-                } else if (status != PlannerStatus.WAITING_APPROVAL && status != PlannerStatus.RESULT_UNKNOWN) {
+                } else if (!consumeTerminal && status != PlannerStatus.WAITING_APPROVAL && status != PlannerStatus.RESULT_UNKNOWN) {
                     stageChainCheckpoints.clear(context, chainId)
                 }
                 return
