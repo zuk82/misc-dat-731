@@ -199,8 +199,15 @@ new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
     ("Challenge28Test", ('deterministic', 'irrelevant', 'installed', 'temporary', 'alternative', 'restricted', 'unavailable', 'twoWorkers', 'uncertain', 'wrongObject', 'full', 'corrupt', 'legacy', 'paused', 'empty', 'finalInvalid', 'finalReopen', 'separate', 'hidden', 'global', 'ambiguous', 'explicit', 'literal', 'skipDraft', 'finalSeparate', 'finalScreen', 'finalLatest')),
     ("Recovery28Test", ('signalProvenance', 'boundsAndIntegrity', 'linkedObservation', 'queryAndLocality', 'explicitMethodSwitch', 'packageIdentity', 'noStaleSuccessOrFreeRetry', 'typedAndConditional', 'debitSurvivesReconstruction'))
 ) for case in cases}
+continuity28 = {"app\tcom.example.asu.chat.Continuity28Test\t"+case for case in (
+    "beforeSearch","interruptedSearch","returnedSearch","retryRetainsTail","emptyTailCannotClaimSuccess","heldOutSequence")}
+prior80 = [entry for entry in identities if entry not in continuity28]
+digest80 = hashlib.sha256("\n".join(sorted(prior80)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in continuity28) or len(prior80)!=2988 or digest80!="e36ce07956d894b834b08c86820f5f318e8c565743c689bb04befcc3c0225761":
+    raise SystemExit("WO28 continuity controls or CI80 identities changed "+digest80)
+print("JUNIT CI80",len(prior80),digest80)
 delivery28 = "app\tcom.example.asu.chat.R1TerminalTest\tcheckpointDelivery"
-prior79 = [entry for entry in identities if entry != delivery28]
+prior79 = [entry for entry in prior80 if entry != delivery28]
 digest79 = hashlib.sha256("\n".join(sorted(prior79)).encode()).hexdigest()
 if identities.count(delivery28)!=1 or len(prior79)!=2987 or digest79!="21e32204b879c96d16df059a627d05d6e269c2035923b35bc7c8247cf5882b92":
     raise SystemExit("WO28-R1 delivery or CI79 identities changed "+digest79)
@@ -367,6 +374,7 @@ if sorted(row[1] for row in rows27)!=list("ABCDEFGHI") or any(
 print("CH27 A-I matched, 8 adapter controls and 40 samples")
 
 subprocess.run(["sha256sum","-c","audit/codex-028/CH28.sha256"],check=True)
+subprocess.run(["sha256sum","-c","audit/codex-028/CONTROLS.sha256"],check=True)
 paired = subprocess.check_output(["python3","tools/ch28.py"],text=True).splitlines()[1:]
 if len(paired)!=27 or any(row.split("\t")[1]!="true" for row in paired):
     raise SystemExit("CH28 incomplete or failed")

@@ -1,0 +1,9 @@
+source ed1ad9ea9a6cd11dfeeb0a347e2bc3e284e9eb34 + controls 5a36023
+Robolectric API 33, JUnit 4.13.2
+AC01|during|1|EXPORT_DENIED|NOT_SENT
+AC01|post|1|EXPORT_DENIED|NOT_SENT
+AC01|pre|0|EXPORT_DENIED|NOT_SENT
+AC10|n=2|last=false|attempts=2|hits=1|proposals=1|success=1|claim=true
+AC10|n=2|last=true|attempts=2|hits=1|proposals=1|success=1|claim=true
+AC10|n=3|last=true|attempts=2|hits=1|proposals=1|success=1|claim=true
+Tests run: 6,  Failures: 5
