@@ -4,6 +4,8 @@ Mulai dari [handoff](HANDOFF.md) dan [validasi](validation.json). [Mandat](../..
 
 ## Menggunakan strategi di Chat
 
+Pada instalasi baru, mode awal tetap OFF. Nilai bawaan memori hanya memberi konteks sementara satu Chat. Persistensi memerlukan memori aktif yang telah dipilih melalui pengaturan atau perintah `/strategi aktif` dengan izin memori yang berlaku.
+
 - Ketik `/strategi status` untuk melihat versi, metode dasar dan alasan preferensi sementara. Untuk baterai, PROPERTY memakai BatteryManager dan BROADCAST memakai status baterai Android terbaru. STAT dan FILE memeriksa ruang tersedia bagi aplikasi pada volume data internal yang sama. Nilai MiB dibulatkan ke bawah.
 - `/strategi nonaktif` dan `/strategi cabut` mengosongkan dua versi dan mematikan pembelajaran ini. `/strategi aktif` memerlukan izin memori yang masih berlaku. `/strategi hapus` mengosongkan dua versi tanpa mengganti sakelar.
 - `/strategi pulihkan` menggunakan satu versi preferensi terdahulu yang masih sah dalam cakupan sama. Waktu awal tetap berlaku. Setiap pembacaan memerlukan otorisasi dan data baru. Kontrol ini mencakup preferensi persisten untuk baterai dan penyimpanan. Kontrol memori global dan bukti peluncuran tetap terpisah.

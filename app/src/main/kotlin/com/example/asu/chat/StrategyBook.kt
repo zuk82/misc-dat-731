@@ -16,7 +16,8 @@ import kotlin.math.abs
 internal class StrategyBook(
     dir: File, profile: String, binding: String,
     private val now: () -> Long = { SystemClock.elapsedRealtime() },
-    private val wall: () -> Long = { System.currentTimeMillis() }
+    private val wall: () -> Long = { System.currentTimeMillis() },
+    private val defaultEnabled: Boolean = true
 ) {
     private val path = File(dir,"strategy-v1-" + digest(profile))
     private val scope = digest(binding)
@@ -38,7 +39,7 @@ internal class StrategyBook(
     }
 
     private fun read(): Snapshot {
-        if (!path.exists() && !File(path.path+".bak").exists()) return Snapshot()
+        if (!path.exists() && !File(path.path+".bak").exists()) return Snapshot(enabled=defaultEnabled)
         return DataInputStream(data.openRead()).use { input ->
             require(input.readInt()==1)
             val version = input.readLong().also { require(it>0) }
@@ -125,6 +126,7 @@ internal class StrategyBook(
             "pulihkan" -> if (s.enabled && s.previous.isNotEmpty()) change("dipulihkan",true,s.previous)
                 else "Tidak ada preferensi lama yang masih berlaku."
             else -> buildString {
+                if (s.version==0L && !s.enabled) append("Hanya konteks Chat sementara. Gunakan /strategi aktif untuk menyimpan preferensi. ")
                 append("Strategi v${s.version} ${if (s.enabled) "aktif" else "nonaktif"}. ")
                 append("Dasar: properti baterai dan StatFs. Baca ulang setiap kali.")
                 for (h in s.current) append("\n${h.method.goal}: ${h.method} karena metode utama ${h.reason} (maks. 60 detik).")

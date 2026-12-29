@@ -37,9 +37,10 @@ class Controls26Test {
             pool.submit<Unit> {
                 runBlocking {
                     val dao = db.memoryControlDao()
-                    check(dao.setEnabled(true))
                     fun session() = AdaptiveReads(app,db,prefs,prefs.currentChatHistoryScope(),ExecutionControl.ticket(app))
                     suspend fun command(name: String) = session().control("/strategi $name")
+                    check("sementara" in command("status"))
+                    check(dao.setEnabled(true))
                     val probes = mutableListOf<String>()
                     val observer = object : LocalObserver {
                         override fun probe(method: ReadStrategy.Method,status: ReadStrategy.Status) { probes.add(method.name) }
@@ -87,6 +88,22 @@ class Controls26Test {
                     battery.setIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY,65)
                     read("BROADCAST,PROPERTY","65%")
                     read("PROPERTY","65%")
+                    val disk=app.filesDir
+                    org.robolectric.shadows.ShadowStatFs.registerStats(disk,0,0,0)
+                    suspend fun diskRead(memory: Boolean, expected: String): String {
+                        probes.clear()
+                        val start=System.nanoTime()
+                        val outcome=session().read(GoalFrame.Task(GoalFrame.Op.STORAGE),memory,observer) { true }
+                        val ns=System.nanoTime()-start
+                        check(probes.joinToString(",")==expected && outcome?.state==Countdown.State.VERIFIED)
+                        println("COST26|$memory|$expected|$ns")
+                        return requireNotNull(outcome?.value)
+                    }
+                    diskRead(true,"STAT,FILE")
+                    check("MiB" in diskRead(true,"FILE"))
+                    check("MiB" in diskRead(false,"STAT,FILE"))
+                    check("dihapus" in command("hapus"))
+                    diskRead(true,"STAT,FILE")
                 }
             }.get()
         } finally {

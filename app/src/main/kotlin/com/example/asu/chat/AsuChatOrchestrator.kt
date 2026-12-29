@@ -1793,7 +1793,7 @@ class AsuChatOrchestrator(
                         }
                     } else if (task.op in setOf(GoalFrame.Op.POWER,GoalFrame.Op.STORAGE)) {
                         AdaptiveReads(context,database,prefs,scope,entryTicket)
-                            .read(task,frame.payload.memory,countdown.observer,::allowed)
+                            .read(task,frame.payload.memory,countdown.observer,strategy,::allowed)
                     } else if (task.op != GoalFrame.Op.OPEN) {
                         DeviceRoutes.perform(context,entryTicket,task,::allowed,countdown.observer,strategy)
                     } else if (scope == null || !opening.tryLock()) {

@@ -14,6 +14,11 @@ interface MemoryControlDao {
     @Query("SELECT enabled FROM active_memory_control WHERE id = 1")
     suspend fun selectEnabled(): Boolean?
 
+    // The installation seed has updated_at=0. It is not an explicit opt-in
+    // to durable routing. Read the marker and generation in one observation.
+    @Query("SELECT * FROM active_memory_control WHERE id = 1")
+    suspend fun strategyConsent(): ActiveMemoryControlEntity?
+
     @Query("SELECT enabled, consent_generation FROM active_memory_control WHERE id = 1")
     suspend fun selectConsentState(): ActiveMemoryConsentState?
 
