@@ -414,6 +414,13 @@
       "skipped": 0
     },
     {
+      "name": "com.example.asu.chat.Continuity28Test",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
       "name": "com.example.asu.chat.Contract25Test",
       "tests": 4,
       "failures": 0,
@@ -696,6 +703,13 @@
     {
       "name": "com.example.asu.chat.ResumePolicyTest",
       "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.asu.chat.RetryGuard28Test",
+      "tests": 3,
       "failures": 0,
       "errors": 0,
       "skipped": 0

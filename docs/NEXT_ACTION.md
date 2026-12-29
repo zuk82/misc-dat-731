@@ -1,5 +1,11 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-028 · Pemulihan dan kontinuitas eksekusi
+
+[Status terbaru](../audit/codex-028/STATUS.md) · [Handoff](../audit/codex-028/HANDOFF.md) · [AC01–AC13](../audit/codex-028/ACCEPTANCE_MATRIX.tsv) · [CI #81](https://github.com/zuk82/misc-dat-731/actions/runs/52601247415)
+
+Sumber abba947. Dispatch terpakai 3/3. ACC-01 awal OFF, V12 dan F-10 tetap milik Owner.
+
 ## WO-027 · READY_FOR_INDEPENDENT_AUDIT
 
 [Handoff](../audit/codex-027/HANDOFF.md) · [Validasi](../audit/codex-027/validation.json) · [Tindak lanjut](../audit/codex-027/NEXT_ACTION.md) · [CI #78](https://github.com/zuk82/misc-dat-731/actions/runs/52511850156)

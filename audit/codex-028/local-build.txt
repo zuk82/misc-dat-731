@@ -1,10 +1,8 @@
-> Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
-BUILD SUCCESSFUL in 34s
-> Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
 > Task :app:assembleDebug
 > Task :app:assembleDebugAndroidTest
+> Task :app:compileDebugAndroidTestKotlin
 > Task :app:compileReleaseKotlin
 > Task :app:lintDebug
-> Task :app:compileReleaseKotlin
-BUILD SUCCESSFUL in 11m 16s
+BUILD SUCCESSFUL in 6m 49s
 0 errors, 268 warnings
+APK debug local, v2 PASS, zipalign 4 PASS, ZIP CRC PASS

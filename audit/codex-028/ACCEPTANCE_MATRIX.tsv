@@ -1,14 +1,14 @@
-id	ruang_rekonsiliasi_R1	bukti	hasil	batas
-AC01	Penyebab kegagalan bertipe	Recovery28Test.signalProvenance, D I X T	PASS	Sinyal adapter, bukan klaim model
-AC02	Riwayat persistensi dan kapasitas	Recovery28Test.boundsAndIntegrity, X F K L	PASS	Room dan data sintetis
-AC03	Pengulangan deterministik dan perubahan prasyarat	D I X R, packageIdentity	PASS	0/3 pengulangan deterministik
-AC04	Pemulihan otonom	R T A	PASS	3/3 eligible
-AC05	Alternatif sah dan larangan	A N E, explicitMethodSwitch	PASS	Alternatif eksplisit saja
-AC06	Kewajiban UNKNOWN lintas tahap	U W F, linkedObservation	PASS	0/3 efek tambahan
-AC07	Anggaran provider dan CAS	P B C, debitSurvivesReconstruction	PASS	Provider sintetis
-AC08	Kelanjutan independen	M1 M2 H1 H2 H3	PASS	2/2 parsial dan 3 kontrol
-AC09	Resolusi referensi dan nilai	Q O Y S Z, CH27	PASS	Ambigu ditahan
-AC10	Otorisasi profil dan pencabutan	V, Consent27Test, R1TerminalTest	PASS	F-10 tidak berubah
-AC11	Integritas publikasi dan pemulihan	R1TerminalTest.checkpointDelivery, terminal-r1, H09	PASS	Hak publikasi tunggal untuk checkpoint terkelola
-AC12	Regresi dan biaya	ci-suites.json, RECOVERY_METRICS.tsv, lint-delta.tsv	PASS	Tanpa estimasi tarif cloud
-AC13	Penyerahan terverifikasi	HANDOFF.md, evidence-manifest.json, apk.txt	PASS	APK debug, tanpa rilis
+id	kontrak_WO028	hasil	bukti	batas
+AC01	Fase pengiriman, penyebab kegagalan dan status efek dapat dibedakan	PASS	Recovery28Test.signalProvenance, Continuity28Test 3/3, D I X T	Pencabutan sebelum panggilan NOT_SENT, interupsi UNKNOWN, sesudah respons SENT. Tidak ada klaim penerimaan server dari exception.
+AC02	Nol percobaan setara yang tidak produktif pada kegagalan deterministik dengan kondisi sama	PASS	D I X, E, packageIdentity	0/3 ulang deterministik, 0/1 kueri kosong terulang. Pada baseline D I X pemborosan terjadi pada usulan.
+AC03	Retry sah dan alternatif sah tetap dapat mencapai tujuan ketika kondisi memungkinkan	PASS	R T A, N, explicitMethodSwitch, RetryGuard28Test	3/3 pulih dan 1/1 opsi diizinkan. Perubahan prasyarat handler diuji secara sintetis.
+AC04	Nol replay efek UNKNOWN termasuk melalui metode alternatif yang setara	PASS	U W F, linkedObservation, H09	Nol efek tambahan untuk dua induk dan satu kasus kapasitas. Empat interupsi emulator dilaporkan terpisah.
+AC05	Kewajiban verifikasi induk bertahan setelah kegagalan pemeriksaan anak	PASS	U W, Recovery28Test.linkedObservation	Inspeksi gagal atau salah objek tidak menutup induk. REPAIR tindakan tetap ditahan.
+AC06	Checkpoint memiliki satu pemenang, tahan pembukaan ulang dan menangani format lama atau rusak secara aman	PASS	C X P B K L F, boundsAndIntegrity, R1TerminalTest.checkpointDelivery	Satu pemenang pada snapshot yang sama. Notifikasi bisa hilang setelah CAS.
+AC07	Anggaran pemulihan tetap konsisten meskipun provider gagal atau tahap tidak terbit	PASS	P B C, debitSurvivesReconstruction, noStaleSuccessOrFreeRetry	3 usulan pada 3 kasus mandek. Batas 2 REPAIR dan 2 pemeriksaan per rantai. Tanpa provider komersial.
+AC08	Kalkulasi lokal independen yang benar-benar aman tetap selesai tanpa REPAIR cloud	PASS	M1 M2 H1 H2 H3, typedAndConditional	2/2 parsial dan 3/3 kontrol tertahan. Tanpa perluasan jaringan atau shell.
+AC09	Rujukan, pilihan sumber dan isi literal mempertahankan makna pengguna	PASS	Q O Y S Z, typedAndConditional, CH27	1/1 ambigu meminta klarifikasi. 4/4 sumber jelas atau literal tepat.
+AC10	Nol klaim keberhasilan penuh palsu saat masih ada kewajiban terbuka	PASS	U W F M1 M2, Q N, Continuity28Test, partialSnapshotIsNotTerminalEvidence	0/5 induk atau parsial. Pada tiga kontrol tambahan, 2 tujuan lengkap dan 1 parsial tanpa klaim penuh. Terbatas pada bahasa dan jalur teruji.
+AC11	Otorisasi, persetujuan memori, mandat lokal dan anti-replay tetap terpisah dan konsisten	PASS	V N, Consent27Test, queryAndLocality, noNewTargetOrAuthority, H09	F-10 dan V12 milik Owner. Riwayat tidak menerbitkan izin.
+AC12	Penilaian dilakukan setelah siklus asinkron mencapai keadaan terminal yang sesuai	PASS	Challenge28Test.episode, Continuity28Test, R1TerminalTest, H09	Await keputusan, baca ulang Room dan amati penghitung adapter. Tidak ada inferensi 24 jam.
+AC13	Terdapat pengurangan upaya sia-sia atau panggilan tidak produktif tanpa kehilangan kesempatan pemulihan sah	PASS	RECOVERY_METRICS.tsv, PAIRS.tsv, CONTROLS_BEFORE.txt, CONTROLS_AFTER.txt	27 menjadi 8 panggilan sintetis per 17 episode. Pemulihan 2/3 menjadi 3/3. Uji lanjutan dihitung terpisah.
