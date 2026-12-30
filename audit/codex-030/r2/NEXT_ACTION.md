@@ -27,3 +27,9 @@ cdb4d03 memperoleh 12/12 dari oracle terpisah termasuk P6. Baseline 8/12, empat 
 ## Siap dispatch pertama R2
 
 0f46658, produksi dan tes sama dengan 900e643. LOCAL.sha256. Regresi lokal dua partisi lulus 3.081/3.081, 3.062 identitas #83 dan 19 baru. CH23 60/60, CH29 27/27, CH30 18/18, CH30-R2 12/12. Build bersih, release Kotlin, instrumentation dan lint lulus. Lokal 268 peringatan, sama seperti R1 lokal. Selisih dengan 279 di #83 adalah 11 GradleDependency. Periksa run aktif, HEAD dan PR sebelum menggunakan dispatch kedua kumulatif. Jangan dispatch rangkap.
+
+## Dispatch R2 pertama · #84
+
+Sumber 123223c6522532ccae45b4fb85c83daa9101b109, app/src/main 73d4eaa645894355f5469215b936a306425dd5b3. Bukti pra-CI di LOCAL.sha256. PR #1 draft dan branch cocok saat dispatch. Run 52732478126 attempt 1, 2026-12-30T10:37:58Z, compare_ch24=false. Build 163205214398, restart (29) 163205214690 dan restart (33) 163205214730 masih berjalan saat checkpoint.
+
+Dua dispatch kumulatif dari tiga terpakai, #83 dan #84. Jangan dispatch ulang. Periksa status https://github.com/zuk82/misc-dat-731/actions/runs/52732478126 hingga terminal. Jika gagal, diagnosis dan perbaikan lokal dahulu. Jika sukses, jalankan retrieve.py, verifikasi APK, isi matriks, laporan, handoff dan PR. Pastikan kesamaan produksi dengan sumber CI, checkout bersih dan empat berkas penyerahan terverifikasi. Tidak ada perubahan produksi pasca-dispatch.
