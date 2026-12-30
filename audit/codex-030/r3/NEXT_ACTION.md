@@ -27,3 +27,7 @@ Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef
 ## Atribusi biaya
 
 9779b96, produksi 08a238c tidak berubah. FINAL.sha256 052894b3a2845b1131e360d3b9fc853fbba2508ed0dfe9fe4dfeea3a3d52761a. Penilai menolak D1 pada regresi awal karena pengukuran global. Uji ulang terarah dengan atribusi per putaran lulus 8/8, diagnostik penahanan 4/4. Dua dispatch terpakai, #84 terakhir. Berikutnya tuntaskan pembanding, regresi dan verifikasi biaya dengan FIXTURE2 sebelum CI.
+
+## Pembanding FIXTURE2 dan diagnostik terpisah
+
+480df7e8ea27563e7cc995f2c636471355eef525. Produksi tetap 08a238c. COMPARISON.sha256 e1ddfc78372de853ad74051fd2514ff0900f749f72626ca18175b719fe812a1c. Pembanding 123223c dengan FIXTURE2 3/8. Lima kegagalan jumlah payload sesuai diagnosis. D1 24/24 terpisah. Jadwal tumpang tindih mencatat dua SELECT global dan tepat satu di validasi. Lihat D1.md. Belum ada dispatch baru, #83 dan #84 sudah memakai dua dari tiga. Lanjutkan regresi dua partisi, verifikasi identitas, biaya, build dan lint sebelum memutuskan dispatch terakhir.
