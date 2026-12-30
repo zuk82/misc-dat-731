@@ -15,3 +15,7 @@ Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef
 ## Perbaikan persaingan parsial
 
 91396608ef690287eb7d5ca936af211daa637afb diuji dengan perbaikan instrumen 0466175. Bukti awal di ATTEMPTS.md. Kandidat selanjutnya 014a77b8803f7b20192e7f213fd7061b524cb900 dan CANDIDATE.sha256 d91615f18b02be79c4bfb3453d315f66ab8a834c404a6e98044ffec704070911. Dua dispatch terpakai, #84 masih pembanding. Berikutnya periksa seluruh regresi lokal dan mode penahanan, tanpa dispatch sebelum semuanya lulus.
+
+## Koreksi konteks eksekusi
+
+816a4eb diperbaiki tanpa mengubah kasus atau oracle. Pohon produksi 023d34c200776e2365707e83a37c9e15f65685c3, SOURCE.sha256 df4422c8e4305d861b8b998951dd3c3a2967168dc0e882954ecbeb3bc6e84614. CI tetap dua dari tiga, tanpa run baru. Berikutnya pastikan kontrol legacy dan PAUSED lulus bersama sebelum regresi final.

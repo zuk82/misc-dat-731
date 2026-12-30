@@ -522,22 +522,23 @@ class AsuChatOrchestrator(
      * so a restart can still finish revocation without publishing again. */
     private suspend fun deliverPartial(
         context: Context, original: PlannerEntity, listener: ChatOrchestratorListener, current: () -> Boolean
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): Boolean {
         val envelope = JSONObject(original.stageChainState)
         if (envelope.has("partialOffered"))
-            return@withContext envelope.optString("partialOffered") !in activePartialOffers
+            return envelope.optString("partialOffered") !in activePartialOffers
         val handoff = searchHandoff(envelope)
-        if (!handoff.current() || !current() || !ManagedPlan.admitted(context, original)) return@withContext true
+        val raw = withContext(Dispatchers.IO) {
+            if (!handoff.current() || !current() || !ManagedPlan.admitted(context, original)) null
+            else plannerDao.searchSnapshot(original, partial = true)?.takeIf { handoff.current() && current() }
+        }
         // A rival may have claimed the row since the caller last read it.
         // A stale follower cannot clean up that newer version either.
-        val raw = plannerDao.searchSnapshot(original, partial = true)
-            ?: return@withContext plannerDao.getTask(original.taskId) == original
-        if (!handoff.current() || !current()) return@withContext true
+        if (raw == null) return withContext(Dispatchers.IO) { plannerDao.getTask(original.taskId) == original }
         val claim = java.util.UUID.randomUUID().toString()
         val row = original.copy(stageChainState = envelope.put("partialOffered", claim).toString())
         check(activePartialOffers.add(claim))
-        try {
-            if (plannerDao.compareAndSet(original, row) != 1) return@withContext false
+        return try {
+            if (withContext(Dispatchers.IO) { plannerDao.compareAndSet(original, row) } != 1) return false
             deliverSearch(context, row, false, listener, current = current, handoff = handoff, partialRaw = raw)
             true
         } finally {
