@@ -1,0 +1,14 @@
+name=com.example.asu.chat.Challenge29Test tests=27 failures=0 errors=0 skipped=0
+name=com.example.asu.chat.Challenge30Test tests=19 failures=0 errors=0 skipped=0
+name=com.example.asu.chat.Guard29Test tests=9 failures=0 errors=0 skipped=0
+name=com.example.asu.chat.Guard30Test tests=8 failures=0 errors=0 skipped=0
+name=com.example.asu.chat.Publication30Test tests=12 failures=0 errors=0 skipped=0
+name=com.example.asu.chat.PublicationGuard30Test tests=7 failures=0 errors=0 skipped=0
+R2GUARD|export|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|positive|offers=1|delivery=1|history=1|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|owner|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|cancel|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|beforeMetric|successEvents=0|metric=0|web=1|priorCommit=true
+R2GUARD|stop|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|insert|compiledRollback|directUpdate|error|clear|overlap|released
+name=com.example.asu.core.PackageDependencyArchitectureTest tests=2 failures=0 errors=0 skipped=0

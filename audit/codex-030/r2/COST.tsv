@@ -1,0 +1,13 @@
+id	distinct_rows_per_full_round	max_root_reads_83	max_root_reads_R2	select_83	select_R2	select_delta	writes_83	writes_R2	writes_delta	rounds_83	rounds_R2	rounds_delta	ms_83	ms_R2	ms_delta	model_83	model_R2	model_delta	web_83	web_R2	web_delta	hits_83	hits_R2	hits_delta	metric_83	metric_R2	metric_delta	mainSql_83	mainSql_R2	mainSql_delta
+P1A	2	1	1	98	98	0	23	23	0	3	3	0	4458	491	-3967	0	0	0	2	2	0	2	2	0	1	1	0	0	0	0
+P1B	2	1	1	98	95	-3	23	23	0	3	2	-1	335	471	136	0	0	0	2	2	0	2	2	0	1	1	0	0	0	0
+P2A	2	1	1	76	75	-1	22	22	0	3	3	0	278	359	81	0	0	0	2	2	0	1	1	0	0	0	0	0	0	0
+P2B	2	1	1	75	72	-3	22	22	0	3	2	-1	215	419	204	0	0	0	2	2	0	1	1	0	0	0	0	0	0	0
+P3A	2	1	1	99	98	-1	23	23	0	3	3	0	336	448	112	0	0	0	2	2	0	2	2	0	1	1	0	0	0	0
+P3B	2	1	1	95	95	0	22	22	0	2	2	0	270	525	255	0	0	0	2	2	0	2	2	0	1	1	0	0	0	0
+P4A	1	0	0	51	50	-1	11	11	0	4	4	0	452	229	-223	1	1	0	1	1	0	1	1	0	1	1	0	0	0	0
+P4B	1	0	0	50	48	-2	11	11	0	4	3	-1	246	374	128	1	1	0	1	1	0	1	1	0	1	1	0	0	0	0
+P5A	1	1	1	45	44	-1	10	10	0	3	3	0	210	402	192	0	0	0	1	1	0	1	1	0	1	1	0	0	0	0
+P5B	1	1	1	49	51	2	10	10	0	3	3	0	155	273	118	0	0	0	1	1	0	1	1	0	1	1	0	0	0	0
+P6A	2	1	1	98	98	0	23	23	0	3	3	0	7295	668	-6627	0	0	0	2	2	0	2	2	0	1	1	0	0	0	0
+P6B	2	1	1	98	95	-3	23	23	0	3	2	-1	840	678	-162	0	0	0	2	2	0	2	2	0	1	1	0	0	0	0

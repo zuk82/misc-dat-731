@@ -19,3 +19,7 @@ Sesudah commit ini, buka P6 dengan pengamat yang sudah dibekukan. Pakai dua hand
 ## Uji kandidat dan koreksi
 
 cdb4d03 memperoleh 12/12 dari oracle terpisah termasuk P6. Baseline 8/12, empat gagal. Lihat OBSERVATIONS.sha256 dan ATTEMPTS.md untuk uji gabungan yang dihentikan. Koreksi Main.immediate dan tujuh kontrol tambahan sedang diuji. Periksa 19 identitas tambahan, 3.062 identitas awal, regresi semantik, lint dan build sebelum dispatch. Anggaran tetap satu terpakai dari tiga. Belum ada CI R2.
+
+## Kandidat terkoreksi
+
+900e64341fc5a31d6d16fd4389deea7fd553055a, app/src/main 73d4eaa645894355f5469215b936a306425dd5b3. TARGETED.sha256, targeted.txt, candidate.jsonl, PAIRS.tsv dan COST.tsv. Uji terarah 84/84 tanpa skip atau error, oracle 12/12, CH30 18/18, CH29 27/27. Nol hasil usang atau tindakan berulang pada kondisi terukur. Empat kondisi membaik. Regresi penuh dan build bersih berjalan lokal. Sebelum dispatch periksa lint dan seluruh partisi. Periksa run aktif dan identitas terbaru. Anggaran satu dari tiga dipakai, run 52692683718.
