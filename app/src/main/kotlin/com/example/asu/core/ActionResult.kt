@@ -17,6 +17,9 @@ enum class FailureSignal { UNSPECIFIED, MISSING_HANDLER, BUSY, MISSING_LABEL, EM
     SEARCH_TRANSIENT, SEARCH_EXCEPTION, EXPORT_DENIED, INVALID_INPUT,
     EXPORT_INTERRUPTED, EXPORT_REVOKED_AFTER_RESPONSE }
 
+/** Ephemeral adapter observation, never parsed from a plan or persisted as raw payload. */
+data class SearchObservation internal constructor(val query:String, val text:String, val hits:Int, val started:Long)
+
 data class ActionResult(
     val status: ActionStatus,
     val message: String,
@@ -29,7 +32,8 @@ data class ActionResult(
     val modeGateDecision: ModeGateDecision? = null,
     val evidence: ActionEvidence? = null,
     val missingBeforeLaunch: Boolean = false,
-    val failureSignal: FailureSignal = FailureSignal.UNSPECIFIED
+    val failureSignal: FailureSignal = FailureSignal.UNSPECIFIED,
+    val searchObservation: SearchObservation? = null
 ) {
     val isSuccess: Boolean get() = status == ActionStatus.SUCCEEDED
     val isDispatched: Boolean get() = status == ActionStatus.DISPATCHED

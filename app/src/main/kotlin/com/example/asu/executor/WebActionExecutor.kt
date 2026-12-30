@@ -82,6 +82,7 @@ internal class WebActionExecutor(
         return try {
             if (!live()) return withheld()
             revoked = FailureSignal.EXPORT_INTERRUPTED
+            val started = System.nanoTime()
             val hits = searchWeb?.invoke(safeQuery) ?: WebSearchClient.search(safeQuery, admit = live)
             revoked = FailureSignal.EXPORT_REVOKED_AFTER_RESPONSE
             if (!live()) return withheld()
@@ -100,7 +101,8 @@ internal class WebActionExecutor(
                     text,
                     action = ToolRegistry.WEB_SEARCH,
                     target = safeQuery,
-                    stdout = text
+                    stdout = text,
+                    searchObservation = com.example.asu.core.SearchObservation(safeQuery,text,hits.size,started)
                 )
             }
         } catch (e: java.util.concurrent.CancellationException) {

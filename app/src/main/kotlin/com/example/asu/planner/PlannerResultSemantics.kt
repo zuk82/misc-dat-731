@@ -47,7 +47,8 @@ object PlannerResultSemantics {
         if (task == null || task.status != PlannerStatus.RESULT_UNKNOWN) return false
         val steps = task.parseStepsStrict() ?: return false
         if (steps.isEmpty() || steps.any { it.status != PlannerStatus.SUCCEEDED }) return false
-        return stageChainWantsContinue(task.stageChainState) ||
+        return SearchObligations.current(task)?.complete==false ||
+            stageChainWantsContinue(task.stageChainState) ||
             PlannerCompletionPolicy.needsVerification(steps,task.userGoal,task.taskId)
     }
 

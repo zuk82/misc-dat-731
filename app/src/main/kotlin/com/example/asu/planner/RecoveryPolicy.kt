@@ -79,6 +79,8 @@ internal object RecoveryPolicy {
     private val space = Regex("""\s+""")
     private val exclusive = Regex("""(?i)\b(?:hanya|khusus|wajib|harus|saja|cuma|jangan|tanpa|dilarang|kecuali|via|pakai|gunakan|lewat)\b""")
     private fun query(value: String) = Redactor.redact(value.trim()).take(200).lowercase().replace(space," ")
+    internal fun queryKey(term:String) = MandateEvidence.sha256(query(term))
+    internal fun supportedLongSequence(goal:String) = orderedSearches(goal).size in 5..8
     private fun key(step: PlanStep) = MandateEvidence.sha256(when (step.action) {
         Tool.WEB_SEARCH -> query(step.target)
         Tool.OPEN_APP, Tool.CLICK_TEXT -> step.target.trim().lowercase().replace(space," ")

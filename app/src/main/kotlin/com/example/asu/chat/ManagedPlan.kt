@@ -1,5 +1,6 @@
 package com.example.asu.chat
 
+import com.example.asu.planner.SearchObligations
 import android.content.Context
 import com.example.asu.ExecutionControl
 import com.example.asu.planner.PlannerStatus
@@ -15,13 +16,13 @@ import org.json.JSONObject
 /** Only the Room commit publishes a plan. A D-only reservation is inert and
  * cannot authorize a different task incarnation, chain or profile. */
 internal object ManagedPlan {
-    private fun chain(row: PlannerEntity, terminalRead: Boolean = false): String? = runCatching {
+    private fun snapshot(row: PlannerEntity, terminalRead: Boolean = false): ChainState? = runCatching {
         val json = JSONObject(row.stageChainState)
         val state = StageChainStore.fromJson(json)
         require(state.taskId == row.taskId && state.goal == row.userGoal)
         require(StageChainStore.flagsAreWellFormed(json) && (terminalRead || !json.optBoolean("closed")) &&
             !json.optBoolean("revocationPending") && !json.optBoolean("remediated"))
-        state.chainId
+        state
     }.getOrNull()
 
     fun admitted(context: Context?, row: PlannerEntity, terminalRead: Boolean = false): Boolean {
@@ -33,15 +34,20 @@ internal object ManagedPlan {
             return AttestationAuthority.unreserved(context, row.taskId)
         }
         if (context == null) return false
-        val id = chain(row, historical) ?: return false
+        val state = snapshot(row, historical) ?: return false
+        val id = state.chainId
+        val scope = UserPrefs(context).recoveryScope() ?: return false
+        if (!SearchObligations.admitted(row,state.obligations,state.recovery,state.stage,scope)) return false
+        if (state.obligations!=null && System.currentTimeMillis()-state.savedAt !in 0..StageChainStore.MAX_AGE_MS)
+            return false
         val owner = AttestationAuthority.binding(context, row) ?: return false
         return owner.chain == id && owner.seal.isEmpty() &&
-            UserPrefs(context).recoveryScope()?.profileId == owner.profile
+            scope.profileId == owner.profile
     }
 
     suspend fun publish(db: AppDatabase, context: Context, row: PlannerEntity,
                         scope: ChatHistoryScope?, previous: PlannerEntity? = null): Boolean {
-        val id = chain(row) ?: return false
+        val id = snapshot(row)?.chainId ?: return false
         val prefs = UserPrefs(context)
         if (scope == null || prefs.recoveryScope() != scope) return false
         return try {
@@ -50,7 +56,14 @@ internal object ManagedPlan {
                 if (previous == null) {
                     check(dao.insertTaskIfAbsent(row) >= 0L)
                 } else {
-                    check(chain(previous) == id && admitted(context, previous))
+                    val parent = requireNotNull(snapshot(previous))
+                    val child = requireNotNull(snapshot(row))
+                    check(parent.chainId == id && admitted(context, previous))
+                    if (parent.obligations!=null || child.obligations!=null) {
+                        check(parent.obligations==child.obligations && child.stage==parent.stage+1 &&
+                            child.repairsLeft==parent.repairsLeft && child.checksLeft==parent.checksLeft &&
+                            parent.recovery.reserved && child.recovery==parent.recovery.copy(reserved=false))
+                    }
                     check(dao.advanceStage(previous, row))
                 }
                 check(AttestationAuthority.bindNewTask(context, row, scope.profileId, id))

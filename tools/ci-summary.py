@@ -199,11 +199,18 @@ new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
     ("Challenge28Test", ('deterministic', 'irrelevant', 'installed', 'temporary', 'alternative', 'restricted', 'unavailable', 'twoWorkers', 'uncertain', 'wrongObject', 'full', 'corrupt', 'legacy', 'paused', 'empty', 'finalInvalid', 'finalReopen', 'separate', 'hidden', 'global', 'ambiguous', 'explicit', 'literal', 'skipDraft', 'finalSeparate', 'finalScreen', 'finalLatest')),
     ("Recovery28Test", ('signalProvenance', 'boundsAndIntegrity', 'linkedObservation', 'queryAndLocality', 'explicitMethodSwitch', 'packageIdentity', 'noStaleSuccessOrFreeRetry', 'typedAndConditional', 'debitSurvivesReconstruction'))
 ) for case in cases}
+new29 = {"app\tcom.example.asu.chat.Challenge29Test\tcase_"+key for key in ('single', 'wrong', 'many', 'partial', 'choice', 'denied', 'prep', 'prepOnly', 'repair', 'dry', 'short', 'shortDry', 'prefix', 'reorder', 'order', 'continuePlan', 'double', 'stop', 'session', 'legacy', 'broken', 'lost', 'five', 'eight', 'four', 'finalDry', 'different')}
+new29.update("app\tcom.example.asu.chat.Guard29Test\t"+key for key in ('prematureSuccessAndRollback', 'deliveryAndLateCallback', 'staleSessionAndStopAtQueue', 'publicationRaceAndCache', 'budgetAndCapacity', 'blockedConditionsAndStaleAdapter', 'checksPreserveParentAndOpenSlots', 'stopBetweenTargets'))
+prior81 = [entry for entry in identities if entry not in new29]
+digest81 = hashlib.sha256("\n".join(sorted(prior81)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in new29) or len(prior81)!=2997 or digest81!="9819308eaa69178c9330e5492b8d8961e9f26f114bbc650097f51dd786c90688":
+    raise SystemExit("WO29 controls or CI81 identities changed "+digest81)
+print("JUNIT CI81",len(prior81),digest81)
 continuity28 = {"app\tcom.example.asu.chat.Continuity28Test\t"+case for case in (
     "beforeSearch","interruptedSearch","returnedSearch","retryRetainsTail","emptyTailCannotClaimSuccess","heldOutSequence")}
 continuity28.update("app\tcom.example.asu.chat.RetryGuard28Test\t"+case for case in (
     "noNewTargetOrAuthority","completedPrefixAndDispatchCheck","partialSnapshotIsNotTerminalEvidence"))
-prior80 = [entry for entry in identities if entry not in continuity28]
+prior80 = [entry for entry in prior81 if entry not in continuity28]
 digest80 = hashlib.sha256("\n".join(sorted(prior80)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in continuity28) or len(prior80)!=2988 or digest80!="e36ce07956d894b834b08c86820f5f318e8c565743c689bb04befcc3c0225761":
     raise SystemExit("WO28 continuity controls or CI80 identities changed "+digest80)
@@ -384,3 +391,10 @@ bounds = r1_lines("Recovery28Test","HISTORY28")
 if len(bounds)!=1 or bounds[0][1]!="8" or not 0<int(bounds[0][2])<=4096:
     raise SystemExit("Missing recovery capacity check")
 print("CH28 internal 27/27, recovery bytes at 8 entries",bounds[0][2])
+
+subprocess.run(["sha256sum","-c","audit/codex-029/FROZEN.sha256"],check=True)
+measurements = subprocess.check_output(["python3","tools/ch29.py"],text=True).splitlines()[1:]
+if len(measurements)!=27 or any(r.split("\t")[1]!="true" for r in measurements):
+    raise SystemExit("Incomplete CH29 observations")
+print("CH29 internal 27/27. Recovery and obligations peak bytes",
+      *[max(int(r.split("\t")[k]) for r in measurements) for k in (8,9)])

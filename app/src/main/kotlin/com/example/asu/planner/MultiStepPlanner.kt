@@ -493,7 +493,7 @@ class MultiStepPlanner(
             )
         }
 
-        var currentTask = gatedTask.copy(
+        var currentTask = SearchObligations.pin(gatedTask,session).copy(
             status = PlannerStatus.RUNNING,
             updatedAt = System.currentTimeMillis()
         )
@@ -752,10 +752,21 @@ class MultiStepPlanner(
             // Re-evaluate the resolved target before even a pre-action probe. No model
             // can supply a failure signal or clear the parent's checkpoint.
             val safety = RecoveryPolicy.history(currentTask)
-            fun eligible() = RecoveryPolicy.permits(context,currentTask.userGoal,safety,step,steps)
+            val search = SearchObligations.current(currentTask)
+            fun eligible():Boolean {
+                if (search!=null && !safety.pending) {
+                    if (step.action==ToolRegistry.WEB_SEARCH)
+                        return SearchObligations.permits(currentTask,search,safety,step)
+                    if (step.action!=ToolRegistry.OBSERVE_SCREEN) return false
+                }
+                if (currentTask.stageChainState.isNotBlank() && SearchObligations.ambiguous(currentTask.userGoal)) return false
+                return RecoveryPolicy.permits(context,currentTask.userGoal,safety,step,steps)
+            }
             if (!eligible()) {
                 step.status = PlannerStatus.BLOCKED
-                step.result = "Metode ditahan. Perlu bukti atau prasyarat baru."
+                step.result = if (SearchObligations.ambiguous(currentTask.userGoal))
+                    "Mohon perjelas kueri wajib, pilihan alternatif dan urutan pencarian."
+                else search?.report() ?: "Metode ditahan. Perlu bukti atau prasyarat baru."
                 if (step.action in setOf(ToolRegistry.WEB_SEARCH,ToolRegistry.WEB_OPEN) &&
                     com.example.asu.llm.PayloadScope.of(currentTask.userGoal).local)
                     step.failureSignal = FailureSignal.EXPORT_DENIED
@@ -915,6 +926,7 @@ class MultiStepPlanner(
                 checkpoint(currentTask)
                 verifyOwner()
             }
+            val searchStarted = System.nanoTime()
             var result = try {
                 val asyncResultCallback: (ActionResult) -> Unit = callback@{ asyncResult ->
                     if (stale()) return@callback
@@ -1301,9 +1313,19 @@ class MultiStepPlanner(
                 persistInterruptedAction(context, currentTask, steps, index, totalSteps)
                 throw LostCheckpoint()
             }
+            if (search!=null && finalAction==ToolRegistry.WEB_SEARCH && result.status==ActionStatus.SUCCEEDED &&
+                !SearchObligations.matches(result,step,searchStarted)) {
+                result=ActionResult(ActionStatus.REJECTED,
+                    "Hasil tidak terikat pada kueri yang diminta. "+search.report(),finalAction,step.target)
+            }
             step.failureSignal = if (result.missingBeforeLaunch && finalAction==ToolRegistry.OPEN_APP &&
                 result.status==ActionStatus.FAILED) FailureSignal.MISSING_HANDLER else result.failureSignal
             lastResult = result
+            if (search!=null && finalAction==ToolRegistry.WEB_SEARCH && result.status!=ActionStatus.SUCCEEDED) {
+                val state=if (result.status in setOf(ActionStatus.FAILED,ActionStatus.REJECTED)) SearchState.OPEN
+                    else SearchState.UNCERTAIN
+                currentTask=SearchObligations.record(currentTask,step,state)
+            }
 
             when (result.status) {
                 ActionStatus.SUCCEEDED -> {
@@ -1446,6 +1468,7 @@ class MultiStepPlanner(
                     } else if (isImpactfulUnverified(step)) {
                         "${result.message} (BELUM TERVERIFIKASI: aksi berdampak tanpa verifyText; keberhasilan belum terbukti)"
                     } else result.message
+                    currentTask = SearchObligations.record(currentTask,step,SearchState.VERIFIED)
                     completedCount++
                     currentTask = currentTask.copy(
                         stepsJson = PlannerEntity.serializeSteps(steps),

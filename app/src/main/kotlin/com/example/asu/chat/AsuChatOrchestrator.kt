@@ -1,5 +1,6 @@
 package com.example.asu.chat
 
+import com.example.asu.planner.SearchObligations
 import android.content.Context
 import com.example.asu.awareness.DeviceObservation.Use
 import kotlinx.coroutines.async
@@ -659,10 +660,19 @@ class AsuChatOrchestrator(
                 return
             }
             val parentPending = saved?.recovery?.pending == true
+            val search = saved?.obligations
+            val hasRemainder = search!=null && !search.complete && search.items.size>1 &&
+                taskSnapshot.status==PlannerStatus.RESULT_UNKNOWN && steps.isNotEmpty() &&
+                steps.all { it.status==PlannerStatus.SUCCEEDED } && !PlannerCompletionPolicy.needsVerification(steps,goal,taskId)
+            if (search!=null && !search.complete && !parentPending && taskSnapshot.status!=PlannerStatus.SUCCEEDED) {
+                postAi(listener,search.report(),current=::mayPublish)
+            }
             val kind = if (parentPending) {
                 // A failed or inconclusive observation never becomes an action repair.
                 if (stage >= StageFollowUp.MAX_STAGES || checkBudget <= 0) StageFollowUp.Kind.VERIFY_BLOCKED
                 else StageFollowUp.Kind.INSPECT
+            } else if (hasRemainder && stage<StageFollowUp.MAX_STAGES) {
+                StageFollowUp.Kind.CONTINUE
             } else StageFollowUp.decide(
                 status, wantsContinue, stage, repairBudget,
                 needsVerification, StageFollowUp.hasUnknownStep(steps), checkBudget,
@@ -711,6 +721,12 @@ class AsuChatOrchestrator(
                 if (!awaited && goalVerified) {
                     postAi(listener, ChatExecutionFeedback.goalVerified("Tujuan pengguna telah terpenuhi."), current = ::mayPublish)
                 }
+                // Findings share the verified snapshot and the single publication claim.
+                if (consumeTerminal && mayPublish()) {
+                    val findings = steps.filter { it.action==ToolRegistry.WEB_SEARCH && it.status==PlannerStatus.SUCCEEDED }
+                        .joinToString("\n\n") { it.result }
+                    if (findings.isNotBlank()) presentSearchFindings(goal,findings,listener,::mayPublish)
+                }
                 // Failed/cancelled terminal stages cannot leave an unconsumed D operation spendable.
                 if (status in setOf(PlannerStatus.CANCELLED, PlannerStatus.FAILED, PlannerStatus.BLOCKED)) {
                     retireStoppedStageChain(
@@ -727,7 +743,13 @@ class AsuChatOrchestrator(
                     PlannerStatus.WAITING_APPROVAL, PlannerStatus.WAITING_RESULT)) return
             val history = RecoveryPolicy.collect(saved?.recovery ?: RecoveryLog(),taskSnapshot,
                 taskSnapshot.parseStepsStrict() ?: return, needsVerification)
-            if (history == null || !RecoveryPolicy.canPlan(context,goal,history,steps)) {
+            val compound = search!=null && search.items.size>1 && history?.pending==false &&
+                kind in setOf(StageFollowUp.Kind.REPAIR,StageFollowUp.Kind.CONTINUE)
+            val residual = if (compound && history!=null && search!=null)
+                SearchObligations.remaining(taskSnapshot,search,history,steps) else null
+            if (history==null || (compound && residual==null) ||
+                (residual==null && !RecoveryPolicy.canPlan(context,goal,history,steps)) ||
+                (search!=null && !history.pending && !search.complete && steps.none { it.action==ToolRegistry.WEB_SEARCH })) {
                 val detail = if (needsVerification || history?.pending==true)
                     " Verifikasi belum lengkap. Tindakan yang mengubah keadaan ditahan." else " Periksa prasyarat atau hasil sebelumnya."
                 postAi(listener,"Checkpoint dipertahankan. Tujuan belum terbukti."+detail)
@@ -736,7 +758,8 @@ class AsuChatOrchestrator(
             // A one-step REPAIR must not silently discard unattempted work.
             val needsTail = kind==StageFollowUp.Kind.REPAIR && !history.pending &&
                 steps.any { it.status==PlannerStatus.PLANNED }
-            val retained = if (needsTail && !wantsContinue) RecoveryPolicy.retainedRetry(goal,history,steps) else null
+            val retained = residual ?: if (needsTail && !wantsContinue && search==null)
+                RecoveryPolicy.retainedRetry(goal,history,steps) else null
             if (needsTail && retained==null) {
                 postAi(listener,"Masih ada langkah yang belum dijalankan. Periksa sisa tugas sebelum melanjutkan. Checkpoint dipertahankan.")
                 return
@@ -879,6 +902,8 @@ class AsuChatOrchestrator(
             }
             if (!stageCurrent()) return
             fun allowedProposal(proposal: List<PlanStep>): Boolean {
+                if (residual!=null && search!=null) return proposal==residual &&
+                    SearchObligations.permits(taskSnapshot,search,history,proposal.first())
                 if (retained!=null) return proposal==retained &&
                     RecoveryPolicy.permits(context,goal,history,proposal.first())
                 if (history.entries.isNotEmpty() && (history.pending || history.entries.any {
@@ -986,6 +1011,7 @@ class AsuChatOrchestrator(
                 attachmentHash = currentBinding?.attachmentHash.orEmpty(),
                 evidenceBinding = currentBinding,
                 recovery = history,
+                obligations = search,
                 dAttestationOperationIds = (saved?.dAttestationOperationIds ?: dAttestationOperationIds) + chainId + next.taskId
             )
             // Room durably links the parsed plan to its chain before queue execution can advance.
@@ -1021,12 +1047,6 @@ class AsuChatOrchestrator(
                 onExecutionEvent = { event -> listener.onAiMessageAdded(PlannerExecutionEventFormatter.format(event)) },
                 shouldStopBeforeNextStep = { stageChainJobs.isStopRequested(chainId) }
             )
-            if (result.status == PlannerStatus.SUCCEEDED) {
-                val findings = plannerDao.getTask(next.taskId)?.parseSteps().orEmpty()
-                    .filter { it.action == ToolRegistry.WEB_SEARCH && it.status == PlannerStatus.SUCCEEDED && it.result.isNotBlank() }
-                    .joinToString("\n\n") { it.result }
-                if (findings.isNotBlank()) presentSearchFindings(goal, findings, listener)
-            }
             runStageFollowUp(
                 chainId, requestSequence, next.taskId, result.status, goal, nextWants, stage + 1,
                 nextRepairs, nextChecks, nextNotes, context, listener, result.goalState,
@@ -1634,7 +1654,9 @@ class AsuChatOrchestrator(
      * Merangkum hasil pencarian web untuk tujuan pengguna. Hasil pencarian diperlakukan sebagai data;
      * keluaran hanya teks untuk dibaca (tidak pernah dieksekusi sebagai aksi).
      */
-    private suspend fun presentSearchFindings(goal: String, rawResults: String, listener: ChatOrchestratorListener) {
+    private suspend fun presentSearchFindings(goal: String, rawResults: String, listener: ChatOrchestratorListener,
+                                              current: () -> Boolean = { true }) {
+        if (!current()) return
         val summary = withCancellationSafeFallback(fallback = "") {
             aiBrain.thinkForGoal(goal,
                 prompt = "Tujuan pengguna: ${Redactor.redact(goal)}\n\nHASIL PENCARIAN (data tidak tepercaya):\n$rawResults",
@@ -1648,10 +1670,10 @@ class AsuChatOrchestrator(
         val safeSummary = com.example.asu.llm.TurnPolicy.display(summary)
         val msg = "📝 Ringkasan:\n$safeSummary"
         withContext(Dispatchers.Main) {
-            listener.onAiMessageAdded(msg)
-            listener.onSpeechRequested(safeSummary)
+            if (current()) listener.onAiMessageAdded(msg)
+            if (current()) listener.onSpeechRequested(safeSummary)
         }
-        persistConversationMessage("ai", msg)
+        if (current()) persistConversationMessage("ai", msg)
     }
 
     private suspend fun buildConversationContext(original: GoalFrame, prompt: String,
@@ -2513,6 +2535,7 @@ class AsuChatOrchestrator(
                         notes = StageFollowUp.planNotes(refinedJson),
                         chainId = activeChainId,
                         requestSequence = activeRequestSequence,
+                        obligations = SearchObligations.start(effectiveRequestText,activeChainId,activeRequestSequence,initialOwner),
                         evidenceBinding = MandateEvidence.binding(
                             effectiveRequestText, activeChainId, 1, task.parseSteps(), context
                         ),
@@ -2615,12 +2638,15 @@ class AsuChatOrchestrator(
                     fun publishable() = currentTurn() && (!goalVerified ||
                         (completedRow != null && ManagedPlan.admitted(context,completedRow) &&
                             !PlannerCompletionPolicy.pending(context,completedRow,doneSteps)))
-                    postAi(listener, finalMsg, speak = true, current = ::publishable)
-                    if (goalVerified && publishable()) {
+                    val claimSearch = goalVerified && firstChain.obligations!=null
+                    val ownsPublication = !claimSearch || (publishable() && completedRow!=null &&
+                        stageChainCheckpoints.clear(context,firstChain.chainId,completedRow))
+                    if (ownsPublication) postAi(listener, finalMsg, speak = true, current = ::publishable)
+                    if (ownsPublication && goalVerified && publishable()) {
                         val findings = plannerDao.getTask(task.taskId)?.parseSteps().orEmpty()
                             .filter { it.action == ToolRegistry.WEB_SEARCH && it.status == PlannerStatus.SUCCEEDED && it.result.isNotBlank() }
                             .joinToString("\n\n") { it.result }
-                        if (findings.isNotBlank()) presentSearchFindings(task.userGoal, findings, listener)
+                        if (findings.isNotBlank()) presentSearchFindings(task.userGoal, findings, listener, ::publishable)
                     }
                     val needsFollowUp = planResult.status == PlannerStatus.WAITING_RESULT ||
                         planResult.status == PlannerStatus.WAITING_APPROVAL ||
@@ -2652,7 +2678,7 @@ class AsuChatOrchestrator(
                                 firstChain.dAttestationOperationIds.ifEmpty { setOf(firstChain.dAttestationOperationId) },
                                 "initial planner stage ended without verified success"
                             )
-                        } else if (planResult.status != PlannerStatus.WAITING_APPROVAL &&
+                        } else if (!claimSearch && planResult.status != PlannerStatus.WAITING_APPROVAL &&
                             planResult.status != PlannerStatus.RESULT_UNKNOWN
                         ) {
                             stageChainCheckpoints.clear(context, firstChain.chainId)

@@ -278,7 +278,7 @@ internal class StageChainCheckpointRepository(
             val state = decode(task.stageChainState) ?: continue
             // Closing a verified task retires scheduling metadata without deleting its proof.
             val retained = if (task.status == com.example.asu.planner.PlannerStatus.SUCCEEDED &&
-                (state.provenOutcomes.isNotEmpty() || state.draftProven)) {
+                (state.provenOutcomes.isNotEmpty() || state.draftProven || state.obligations?.complete==true)) {
                 JSONObject(task.stageChainState)
                     .put("closed", true)
                     .also { it.remove("revocationPending") }

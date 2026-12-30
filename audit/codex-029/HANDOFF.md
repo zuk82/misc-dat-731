@@ -7,3 +7,7 @@ Gunakan JDK 17, SDK 34 dan runtime native yang dipatok tools/ci-native-runtime.s
 ## Baseline pertama pada 483df79
 
 Jangan ulangi baseline. Verifikasi (cd audit/codex-029 && sha256sum -c BASELINE.sha256). Semua pengukuran tersedia. Pemeriksaan awal menunjukkan hasil salah target dan persiapan saja diterima, usulan pendek bisa menghilangkan sasaran, kebutuhan alternatif sebelum sisa PLANNED ditahan, dan penutupan sukses tanpa bukti pesan menghapus konteks untuk pembacaan status. Lihat baris wrong, prepOnly, short, repair, prefix, continuePlan dan lost. Gunakan kasus dev selama pengembangan, sisihkan final sampai evaluasi sesudah implementasi. Jangan mengubah oracle.
+
+## Implementasi pertama
+
+Commit setelah 0aa56f7 menambahkan SearchObligations, bukti adapter, gerbang pelaporan dan anggaran, penerus lokal serta retensi status tertutup. DEVELOPMENT.txt mencatat hasil pengembangan. Jangan mengubah korpus. Jalankan Guard29Test melalui Gradle bersama seluruh CH29, lalu tools/ci-regression.sh dengan partisi SQLite. Verifikasi 2.997 identitas lama dan 35 kontrol tambahan. Belum ada dispatch atau perubahan workflow.

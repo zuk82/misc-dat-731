@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import com.example.asu.planner.SearchObligations
+import com.example.asu.planner.SearchProgress
 import com.example.asu.core.StructuredErrorLogger
 import android.content.Context
 import com.example.asu.policy.Redactor
@@ -39,7 +41,8 @@ data class ChainState(
     val attachmentHash: String = "",
     /** All D operation IDs allocated by this logical stage chain, retained for revocation after recovery. */
     val dAttestationOperationIds: Set<String> = setOf(taskId.ifBlank { chainId }),
-    val recovery: RecoveryLog = RecoveryLog()
+    val recovery: RecoveryLog = RecoveryLog(),
+    val obligations: SearchProgress? = SearchObligations.start(goal,chainId,requestSequence)
 ) {
     /**
      * D's attempt operation identity follows the active planner task. Before the first
@@ -138,6 +141,7 @@ object StageChainStore {
         put("recipientSelected", state.recipientSelected)
         put("evidenceBinding", state.evidenceBinding?.toJson() ?: JSONObject.NULL)
         RecoveryLog.write(this,state.recovery)
+        SearchObligations.write(this,state.obligations)
     }
 
     /**
@@ -153,6 +157,7 @@ object StageChainStore {
      */
     internal fun fromJson(o: JSONObject): ChainState = ChainState(
         recovery = RecoveryLog.read(o),
+        obligations = SearchObligations.read(o),
         taskId = o.strictString("taskId")?.takeIf { it.isNotBlank() } ?: invalid("taskId"),
         goal = o.strictString("goal") ?: invalid("goal"),
         wantsContinue = o.strictBoolean("wantsContinue") ?: invalid("wantsContinue"),
