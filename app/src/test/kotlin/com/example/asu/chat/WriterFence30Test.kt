@@ -6,6 +6,7 @@ import com.example.asu.core.SearchPublication
 import com.example.asu.memory.AppDatabase
 import com.example.asu.memory.SearchWrites
 import kotlinx.coroutines.*
+import java.util.concurrent.Executors
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,16 +20,20 @@ class WriterFence30Test {
     private val ctx=RuntimeEnvironment.getApplication()
     private val update="UPDATE planner_tasks SET priority=priority WHERE taskId='absent'"
     private fun exercise(block:suspend CoroutineScope.(SupportSQLiteOpenHelper,SupportSQLiteOpenHelper)->Unit) =
-        runBlocking(Dispatchers.IO) {
-            val names=List(2) { "fence-$it-"+System.nanoTime() }
-            val db=names.map { AppDatabase.create(ctx,it) }
-            try {
-                db.forEach { it.openHelper.writableDatabase }
-                withTimeout(8000) { block(db[0].openHelper,db[1].openHelper) }
-                check(SearchPublication.awaitWriters())
-            } finally {
-                db.forEach { it.close() }
-                names.forEach { ctx.deleteDatabase(it) }
+        // Unlike Room.withTransaction, raw SQLite calls do not pin a coroutine
+        // across cancelAndJoin(). Keep the session on the original worker.
+        Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { worker ->
+            runBlocking(worker) {
+                val names=List(2) { "fence-$it-"+System.nanoTime() }
+                val db=names.map { AppDatabase.create(ctx,it) }
+                try {
+                    db.forEach { it.openHelper.writableDatabase }
+                    withTimeout(8000) { block(db[0].openHelper,db[1].openHelper) }
+                    check(SearchPublication.awaitWriters())
+                } finally {
+                    db.forEach { it.close() }
+                    names.forEach { ctx.deleteDatabase(it) }
+                }
             }
         }
 
@@ -38,6 +43,7 @@ class WriterFence30Test {
         val b=two.writableDatabase
         val compiled=a.compileStatement(update)
         check(SearchPublication.awaitWriters())
+        val owner=Thread.currentThread()
         a.beginTransaction()
         check(SearchPublication.awaitWriters()) // read-only
         compiled.executeUpdateDelete()
@@ -48,6 +54,7 @@ class WriterFence30Test {
         val rival=async(start=CoroutineStart.UNDISPATCHED) { SearchPublication.awaitWriters() }
         check(!rival.isCompleted)
         rival.cancelAndJoin()
+        check(Thread.currentThread()===owner)
         a.beginTransaction()
         val before=SearchPublication.observe()
         compiled.execute()
