@@ -34,6 +34,10 @@ class Continuity30Test {
         override var geminiApiKey="synthetic-r3"
         override var groqApiKey=""
     }
+    // Serialize and drain Room's query/refresh queue separately from transactions.
+    private val refresh = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val transactions = Executors.newFixedThreadPool(3)
+    private val accepted = AtomicInteger()
     private val trace = JSONArray()
     private val start = System.nanoTime()
     @Synchronized private fun mark(k:String, v:String="") {
@@ -52,6 +56,8 @@ class Continuity30Test {
             result.get(1,TimeUnit.SECONDS)
         } finally {
             worker.shutdownNow()
+            refresh.close()
+            transactions.shutdownNow()
             AppDatabase.setInstanceForTest(null)
         }
     }
@@ -84,6 +90,8 @@ class Continuity30Test {
         val data = JSONObject().put("id",key)
         AppDatabase.create(ctx,name).apply { openHelper.writableDatabase; close() }
         fun open() = Room.databaseBuilder(ctx,AppDatabase::class.java,name)
+            .setQueryExecutor(refresh.executor)
+            .setTransactionExecutor(transactions)
             .setQueryCallback({ q, args ->
                 val sql=q.trim().uppercase()
                 if (Looper.myLooper()==main) mainSql.incrementAndGet()
@@ -94,7 +102,12 @@ class Continuity30Test {
                     }
                     sql.startsWith("BEGIN") || sql.startsWith("END") || sql.startsWith("TRANSACTION") ->
                         mark("tx",when {
-                            sql.startsWith("BEGIN") -> "begin/"+tx.incrementAndGet()
+                            sql.startsWith("BEGIN") -> {
+                                val background = Thread.currentThread().stackTrace.any {
+                                    it.className.startsWith("androidx.room.InvalidationTracker")
+                                }
+                                (if(background) "refresh/" else "begin/")+tx.incrementAndGet()
+                            }
                             sql.startsWith("END") -> "end/"+tx.decrementAndGet()
                             else -> "success"
                         })
@@ -218,6 +231,11 @@ class Continuity30Test {
                             if(n==2) intervene(expected)
                         }
                     }
+                    // No handoff runs inside history. Drain pending housekeeping
+                    // only before public offers. Keep counting EVERY transaction.
+                    if (accepted.get() < (if (p==1) 2 else 1)) {
+                        withTimeout(10_000) { withContext(refresh) { mark("drain",tx.get().toString()) } }
+                    }
                     return result
                 }
             }
@@ -233,6 +251,7 @@ class Continuity30Test {
                 val ack=super.onSearchReady(speech) {
                     take().also { mark("take",if(it==null) "empty" else hash(it)) }
                 }
+                if(ack) accepted.incrementAndGet()
                 mark("returned",ack.toString())
                 return ack
             }
