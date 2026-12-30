@@ -19,3 +19,7 @@ Setelah 2fed73d109a88bfcbacfc1eb24eea52596f60c87 ditambahkan validasi bukti dari
 ## Validasi lokal dan dispatch 1
 
 Sumber produksi dan CI 006826857f286576187b38fe7f84c0b9ac867965. Regresi penuh selesai dengan digest seluruh 3.033 identitas 800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48. Tabel CH29_FINAL.tsv menyimpan pengukuran regresi. Keputusan, sasaran, panggilan dan kanal terminal cocok dengan CH29_DIRECTED.tsv untuk 27/27. Lihat PAIRED_RESULTS.md dan LIMITATIONS.md. Run 52649008149 nomor 82 adalah satu-satunya dispatch WO-029 saat ini. Periksa run tersebut sebelum tindakan lain. Jangan menjalankan ulang SHA hijau. Verifikasi API 29/33, bukti Termux, APK dari CI, digest dan klon bersih sebelum serah terima.
+
+## Bukti CI
+
+Run 52649008149 berhasil pada 006826857f286576187b38fe7f84c0b9ac867965, kuota 1/3. Enam ZIP diverifikasi. Lihat REGRESSION_SUMMARY.md, ci-52649008149.json, evidence-manifest.json dan apk.txt. Bukti lokal ada di 67c52d5bbbe1acf4a765c59d85e1a5c5c8f51d34. Sisa pekerjaan administratif adalah memastikan klon baru, pembaruan penunjuk, PR dan distribusi.

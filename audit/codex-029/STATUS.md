@@ -13,3 +13,7 @@ Gerbang sumber lintas tahap, pengecekan izin saat ringkasan dan kontrol perubaha
 ## Kandidat 006826857f286576187b38fe7f84c0b9ac867965
 
 Validasi lokal lulus, 3.033/3.033 tanpa skip, 2.997 identitas CI #81 utuh. Debug, kompilasi release, instrumentation dan lint 0 error, 268 peringatan offline. Pencatatan hasil di ACCEPTANCE_MATRIX.tsv terpisah dari kontrak. [CI #82](https://github.com/zuk82/misc-dat-731/actions/runs/52649008149) dimulai pada SHA ini. Dispatch 1/3 terpakai, dua tersisa. Tunggu seluruh job wajib serta verifikasi artefak.
+
+## CI #82 berhasil
+
+Pertama dan satu-satunya dispatch 52649008149, attempt 1. Build, API 29 dan API 33 lulus. Lint 0/279 identik dengan CI #81. Tanda tangan, sertifikat dan zipalign APK diperiksa. Seluruh 6 ZIP Actions cocok dengan digest GitHub. Bukti lokal 67c52d5bbbe1acf4a765c59d85e1a5c5c8f51d34. Lanjutkan pemeriksaan klon baru, laporan dan Draft PR tanpa dispatch lagi.
