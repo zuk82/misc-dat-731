@@ -166,7 +166,11 @@ def score(d,baseline=False):
         outside=[r for r in ev('q') if r[2].endswith('/outside')]
         assert len(outside)==1 and outside[0][2]=='2/P/root/outside'
         assert outside[0][0]<one('outsideExit')
-    if k.startswith('hold'):assert not offers and not ev('render') and not ev('speak')
+    if k.startswith('hold'):
+        assert not offers and not ev('render') and not ev('speak')
+        assert vs('preserved')==['partial' if partial else 'closed']
+        assert one('preserved')>one('reopen')
+        assert not any(flag.endswith(('/cleanup','/retired')) for flag in d['journal'])
     return channels(d)==required(k)
 
 def run(name,keys,baseline=False):
