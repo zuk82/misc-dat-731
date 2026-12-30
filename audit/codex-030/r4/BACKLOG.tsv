@@ -1,0 +1,3 @@
+ID	verdict	scope	reason	evidence	source_SHA
+BL-01	NOT_VERIFIED	Ukur frekuensi dan latensi pada perangkat fisik yang diizinkan	Tidak ada perangkat fisik atau izin instalasi	ENGINEERING.md	c2861fe74298dedac8a835b9328d5506ff947ad5
+BL-02	NOT_VERIFIED	Kajian masa depan bila mode multiproses diminta	Pengujian satu proses, tanpa protokol lintas proses	ENGINEERING.md	c2861fe74298dedac8a835b9328d5506ff947ad5

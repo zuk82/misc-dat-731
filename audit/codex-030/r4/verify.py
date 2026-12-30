@@ -86,6 +86,13 @@ assert all(int(r[k])==0 for r in partitions for k in ('failures','errors','skips
 assert [int(r['passed']) for r in partitions if r['partition']=='isolated']==[10]
 print('Verified sorted method names against #85 and 59 new methods, zero failed, errored or skipped.')
 assert not any(r.split('\t')[1] in ('Error','Fatal') for r in read('lint.tsv').splitlines())
+assert read('lint.tsv')==read('../r3/local-lint.tsv') and len(read('lint.tsv').splitlines())==268
+build=read('build.txt')
+for task in ('app:compileReleaseKotlin','app:compileDebugAndroidTestKotlin','app:assembleDebugAndroidTest',
+             'app:lintDebug','app:assembleDebug','testboard:assembleDebug','secondboard:assembleDebug','thirdboard:assembleDebug'):
+    assert any(line.split()[2]==':'+task for line in build.splitlines() if line.startswith('> Task '))
+assert 'BUILD SUCCESSFUL' in build and 'FAILED' not in build
+assert set(('Number of signers: 1','zipalign 4 PASS','CRC PASS'))<=set(read('apk.txt').splitlines())
 assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in read('apk.txt')
 print('Semantics CH23 60, CH28 27, CH29 27, CH30 18, R2 12, R3 8. Local methods 3102+59.')
 for table,field,n in [('ACCEPTANCE_MATRIX','verdict',34),('VARIATIONS','verdict',60),('LEGACY','status_R4_local',23),('BACKLOG','verdict',2)]:

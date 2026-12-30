@@ -1,0 +1,12 @@
+Sumber aplikasi dan tes c2861fe74298dedac8a835b9328d5506ff947ad5.
+18:18 UTC. Gradle offline memulai build setelah kedua partisi regresi lulus.
+Proses berhenti di compileReleaseKotlin saat pergantian sesi Cloud. Hasil parsial tidak dinilai.
+22:36 UTC. Hash pembanding, pembekuan, probe, kandidat, penahanan, sumber dan fixture diverifikasi ulang.
+22:38 UTC. Offline, 15 tugas gagal. debug.keystore tidak ada di checkout. Cache lokal belum memuat
+androidx.test.ext:junit:1.2.1, androidx.test:runner:1.6.2 atau com.android.tools.lint:lint-gradle:31.5.2.
+Kompilasi Kotlin release selesai. Tidak ada perubahan repositori, versi atau setelan proyek.
+22:39 UTC. Identitas debug sekali pakai melalui ASU_DEBUG_KEYSTORE di luar checkout.
+Penandatanganan berhasil. Sepuluh tugas masih gagal ketika Gradle tidak bisa mengakses
+dl.google.com dan repo.maven.apache.org dengan konfigurasi jaringan default JVM.
+Jalankan ulang build dengan proksi sistem untuk JVM dan penyimpanan kepercayaan Java sistem.
+Tanda tangan final dan hasil tugas di apk.txt dan build.txt. Tidak ada APK terdahulu dalam bukti.

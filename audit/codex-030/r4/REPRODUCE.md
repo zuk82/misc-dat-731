@@ -51,11 +51,11 @@ bash "$A/local.sh" targeted >"$RUNNER_TEMP/targeted.log" 2>&1
 cp -r app/build/test-results/testDebugUnitTest "$RUNNER_TEMP/targeted"
 bash "$A/local.sh" regression >"$RUNNER_TEMP/regression.log" 2>&1
 python3 -B "$A/export.py" "$dest" "$RUNNER_TEMP/targeted"
-bash "$A/local.sh" build >"$RUNNER_TEMP/build.log" 2>&1
+python3 -B "$A/build-local.py" >"$RUNNER_TEMP/build.log" 2>&1
 bash "$A/check-apk.sh" app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Dua partisi memakai aturan tools/ci-native-runtime.gradle, forkEvery=1 untuk tiga suite terisolasi. Setelan lokal hanya menyuntikkan lokasi dependensi terverifikasi, tiga worker, heap 5 GiB dan kompilasi dalam proses. Gunakan kunci debug lokal standar Gradle. Jangan masukkan kunci atau APK ke Git. XML unit, lint dan APK adalah hasil mesin setempat. Instrumentation dibangun saja.
+Dua partisi memakai aturan tools/ci-native-runtime.gradle, forkEvery=1 untuk tiga suite terisolasi. Setelan lokal hanya menyuntikkan lokasi dependensi terverifikasi, tiga worker, heap 5 GiB dan kompilasi dalam proses. build-local.py membuat kunci debug sekali pakai di luar checkout dengan konfigurasi ASU_DEBUG_KEYSTORE bawaan proyek. Berkas kunci dibersihkan setelah build. Setiap build baru mempunyai sertifikat dan SHA-256 APK sendiri. Jangan masukkan kunci atau APK ke Git. Cache offline harus mencakup dependensi AndroidX Test dan lint. Jika belum ada, gunakan Google Maven serta Maven Central sesuai settings.gradle.kts dan konfigurasi proksi JVM mesin bila diperlukan. XML unit, lint dan APK adalah hasil mesin setempat. Instrumentation dibangun saja.
 
 ## Penahanan di worktree terpisah
 
@@ -78,7 +78,7 @@ python3 -B "$dest/inspect-check.py"
 python3 -B "$dest/measure.py" "$dest"
 ```
 
-Jangan gabungkan hasil ulang, metode, backlog dan variasi diagnostik. Waktu dinding, nomor thread, identitas sintetis, penyegaran Room dan pemenang lomba dapat berubah. Jejak tersimpan mengunci hasil yang dilaporkan. Bila perubahan instrumen diperlukan, simpan kegagalan awal dan bandingkan ulang kedua sisi dengan fixture identik.
+Jangan gabungkan hasil ulang, metode, backlog dan variasi diagnostik. Waktu dinding, nomor thread, identitas sintetis, penyegaran Room dan pemenang lomba dapat berubah. Jejak tersimpan mengunci hasil yang dilaporkan. methods.tsv.gz berisi daftar metode terurut dengan kolom modul, kelas dan metode tanpa header atau baris kosong di akhir. Bandingkan seluruh daftar dan himpunan setelah mengeluarkan 59 metode di new-tests.tsv melalui verify.py. Bila perubahan instrumen diperlukan, simpan kegagalan awal dan bandingkan ulang kedua sisi dengan fixture identik.
 
 ## Cara membaca jejak
 
