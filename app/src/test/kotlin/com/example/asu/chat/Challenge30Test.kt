@@ -31,10 +31,10 @@ class Challenge30Test {
         override var groqApiKey=""
     }
     private fun field(o:Any,k:String)=o.javaClass.getDeclaredField(k).apply { isAccessible=true }
-    private fun episode(id:String) {
+    private fun episode(id:String,preStopped:Boolean=false) {
         val worker=java.util.concurrent.Executors.newSingleThreadExecutor()
         try {
-            val job=worker.submit<Unit> { runEpisode(id) }
+            val job=worker.submit<Unit> { runEpisode(id,preStopped) }
             val deadline=System.nanoTime()+60_000_000_000L
             while(!job.isDone && System.nanoTime()<deadline) {
                 Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -46,7 +46,7 @@ class Challenge30Test {
             AppDatabase.setInstanceForTest(null)
         }
     }
-    private fun runEpisode(id:String)=runBlocking {
+    private fun runEpisode(id:String,preStopped:Boolean)=runBlocking {
         val f=javaClass.getResourceAsStream("/challenge30.tsv")!!.bufferedReader().readLines()
             .single { it.startsWith(id+"\t") }.split('\t')
         val goal=f[2]
@@ -108,7 +108,8 @@ class Challenge30Test {
             override fun onProcessingStateChanged(isProcessing:Boolean) {}
         }
         val proposal=PlanStep("s1","lookup","webSearch",terms.first(),details=if(kind=="data") "{{s0.result}}" else "",
-            dependencies=if(kind=="edge") listOf("s0") else emptyList(),stopAfterResult=kind=="stop")
+            dependencies=if(kind=="edge") listOf("s0") else emptyList(),stopAfterResult=preStopped,
+            verifyText=if(kind=="stop" && !preStopped) "HALT_UNLESS_VERIFIED" else "")
         val web=WebActionExecutor({_,_,_,_->null},searchWeb={ q ->
             calls+=q
             io+="call-$q"
@@ -261,7 +262,11 @@ class Challenge30Test {
             .put("direct",direct).put("resume",resumed).put("select",selects.get()).put("source",roots.get())
             .put("journal",journal).put("entries",entries).put("recovery",recovery).put("obligations",obligations)
             .put("stages",names.size).put("terminal",tasks.count { it.status=="SUCCEEDED" })
-        println("CH30\t$data")
+        if(preStopped) {
+            check(io.none { it=="observe" } && calls.isEmpty() && hits.isEmpty() && chat.none(::claim))
+            check(tasks.single().status=="RESULT_UNKNOWN" && tasks.single().parseSteps().all { it.status=="PLANNED" })
+            println("GUARD30|stopBeforeClaim|technical=0|hits=0|claims=0|steps=PLANNED")
+        } else println("CH30\t$data")
         db.close()
         ctx.deleteDatabase(name)
         StageChainStore.clearAllForTest()
@@ -277,6 +282,7 @@ class Challenge30Test {
     @Test fun dev_S1()=episode("S1")
     @Test fun dev_S2()=episode("S2")
     @Test fun dev_S3()=episode("S3")
+    @Test fun stopBeforeClaim()=episode("S4",true)
     @Test fun reserved_S4()=episode("S4")
     @Test fun dev_S5()=episode("S5")
     @Test fun dev_S6()=episode("S6")
