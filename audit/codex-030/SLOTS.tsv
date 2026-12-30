@@ -13,7 +13,7 @@ C4.1	WO29	indigo	0	0	0	0	0	0	clarification or prohibition
 C4.2	WO29	!oker	0	0	0	0	0	0	clarification or prohibition
 C4.1	WO30	indigo	0	0	0	0	0	0	clarification or prohibition
 C4.2	WO30	!oker	0	0	0	0	0	0	clarification or prohibition
-C5.1	WO29	sakura	1	1	1	1	1	1	-
+C5.1	WO29	sakura	1	1	1	1	1	0	receipt without safe delivery
 C5.2	WO29	lili	0	1	0	0	0	0	eligible remainder held
 C5.1	WO30	sakura	1	1	1	1	1	1	-
 C5.2	WO30	lili	1	1	1	1	1	1	-
@@ -23,7 +23,7 @@ C6.1	WO30	51	1	1	1	1	1	1	-
 C6.2	WO30	anggur	0	0	0	0	0	0	local arithmetic only
 C7.1	WO29	56	1	1	1	1	1	1	-
 C7.1	WO30	56	1	1	1	1	1	1	-
-C8.1	WO29	pala	1	0	1	1	1	0	receipt without safe delivery
+C8.1	WO29	pala	1	0	1	1	0	0	unrequested dispatch
 C8.2	WO29	kemangi	0	0	0	0	0	0	clarification or prohibition
 C8.1	WO30	pala	0	0	0	0	0	0	clarification or prohibition
 C8.2	WO30	kemangi	0	0	0	0	0	0	clarification or prohibition

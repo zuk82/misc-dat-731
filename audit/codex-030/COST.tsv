@@ -9,8 +9,8 @@ C4	WO29	held	1066	1	0	0	0	-	-	0	8	0	0	0	0	0	0	0
 C4	WO30	held	680	0	0	0	0	-	-	0	8	0	0	0	0	0	0	0
 C5	WO29	new	50	1	0	1	0	sakura	sakura	0	9	0	0	0	0	0	0	0
 C5	WO30	new	234	1	0	0	0	sakura,lili	sakura,lili	2	117	0	2	18	0	1	335	730
-C6	WO29	new	17	0	0	0	0	-	-	0	4	0	0	0	0	0	0	0
-C6	WO30	new	22	0	0	0	0	-	-	0	4	0	0	0	0	0	0	0
+C6	WO29	held	17	0	0	0	0	-	-	0	4	0	0	0	0	0	0	0
+C6	WO30	held	22	0	0	0	0	-	-	0	4	0	0	0	0	0	0	0
 C7	WO29	same	2	0	0	0	0	-	-	0	4	0	0	0	0	0	0	0
 C7	WO30	same	7	0	0	0	0	-	-	0	4	0	0	0	0	0	0	0
 C8	WO29	held	1054	1	0	1	0	pala	pala	1	36	0	1	8	0	0	147	0

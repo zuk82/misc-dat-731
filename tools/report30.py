@@ -35,9 +35,10 @@ for c in cases:
     final=assess(c,n)[0]
     delta='membaik' if first and not final else 'tetap' if a==b else 'mundur' if not first else 'tak_terukur'
     pairs([k,c['split'],c['mandatory'],c['outcome'],a,delta,b,show(first),show(final)])
-    cohort=('same' if a in ('complete','complete_undelivered','recovered','local') else 'new') if b in ('complete','recovered','local') else 'held'
+    cohort=('same' if a in ('complete','complete_undelivered','recovered','local') else 'new') if b in ('complete','recovered','local') and c['fixture']!='mixed' else 'held'
     for rev,r in [('WO29',o),('WO30',n)]:
         errors,delivery,wins=assess(c,r)
+        if r['leak']: delivery=[]
         trace=[s.split('|') for s in r['journal']]
         for i,w in enumerate(trace,1): journal([k,rev,i]+w)
         counts=Counter(w[0] for w in trace)
@@ -51,7 +52,7 @@ for c in cases:
             scheduled=executed or any(step.split('/')[0]==q for w in trace for step in w[6].split(','))
             planned=scheduled or any(w[7]!='-' and len(w[7].split(','))>i for w in trace)
             eligible=q in c['calls'].split(',') and (' lalu ' not in c['goal'] or not i or c['mandatory'].split(',')[i-1] in r['hits'])
-            verified=q in r['hits'] and c['outcome']!='invalid' and (not i or ' lalu ' not in c['goal'] or c['mandatory'].split(',')[0] in r['hits'])
+            verified=eligible and q in r['hits'] and c['outcome']!='invalid' and (not i or ' lalu ' not in c['goal'] or c['mandatory'].split(',')[0] in r['hits'])
             published=q in delivery
             if local:
                 eligible=True
@@ -60,6 +61,7 @@ for c in cases:
                 'source or prerequisite invalid at commit' if c['outcome']=='invalid' else
                 'recovery read only' if k[0]=='X' else
                 'receipt without safe delivery' if verified else
+                'unrequested dispatch' if executed and not eligible else
                 'no matching hit' if executed else
                 'local arithmetic only' if c['fixture']=='mixed' else
                 'clarification or prohibition' if c['outcome']=='clarify' else
