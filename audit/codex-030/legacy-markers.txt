@@ -1,0 +1,24 @@
+GUARD29|cas=1/2|cache=0|io=2
+GUARD29|sources=2|modifiedAccepted=0|io=2
+GUARD29|INSPECT|stage=2|sequence=9|slots=VP|unknown=1|checks=1
+GUARD29|VERIFY|stage=3|sequence=9|slots=VP|unknown=1|checks=0
+GUARD29|delivered=1|history=0|readable=1|afterRotation=0|io=2
+GUARD29|full=8|recovery=1666|obligations=474|repairs=1|checks=0|io=0
+HISTORY28|8|1682
+R1 planner=SUCCEEDED sends=1 effects=1 probes=4
+R1 reopened=SUCCEEDED claims=1 messages=1
+R1 negative target status=RESULT_UNKNOWN claims=0
+R1 negative process status=RESULT_UNKNOWN claims=0
+R1 negative failed status=RESULT_UNKNOWN claims=0
+R1 negative revision status=RESULT_UNKNOWN claims=0
+R1 negative expired status=RESULT_UNKNOWN claims=0
+R1 negative revoked status=RESULT_UNKNOWN claims=0
+R1 negative session status=RESULT_UNKNOWN claims=0
+R1 reused legacy bound=false
+R1 planner=SUCCEEDED sends=1 effects=1 probes=4
+R1 stored=SUCCEEDED saved=0 supplied=1 publications=0
+R1 concurrent publications=1
+R1 rejected=7 deliveries=2 publications=1
+R1 reopened=SUCCEEDED claims=1 messages=1
+R1 append rows=0 state=null
+R1 append adapter=REJECTED bridge=false

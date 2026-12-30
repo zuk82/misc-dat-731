@@ -19,3 +19,7 @@ Build debug, Kotlin release, APK instrumentation dan lint selesai di worktree te
 ## Koreksi sesudah 5b5a75d
 
 Regresi pertama 3.062 JUnit hijau, tetapi pemeriksaan semantik CH23 nomor 27 gagal dan terulang sendiri. Pesan baru pencarian menghilangkan kata ditahan. Countdown kini memeriksa klausa terkait dan menyatakan penahanan serta alasannya. Tidak ada perubahan oracle, fixture atau keputusan dispatch. Lihat CH23-repro.txt. CH23, CH29 dan CH30 serta Guard29/30 terarah lulus. Sumber perbaikan adalah git log -1 -- app/src/main. Jalankan ulang dua partisi lengkap dan build untuk revisi ini. Anggaran tetap 0/3. Jangan gunakan hasil JUnit pertama sebagai bukti final.
+
+## Siap dispatch pertama
+
+Produksi 3fff2f9b4a4bacca193833ab33044392585e2ac8, pohon app/src/main cff6468887d6f4c371117ad3aa6b9ec276a6c941. Build ulang, lint dan regresi lokal final lulus. 3.062/3.062 termasuk 3.033 identitas #82, tanpa skip. CH23 60/60, CH29 27/27, CH30 18/18. Periksa LOCAL.md dan CH30-final.jsonl. Satu perubahan balasan pada C6 dari 18 pasangan, tidak ada perubahan status atau hit. Run terakhir #82, 0/3 terpakai. Dispatch dengan compare_ch24=false, catat SHA, run ID dan pantau ketiga job wajib. Jangan jalankan ulang jika cukup.

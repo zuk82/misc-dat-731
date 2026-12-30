@@ -10,3 +10,7 @@ CH23|27|true|true|false|false|true|false|3844135|-1|true
 directed 64 app tests, CH23 60/60, CH30 18/18
 CH23|27|true|true|true|false|true|false|8389153|-1|true
 C6 ['17 kali 3 = 51\nPencarian pada langkah 2 ditahan karena hitungan lokal tidak mencakup pencarian. Minta pencarian secara terpisah.']
+full 2769 app tests, CH23 60/60, CH30 18/18
+CH23|27|true|true|true|false|true|false|1784295|-1|true
+C6 ['17 kali 3 = 51\nPencarian pada langkah 2 ditahan karena hitungan lokal tidak mencakup pencarian. Minta pencarian secara terpisah.']
+Chat changed C6

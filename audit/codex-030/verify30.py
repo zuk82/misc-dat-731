@@ -27,8 +27,9 @@ check_manifest("FREEZE.sha256","33197b0")
 check_manifest("INSTRUMENT.sha256")
 check_manifest("PAIRED.sha256")
 assert git("show","33197b0:audit/codex-030/FREEZE.sha256") == (A/"FREEZE.sha256").read_bytes()
-for start,end in [("0068268","dfd6605"),("0068268","42f9475"),("364aab1","HEAD")]:
+for start,end in [("0068268","dfd6605"),("0068268","42f9475"),("364aab1","35d5717"),("3fff2f9","HEAD")]:
     assert not git("diff","--name-only",start,end,"--","app/src/main","discovery/src/main",".github")
+assert git("diff","--name-only","364aab1","3fff2f9","--","app/src/main").decode().splitlines() == ["app/src/main/kotlin/com/example/asu/chat/Countdown.kt"]
 print("Freeze, final instrument, paired traces and production ancestry OK")
 spec = by_id(cases)
 assert Counter(k[0] for k in spec)==dict(C=8,S=6,X=4)
