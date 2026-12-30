@@ -15,3 +15,7 @@ Run terakhir #82, anggaran WO-030 0/3. Checkout R1 terpisah. Log lokal lama tida
 ## Validasi lokal pada d449eb85bb515cdb2756841cccd63b6e81e05e78
 
 Build debug, Kotlin release, APK instrumentation dan lint selesai di worktree terpisah. 0 error dan 268 peringatan lokal, sama dengan WO-029 lokal. Lihat local-build.txt, local-lint.tsv dan python3 -B audit/codex-030/verify30.py. Tabel historis dapat dibuat ulang tanpa perubahan. Regresi partisi SQLite 3 suite selesai, komplemen dan discovery dalam proses. Tunggu kedua modul, periksa 3.033 identitas lama dan 29 identitas tambahan serta oracle. Belum ada dispatch WO-030, 0/3. Jangan pakai APK lokal sebagai kiriman CI.
+
+## Koreksi sesudah 5b5a75d
+
+Regresi pertama 3.062 JUnit hijau, tetapi pemeriksaan semantik CH23 nomor 27 gagal dan terulang sendiri. Pesan baru pencarian menghilangkan kata ditahan. Countdown kini memeriksa klausa terkait dan menyatakan penahanan serta alasannya. Tidak ada perubahan oracle, fixture atau keputusan dispatch. Lihat CH23-repro.txt. CH23, CH29 dan CH30 serta Guard29/30 terarah lulus. Sumber perbaikan adalah git log -1 -- app/src/main. Jalankan ulang dua partisi lengkap dan build untuk revisi ini. Anggaran tetap 0/3. Jangan gunakan hasil JUnit pertama sebagai bukti final.
