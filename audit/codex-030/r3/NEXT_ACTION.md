@@ -39,3 +39,13 @@ Pembanding 76f7533a28db7670889bd8cf68181cd74fea6617. Produksi 08a238c dan tes 48
 ## Dispatch terakhir · #85
 
 Sumber ecf371ee47a27104df3fed9cba1087b235de3a39, pohon produksi 023d34c200776e2365707e83a37c9e15f65685c3. [Run 52772790364](https://github.com/zuk82/misc-dat-731/actions/runs/52772790364), attempt 1, 2026-12-30T14:43:30Z, compare_ch24=false, status saat pencatatan queued. Semua 84 run sebelumnya terminal. Draft PR #1 dan remote cocok sebelum pengiriman. Anggaran 3/3 terpakai oleh #83, #84 dan #85. Tidak ada izin dispatch atau rerun lagi. Pantau sampai terminal. Jika sukses verifikasi artefak dan tutup 23 butir. Jika gagal diagnosis lokal dan tandai PARTIAL.
+
+## Penutupan R3 · READY_FOR_INDEPENDENT_AUDIT
+
+[Run #85](https://github.com/zuk82/misc-dat-731/actions/runs/52772790364) selesai sukses 30 Desember 2026 pukul 14.59 UTC. ID 52772790364, attempt 1. SHA teruji ecf371ee47a27104df3fed9cba1087b235de3a39. Pohon app/src/main 023d34c200776e2365707e83a37c9e15f65685c3 sesuai 08a238c. Setelah CI hanya bukti dan dokumen R3. Tidak ada sisa kuota dispatch atau rerun, 3/3 terpakai.
+
+Build dan regresi dua partisi 3.102/3.102, 3.081 warisan dan 21 baru. CI lint 0 error dan 279 peringatan sesuai #84. API 29/33, restart, reboot, Termux 0.118.3 dan H09 dengan empat interupsi tanpa replay lulus. Enam ZIP GitHub dan 43 entri diperiksa. APK debug SHA-256 b5e75f1023913a07da363f407e507382f7ae3fc25253a83814c9c366059727b1, satu sertifikat debug sesuai build, v2, zipalign dan CRC lulus. Lihat ci-verified.json dan apk-check.txt.
+
+[23/23 PASS internal](ACCEPTANCE_MATRIX.tsv) termasuk penilaian ulang R2-02. A1 dan B1 diterima satu kali per kanal yang berlaku. C1 dan empat publikasi usang tertahan. D1 terjadwal mengonfirmasi atribusi penghitung global. Run awal tetap NOT_VERIFIED untuk biaya. Batas bukti dan prosedur dicatat dalam [ENGINEERING.md](ENGINEERING.md) dan [HANDOFF.md](HANDOFF.md). SHA256SUMS.txt memeriksa direktori R3. Temukan commit penyerahan melalui COMMIT.txt di paket atau git log -1 --format=%H -- audit/codex-030/r3/HANDOFF.md.
+
+Langkah berikutnya untuk Project Owner adalah audit A012-A-R3 oleh auditor terpisah pada SHA teruji ini. Belum ada penerimaan independen. Draft PR #1 tetap Draft. ACC-01 dan instalasi baru OFF. V12 dan F-10 tetap di tangan Project Owner.

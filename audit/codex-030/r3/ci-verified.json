@@ -1,0 +1,58 @@
+[
+  {
+    "id": 18252080233,
+    "name": "lint-index",
+    "digest": "sha256:4d8fc99487f881c36357a2e99a3826420a6d732977c49af024b45cd2eb8dccd8",
+    "size_in_bytes": 2162,
+    "expires_at": "2027-01-06T14:58:53Z",
+    "crc_sha256": "PASS",
+    "entries": 1
+  },
+  {
+    "id": 18251351524,
+    "name": "misc-dat-731-debug-apk",
+    "digest": "sha256:e5e2c284a75ae26ac9270bcb93f56b774e4b3a0b5bf52c2952206c6873dec9fc",
+    "size_in_bytes": 16780453,
+    "expires_at": "2027-01-02T14:58:54Z",
+    "crc_sha256": "PASS",
+    "entries": 1,
+    "apk_sha256": "b5e75f1023913a07da363f407e507382f7ae3fc25253a83814c9c366059727b1",
+    "apk_bytes": 33169964
+  },
+  {
+    "id": 18250574318,
+    "name": "device-proof-29",
+    "digest": "sha256:bb8867ab5798e082618c1bf08f038f7171b98ba42249e35a8e35392138c0447d",
+    "size_in_bytes": 1095541,
+    "expires_at": "2027-01-06T14:55:30Z",
+    "crc_sha256": "PASS",
+    "entries": 26
+  },
+  {
+    "id": 18250547347,
+    "name": "ch24-candidate",
+    "digest": "sha256:1b51fcdc121e25b6412cc2946ff6482a4387492bfade5ab2667a3213a8808f98",
+    "size_in_bytes": 1405,
+    "expires_at": "2027-01-06T14:55:39Z",
+    "crc_sha256": "PASS",
+    "entries": 2
+  },
+  {
+    "id": 18249928219,
+    "name": "device-proof-33",
+    "digest": "sha256:736d45fa2b3f4ad000f127591542b63a0c8e64d410027f72bc22555c111dedaf",
+    "size_in_bytes": 591592,
+    "expires_at": "2027-01-06T14:52:32Z",
+    "crc_sha256": "PASS",
+    "entries": 12
+  },
+  {
+    "id": 18249579187,
+    "name": "test-summary",
+    "digest": "sha256:b77d7102adf085fdfb6ab165b8362ffcfd62a962e2de45d9c1fccb49b05dd6af",
+    "size_in_bytes": 3929,
+    "expires_at": "2027-01-06T14:55:38Z",
+    "crc_sha256": "PASS",
+    "entries": 1
+  }
+]
