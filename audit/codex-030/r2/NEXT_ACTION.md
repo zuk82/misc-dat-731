@@ -33,3 +33,13 @@ cdb4d03 memperoleh 12/12 dari oracle terpisah termasuk P6. Baseline 8/12, empat 
 Sumber 123223c6522532ccae45b4fb85c83daa9101b109, app/src/main 73d4eaa645894355f5469215b936a306425dd5b3. Bukti pra-CI di LOCAL.sha256. PR #1 draft dan branch cocok saat dispatch. Run 52732478126 attempt 1, 2026-12-30T10:37:58Z, compare_ch24=false. Build 163205214398, restart (29) 163205214690 dan restart (33) 163205214730 masih berjalan saat checkpoint.
 
 Dua dispatch kumulatif dari tiga terpakai, #83 dan #84. Jangan dispatch ulang. Periksa status https://github.com/zuk82/misc-dat-731/actions/runs/52732478126 hingga terminal. Jika gagal, diagnosis dan perbaikan lokal dahulu. Jika sukses, jalankan retrieve.py, verifikasi APK, isi matriks, laporan, handoff dan PR. Pastikan kesamaan produksi dengan sumber CI, checkout bersih dan empat berkas penyerahan terverifikasi. Tidak ada perubahan produksi pasca-dispatch.
+
+## Penutupan R2 · #84 terminal · 30 Desember 2026 UTC
+
+**READY_FOR_INDEPENDENT_AUDIT** untuk A012-A-R2. [Serah terima](HANDOFF.md) · [Laporan](ENGINEERING.md) · [Matriks](ACCEPTANCE_MATRIX.tsv) · [Bukti CI](ci-verified.json) · [Rollback](ROLLBACK.md)
+
+Checkpoint fe55745aa499690fe18fd794283632e224e879bc diambil alih di worktree bersih. Run 52732478126 attempt 1 selesai success pukul 10.54.23 UTC pada 123223c6522532ccae45b4fb85c83daa9101b109. Build dan restart API 29/33 lulus. historical opsional dilewati. Dua dispatch terpakai dari tiga. Tidak ada kebutuhan dispatch ulang. Produksi app/src/main tetap 73d4eaa645894355f5469215b936a306425dd5b3.
+
+Lokal dan CI 3.081/3.081 dengan 3.062 identitas lama dan 19 tambahan. CH30-R2 8/12 → 12/12. Tiga kiriman Chat dan satu permintaan TTS usang tertahan, enam kontrol sah terjaga. H09 empat interupsi UNKNOWN tanpa replay. Seluruh 19 kriteria lulus internal dalam batas pengujian. Patch darurat diuji terpisah 4/4, tanpa penerapan pada kandidat. Enam ZIP GitHub diperiksa dengan digest dan CRC. APK CI ca51e3167e918e3f3dbe7236c947c0185e09bf4243d6c8a1508e2646623b4932 bertanda tangan debug v2.
+
+Owner dapat menyerahkan empat berkas kepada auditor terpisah. Periksa SHA256SUMS dan batas pengamatan di HANDOFF.md. Tampilan fisik, suara nyata, proyeksi positif pencarian dan koordinasi lintas proses belum terbukti. PR #1 tetap Draft. ACC-01 OFF. V12 dan F-10 pada Owner. Tanpa penerimaan independen, merge, rilis atau WO-031.

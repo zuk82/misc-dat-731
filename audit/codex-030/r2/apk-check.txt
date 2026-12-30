@@ -1,0 +1,23 @@
+ca51e3167e918e3f3dbe7236c947c0185e09bf4243d6c8a1508e2646623b4932  asu-wo030-r2-ci-debug.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Android Debug, O=Android, C=US
+Signer #1 certificate SHA-256 digest: 19fea046e3f8ef8eff4cd0ba1b75c812cc6a90abbce9565084df071603414cfb
+Signer #1 certificate SHA-1 digest: 0dd502afc6b1ebf601c065c06d32fa476193f4c6
+Signer #1 certificate MD5 digest: d8f3c42f3dc91353e7501a5366d18967
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 59eb662b5efa517d307f1e97803886121cf7cc3965e3acf305f1b676a8cf8832
+Signer #1 public key SHA-1 digest: a9a05ac15c48a46db93cbb8d4933bde50becbd96
+Signer #1 public key MD5 digest: e105e94fb1b08bf55035807f238c28ac
+zipalign -c 4 PASS
+No errors detected in compressed data of asu-wo030-r2-ci-debug.apk.
+package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'29'
+targetSdkVersion:'33'
