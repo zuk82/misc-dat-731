@@ -1,0 +1,102 @@
+PROBE 1 19 beginTransactionNonExclusive true
+PROBE 1 19 register 1
+PROBE 1 19 write 1 executeInsert
+PROBE 1 19 finished 1
+PROBE 1 20 beginTransactionNonExclusive true
+PROBE 1 16 single executeUpdateDelete
+PROBE 1 16 beginTransaction true
+PROBE 1 16 register 2
+PROBE 1 16 write 2 execute
+PROBE 1 16 beginTransaction true
+PROBE 1 16 write 2 executeUpdateDelete
+PROBE 1 16 write 2 execSQL
+PROBE 1 16 nested 2
+PROBE 1 16 write 2 update
+PROBE 1 16 write 2 delete
+PROBE 1 16 write 2 insert
+PROBE 1 16 finished 2
+PROBE 1 16 beginTransactionNonExclusive true
+PROBE 1 16 register 3
+PROBE 1 16 write 3 execute
+PROBE 1 16 beginTransaction true
+PROBE 1 16 write 3 executeUpdateDelete
+PROBE 1 16 write 3 execSQL
+PROBE 1 16 nested 3
+PROBE 1 16 write 3 update
+PROBE 1 16 write 3 delete
+PROBE 1 16 write 3 insert
+PROBE 1 16 finished 3
+PROBE 1 21 beginTransactionNonExclusive true
+PROBE 1 21 beginTransactionNonExclusive true
+PROBE 1 21 register 4
+PROBE 1 21 write 4 executeInsert
+PROBE 1 21 nested 4
+PROBE 1 21 beginTransactionNonExclusive true
+PROBE 1 21 beginTransactionNonExclusive true
+PROBE 1 21 write 4 executeUpdateDelete
+PROBE 1 21 nested 4
+PROBE 1 21 nested 4
+PROBE 1 21 write 4 execute
+PROBE 1 21 finished 4
+PROBE 1 22 beginTransactionNonExclusive true
+PROBE 1 20 beginTransactionNonExclusive true
+PROBE 1 20 register 5
+PROBE 1 20 write 5 execute
+PROBE 1 20 finished 5
+PROBE 1 21 beginTransactionNonExclusive true
+PROBE 1 17 beginTransaction true
+PROBE 1 17 register 6
+PROBE 1 17 write 6 execSQL
+PROBE 1 17 unconfirmed 6
+PROBE 1 17 beginTransaction true
+PROBE 1 17 single execute
+PAIRED 1 delta=5 total=6 ends=6 autocommit=2
+PROBE 2 17 single executeUpdateDelete
+PROBE 2 17 beginTransaction true
+PROBE 2 17 register 1
+PROBE 2 17 write 1 execute
+PROBE 2 17 beginTransaction true
+PROBE 2 17 write 1 executeUpdateDelete
+PROBE 2 17 write 1 execSQL
+PROBE 2 17 nested 1
+PROBE 2 17 write 1 update
+PROBE 2 17 write 1 delete
+PROBE 2 17 write 1 insert
+PROBE 2 17 finished 1
+PROBE 2 17 beginTransactionNonExclusive true
+PROBE 2 17 register 2
+PROBE 2 17 write 2 execute
+PROBE 2 17 beginTransaction true
+PROBE 2 17 write 2 executeUpdateDelete
+PROBE 2 17 write 2 execSQL
+PROBE 2 17 nested 2
+PROBE 2 17 write 2 update
+PROBE 2 17 write 2 delete
+PROBE 2 17 write 2 insert
+PROBE 2 17 finished 2
+PROBE 2 19 beginTransactionNonExclusive true
+PROBE 2 19 beginTransactionNonExclusive true
+PROBE 2 19 register 3
+PROBE 2 19 write 3 executeInsert
+PROBE 2 19 nested 3
+PROBE 2 19 beginTransactionNonExclusive true
+PROBE 2 19 beginTransactionNonExclusive true
+PROBE 2 19 write 3 executeUpdateDelete
+PROBE 2 19 nested 3
+PROBE 2 19 nested 3
+PROBE 2 19 write 3 execute
+PROBE 2 19 finished 3
+PROBE 2 20 beginTransactionNonExclusive true
+PROBE 2 22 beginTransactionNonExclusive true
+PROBE 2 22 register 4
+PROBE 2 22 write 4 execute
+PROBE 2 22 finished 4
+PROBE 2 19 beginTransactionNonExclusive true
+PROBE 2 18 beginTransaction true
+PROBE 2 18 register 5
+PROBE 2 18 write 5 execSQL
+PROBE 2 18 unconfirmed 5
+PROBE 2 18 beginTransaction true
+PROBE 2 18 single execute
+PAIRED 2 delta=5 total=5 ends=5 autocommit=2
+STATUS 1 0 0
