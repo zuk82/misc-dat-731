@@ -1,0 +1,13 @@
+source	cohort	n	pass	goal	delivered_or_readable	web_io	hits	prep	proposals	tasks	writes	recovery_max_B	obligations_max_B	max_ms
+CI81	all	27	13	8	7	48	30	2	4	31	318	523	0	928
+CI81	complete	14	7	8	7	33	26	1	3	18	205	523	0	777
+CI81	partial	4	1	0	0	5	2	0	0	4	33	147	0	97
+CI81	held	9	5	0	0	10	2	1	1	9	80	335	0	928
+CI81	new_complete	6	0	0	0	8	4	0	2	7	61	523	0	137
+CI81	final	4	1	1	1	13	8	0	0	5	65	343	0	777
+WO029	all	27	27	14	14	61	41	2	2	39	415	525	1170	356
+WO029	complete	14	14	14	14	44	37	1	1	23	277	525	1170	356
+WO029	partial	4	4	0	0	10	4	0	0	7	66	336	662	157
+WO029	held	9	9	0	0	7	0	1	1	9	72	335	534	65
+WO029	new_complete	6	6	6	6	19	15	0	0	12	133	525	1170	356
+WO029	final	4	4	2	2	18	13	0	0	7	94	343	1170	356

@@ -15,3 +15,7 @@ Commit setelah 0aa56f7 menambahkan SearchObligations, bukti adapter, gerbang pel
 ## Evaluasi pertama kandidat
 
 Setelah 2fed73d109a88bfcbacfc1eb24eea52596f60c87 ditambahkan validasi bukti dari row sebelumnya dan Guard29Test.retiredSourceMustMatch sehingga total baru 36 dan target penuh 3.033. Protokol, oracle, 27 kasus dan digest tetap. DIRECTED.txt dan CH29_DIRECTED.tsv berisi uji Gradle pertama termasuk final, tanpa koreksi fixture. Regresi penuh sedang berlangsung. Simpan hasil terpisah sebagai CH29_FINAL.tsv lalu jalankan python3 tools/ch29_metrics.py. Verifikasi lokal sebelum memakai dispatch pertama dari tiga. Tidak ada dispatch WO-029 sampai checkpoint ini.
+
+## Validasi lokal dan dispatch 1
+
+Sumber produksi dan CI 006826857f286576187b38fe7f84c0b9ac867965. Regresi penuh selesai dengan digest seluruh 3.033 identitas 800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48. Tabel CH29_FINAL.tsv menyimpan pengukuran regresi. Keputusan, sasaran, panggilan dan kanal terminal cocok dengan CH29_DIRECTED.tsv untuk 27/27. Lihat PAIRED_RESULTS.md dan LIMITATIONS.md. Run 52649008149 nomor 82 adalah satu-satunya dispatch WO-029 saat ini. Periksa run tersebut sebelum tindakan lain. Jangan menjalankan ulang SHA hijau. Verifikasi API 29/33, bukti Termux, APK dari CI, digest dan klon bersih sebelum serah terima.
