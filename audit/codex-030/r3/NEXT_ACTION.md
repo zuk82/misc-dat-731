@@ -23,3 +23,7 @@ Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef
 ## Uji terarah
 
 08a238ce310e19afc0f2eabe14cf38dea1222f6f, TARGETED.sha256 23af6f2c2bdb12086492bba01aad63d5ec956516b58343e3d7e08f8b175fad95. 107/107 terarah, 8/8 R3. Regresi lokal, lint, perakitan dan uji rollback sedang berjalan. Dua dari tiga dispatch terpakai. Berikutnya cocokkan seluruh hasil lokal dan 3.081 identitas asli sebelum mempertimbangkan CI terakhir.
+
+## Atribusi biaya
+
+9779b96, produksi 08a238c tidak berubah. FINAL.sha256 052894b3a2845b1131e360d3b9fc853fbba2508ed0dfe9fe4dfeea3a3d52761a. Penilai menolak D1 pada regresi awal karena pengukuran global. Uji ulang terarah dengan atribusi per putaran lulus 8/8, diagnostik penahanan 4/4. Dua dispatch terpakai, #84 terakhir. Berikutnya tuntaskan pembanding, regresi dan verifikasi biaya dengan FIXTURE2 sebelum CI.

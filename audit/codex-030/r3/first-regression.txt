@@ -1,0 +1,9 @@
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2809}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+JUNIT identities 3102 3a1d7f319322a69bb28832cf67103e60ba0fd1251b5c93d15570775dd819e862
+JUNIT CI84 3081 1afe59f19f3bbcba2a27164d713d915cd8bee6ac3995d947e95f4184a46ccb66
+CH23 matched 60 contracts including 12 partial recovery cases
+CH29 internal 27/27. Recovery and obligations peak bytes 525 1170
+CH30 internal 18/18, paired oracle including held-out cases
+CH30-R2 12/12 conditions, 6 pairs, 7 additional controls
+CH30-R3 D1 rejected by oracle.py line 34, measured maxRead=2 with whole-process observer. NOT_VERIFIED.

@@ -82,6 +82,9 @@ class Continuity30Test {
         val writes = AtomicInteger()
         val rounds = AtomicInteger()
         val sourceReads = AtomicInteger()
+        // Attribute statements to this suspend transaction, even when another
+        // follower reads the same row concurrently on a different connection.
+        val roundReads = ThreadLocal<ConcurrentHashMap<String,AtomicInteger>>()
         val maxRead = AtomicInteger()
         val calls = CopyOnWriteArrayList<String>()
         val hits = CopyOnWriteArrayList<String>()
@@ -98,7 +101,11 @@ class Continuity30Test {
                 when {
                     sql.startsWith("SELECT") -> {
                         selects.incrementAndGet()
-                        if ("PLANNER_TASKS" in sql && args.firstOrNull()=="r3-root") sourceReads.incrementAndGet()
+                        if ("PLANNER_TASKS" in sql) {
+                            val id = args.firstOrNull() as? String
+                            if (id=="r3-root") sourceReads.incrementAndGet()
+                            roundReads.get()?.computeIfAbsent(checkNotNull(id)) { AtomicInteger() }?.incrementAndGet()
+                        }
                     }
                     sql.startsWith("BEGIN") || sql.startsWith("END") || sql.startsWith("TRANSACTION") ->
                         mark("tx",when {
@@ -215,9 +222,16 @@ class Continuity30Test {
                 }
                 override suspend fun searchSnapshot(expected:PlannerEntity,partial:Boolean):List<String>? {
                     val reads=sourceReads.get()
-                    val result=dao.searchSnapshot(expected,partial)
+                    val byId=ConcurrentHashMap<String,AtomicInteger>()
+                    val result=withContext(roundReads.asContextElement(byId)) {
+                        dao.searchSnapshot(expected,partial)
+                    }
+                    val all=sourceReads.get()-reads
                     val n=rounds.incrementAndGet()
-                    val count=sourceReads.get()-reads
+                    val count=byId["r3-root"]?.get() ?: 0
+                    val ids=if (p in 2..3) setOf(expected.taskId,"r3-root") else setOf(expected.taskId)
+                    mark("attribution","$n/unique=${byId.size}/reads=${byId.values.sumOf { it.get() }}/root=$count/globalRoot=$all")
+                    check(byId.keys==ids && byId.values.all { it.get()==1 } && all>=count)
                     maxRead.updateAndGet { maxOf(it,count) }
                     mark("snapshot","$n/${expected.status}/partial=$partial/reads=$count/size=${result?.size}")
                     if(result!=null) mark("raw",hash(result.joinToString()))

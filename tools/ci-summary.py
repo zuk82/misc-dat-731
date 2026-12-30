@@ -445,7 +445,7 @@ if len(r2.splitlines()) != 12 or any(" PASS " not in row for row in r2.splitline
     raise SystemExit("CH30-R2 listener or channel mismatch")
 print("CH30-R2 12/12 conditions, 6 pairs, 7 additional controls")
 
-subprocess.run(["sha256sum","-c","audit/codex-030/r3/FIXTURE.sha256"],check=True)
+subprocess.run(["sha256sum","-c","audit/codex-030/r3/FIXTURE2.sha256"],check=True)
 r3 = subprocess.check_output(["python3","audit/codex-030/r3/oracle.py",
     "app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Continuity30Test.xml"],text=True)
 if len(r3.splitlines()) != 8 or any(" PASS " not in row for row in r3.splitlines()):
