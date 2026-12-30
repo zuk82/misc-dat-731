@@ -201,7 +201,18 @@ new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
 ) for case in cases}
 new29 = {"app\tcom.example.asu.chat.Challenge29Test\tcase_"+key for key in ('single', 'wrong', 'many', 'partial', 'choice', 'denied', 'prep', 'prepOnly', 'repair', 'dry', 'short', 'shortDry', 'prefix', 'reorder', 'order', 'continuePlan', 'double', 'stop', 'session', 'legacy', 'broken', 'lost', 'five', 'eight', 'four', 'finalDry', 'different')}
 new29.update("app\tcom.example.asu.chat.Guard29Test\t"+key for key in ('prematureSuccessAndRollback', 'deliveryAndLateCallback', 'staleSessionAndStopAtQueue', 'publicationRaceAndCache', 'budgetAndCapacity', 'blockedConditionsAndStaleAdapter', 'checksPreserveParentAndOpenSlots', 'stopBetweenTargets', 'retiredSourceMustMatch'))
-prior81 = [entry for entry in identities if entry not in new29]
+new30 = {"app\tcom.example.asu.chat.Challenge30Test\t"+split+"_"+key
+         for key,split in (line.split("\t")[:2] for line in Path("app/src/test/resources/challenge30.tsv").read_text().splitlines()[1:])}
+new30.update("app\tcom.example.asu.chat.Guard30Test\t"+key for key in (
+    "concurrentRecovery","sourceChangedAfterCommit","summaryFallback","summaryRevoked","summaryStale","safeFields"))
+new30.update({"app\tcom.example.asu.chat.Codec30Test\twireRoundTrip",
+              "app\tcom.example.asu.planner.SearchEvaluationTest\tindependentCardinality"})
+prior82 = [entry for entry in identities if entry not in new30]
+digest82 = hashlib.sha256("\n".join(sorted(prior82)).encode()).hexdigest()
+if len(new30)!=26 or any(identities.count(case)!=1 for case in new30) or len(prior82)!=3033 or digest82!="800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48":
+    raise SystemExit("WO30 controls or CI82 identities changed "+digest82)
+print("JUNIT CI82",len(prior82),digest82)
+prior81 = [entry for entry in prior82 if entry not in new29]
 digest81 = hashlib.sha256("\n".join(sorted(prior81)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new29) or len(prior81)!=2997 or digest81!="9819308eaa69178c9330e5492b8d8961e9f26f114bbc650097f51dd786c90688":
     raise SystemExit("WO29 controls or CI81 identities changed "+digest81)
@@ -398,3 +409,9 @@ if len(measurements)!=27 or any(r.split("\t")[1]!="true" for r in measurements):
     raise SystemExit("Incomplete CH29 observations")
 print("CH29 internal 27/27. Recovery and obligations peak bytes",
       *[max(int(r.split("\t")[k]) for r in measurements) for k in (8,9)])
+
+subprocess.run(["sha256sum","-c","audit/codex-030/INSTRUMENT.sha256"],check=True)
+observations=subprocess.check_output(["python3","tools/ch30.py"],text=True).splitlines()
+if len(observations)!=18 or any(line.split()[1]!="PASS" for line in observations):
+    raise SystemExit("Incomplete CH30 observations")
+print("CH30 internal 18/18, paired oracle including held-out cases")

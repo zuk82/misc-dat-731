@@ -122,9 +122,9 @@ interface PlannerDao {
 
     /** A read-only validation round sees the same versions of all source rows. */
     @Transaction
-    suspend fun searchSnapshot(expected: PlannerEntity): List<String>? {
+    suspend fun searchSnapshot(expected: PlannerEntity, partial:Boolean=false): List<String>? {
         if (getTask(expected.taskId) != expected) return null
-        return SearchObligations.verifiedFindings(expected, this)
+        return SearchObligations.verifiedFindings(expected, this, partial)
     }
 
     @Update

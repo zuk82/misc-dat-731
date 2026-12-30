@@ -255,6 +255,10 @@ internal object SearchObligations {
         return matched.map { it.text }
     }
 
+    fun labels(goal:String,progress:SearchProgress):List<String> = groups(goal).mapIndexed { index,group ->
+        group.choices.getOrNull(progress.items[index].choice) ?: group.choices.joinToString(" atau ")
+    }
+
     fun record(row:PlannerEntity, step:PlanStep, state:SearchState):PlannerEntity {
         if (step.action!=Tool.WEB_SEARCH) return row
         val p=current(row) ?: return row
