@@ -1,0 +1,11 @@
+> Task :app:assembleDebug UP-TO-DATE
+> Task :discovery:compileReleaseKotlin UP-TO-DATE
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :testboard:assembleDebug UP-TO-DATE
+> Task :secondboard:assembleDebug UP-TO-DATE
+> Task :thirdboard:assembleDebug UP-TO-DATE
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 5m 37s
+0 errors, 268 warnings

@@ -31,3 +31,7 @@ Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef
 ## Pembanding FIXTURE2 dan diagnostik terpisah
 
 480df7e8ea27563e7cc995f2c636471355eef525. Produksi tetap 08a238c. COMPARISON.sha256 e1ddfc78372de853ad74051fd2514ff0900f749f72626ca18175b719fe812a1c. Pembanding 123223c dengan FIXTURE2 3/8. Lima kegagalan jumlah payload sesuai diagnosis. D1 24/24 terpisah. Jadwal tumpang tindih mencatat dua SELECT global dan tepat satu di validasi. Lihat D1.md. Belum ada dispatch baru, #83 dan #84 sudah memakai dua dari tiga. Lanjutkan regresi dua partisi, verifikasi identitas, biaya, build dan lint sebelum memutuskan dispatch terakhir.
+
+## Prasyarat lokal selesai
+
+Pembanding 76f7533a28db7670889bd8cf68181cd74fea6617. Produksi 08a238c dan tes 480df7e. LOCAL.sha256 ffac3d81eae3a6b6781e363177ea25d6293107058094c08a3beaa0feda40e9c7. Dua partisi lokal 3.102/3.102, identitas #84 3.081 dan tambahan 21 tepat sekali. CH23 60/60 semantik, CH29 27/27, CH30 18/18, R2 12/12, R3 8/8. Debug, release Kotlin, instrumentation dan lint lulus. Lokal 0 error, 268 peringatan. FIXTURE2 578 → 609 SELECT, 140 → 147 tulis. Web 12, model 2 dan penutupan 6 tetap. Dua dari tiga dispatch terpakai. Berikutnya cocokkan HEAD remote, PR dan seluruh run sebelum dispatch tunggal terakhir. Identifikasi commit validasi dengan git log -1 -- audit/codex-030/r3/LOCAL.sha256.

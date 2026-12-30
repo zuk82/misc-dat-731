@@ -1,0 +1,4 @@
+partition	module	suites	cases	failures	errors	skipped
+isolated	app	3	10	0	0	0
+remaining	app	303	2799	0	0	0
+remaining	discovery	14	293	0	0	0
