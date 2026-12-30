@@ -12,3 +12,7 @@ BASE.sha256 820982ed1244d3877a59284e03d522a5aaadce372fc301bbb8aee65e7fdfd557. 56
 
 ## Probe B · 2026-12-30T17:52:11Z
 Pembanding f54879f9c0aff152a7f8a75fd5ed76e925db1b92. PROBE.sha256 16bac84ad2ac58d1e10937feb4b286a69edf89621b05e0f6c9d67fe81b4abd4e. Satu metode diagnostik lulus. Dua helper, 6+5 pasangan termasuk seed, 2+2 autocommit, akhir exception tidak dikonfirmasi. Tidak ada job aktif. Berikutnya tambahkan koordinasi memori pada SearchWrites, SearchPublication serta SearchHandoff dan kunci SHA. Uji ulang dengan bash audit/codex-030/r4/run.sh candidate Outer30Test. Risiko akhir gagal sebelum/sesudah delegate dan kebocoran tanda. CI R4 tetap nol. Push biasa branch kerja saja.
+
+## Kandidat awal terkunci · 2026-12-30T17:53:26Z
+Kandidat abecafb7392230fbae632c2e41fb9d91ba1ab376, pohon d6546f2071cad478b4cc4860604f6540dc20a4d1. FIRST.sha256 bb36b9d2d95f16e027eda1646e028642233492b1574f43dcf7dba73674a264d1 dan FIXTURE.sha256 relatif akar repo. Remote sebelumnya f12ce71, CI nol.
+Kompilasi dan kandidat aktif pada saat pencatatan, cek scratch/r4/compile.log, candidate.log dan jps -l. Jika terputus jalankan :app:bundleDebugClassesToRuntimeJar dan :app:printD1Classpath dengan init r3/d1-classpath.gradle lalu bash audit/codex-030/r4/run.sh candidate Outer30Test. Belum ada putusan kandidat. Simpan hasil sebelum perbaikan. Berikutnya regresi terpisah, ulangan, pemeriksaan sinyal dan hold di salinan lain.
