@@ -1,5 +1,7 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+[WO-030-R3 · Status dan langkah berikut](../audit/codex-030/r3/NEXT_ACTION.md)
+
 ## WO-030-R1 · Pencarian terkelola
 
 [Handoff](../audit/codex-030/HANDOFF.md) · [Matriks](../audit/codex-030/ACCEPTANCE_MATRIX.tsv) · [Laporan](../audit/codex-030/ENGINEERING.md) · [CI #83](https://github.com/zuk82/misc-dat-731/actions/runs/52692683718)
