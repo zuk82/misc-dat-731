@@ -23,3 +23,7 @@ Regresi pertama 3.062 JUnit hijau, tetapi pemeriksaan semantik CH23 nomor 27 gag
 ## Siap dispatch pertama
 
 Produksi 3fff2f9b4a4bacca193833ab33044392585e2ac8, pohon app/src/main cff6468887d6f4c371117ad3aa6b9ec276a6c941. Build ulang, lint dan regresi lokal final lulus. 3.062/3.062 termasuk 3.033 identitas #82, tanpa skip. CH23 60/60, CH29 27/27, CH30 18/18. Periksa LOCAL.md dan CH30-final.jsonl. Satu perubahan balasan pada C6 dari 18 pasangan, tidak ada perubahan status atau hit. Run terakhir #82, 0/3 terpakai. Dispatch dengan compare_ch24=false, catat SHA, run ID dan pantau ketiga job wajib. Jangan jalankan ulang jika cukup.
+
+## CI #83 dalam proses
+
+[Run 52692683718](https://github.com/zuk82/misc-dat-731/actions/runs/52692683718), sumber 6dba51601ae3d292e1fa7463a6fb8579d23e1406, produksi 3fff2f9. Terpakai 1/3, tersisa 2. Tunggu build dan restart 29/33 sampai terminal. Historical CH24 opsional tidak diminta. Jika lulus, periksa manifest, digest ZIP, APK v2, sidik jari, zipalign, matriks 13 butir dan kiriman akhir. Jika gagal, reproduksi lokal sebelum dispatch lain.
