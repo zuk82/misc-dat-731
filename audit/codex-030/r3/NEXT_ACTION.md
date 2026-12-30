@@ -19,3 +19,7 @@ Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef
 ## Koreksi konteks eksekusi
 
 816a4eb diperbaiki tanpa mengubah kasus atau oracle. Pohon produksi 023d34c200776e2365707e83a37c9e15f65685c3, SOURCE.sha256 df4422c8e4305d861b8b998951dd3c3a2967168dc0e882954ecbeb3bc6e84614. CI tetap dua dari tiga, tanpa run baru. Berikutnya pastikan kontrol legacy dan PAUSED lulus bersama sebelum regresi final.
+
+## Uji terarah
+
+08a238ce310e19afc0f2eabe14cf38dea1222f6f, TARGETED.sha256 23af6f2c2bdb12086492bba01aad63d5ec956516b58343e3d7e08f8b175fad95. 107/107 terarah, 8/8 R3. Regresi lokal, lint, perakitan dan uji rollback sedang berjalan. Dua dari tiga dispatch terpakai. Berikutnya cocokkan seluruh hasil lokal dan 3.081 identitas asli sebelum mempertimbangkan CI terakhir.

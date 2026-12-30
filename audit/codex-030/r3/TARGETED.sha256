@@ -1,0 +1,7 @@
+645dc04fd36066f300ac9e4a92ed6a54c263fbab02530be500b89de47ff2f82a  audit/codex-030/r3/candidate.jsonl
+9481307c915ae87a2f6a7cc6cb6f42cc3c5741ad51363ac0b5782b4f15b8db35  audit/codex-030/r3/candidate.txt
+acffdd471cc0dbfe6c78015ff0e47407a93f0bf348494b3c9565c5c73debc47d  audit/codex-030/r3/targeted.txt
+ef3cfd74451f68d3c891e93d8acd54ff77a9364ece945ba5b19b10d68d4a7096  audit/codex-030/r3/target-controls.txt
+4067b9a74be6b4e44e46d75a8e1ccaea8b545ff914b2c1e2da2f94889a8911b2  audit/codex-030/r3/history-check.txt
+4526be2cb95130e063c2af1274c2bb08a3ba7f888a4b094ab20f2cf8badcb822  audit/codex-030/r3/hold-probe.py
+f872d206e0f8c68246c831d8ecb7b6e38da64af6faec9502dcf37001ad3f2eff  audit/codex-030/r3/hold.patch
