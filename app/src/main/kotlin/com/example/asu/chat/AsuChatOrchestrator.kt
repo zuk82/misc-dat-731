@@ -1,7 +1,7 @@
 package com.example.asu.chat
 
 import androidx.room.withTransaction
-import com.example.asu.core.SearchPublication
+import com.example.asu.chat.SearchHandoff.Outcome
 import com.example.asu.planner.SearchObligations
 import android.content.Context
 import com.example.asu.awareness.DeviceObservation.Use
@@ -523,18 +523,30 @@ class AsuChatOrchestrator(
         speak:Boolean=false, current:()->Boolean
     ) {
         val progress=SearchObligations.current(original) ?: return
-        val row=if (full) original.copy(stageChainState=JSONObject(original.stageChainState)
-            .put("closed",true).also { it.remove("revocationPending") }.toString()) else original
+        val envelope = JSONObject(original.stageChainState)
+        val savedAt = envelope.getLong("savedAt")
+        val handoff = SearchHandoff { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
+        // Terminal delivery already owns the close CAS. A partial result has
+        // no terminal transition. Consume its opportunity once on that stage,
+        // without closing, re-reserving, or advancing the task.
+        if (full) {
+            envelope.put("closed", true).remove("revocationPending")
+        } else {
+            if (envelope.has("partialOffered")) return
+            envelope.put("partialOffered", true)
+        }
+        val row = original.copy(stageChainState = envelope.toString())
         val labels=SearchObligations.labels(row.userGoal,progress)
         if (labels.size!=progress.items.size) return
         val done=labels.indices.filter { progress.items[it].state==com.example.asu.planner.SearchState.VERIFIED }
-        fun allowed()=current() && ExecutionControl.allowedTask(context,row.taskId) &&
+        fun allowed()=handoff.current() && current() && ExecutionControl.allowedTask(context,row.taskId) &&
             ManagedPlan.admitted(context,row,terminalRead=full) &&
             (!full || row.status==PlannerStatus.SUCCEEDED && !PlannerCompletionPolicy.pending(context,row,row.parseSteps()))
         val (raw, message) = withContext(Dispatchers.IO) {
             if (!allowed()) return@withContext null
-            val raw=plannerDao.searchSnapshot(row,partial=!full) ?: return@withContext null
+            val raw=plannerDao.searchSnapshot(if (full) row else original,partial=!full) ?: return@withContext null
             if (raw.size!=done.size || !allowed()) return@withContext null
+            if (!full && plannerDao.compareAndSet(original, row) != 1) return@withContext null
             val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
             val missing=labels.filter { label -> results.none { it.label==label } }
             val complete=full && missing.isEmpty() && results.isNotEmpty()
@@ -572,56 +584,44 @@ class AsuChatOrchestrator(
             }.joinToString("\n")
             raw to message
         } ?: return
-        val savedAt = JSONObject(row.stageChainState).getLong("savedAt")
-        fun unexpired() = System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS
 
-        suspend fun deliver(speech: Boolean): Boolean {
-            // Arm before the transaction, never after a suspended read. A writer
-            // between SQLite commit and resumption must also cancel the offer.
-            val unchanged = SearchPublication.observe()
+        // The optional selection, message, original rights and claim are fixed.
+        // Each channel arms a new interval BEFORE each exact source read.
+        suspend fun deliver(speech: Boolean) = handoff.send { unchanged ->
             val eligible = withContext(Dispatchers.IO) {
                 plannerDao.searchSnapshot(row, partial = !full) == raw && allowed()
             }
-            if (!eligible) return false
-            return withContext(Dispatchers.Main.immediate) {
-                val job = coroutineContext[kotlinx.coroutines.Job]
-                val open = AtomicBoolean(true)
-                var received = false
-                try {
-                    listener.onSearchReady(speech) {
-                        if (!open.compareAndSet(true, false) || job?.isActive != true ||
-                            !unexpired() || !unchanged()) null
-                        else {
-                            received = true
-                            message
-                        }
-                    } && received
-                } finally {
-                    open.set(false)
-                }
-            }
+            if (!eligible) Outcome.STOP else handoff.offer(listener, speech, message, unchanged)
         }
 
         if (!deliver(speech = false)) return
         if (speak && !deliver(speech = true)) return
 
-        // History is a different recipient. Validate and insert under the SAME
-        // SQLite transaction. No listener, ledger lookup or provider runs in it.
         val scope = historyScopeLocal.get() ?: return
         withContext(Dispatchers.IO) {
-            val unchanged = SearchPublication.observe()
-            if (!allowed() || !prefs.isCurrentChatHistoryScope(scope)) return@withContext
             val entry = MessageEntity(role = "ai", content = message, ownerProfileId = scope.profileId,
                 conversationSessionId = scope.sessionId, promptEligible = exportAllowed.get() == true)
-            val id = database.withTransaction {
-                if (plannerDao.searchSnapshot(row, partial = !full) != raw || !unchanged()) return@withTransaction null
-                val inserted = chatDao.insertMessage(entry)
-                if (unexpired() && unchanged()) inserted else {
-                    chatDao.deleteMessageById(inserted)
-                    null
+            handoff.send { unchanged ->
+                if (!allowed() || !prefs.isCurrentChatHistoryScope(scope)) return@send Outcome.STOP
+                // A new attempt is possible only after the transaction returned
+                // without a surviving entry. Exceptions and ambiguous commits propagate.
+                var id: Long? = null
+                val outcome = database.withTransaction {
+                    if (plannerDao.searchSnapshot(row, partial = !full) != raw) return@withTransaction Outcome.STOP
+                    if (!unchanged()) return@withTransaction handoff.invalidated()
+                    val inserted = chatDao.insertMessage(entry)
+                    coroutineContext.ensureActive()
+                    if (handoff.current() && unchanged()) {
+                        id = inserted
+                        Outcome.ACCEPTED
+                    } else {
+                        check(chatDao.deleteMessageById(inserted) == 1)
+                        handoff.invalidated()
+                    }
                 }
+                id?.let { if (!prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(it) }
+                outcome
             }
-            if (id != null && !prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(id)
         }
     }
 

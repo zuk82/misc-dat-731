@@ -7,3 +7,7 @@ Handoff 89261af00e91a9f28dc1bb4239dcf8d6e07a24f9. Produksi 123223c6522532ccae45b
 ## Baseline dev
 
 Pembekuan 347f262d14c712aa2f23cf4bb8a4bf69b5573c52, BASE.sha256 60418fbb315826d8d44a9832bc5a53e2e2c7eaf1b9f891eef43b551f9b742bf7. A1, B1 dan C0 hilang sesudah konflik, tiga kontrol sesuai. Produksi tetap #84. Tidak ada run baru, dua dari tiga terpakai. Berikutnya kunci kandidat perbaikan sebelum membuka D.
+
+## Kandidat pertama terkunci
+
+Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef69f987fb30a6a91d4bdd9a1f76, FIRST.sha256 64a9d89848f81336cf04e7dbe4daf8a917b468c3eebab2f7e5957ca3f3852167. Kompilasi berjalan. Cari SHA lewat git log -1 -- audit/codex-030/r3/FIRST.sha256. Belum ada dispatch, dua dari tiga terpakai. Berikutnya buka D pada 347f262 dan kandidat, lalu uji seluruh kanal.

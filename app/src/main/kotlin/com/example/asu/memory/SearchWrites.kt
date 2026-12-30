@@ -19,16 +19,16 @@ internal class SearchWrites(private val helper: SupportSQLiteOpenHelper) : Suppo
 
     private class Observed(private val db: SupportSQLiteDatabase) : SupportSQLiteDatabase by db {
         private inline fun <T> writing(sql: String, operation: () -> T): T =
-            if (sql.contains("planner_tasks", ignoreCase = true)) SearchPublication.changing(operation)
+            if (sql.contains("planner_tasks", ignoreCase = true)) SearchPublication.plannerWrite(operation)
             else operation()
 
         override fun compileStatement(sql: String): SupportSQLiteStatement {
             val statement = db.compileStatement(sql)
             if (!sql.contains("planner_tasks", ignoreCase = true)) return statement
             return object : SupportSQLiteStatement by statement {
-                override fun execute() = SearchPublication.changing { statement.execute() }
-                override fun executeInsert() = SearchPublication.changing { statement.executeInsert() }
-                override fun executeUpdateDelete() = SearchPublication.changing { statement.executeUpdateDelete() }
+                override fun execute() = SearchPublication.plannerWrite { statement.execute() }
+                override fun executeInsert() = SearchPublication.plannerWrite { statement.executeInsert() }
+                override fun executeUpdateDelete() = SearchPublication.plannerWrite { statement.executeUpdateDelete() }
             }
         }
 
