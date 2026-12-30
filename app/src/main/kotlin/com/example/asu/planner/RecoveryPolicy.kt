@@ -143,10 +143,12 @@ internal object RecoveryPolicy {
         return terms.filter { it.matches(Regex("""[\p{L}\p{N} ]{1,100}""")) }.toSet()
     }
 
+    private val explicitPagePattern = Regex("""(?i)(?:tolong )?cari ([\p{L}\p{N} ]{1,100}) atau (?:baca|buka) (https://[a-z0-9.-]+(?:/[a-z0-9._/-]*)?)""")
+    fun hasExplicitPage(goal:String) = explicitPagePattern.matches(goal.trim())
+
     private fun explicitPage(goal: String, prior: Attempt): String? {
         if (exclusive.containsMatchIn(goal)) return null
-        val parts = Regex("""(?i)(?:tolong )?cari ([\p{L}\p{N} ]{1,100}) atau (?:baca|buka) (https://[a-z0-9.-]+(?:/[a-z0-9._/-]*)?)""")
-            .matchEntire(goal.trim()) ?: return null
+        val parts = explicitPagePattern.matchEntire(goal.trim()) ?: return null
         return parts.groupValues[2].takeIf { MandateEvidence.sha256(query(parts.groupValues[1]))==prior.target }
     }
 

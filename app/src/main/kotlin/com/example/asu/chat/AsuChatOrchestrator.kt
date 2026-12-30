@@ -2477,6 +2477,14 @@ class AsuChatOrchestrator(
             if (stageChainJobs.isStopRequested(activeChainId)) return@withContext
             fun currentTurn() = !stageChainJobs.isStopRequested(activeChainId) &&
                 ExecutionControl.valid(context,ticketAtEntry) && prefs.recoveryScope() == initialOwner
+            val searchScope = SearchObligations.scope(text)
+            val clarifySearch = "Pencarian belum dijalankan. Sebutkan kueri untuk tiap bagian secara terpisah dan jelaskan urutan atau syaratnya."
+            if (searchScope == com.example.asu.planner.SearchScope.UNRESOLVED ||
+                SearchObligations.ambiguous(effectiveRequestText) ||
+                searchScope == com.example.asu.planner.SearchScope.MAPPED && text != effectiveRequestText) {
+                if (currentTurn()) postAi(listener,clarifySearch,current=::currentTurn)
+                return@withContext
+            }
             val brainResponse = twoBrainRouter.routeTurn(outbound,effectiveRequestText,context,conversationHistory,
                 stillCurrent = { currentTurn() && aiBrain.valid(initialPermit) })
             if (!currentTurn() || brainResponse.source == BrainSource.ONLINE && !aiBrain.valid(initialPermit))
@@ -2495,8 +2503,26 @@ class AsuChatOrchestrator(
                 return@withContext
             }
 
-            val initialPlanJson = brainResponse.planJson
-            if (brainResponse.isPlan && initialPlanJson != null) {
+            // A single provider proposal stays on webSearch. Give it the same
+            // original mandate, queue, policy and completion gates as a plan.
+            val single = brainResponse.singleActionJson
+            val wrapped = if (single != null && searchScope == com.example.asu.planner.SearchScope.MAPPED) {
+                val action = JSONObject(single)
+                val step = PlanStep("search1","Pencarian","webSearch",action.optString("target"))
+                if (action.optString("action")!=ToolRegistry.WEB_SEARCH || action.optString("details").isNotBlank() ||
+                    action.optBoolean("stopAfterResult") || action.optString("verifyText").isNotBlank() ||
+                    action.optString("verifyPackage").isNotBlank() || action.has("dependencies") ||
+                    !SearchObligations.accepts(text,listOf(step)) ||
+                    !GoalCoveragePolicy.isSingleActionSufficient(text,step.action,step.target) ||
+                    IntentConstraintPolicy.violation(requestIntent,step.action,step.target,"")!=null) {
+                    postAi(listener,clarifySearch,current=::currentTurn)
+                    return@withContext
+                }
+                JSONObject().put("type","plan").put("goal",text)
+                    .put("steps",org.json.JSONArray().put(step.toJson())).toString()
+            } else null
+            val initialPlanJson = wrapped ?: brainResponse.planJson
+            if ((brainResponse.isPlan || wrapped!=null) && initialPlanJson != null) {
                 // Eksekusi Rencana Bertahap (Multi-Step Planner)
                 val (task, refinedJson) = refinePlan(
                     initialPlanJson, effectiveRequestText, context, requireGoalCoverage = true,
@@ -2504,6 +2530,10 @@ class AsuChatOrchestrator(
                 )
                 if (!currentTurn() || !aiBrain.valid(initialPermit)) return@withContext
                 if (task != null) {
+                    if (!SearchObligations.accepts(effectiveRequestText,task.parseSteps())) {
+                        postAi(listener,clarifySearch,current=::currentTurn)
+                        return@withContext
+                    }
                     val wantsContinue = StageFollowUp.planWantsContinue(refinedJson)
                     // Goal Coverage Gate: a FINAL plan for a goal that needs an outcome
                     // (send a message, take a photo, commit an action) must contain the
@@ -2693,6 +2723,10 @@ class AsuChatOrchestrator(
                 }
             }
 
+            if (searchScope == com.example.asu.planner.SearchScope.MAPPED) {
+                postAi(listener,clarifySearch,current=::currentTurn)
+                return@withContext
+            }
             if (brainResponse.singleActionJson != null) {
                 val json = JSONObject(brainResponse.singleActionJson)
                 val action = json.optString("action")

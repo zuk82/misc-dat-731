@@ -214,6 +214,9 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             }
             val outcome = when {
                 !current() || !permitted(task) -> held("Periksa sesi, kontrol dan mode ON.",Hold.AUTHORITY)
+                task.op == Op.OTHER && frame.tasks.any { it.op==Op.CALC } &&
+                    Regex("""(?i)\bcari(?:kan)?\b""").containsMatchIn(frame.objective) ->
+                    held("Pencarian pada langkah ${node.id} belum dijalankan dalam hitungan lokal. Minta pencarian secara terpisah.",Hold.MISSING)
                 task.op == Op.OTHER -> held("Langkah ${node.id} ditahan. Tindakan atau sasaran belum jelas.",Hold.MISSING)
                 task.op == Op.CHOICE -> held("Yang ingin dihentikan ${task.value.replace("/"," atau ")}?")
                 task.denied -> held("Larangan dipertahankan • ${label.trim()}.",Hold.CONSTRAINT)

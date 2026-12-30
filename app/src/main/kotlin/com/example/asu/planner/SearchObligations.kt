@@ -67,9 +67,43 @@ internal object SearchObligations {
         }
     }
 
-    fun ambiguous(goal: String): Boolean {
-        if (!prefix.containsMatchIn(goal.trim()) || !join.containsMatchIn(goal)) return false
-        return groups(goal).isEmpty() && !RecoveryPolicy.supportedLongSequence(goal)
+    // Keep groups() unchanged. A historical v1 receipt must remain decodable
+    // even if a new request with the same wording would require clarification.
+    private val restriction = Regex("""(?i)\b(?:jangan|dilarang|jika|bila|kalau|kecuali|asalkan|apabila|kemudian|lalu|atau|berdasarkan|tergantung|hasilnya|tanpa)\b""")
+    private val imperative = Regex("""(?i)\bcari(?:kan)?\b""")
+    fun scope(goal:String):SearchScope {
+        val text=goal.trim()
+        val visible=com.example.asu.policy.QuotedContent.mask(text)
+        if (imperative.matches(text)) return SearchScope.UNRESOLVED
+        if (!prefix.containsMatchIn(text)) {
+            return if (imperative.containsMatchIn(visible) && restriction.containsMatchIn(visible) &&
+                Regex("""(?i)^(?:tolong\s+)?(?:jangan|dilarang|jika|bila|kalau|apabila)\b""").containsMatchIn(text))
+                SearchScope.UNRESOLVED else SearchScope.OUTSIDE
+        }
+        if (RecoveryPolicy.supportedLongSequence(text) || RecoveryPolicy.hasExplicitPage(text)) return SearchScope.OUTSIDE
+        if (groups(text).isNotEmpty() &&
+            !Regex("""(?i)\b(?:asalkan|apabila|tergantung)\b""").containsMatchIn(text)) return SearchScope.MAPPED
+        // An unparsed compound cannot silently fall back to an untracked single search.
+        if (visible==text && imperative.findAll(visible).count()==1 && !restriction.containsMatchIn(visible) &&
+            Regex("""(?i)^(?:hanya|khusus|wajib)\s+(?:dengan\s+)?kueri\s+[\p{L}\p{N} ]{1,100}$""")
+                .matches(text.replaceFirst(prefix,""))) return SearchScope.OUTSIDE
+        return SearchScope.UNRESOLVED
+    }
+
+    fun ambiguous(goal:String) = scope(goal)==SearchScope.UNRESOLVED
+
+    fun accepts(goal:String,steps:List<PlanStep>):Boolean {
+        if (ambiguous(goal)) return false
+        val spec=groups(goal)
+        if (spec.isEmpty()) return true
+        val selected=mutableSetOf<Int>()
+        for (step in steps) {
+            if (step.action==Tool.OBSERVE_SCREEN) continue
+            val index=spec.indexOfFirst { step.target in it.choices }
+            if (step.action!=Tool.WEB_SEARCH || index<0 || !selected.add(index)) return false
+            if (spec.indices.any { spec[index].requires and (1 shl it)!=0 && it !in selected }) return false
+        }
+        return selected.isNotEmpty()
     }
 
     fun start(goal: String, chain: String, sequence: Long, scope: ChatHistoryScope? = null): SearchProgress? {
@@ -180,14 +214,14 @@ internal object SearchObligations {
 
     /** Read the actual result behind each receipt, including retired stages. A log entry
      * alone cannot substitute for a missing or modified source row. Non-pilot returns []. */
-    suspend fun verifiedFindings(row: PlannerEntity, dao: PlannerDao): List<String>? {
+    suspend fun verifiedFindings(row: PlannerEntity, dao: PlannerDao, partial:Boolean=false): List<String>? {
         if (row.stageChainState.isNotBlank() && ambiguous(row.userGoal)) return null
         val progress = current(row) ?: return if (managed(row)) null else emptyList()
-        if (!progress.complete) return null
+        if (!partial && !progress.complete) return null
         val json = JSONObject(row.stageChainState)
         val stage = json.getInt("stage")
         val sources = mutableListOf(row)
-        if (progress.items.any { it.stage < stage }) {
+        if (progress.items.any { it.state==SearchState.VERIFIED && it.stage < stage }) {
             val ids = json.optJSONArray("dAttestationOperationIds") ?: return null
             if (ids.length() !in 1..(stage + 1)) return null
             val seen = mutableSetOf(row.taskId)
@@ -199,19 +233,26 @@ internal object SearchObligations {
             }
         }
         val spec = groups(row.userGoal)
-        val results = sources.flatMap { source ->
-            source.parseStepsStrict().orEmpty().filter {
-                it.action == Tool.WEB_SEARCH && it.status == PlannerStatus.SUCCEEDED && it.result.isNotBlank()
-            }.map { step -> Triple(source.taskId, origin(source, step), step) }
+        val expected=start(row.userGoal,json.getString("chainId"),json.getLong("requestSequence")) ?: return null
+        val required=expected.items.mapIndexed { i,item -> SearchRequirement(item.id,spec[i].choices,item.requires) }
+        val results=sources.flatMap { source ->
+            source.parseStepsStrict().orEmpty().mapIndexedNotNull { pos,step ->
+                if (step.action!=Tool.WEB_SEARCH || step.status!=PlannerStatus.SUCCEEDED || step.result.isBlank())
+                    null else Triple(source.taskId,origin(source,step),pos to step)
+            }
         }
-        return progress.items.mapIndexed { index, item ->
-            val target = spec.getOrNull(index)?.choices?.getOrNull(item.choice) ?: return null
-            val step = results.singleOrNull { (id, key, step) ->
-                (item.stage == stage) == (id == row.taskId) && key == item.origin && step.target == target
+        val receipts=progress.items.mapIndexedNotNull { index,item ->
+            if (item.state!=SearchState.VERIFIED) return@mapIndexedNotNull null
+            val target=spec.getOrNull(index)?.choices?.getOrNull(item.choice) ?: return null
+            val (position,step)=results.singleOrNull { (id,key,value) ->
+                (item.stage==stage)==(id==row.taskId) && key==item.origin && value.second.target==target
             }?.third ?: return null
-            if (proof(progress, item, step, item.origin) != item.proof) return null
-            step.result
+            if (proof(progress,item,step,item.origin)!=item.proof) return null
+            SearchReceipt(item.id,item.origin,progress.owner,target,item.stage,position,step.result)
         }
+        val matched=SearchEvaluation.evaluate(required,progress.owner,receipts) ?: return null
+        if (!partial && matched.size!=required.size) return null
+        return matched.map { it.text }
     }
 
     fun record(row:PlannerEntity, step:PlanStep, state:SearchState):PlannerEntity {
@@ -252,7 +293,7 @@ internal object SearchObligations {
 
     /** Recheck the slot and dependency mask against this precise Room snapshot at dispatch. */
     fun permits(row:PlannerEntity, progress:SearchProgress, log:RecoveryLog, step:PlanStep):Boolean {
-        if (step.action!=Tool.WEB_SEARCH || step.details.isNotBlank() || step.verifyText.isNotBlank() ||
+        if (ambiguous(row.userGoal) || step.action!=Tool.WEB_SEARCH || step.details.isNotBlank() || step.verifyText.isNotBlank() ||
             step.verifyPackage.isNotBlank() || step.stopAfterResult || !safeHistory(log) ||
             progress.items.any { it.state==SearchState.UNCERTAIN } || PayloadScope.of(row.userGoal).local) return false
         val i=groups(row.userGoal).indexOfFirst { step.target in it.choices }
