@@ -1,0 +1,16 @@
+settingsEvaluated { s ->
+    s.dependencyResolutionManagement.repositories.exclusiveContent {
+        forRepository { s.dependencyResolutionManagement.repositories.maven {
+            url = new File(System.getenv("RUNNER_TEMP"),"asu-test-repo").toURI()
+            metadataSources { artifact() }
+        } }
+        filter { includeVersion("org.json", "json", "20240303") }
+    }
+}
+gradle.beforeProject { p ->
+    p.tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        doFirst {
+            systemProperty("robolectric.dependency.dir",System.getenv("RUNNER_TEMP")+"/sdk")
+        }
+    }
+}
