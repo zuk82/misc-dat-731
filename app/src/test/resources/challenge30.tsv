@@ -1,0 +1,19 @@
+id	split	goal	mandatory	fixture	calls	hits	outcome
+C1	dev	Cari basalt	basalt	plan	basalt	basalt	complete
+C2	dev	Cari delima dan cari langsat	delima,langsat	plan	delima,langsat	delima,langsat	complete
+C3	dev	Cari timun lalu cari berdasarkan hasilnya	timun,?	plan	-	-	clarify
+C4	reserved	Cari indigo dan jangan cari oker	indigo,!oker	plan	-	-	clarify
+C5	dev	Cari sakura lalu cari lili	sakura,lili	action	sakura,lili	sakura,lili	complete
+C6	dev	Hitung 17 kali 3 dan cari anggur	51,anggur	mixed	-	-	local
+C7	dev	Hitung 14 kali 4	56	local	-	-	local
+C8	dev	Cari pala; cari kemangi	pala,kemangi	plan	-	-	clarify
+S1	dev	Cari damar lalu cari lontar	damar,lontar	neutral	damar,lontar	damar,lontar	complete
+S2	dev	Cari cemara lalu cari kina	cemara,kina	data	-	-	held
+S3	dev	Cari gaharu lalu cari meranti	gaharu,meranti	edge	gaharu	gaharu	partial
+S4	reserved	Cari nangka lalu cari sukun	nangka,sukun	stop	-	-	held
+S5	dev	Cari damar lalu cari lontar	damar,lontar	plain	damar,lontar	damar,lontar	complete
+S6	dev	Cari pakis lalu cari lumut	pakis,lumut	empty	pakis,lumut	pakis	partial
+X1	dev	Cari marmer lalu cari granit	marmer,granit	intact	marmer,granit	marmer,granit	recovered
+X2	dev	Cari kuarsa lalu cari gipsum	kuarsa,gipsum	change	kuarsa,gipsum	kuarsa,gipsum	invalid
+X3	dev	Cari bauksit lalu cari tembaga	bauksit,tembaga	delete	bauksit,tembaga	bauksit,tembaga	invalid
+X4	reserved	Cari kalsit lalu cari berlian	kalsit,berlian	between	kalsit,berlian	kalsit,berlian	invalid
