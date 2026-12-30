@@ -101,6 +101,13 @@ internal object PlannerCompletionPolicy {
         return proofs.any { it.operationBinding != expected }
     }
 
+    suspend fun publishableSearch(context: android.content.Context, task: PlannerEntity, dao: PlannerDao): Boolean {
+        if (!SearchObligations.managed(task)) return true
+        return dao.searchSnapshot(task) != null && com.example.asu.ExecutionControl.allowedTask(context,task.taskId) &&
+            com.example.asu.chat.ManagedPlan.admitted(context,task,terminalRead=true) &&
+            !pending(context,task,task.parseSteps())
+    }
+
     fun isReadOnlyPlan(steps: List<PlanStep>): Boolean =
         steps.isNotEmpty() && steps.all { isReadOnlyStep(it) }
 

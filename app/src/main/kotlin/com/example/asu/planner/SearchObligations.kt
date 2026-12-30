@@ -165,6 +165,9 @@ internal object SearchObligations {
         }
     }
 
+    fun managed(row: PlannerEntity) = row.stageChainState.isNotBlank() &&
+        (groups(row.userGoal).isNotEmpty() || ambiguous(row.userGoal) || current(row)!=null)
+
     fun incomplete(context:Context, row:PlannerEntity):Boolean {
         if (row.stageChainState.isBlank()) return false
         if (ambiguous(row.userGoal)) return true
@@ -178,8 +181,8 @@ internal object SearchObligations {
     /** Read the actual result behind each receipt, including retired stages. A log entry
      * alone cannot substitute for a missing or modified source row. Non-pilot returns []. */
     suspend fun verifiedFindings(row: PlannerEntity, dao: PlannerDao): List<String>? {
-        val progress = current(row) ?: return if (row.stageChainState.isNotBlank() &&
-            groups(row.userGoal).isNotEmpty()) null else emptyList()
+        if (row.stageChainState.isNotBlank() && ambiguous(row.userGoal)) return null
+        val progress = current(row) ?: return if (managed(row)) null else emptyList()
         if (!progress.complete) return null
         val json = JSONObject(row.stageChainState)
         val stage = json.getInt("stage")
@@ -187,9 +190,10 @@ internal object SearchObligations {
         if (progress.items.any { it.stage < stage }) {
             val ids = json.optJSONArray("dAttestationOperationIds") ?: return null
             if (ids.length() !in 1..(stage + 1)) return null
+            val seen = mutableSetOf(row.taskId)
             for (i in 0 until ids.length()) {
                 val id = ids.optString(i)
-                if (id == row.taskId) continue
+                if (id.isBlank() || !seen.add(id)) continue
                 val prior = dao.getTask(id) ?: continue
                 if (prior.stageChainState == RETIRED_CHAIN && prior.userGoal == row.userGoal) sources += prior
             }

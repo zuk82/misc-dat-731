@@ -106,6 +106,27 @@ interface PlannerDao {
         return writeSnapshot(next)
     }
 
+    /** 0 = CAS loss, -1 = invalid predecessor, 1 = committed. Only Room reads
+     * and deterministic receipt checks belong inside this transaction. */
+    @Transaction
+    suspend fun commitSearch(expected: PlannerEntity, next: PlannerEntity): Int {
+        require(next.taskId == expected.taskId && next.userGoal == expected.userGoal &&
+            next.createdAt == expected.createdAt && next.status == PlannerStatus.SUCCEEDED)
+        if (getTask(expected.taskId) != expected) return 0
+        if (SearchObligations.verifiedFindings(next, this) == null) {
+            check(writeSnapshot(expected.invalidSource()) == 1)
+            return -1
+        }
+        return writeSnapshot(next)
+    }
+
+    /** A read-only validation round sees the same versions of all source rows. */
+    @Transaction
+    suspend fun searchSnapshot(expected: PlannerEntity): List<String>? {
+        if (getTask(expected.taskId) != expected) return null
+        return SearchObligations.verifiedFindings(expected, this)
+    }
+
     @Update
     suspend fun writeSnapshot(next: PlannerEntity): Int
 
@@ -441,4 +462,20 @@ interface PlannerDao {
 
     @Query("DELETE FROM planner_tasks")
     suspend fun clearAllTasks()
+}
+
+private fun PlannerEntity.invalidSource(): PlannerEntity {
+    val reason = "Bukti sumber pencarian berubah atau hilang. Periksa kembali tanpa mengulang tindakan."
+    return copy(status = PlannerStatus.RESULT_UNKNOWN, checkpoint = reason, errorSummary = reason)
+}
+
+/** A loser never adopts the winner's success or emits its notifications. */
+internal suspend fun PlannerDao.commitDecision(expected: PlannerEntity, next: PlannerEntity): PlannerEntity? {
+    if (next.status != PlannerStatus.SUCCEEDED || !SearchObligations.managed(next))
+        return next.takeIf { compareAndSet(expected, next) == 1 }
+    return when (commitSearch(expected, next)) {
+        1 -> next
+        -1 -> expected.invalidSource()
+        else -> null
+    }
 }

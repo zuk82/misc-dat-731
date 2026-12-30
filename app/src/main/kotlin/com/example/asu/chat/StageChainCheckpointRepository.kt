@@ -285,7 +285,11 @@ internal class StageChainCheckpointRepository(
                     .toString()
             } else com.example.asu.planner.RETIRED_CHAIN
             val updated = try {
-                plannerDao.compareAndSet(task, task.copy(stageChainState = retained))
+                val closing = task.copy(stageChainState = retained)
+                if (task.status == com.example.asu.planner.PlannerStatus.SUCCEEDED && state.obligations != null) {
+                    if (plannerDao.commitSearch(task,closing) == 1 &&
+                        com.example.asu.planner.PlannerCompletionPolicy.publishableSearch(context,closing,plannerDao)) 1 else 0
+                } else plannerDao.compareAndSet(task,closing)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

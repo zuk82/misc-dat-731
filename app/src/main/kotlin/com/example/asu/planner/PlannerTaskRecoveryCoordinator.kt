@@ -23,6 +23,7 @@ internal class PlannerTaskRecoveryCoordinator(
         val activeTasks = plannerDao.getActiveTasks()
         for (task in activeTasks) {
             if (!admitted(task) || PlannerOwnership.active(task.taskId)) continue
+            if (context == null && SearchObligations.managed(task)) continue
             if (task.status == PlannerStatus.WAITING_RESULT) {
                 recoverWaitingResultTask(task, termuxJobLookup, admitted)?.let { recovered.add(it) }
                 continue
@@ -57,7 +58,7 @@ internal class PlannerTaskRecoveryCoordinator(
                 val reason = "Bukti lama tidak berlaku untuk sesi atau izin saat ini. Periksa target tanpa mengulang tindakan."
                 candidate.copy(status=PlannerStatus.RESULT_UNKNOWN,checkpoint=reason,errorSummary=reason)
             } else candidate
-            if (admitted(task) && !PlannerOwnership.active(task.taskId) && plannerDao.compareAndSet(task, next) == 1) recovered.add(next)
+            persistRecoveryIfUnchanged(admitted,task,next)?.let(recovered::add)
         }
         pruneOldHistory()
         recovered
@@ -116,6 +117,10 @@ internal class PlannerTaskRecoveryCoordinator(
 
     private suspend fun persistRecoveryIfUnchanged(admitted: (PlannerEntity) -> Boolean, observed: PlannerEntity, result: PlannerEntity): PlannerEntity? {
         val next = result.honorStop(observed)
-        return next.takeIf { admitted(observed) && !PlannerOwnership.active(observed.taskId) && plannerDao.compareAndSet(observed, next) == 1 }
+        if (!admitted(observed) || PlannerOwnership.active(observed.taskId)) return null
+        val committed = plannerDao.commitDecision(observed,next) ?: return null
+        if (committed.status == PlannerStatus.SUCCEEDED && SearchObligations.managed(committed) &&
+            (plannerDao.searchSnapshot(committed) == null || !admitted(committed))) return null
+        return committed
     }
 }

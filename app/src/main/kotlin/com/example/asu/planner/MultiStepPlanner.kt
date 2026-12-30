@@ -1834,7 +1834,10 @@ class MultiStepPlanner(
             updatedAt = System.currentTimeMillis()
         )
         if (stale()) throw LostCheckpoint()
-        if (!persistGoalStateIfUnchanged(context, currentTask, successTask)) {
+        suspend fun stillValid() = !SearchObligations.managed(successTask) ||
+            (!stale() && PlannerCompletionPolicy.publishableSearch(context,successTask,plannerDao))
+        if (!persistGoalStateIfUnchanged(context, currentTask, successTask) || !stillValid()) {
+            if (SearchObligations.managed(successTask)) return@withContext ownerBlocked(currentTask)
             return@withContext resultFromPersistedState(currentTask.taskId, successTask.checkpoint, lastResult)
         }
         LocalMetrics.recordPlannerTaskCompleted(context, successTask.taskId)
@@ -1843,7 +1846,10 @@ class MultiStepPlanner(
             completedSteps = totalSteps, totalSteps = totalSteps, checkpoint = successTask.checkpoint
         ))
 
-        if (goalProven && !stale() && com.example.asu.ExecutionControl.allowedTask(context, task.taskId)) persistVerifiedPlannerExperience(context, successTask, steps)
+        // Observers can revoke permission or change a source before the next boundary.
+        if (!stillValid()) return@withContext ownerBlocked(currentTask)
+        if (goalProven && !stale() && com.example.asu.ExecutionControl.allowedTask(context, task.taskId))
+            persistVerifiedPlannerExperience(context, successTask, steps)
 
         return@withContext PlanExecutionResult(
             taskId = successTask.taskId,
@@ -2069,8 +2075,9 @@ class MultiStepPlanner(
         observed: PlannerEntity,
         next: PlannerEntity
     ): Boolean {
-        val changed = plannerDao.compareAndSet(observed, next)
-        if (changed != 1) return false
+        if (plannerDao.commitDecision(observed,next) != next) return false
+        if (next.status == PlannerStatus.SUCCEEDED &&
+            !PlannerCompletionPolicy.publishableSearch(context,next,plannerDao)) return false
         com.example.asu.monitor.AsuStatusNotifier.publish(context, next.toTaskStatusSnapshot())
         return true
     }
@@ -2371,6 +2378,10 @@ class MultiStepPlanner(
             )
         }
 
+        // A complete set of receipts whose source disappeared is not a new stage.
+        if (SearchObligations.current(task)?.complete == true && plannerDao.searchSnapshot(task) == null)
+            return@withContext resultFromPersistedState(taskId, "Periksa sumber pencarian.", null)
+                .copy(status = PlannerStatus.RESULT_UNKNOWN, message = "Bukti sumber belum sah. Pencarian tidak diulang.")
         queueExecutionMutex.withLock {
             executeOwned(task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep)
         }
@@ -2482,7 +2493,7 @@ class MultiStepPlanner(
             )
         }
         if (PlannerCompletionPolicy.pending(context,task,strictSteps) ||
-            SearchObligations.verifiedFindings(task,plannerDao) == null) {
+            !PlannerCompletionPolicy.publishableSearch(context,task,plannerDao)) {
             return reconcileTerminalNonSuccess(
                 task = task,
                 context = context,
