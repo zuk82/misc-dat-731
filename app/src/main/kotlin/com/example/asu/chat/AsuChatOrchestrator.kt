@@ -818,7 +818,7 @@ class AsuChatOrchestrator(
                 postAi(listener,"Checkpoint tidak tersedia. Tujuan belum terbukti.")
                 return
             }
-            val prompt = (if (isUiRecovery && recoveryDigest != null) {
+            val prompt = if (residual != null) "" else (if (isUiRecovery && recoveryDigest != null) {
                 StageFollowUp.buildUiRecoveryPrompt(goal, steps, recoveryDigest, notes)
             } else {
                 StageFollowUp.buildPrompt(goal, steps, status, kind, stage, notes, effectiveGoalState)
@@ -925,7 +925,9 @@ class AsuChatOrchestrator(
                 postAi(listener,"Usulan ditahan. Metode, sasaran atau bukti tidak sesuai. Tujuan belum terbukti.")
                 return
             }
-            val (next, nextJson) = refinePlan(nextPlanJson, goal, context, current = ::stageCurrent)
+            val (next, nextJson) = if (residual != null)
+                multiStepPlanner.parsePlan(nextPlanJson,goal,context) to nextPlanJson
+            else refinePlan(nextPlanJson, goal, context, current = ::stageCurrent)
             if (!stageCurrent() && !stageChainJobs.isStopRequested(chainId)) return
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })

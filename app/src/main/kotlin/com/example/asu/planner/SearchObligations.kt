@@ -305,8 +305,35 @@ internal object SearchObligations {
         return mayTry(log,step.target)
     }
 
+    /** No data is read from the observation. Only a disconnected first-stage
+     * probe can be dropped, after checking the entire original graph. */
+    private fun independentSearches(row:PlannerEntity, progress:SearchProgress, graph:List<PlanStep>):List<PlanStep>? {
+        if (graph.all { it.action==Tool.WEB_SEARCH }) return graph
+        val probe=graph.firstOrNull() ?: return null
+        if (probe.action!=Tool.OBSERVE_SCREEN || probe.status!=PlannerStatus.SUCCEEDED ||
+            probe.target.isNotBlank() || probe.dependencies.isNotEmpty() ||
+            row.parseStepsStrict()!=graph || current(row)!=progress ||
+            JSONObject(row.stageChainState).optInt("stage")!=1 || ambiguous(row.userGoal)) return null
+        if (graph.any { step ->
+                step.details.isNotBlank() || step.stopAfterResult || step.verifyExact ||
+                step.verifyText.isNotBlank() || step.verifyPackage.isNotBlank() ||
+                step.dependencies.contains(probe.stepId) || step.pendingSendScope.isNotBlank() ||
+                step.evidenceBinding.isNotBlank() || step.outcomeEvidence.isNotBlank() ||
+                step.preOutcomeObservation.isNotBlank() || step.verifyTimeoutMs!=3000L ||
+                step.retryCount!=0 || step.maxRetries!=0 || "{{" in step.description
+            }) return null
+        val searches=graph.drop(1)
+        if (searches.any { it.action!=Tool.WEB_SEARCH } || searches.none { step ->
+                step.status==PlannerStatus.SUCCEEDED && progress.items.any {
+                    it.state==SearchState.VERIFIED && it.stage==1 && it.origin==origin(row,step)
+                }
+            }) return null
+        return searches
+    }
+
     /** Choose only literal options explicitly present in the mandate. No widening of the global fence. */
-    fun remaining(row:PlannerEntity, p:SearchProgress, log:RecoveryLog, steps:List<PlanStep>):List<PlanStep>? {
+    fun remaining(row:PlannerEntity, p:SearchProgress, log:RecoveryLog, graph:List<PlanStep>):List<PlanStep>? {
+        val steps=independentSearches(row,p,graph) ?: return null
         if (p.items.size<2 || p.complete || !safeHistory(log) || PayloadScope.of(row.userGoal).local ||
             p.items.any { it.state==SearchState.UNCERTAIN } || steps.none { it.action==Tool.WEB_SEARCH } ||
             steps.any { it.action!=Tool.WEB_SEARCH || it.details.isNotBlank() || it.stopAfterResult ||
