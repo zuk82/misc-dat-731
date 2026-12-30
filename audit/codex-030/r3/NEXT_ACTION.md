@@ -35,3 +35,7 @@ Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef
 ## Prasyarat lokal selesai
 
 Pembanding 76f7533a28db7670889bd8cf68181cd74fea6617. Produksi 08a238c dan tes 480df7e. LOCAL.sha256 ffac3d81eae3a6b6781e363177ea25d6293107058094c08a3beaa0feda40e9c7. Dua partisi lokal 3.102/3.102, identitas #84 3.081 dan tambahan 21 tepat sekali. CH23 60/60 semantik, CH29 27/27, CH30 18/18, R2 12/12, R3 8/8. Debug, release Kotlin, instrumentation dan lint lulus. Lokal 0 error, 268 peringatan. FIXTURE2 578 → 609 SELECT, 140 → 147 tulis. Web 12, model 2 dan penutupan 6 tetap. Dua dari tiga dispatch terpakai. Berikutnya cocokkan HEAD remote, PR dan seluruh run sebelum dispatch tunggal terakhir. Identifikasi commit validasi dengan git log -1 -- audit/codex-030/r3/LOCAL.sha256.
+
+## Dispatch terakhir · #85
+
+Sumber ecf371ee47a27104df3fed9cba1087b235de3a39, pohon produksi 023d34c200776e2365707e83a37c9e15f65685c3. [Run 52772790364](https://github.com/zuk82/misc-dat-731/actions/runs/52772790364), attempt 1, 2026-12-30T14:43:30Z, compare_ch24=false, status saat pencatatan queued. Semua 84 run sebelumnya terminal. Draft PR #1 dan remote cocok sebelum pengiriman. Anggaran 3/3 terpakai oleh #83, #84 dan #85. Tidak ada izin dispatch atau rerun lagi. Pantau sampai terminal. Jika sukses verifikasi artefak dan tutup 23 butir. Jika gagal diagnosis lokal dan tandai PARTIAL.
