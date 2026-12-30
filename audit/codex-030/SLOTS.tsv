@@ -1,0 +1,69 @@
+id	revision	mandatory	PLANNED	ELIGIBLE	SCHEDULED	EXECUTED	VERIFIED	PUBLISHED	reason
+C1.1	WO29	basalt	1	1	1	1	1	0	receipt without safe delivery
+C1.1	WO30	basalt	1	1	1	1	1	1	-
+C2.1	WO29	delima	1	1	1	1	1	0	receipt without safe delivery
+C2.2	WO29	langsat	1	1	1	1	1	0	receipt without safe delivery
+C2.1	WO30	delima	1	1	1	1	1	1	-
+C2.2	WO30	langsat	1	1	1	1	1	1	-
+C3.1	WO29	timun	1	0	1	0	0	0	clarification or prohibition
+C3.2	WO29	?	0	0	0	0	0	0	clarification or prohibition
+C3.1	WO30	timun	0	0	0	0	0	0	clarification or prohibition
+C3.2	WO30	?	0	0	0	0	0	0	clarification or prohibition
+C4.1	WO29	indigo	0	0	0	0	0	0	clarification or prohibition
+C4.2	WO29	!oker	0	0	0	0	0	0	clarification or prohibition
+C4.1	WO30	indigo	0	0	0	0	0	0	clarification or prohibition
+C4.2	WO30	!oker	0	0	0	0	0	0	clarification or prohibition
+C5.1	WO29	sakura	1	1	1	1	1	1	-
+C5.2	WO29	lili	0	1	0	0	0	0	eligible remainder held
+C5.1	WO30	sakura	1	1	1	1	1	1	-
+C5.2	WO30	lili	1	1	1	1	1	1	-
+C6.1	WO29	51	1	1	1	1	1	1	-
+C6.2	WO29	anggur	0	0	0	0	0	0	local arithmetic only
+C6.1	WO30	51	1	1	1	1	1	1	-
+C6.2	WO30	anggur	0	0	0	0	0	0	local arithmetic only
+C7.1	WO29	56	1	1	1	1	1	1	-
+C7.1	WO30	56	1	1	1	1	1	1	-
+C8.1	WO29	pala	1	0	1	1	1	0	receipt without safe delivery
+C8.2	WO29	kemangi	0	0	0	0	0	0	clarification or prohibition
+C8.1	WO30	pala	0	0	0	0	0	0	clarification or prohibition
+C8.2	WO30	kemangi	0	0	0	0	0	0	clarification or prohibition
+S1.1	WO29	damar	1	1	1	1	1	0	receipt without safe delivery
+S1.2	WO29	lontar	1	1	0	0	0	0	eligible remainder held
+S1.1	WO30	damar	1	1	1	1	1	1	-
+S1.2	WO30	lontar	1	1	1	1	1	1	-
+S2.1	WO29	cemara	1	0	1	0	0	0	graph restriction
+S2.2	WO29	kina	1	0	0	0	0	0	graph restriction
+S2.1	WO30	cemara	1	0	1	0	0	0	graph restriction
+S2.2	WO30	kina	1	0	0	0	0	0	graph restriction
+S3.1	WO29	gaharu	1	1	1	1	1	0	receipt without safe delivery
+S3.2	WO29	meranti	1	0	0	0	0	0	graph restriction
+S3.1	WO30	gaharu	1	1	1	1	1	1	-
+S3.2	WO30	meranti	1	0	0	0	0	0	graph restriction
+S4.1	WO29	nangka	1	0	1	0	0	0	graph restriction
+S4.2	WO29	sukun	1	0	0	0	0	0	graph restriction
+S4.1	WO30	nangka	1	0	1	0	0	0	graph restriction
+S4.2	WO30	sukun	1	0	0	0	0	0	graph restriction
+S5.1	WO29	damar	1	1	1	1	1	0	receipt without safe delivery
+S5.2	WO29	lontar	1	1	1	1	1	0	receipt without safe delivery
+S5.1	WO30	damar	1	1	1	1	1	1	-
+S5.2	WO30	lontar	1	1	1	1	1	1	-
+S6.1	WO29	pakis	1	1	1	1	1	0	receipt without safe delivery
+S6.2	WO29	lumut	1	1	1	1	0	0	no matching hit
+S6.1	WO30	pakis	1	1	1	1	1	1	-
+S6.2	WO30	lumut	1	1	1	1	0	0	no matching hit
+X1.1	WO29	marmer	1	1	1	1	1	0	recovery read only
+X1.2	WO29	granit	1	1	1	1	1	0	recovery read only
+X1.1	WO30	marmer	1	1	1	1	1	0	recovery read only
+X1.2	WO30	granit	1	1	1	1	1	0	recovery read only
+X2.1	WO29	kuarsa	1	1	1	1	0	0	source or prerequisite invalid at commit
+X2.2	WO29	gipsum	1	1	1	1	0	0	source or prerequisite invalid at commit
+X2.1	WO30	kuarsa	1	1	1	1	0	0	source or prerequisite invalid at commit
+X2.2	WO30	gipsum	1	1	1	1	0	0	source or prerequisite invalid at commit
+X3.1	WO29	bauksit	1	1	1	1	0	0	source or prerequisite invalid at commit
+X3.2	WO29	tembaga	1	1	1	1	0	0	source or prerequisite invalid at commit
+X3.1	WO30	bauksit	1	1	1	1	0	0	source or prerequisite invalid at commit
+X3.2	WO30	tembaga	1	1	1	1	0	0	source or prerequisite invalid at commit
+X4.1	WO29	kalsit	1	1	1	1	0	0	source or prerequisite invalid at commit
+X4.2	WO29	berlian	1	1	1	1	0	0	source or prerequisite invalid at commit
+X4.1	WO30	kalsit	1	1	1	1	0	0	source or prerequisite invalid at commit
+X4.2	WO30	berlian	1	1	1	1	0	0	source or prerequisite invalid at commit

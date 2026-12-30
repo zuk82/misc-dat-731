@@ -4,6 +4,6 @@ Produksi awal 006826857f286576187b38fe7f84c0b9ac867965, serah terima dfd66052a36
 
 Sumber app/main git tree 5fab176cab2bc1f915c033d57852ac6115986a15, commit produksi terdahulu 364aab19a35c44408b3b6bffd965aafa9ea04e28. Untuk SHA perubahan dalam checkpoint ini gunakan git log -1 -- app/src/main.
 
-C4 dan X4 pada kedua revisi tersimpan. S4 awal NOT_VERIFIED untuk kenetralan dan dipertahankan terpisah. Fixture 1.3 terkunci sebelum pengukuran pengganti S4 verifikasi. Tidak ada perubahan produksi sejak 364aab1.
+CH30 18/18 termasuk S4 verifikasi. Hasil STOP awal dipisah. 12 membaik dan 6 tetap. Sumber produksi 364aab1. Selanjutnya selesaikan rollback, regresi lokal SQLite kedua partisi dan build, periksa jatah sebelum CI.
 
 Dispatch WO-030 0/3, belum ada run. Periksa remote dan run aktif sebelum lanjut. Gunakan ulang bukti yang sama. Jangan mengubah workflow, main, cakupan atau status Draft.

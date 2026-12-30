@@ -27,3 +27,4 @@ CODEC30|cross|index=1|VERIFIED, PLANNED|reserved=true|closed=false|wire=equal
 CODEC30|cross|index=2|VERIFIED, VERIFIED|reserved=false|closed=false|wire=equal
 CODEC30|cross|index=3|VERIFIED, VERIFIED|reserved=false|closed=true|wire=equal
 CODEC30|reopen=ok|reservedRetained=true|dispatch=5|replay=0
+GUARD30|stopBeforeClaim|technical=0|hits=0|claims=0|steps=PLANNED
