@@ -7,3 +7,7 @@ Sumber app/main git tree 5fab176cab2bc1f915c033d57852ac6115986a15, commit produk
 Sumber 364aab1, artefak pengukuran sesuai PAIRED.sha256. Probe tambahan 18 + 18 selesai, batas baca sumber satu per putaran. Regresi lengkap dan build berjalan di /workspace/wo30 dan /workspace/buildcheck30. Periksa reg30.log dan compile30.log sebelum CI.
 
 Dispatch WO-030 0/3, belum ada run. Periksa remote dan run aktif sebelum lanjut. Gunakan ulang bukti yang sama. Jangan mengubah workflow, main, cakupan atau status Draft.
+
+## Estafet R1 dari 35d5717f25d2d487dcdf66e9e520aefaf0e39241
+
+Run terakhir #82, anggaran WO-030 0/3. Checkout R1 terpisah. Log lokal lama tidak tersedia. SHA produksi 364aab1 dan pohon 5fab176 tidak berubah. FREEZE di 33197b0, INSTRUMENT dan PAIRED di 35d5717 serta kedua lampiran estafet cocok. Pertahankan S4 awal NOT_VERIFIED. Kompilasi lokal dan persiapan regresi dua partisi berlangsung, hasil belum dikreditkan. Lanjutkan dengan tools/ci-regression.sh, semantic17.py, ci-summary.py dan CH24. Periksa kembali run sebelum dispatch pertama. Gunakan reproduce.sh untuk dependensi dan jangan ulang pasangan historis.
