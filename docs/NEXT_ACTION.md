@@ -1,5 +1,7 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+[WO-030-R4 · Checkpoint IND-01](../audit/codex-030/r4/NEXT_ACTION.md)
+
 [WO-030-R3 · Status dan langkah berikut](../audit/codex-030/r3/NEXT_ACTION.md)
 
 ## WO-030-R1 · Pencarian terkelola
