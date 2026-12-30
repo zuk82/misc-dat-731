@@ -1,0 +1,14 @@
+> Task :testboard:assembleDebug
+> Task :secondboard:assembleDebug
+> Task :thirdboard:assembleDebug
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 15m 26s
+0 errors, 268 warnings
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate DN: CN=Android Debug, O=Android, C=US
+Signer #1 certificate SHA-256 digest: 8e8fc3b93f5e4f741a5a16e5dbb2a5b7b17fc2a3aa0b2cbc087c3c25ff97ffee

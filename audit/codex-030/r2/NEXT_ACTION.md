@@ -23,3 +23,7 @@ cdb4d03 memperoleh 12/12 dari oracle terpisah termasuk P6. Baseline 8/12, empat 
 ## Kandidat terkoreksi
 
 900e64341fc5a31d6d16fd4389deea7fd553055a, app/src/main 73d4eaa645894355f5469215b936a306425dd5b3. TARGETED.sha256, targeted.txt, candidate.jsonl, PAIRS.tsv dan COST.tsv. Uji terarah 84/84 tanpa skip atau error, oracle 12/12, CH30 18/18, CH29 27/27. Nol hasil usang atau tindakan berulang pada kondisi terukur. Empat kondisi membaik. Regresi penuh dan build bersih berjalan lokal. Sebelum dispatch periksa lint dan seluruh partisi. Periksa run aktif dan identitas terbaru. Anggaran satu dari tiga dipakai, run 52692683718.
+
+## Siap dispatch pertama R2
+
+0f46658, produksi dan tes sama dengan 900e643. LOCAL.sha256. Regresi lokal dua partisi lulus 3.081/3.081, 3.062 identitas #83 dan 19 baru. CH23 60/60, CH29 27/27, CH30 18/18, CH30-R2 12/12. Build bersih, release Kotlin, instrumentation dan lint lulus. Lokal 268 peringatan, sama seperti R1 lokal. Selisih dengan 279 di #83 adalah 11 GradleDependency. Periksa run aktif, HEAD dan PR sebelum menggunakan dispatch kedua kumulatif. Jangan dispatch rangkap.
