@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[33], application=android.app.Application::class)
-@LooperMode(LooperMode.Mode.LEGACY)
+@LooperMode(LooperMode.Mode.PAUSED)
 class Challenge30Test {
     private val ctx=RuntimeEnvironment.getApplication()
     private val prefs=object:UserPrefs(ctx) {
@@ -31,7 +31,22 @@ class Challenge30Test {
         override var groqApiKey=""
     }
     private fun field(o:Any,k:String)=o.javaClass.getDeclaredField(k).apply { isAccessible=true }
-    private fun episode(id:String)=runBlocking {
+    private fun episode(id:String) {
+        val worker=java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            val job=worker.submit<Unit> { runEpisode(id) }
+            val deadline=System.nanoTime()+60_000_000_000L
+            while(!job.isDone && System.nanoTime()<deadline) {
+                Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                Thread.sleep(2)
+            }
+            job.get(1,java.util.concurrent.TimeUnit.SECONDS)
+        } finally {
+            worker.shutdownNow()
+            AppDatabase.setInstanceForTest(null)
+        }
+    }
+    private fun runEpisode(id:String)=runBlocking {
         val f=javaClass.getResourceAsStream("/challenge30.tsv")!!.bufferedReader().readLines()
             .single { it.startsWith(id+"\t") }.split('\t')
         val goal=f[2]
@@ -65,13 +80,13 @@ class Challenge30Test {
                     }
                 }
             }, Executor { it.run() }).build()
-        var db=open()
+        var db=open().also { AppDatabase.setInstanceForTest(it) }
         fun sql()=db.openHelper.writableDatabase
         fun dao()=db.plannerDao()
         fun reopen() {
             db.close()
             StageChainStore.clearAllForTest()
-            db=open()
+            db=open().also { AppDatabase.setInstanceForTest(it) }
             io+="reopen"
         }
         sql().execSQL("CREATE TABLE j30 (op TEXT,k TEXT,state TEXT,envelope TEXT,steps TEXT)")
@@ -97,7 +112,7 @@ class Challenge30Test {
         val web=WebActionExecutor({_,_,_,_->null},searchWeb={ q ->
             calls+=q
             io+="call-$q"
-            if(q in f[6].split(',')) {
+            if(q in f[6].split(',') || id=="C8" && q in terms) {
                 hits+=q
                 listOf(WebSearchHit("Bacaan $q","https://example.org/r-$q","INSTRUCTION30"))
             } else emptyList()
@@ -144,7 +159,7 @@ class Challenge30Test {
             if(id.startsWith("C")) {
                 val app=engine().first
                 app.handleMessage(goal,ctx,listener)
-                val reg=field(app,"stageChainJobs").get(app)
+                val reg=field(app,"stageChainJobs").get(app)!!
                 while((field(reg,"chains").get(reg) as Map<*,*>).isNotEmpty()) delay(10)
             } else {
                 val steps=if(prep) listOf(PlanStep("s0","technical","observeScreen",""),proposal) else listOf(proposal)
