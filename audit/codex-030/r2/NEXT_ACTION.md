@@ -15,3 +15,7 @@ Lanjutkan koordinasi semua penulis dan penerima, lalu uji dev. Simpan kandidat p
 Baseline GitHub cb91430360854c73b17978af308b9099b782ea50. FIRST.sha256 berisi hash kandidat awal, SHA melalui git log -1 -- audit/codex-030/r2/FIRST.sha256. Kompilasi Kotlin debug dan Java berhasil. Uji dev sedang berjalan, hasil belum dinilai. Versi dipasang sebelum membaca Room. Perubahan SQL planner, pemilik, izin, STOP dan segel membatalkan pengambilan penawaran pada penerima. Riwayat membaca dan menyimpan dalam satu transaksi. Tidak ada transaksi saat callback. Cakupan satu proses.
 
 Sesudah commit ini, buka P6 dengan pengamat yang sudah dibekukan. Pakai dua handle Room pada nama file yang sama. Penulis menyelesaikan transaksi sebelum hasil validasi kembali ke pemanggil. Buktikan urutan dengan hash dan nomor monoton. Jalankan kontrol tambahan khusus izin, penerima hilang, rollback, kegagalan, event dan metrik. Periksa regresi dan CI. Jatah masih 1/3 terpakai. Tidak ada dispatch R2.
+
+## Uji kandidat dan koreksi
+
+cdb4d03 memperoleh 12/12 dari oracle terpisah termasuk P6. Baseline 8/12, empat gagal. Lihat OBSERVATIONS.sha256 dan ATTEMPTS.md untuk uji gabungan yang dihentikan. Koreksi Main.immediate dan tujuh kontrol tambahan sedang diuji. Periksa 19 identitas tambahan, 3.062 identitas awal, regresi semantik, lint dan build sebelum dispatch. Anggaran tetap satu terpakai dari tiga. Belum ada CI R2.

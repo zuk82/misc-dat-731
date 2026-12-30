@@ -521,54 +521,57 @@ class AsuChatOrchestrator(
     private suspend fun deliverSearch(
         context:Context, original:PlannerEntity, full:Boolean, listener:ChatOrchestratorListener,
         speak:Boolean=false, current:()->Boolean
-    ) = withContext(Dispatchers.IO) {
-        val progress=SearchObligations.current(original) ?: return@withContext
+    ) {
+        val progress=SearchObligations.current(original) ?: return
         val row=if (full) original.copy(stageChainState=JSONObject(original.stageChainState)
             .put("closed",true).also { it.remove("revocationPending") }.toString()) else original
         val labels=SearchObligations.labels(row.userGoal,progress)
-        if (labels.size!=progress.items.size) return@withContext
+        if (labels.size!=progress.items.size) return
         val done=labels.indices.filter { progress.items[it].state==com.example.asu.planner.SearchState.VERIFIED }
         fun allowed()=current() && ExecutionControl.allowedTask(context,row.taskId) &&
             ManagedPlan.admitted(context,row,terminalRead=full) &&
             (!full || row.status==PlannerStatus.SUCCEEDED && !PlannerCompletionPolicy.pending(context,row,row.parseSteps()))
-        if (!allowed()) return@withContext
-        val raw=plannerDao.searchSnapshot(row,partial=!full) ?: return@withContext
-        if (raw.size!=done.size || !allowed()) return@withContext
-        val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
-        val missing=labels.filter { label -> results.none { it.label==label } }
-        val complete=full && missing.isEmpty() && results.isNotEmpty()
-        val selected=if (complete && results.any { it.links.size>1 }) {
-            // At most one authorized selection. No observation, snippets, URLs
-            // with paths, or results from an unverified operation leave Chat.
-            val prompt="HASIL PENCARIAN\n"+results.joinToString("\n") { item ->
-                item.label+" — "+item.links.joinToString(" ") { java.net.URI(it).host }
-            }
-            val originalFrame=GoalFrame.parse(row.userGoal)
-            val turn=aiBrain.authorized(originalFrame.restrictedBy(GoalFrame.parse(prompt)),::allowed)
-            if (!turn.scope.documents || !turn.current() || turn.providers.isEmpty()) ""
-            else withCancellationSafeFallback(fallback="") {
-                val one=com.example.asu.llm.RemoteTurn(turn.providers,false,turn.scope,turn.current)
-                aiBrain.complete(one,prompt,"Pilih satu nomor situs per baris mulai dari 1. Hanya angka dipisahkan spasi.",
-                    false,com.example.asu.llm.ProviderMeter())
-            }
-        } else ""
-        val message=buildList {
-            if (results.isNotEmpty()) add(SearchDelivery.format(results,selected))
-            if (complete) add(ChatExecutionFeedback.goalVerified("Semua hasil pencarian terverifikasi."))
-            else {
-                val steps=row.parseSteps()
-                val reason=when {
-                    results.size<done.size -> "Tautan sumber belum dapat ditampilkan dengan aman."
-                    steps.any { it.failureSignal==com.example.asu.core.FailureSignal.EMPTY_SEARCH } ->
-                        "Pencarian tidak menemukan hasil. Coba kueri alternatif."
-                    steps.any { it.action==ToolRegistry.OBSERVE_SCREEN } ->
-                        "Kemandirian dari pengamatan layar belum terbukti. Sebutkan kueri terpisah."
-                    else -> "Bukti belum lengkap. Periksa prasyarat atau berikan kueri alternatif."
+        val (raw, message) = withContext(Dispatchers.IO) {
+            if (!allowed()) return@withContext null
+            val raw=plannerDao.searchSnapshot(row,partial=!full) ?: return@withContext null
+            if (raw.size!=done.size || !allowed()) return@withContext null
+            val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
+            val missing=labels.filter { label -> results.none { it.label==label } }
+            val complete=full && missing.isEmpty() && results.isNotEmpty()
+            val selected=if (complete && results.any { it.links.size>1 }) {
+                // At most one authorized selection. No observation, snippets, URLs
+                // with paths, or results from an unverified operation leave Chat.
+                val prompt="HASIL PENCARIAN\n"+results.joinToString("\n") { item ->
+                    item.label+" — "+item.links.joinToString(" ") { java.net.URI(it).host }
                 }
-                if (missing.isNotEmpty()) add("Bagian yang belum tersedia — "+missing.joinToString())
-                add(reason)
-            }
-        }.joinToString("\n")
+                val originalFrame=GoalFrame.parse(row.userGoal)
+                val turn=aiBrain.authorized(originalFrame.restrictedBy(GoalFrame.parse(prompt)),::allowed)
+                if (!turn.scope.documents || !turn.current() || turn.providers.isEmpty()) ""
+                else withCancellationSafeFallback(fallback="") {
+                    val one=com.example.asu.llm.RemoteTurn(turn.providers,false,turn.scope,turn.current)
+                    aiBrain.complete(one,prompt,"Pilih satu nomor situs per baris mulai dari 1. Hanya angka dipisahkan spasi.",
+                        false,com.example.asu.llm.ProviderMeter())
+                }
+            } else ""
+            val message=buildList {
+                if (results.isNotEmpty()) add(SearchDelivery.format(results,selected))
+                if (complete) add(ChatExecutionFeedback.goalVerified("Semua hasil pencarian terverifikasi."))
+                else {
+                    val steps=row.parseSteps()
+                    val reason=when {
+                        results.size<done.size -> "Tautan sumber belum dapat ditampilkan dengan aman."
+                        steps.any { it.failureSignal==com.example.asu.core.FailureSignal.EMPTY_SEARCH } ->
+                            "Pencarian tidak menemukan hasil. Coba kueri alternatif."
+                        steps.any { it.action==ToolRegistry.OBSERVE_SCREEN } ->
+                            "Kemandirian dari pengamatan layar belum terbukti. Sebutkan kueri terpisah."
+                        else -> "Bukti belum lengkap. Periksa prasyarat atau berikan kueri alternatif."
+                    }
+                    if (missing.isNotEmpty()) add("Bagian yang belum tersedia — "+missing.joinToString())
+                    add(reason)
+                }
+            }.joinToString("\n")
+            raw to message
+        } ?: return
         val savedAt = JSONObject(row.stageChainState).getLong("savedAt")
         fun unexpired() = System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS
 
@@ -576,8 +579,11 @@ class AsuChatOrchestrator(
             // Arm before the transaction, never after a suspended read. A writer
             // between SQLite commit and resumption must also cancel the offer.
             val unchanged = SearchPublication.observe()
-            if (plannerDao.searchSnapshot(row, partial = !full) != raw || !allowed()) return false
-            return withContext(Dispatchers.Main) {
+            val eligible = withContext(Dispatchers.IO) {
+                plannerDao.searchSnapshot(row, partial = !full) == raw && allowed()
+            }
+            if (!eligible) return false
+            return withContext(Dispatchers.Main.immediate) {
                 val job = coroutineContext[kotlinx.coroutines.Job]
                 val open = AtomicBoolean(true)
                 var received = false
@@ -596,25 +602,27 @@ class AsuChatOrchestrator(
             }
         }
 
-        if (!deliver(speech = false)) return@withContext
-        if (speak && !deliver(speech = true)) return@withContext
+        if (!deliver(speech = false)) return
+        if (speak && !deliver(speech = true)) return
 
         // History is a different recipient. Validate and insert under the SAME
         // SQLite transaction. No listener, ledger lookup or provider runs in it.
-        val scope = historyScopeLocal.get() ?: return@withContext
-        val unchanged = SearchPublication.observe()
-        if (!allowed() || !prefs.isCurrentChatHistoryScope(scope)) return@withContext
-        val entry = MessageEntity(role = "ai", content = message, ownerProfileId = scope.profileId,
-            conversationSessionId = scope.sessionId, promptEligible = exportAllowed.get() == true)
-        val id = database.withTransaction {
-            if (plannerDao.searchSnapshot(row, partial = !full) != raw || !unchanged()) return@withTransaction null
-            val inserted = chatDao.insertMessage(entry)
-            if (unexpired() && unchanged()) inserted else {
-                chatDao.deleteMessageById(inserted)
-                null
+        val scope = historyScopeLocal.get() ?: return
+        withContext(Dispatchers.IO) {
+            val unchanged = SearchPublication.observe()
+            if (!allowed() || !prefs.isCurrentChatHistoryScope(scope)) return@withContext
+            val entry = MessageEntity(role = "ai", content = message, ownerProfileId = scope.profileId,
+                conversationSessionId = scope.sessionId, promptEligible = exportAllowed.get() == true)
+            val id = database.withTransaction {
+                if (plannerDao.searchSnapshot(row, partial = !full) != raw || !unchanged()) return@withTransaction null
+                val inserted = chatDao.insertMessage(entry)
+                if (unexpired() && unchanged()) inserted else {
+                    chatDao.deleteMessageById(inserted)
+                    null
+                }
             }
+            if (id != null && !prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(id)
         }
-        if (id != null && !prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(id)
     }
 
     private suspend fun postAi(listener: ChatOrchestratorListener, msg: String, speak: Boolean = false,

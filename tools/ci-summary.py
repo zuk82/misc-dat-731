@@ -208,7 +208,17 @@ new30.update("app\tcom.example.asu.chat.Guard30Test\t"+key for key in (
 new30.add("app\tcom.example.asu.chat.Challenge30Test\tstopBeforeClaim")
 new30.update({"app\tcom.example.asu.chat.Codec30Test\twireRoundTrip",
               "app\tcom.example.asu.planner.SearchEvaluationTest\tindependentCardinality"})
-prior82 = [entry for entry in identities if entry not in new30]
+new_r2 = {"app\tcom.example.asu.chat.Publication30Test\t"+("reserved" if n==6 else "dev")+f"_P{n}{side}"
+          for n in range(1,7) for side in "AB"}
+new_r2.update("app\tcom.example.asu.chat.PublicationGuard30Test\t"+name for name in (
+    "singleUse","stopAtReceiver","exportOffOn","ownerAtReceiver","cancelledReceiver",
+    "invalidateBeforeMetric","writersRollbackAndFailure"))
+prior83 = [entry for entry in identities if entry not in new_r2]
+digest83 = hashlib.sha256("\n".join(sorted(prior83)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in new_r2) or len(prior83)!=3062 or digest83!="bc9035397c5481c9b701ae95939485ff2e1a0b9994e2d0eacd3c544040af5eaa":
+    raise SystemExit("WO30-R2 controls or CI83 identities changed "+digest83)
+print("JUNIT CI83",len(prior83),digest83)
+prior82 = [entry for entry in prior83 if entry not in new30]
 digest82 = hashlib.sha256("\n".join(sorted(prior82)).encode()).hexdigest()
 if len(new30)!=29 or any(identities.count(case)!=1 for case in new30) or len(prior82)!=3033 or digest82!="800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48":
     raise SystemExit("WO30 controls or CI82 identities changed "+digest82)
@@ -416,3 +426,11 @@ observations=subprocess.check_output(["python3","tools/ch30.py"],text=True).spli
 if len(observations)!=18 or any(line.split()[1]!="PASS" for line in observations):
     raise SystemExit("Incomplete CH30 observations")
 print("CH30 internal 18/18, paired oracle including held-out cases")
+
+# A successful JUnit method does not imply delivery to the intended channel.
+subprocess.run(["sha256sum","-c","audit/codex-030/r2/FREEZE.sha256"],check=True)
+r2 = subprocess.check_output(["python3","audit/codex-030/r2/oracle.py",
+    "app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Publication30Test.xml"],text=True)
+if len(r2.splitlines()) != 12 or any(" PASS " not in row for row in r2.splitlines()):
+    raise SystemExit("CH30-R2 listener or channel mismatch")
+print("CH30-R2 12/12 conditions, 6 pairs, 7 additional controls")

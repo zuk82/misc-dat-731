@@ -1,6 +1,7 @@
 package com.example.asu.planner
 
 import com.example.asu.ExecutionControl
+import com.example.asu.core.SearchPublication
 
 import com.example.asu.AsuApplication
 import com.example.asu.core.AsuMode
@@ -1838,13 +1839,19 @@ class MultiStepPlanner(
             updatedAt = System.currentTimeMillis()
         )
         if (stale()) throw LostCheckpoint()
-        suspend fun stillValid() = !SearchObligations.managed(successTask) ||
-            (!stale() && PlannerCompletionPolicy.publishableSearch(context,successTask,plannerDao))
-        if (!persistGoalStateIfUnchanged(context, currentTask, successTask) || !stillValid()) {
-            if (SearchObligations.managed(successTask)) return@withContext ownerBlocked(currentTask)
+        val managed = SearchObligations.managed(successTask)
+        suspend fun stillValid() = !managed || (!stale() && !stopRequested(shouldStopBeforeNextStep) &&
+            PlannerCompletionPolicy.publishableSearch(context,successTask,plannerDao))
+        if (!persistGoalStateIfUnchanged(context, currentTask, successTask)) {
+            if (managed) return@withContext ownerBlocked(currentTask)
             return@withContext resultFromPersistedState(currentTask.taskId, successTask.checkpoint, lastResult)
         }
+        // Historical counts belong to the committed task. A concurrent change
+        // during validation or recording must not authorize the next observer.
+        val unchanged = if (managed) SearchPublication.observe() else null
+        if (!stillValid() || unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
         LocalMetrics.recordPlannerTaskCompleted(context, successTask.taskId)
+        if (unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
         onExecutionEvent?.invoke(PlannerExecutionEvent(
             taskId = successTask.taskId, status = successTask.status, currentStepIndex = totalSteps,
             completedSteps = totalSteps, totalSteps = totalSteps, checkpoint = successTask.checkpoint
@@ -2080,8 +2087,10 @@ class MultiStepPlanner(
         next: PlannerEntity
     ): Boolean {
         if (plannerDao.commitDecision(observed,next) != next) return false
-        if (next.status == PlannerStatus.SUCCEEDED &&
-            !PlannerCompletionPolicy.publishableSearch(context,next,plannerDao)) return false
+        if (next.status == PlannerStatus.SUCCEEDED && SearchObligations.managed(next)) {
+            val unchanged = SearchPublication.observe()
+            if (!PlannerCompletionPolicy.publishableSearch(context,next,plannerDao) || !unchanged()) return false
+        }
         com.example.asu.monitor.AsuStatusNotifier.publish(context, next.toTaskStatusSnapshot())
         return true
     }
