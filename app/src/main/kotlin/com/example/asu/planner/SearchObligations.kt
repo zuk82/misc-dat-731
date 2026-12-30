@@ -40,7 +40,7 @@ internal object SearchObligations {
     private val prefix = Regex("""(?i)^(?:tolong\s+)?cari(?:kan)?\s+""")
     private val join = Regex("""(?i)\s+(dan|serta|kemudian|lalu)\s+cari(?:kan)?\s+""")
     private val option = Regex("""(?i)\s+atau\s+(?:cari(?:kan)?\s+)?""")
-    private val qualifier = Regex("""(?i)\b(?:hanya|khusus|wajib|harus|saja|cuma|jangan|tanpa|dilarang|kecuali|via|pakai|gunakan|lewat|jika|kalau|bila|sesudah|setelah|sebelum|berdasarkan|hasilnya|tadi|tersebut|itu|dari|layar|lokal|offline|lalu|kemudian|cari|carikan|atau)\b""")
+    private val qualifier = Regex("""(?i)\b(?:hanya|khusus|wajib|harus|saja|cuma|jangan|tanpa|dilarang|kecuali|via|pakai|gunakan|lewat|jika|kalau|bila|sesudah|setelah|sebelum|berdasarkan|hasilnya|sebelumnya|tadi|tersebut|itu|dari|layar|lokal|offline|lalu|kemudian|cari|carikan|atau)\b""")
     private val literal = Regex("""[\p{L}\p{N} ]{1,100}""")
     private val digest = Regex("[a-f0-9]{64}")
     private fun hash(vararg values: Any) = MandateEvidence.sha256(JSONArray(values.toList()).toString())
@@ -170,8 +170,44 @@ internal object SearchObligations {
         if (ambiguous(row.userGoal)) return true
         if (groups(row.userGoal).isEmpty()) return false
         val p=current(row) ?: return true
-        return !p.complete || !admitted(row,p,RecoveryPolicy.history(row),JSONObject(row.stageChainState).getInt("stage"),
+        val log = RecoveryPolicy.history(row)
+        return log.reserved || !p.complete || !admitted(row,p,log,JSONObject(row.stageChainState).getInt("stage"),
             UserPrefs(context).recoveryScope())
+    }
+
+    /** Read the actual result behind each receipt, including retired stages. A log entry
+     * alone cannot substitute for a missing or modified source row. Non-pilot returns []. */
+    suspend fun verifiedFindings(row: PlannerEntity, dao: PlannerDao): List<String>? {
+        val progress = current(row) ?: return if (row.stageChainState.isNotBlank() &&
+            groups(row.userGoal).isNotEmpty()) null else emptyList()
+        if (!progress.complete) return null
+        val json = JSONObject(row.stageChainState)
+        val stage = json.getInt("stage")
+        val sources = mutableListOf(row)
+        if (progress.items.any { it.stage < stage }) {
+            val ids = json.optJSONArray("dAttestationOperationIds") ?: return null
+            if (ids.length() !in 1..(stage + 1)) return null
+            for (i in 0 until ids.length()) {
+                val id = ids.optString(i)
+                if (id == row.taskId) continue
+                val prior = dao.getTask(id) ?: continue
+                if (prior.stageChainState == RETIRED_CHAIN && prior.userGoal == row.userGoal) sources += prior
+            }
+        }
+        val spec = groups(row.userGoal)
+        val results = sources.flatMap { source ->
+            source.parseStepsStrict().orEmpty().filter {
+                it.action == Tool.WEB_SEARCH && it.status == PlannerStatus.SUCCEEDED && it.result.isNotBlank()
+            }.map { step -> Triple(source.taskId, origin(source, step), step) }
+        }
+        return progress.items.mapIndexed { index, item ->
+            val target = spec.getOrNull(index)?.choices?.getOrNull(item.choice) ?: return null
+            val step = results.singleOrNull { (id, key, step) ->
+                (item.stage == stage) == (id == row.taskId) && key == item.origin && step.target == target
+            }?.third ?: return null
+            if (proof(progress, item, step, item.origin) != item.proof) return null
+            step.result
+        }
     }
 
     fun record(row:PlannerEntity, step:PlanStep, state:SearchState):PlannerEntity {
@@ -229,10 +265,21 @@ internal object SearchObligations {
         if (p.items.size<2 || p.complete || !safeHistory(log) || PayloadScope.of(row.userGoal).local ||
             p.items.any { it.state==SearchState.UNCERTAIN } || steps.none { it.action==Tool.WEB_SEARCH } ||
             steps.any { it.action!=Tool.WEB_SEARCH || it.details.isNotBlank() || it.stopAfterResult ||
-                it.verifyText.isNotBlank() || it.verifyPackage.isNotBlank() || it.dependencies.isNotEmpty() ||
+                it.verifyText.isNotBlank() || it.verifyPackage.isNotBlank() ||
                 it.status !in setOf(PlannerStatus.SUCCEEDED,PlannerStatus.PLANNED,PlannerStatus.FAILED) } ||
             steps.none { it.status==PlannerStatus.SUCCEEDED || it.status==PlannerStatus.FAILED }) return null
         val spec=groups(row.userGoal)
+        // A plan edge may be omitted on reconstruction only if the mandate already
+        // enforces it. Never reinterpret an extra data dependency as independence.
+        for ((index, step) in steps.withIndex()) {
+            val slot = spec.indexOfFirst { step.target in it.choices }
+            if (slot < 0) return null
+            for (dep in step.dependencies) {
+                val prior = steps.take(index).singleOrNull { it.stepId == dep } ?: return null
+                val before = spec.indexOfFirst { prior.target in it.choices }
+                if (before < 0 || spec[slot].requires and (1 shl before) == 0) return null
+            }
+        }
         val result=mutableListOf<PlanStep>()
         var blocked=0
         for ((i,item) in p.items.withIndex()) {

@@ -200,7 +200,7 @@ new28 = {"app\tcom.example.asu.chat."+suite+"\t"+case for suite,cases in (
     ("Recovery28Test", ('signalProvenance', 'boundsAndIntegrity', 'linkedObservation', 'queryAndLocality', 'explicitMethodSwitch', 'packageIdentity', 'noStaleSuccessOrFreeRetry', 'typedAndConditional', 'debitSurvivesReconstruction'))
 ) for case in cases}
 new29 = {"app\tcom.example.asu.chat.Challenge29Test\tcase_"+key for key in ('single', 'wrong', 'many', 'partial', 'choice', 'denied', 'prep', 'prepOnly', 'repair', 'dry', 'short', 'shortDry', 'prefix', 'reorder', 'order', 'continuePlan', 'double', 'stop', 'session', 'legacy', 'broken', 'lost', 'five', 'eight', 'four', 'finalDry', 'different')}
-new29.update("app\tcom.example.asu.chat.Guard29Test\t"+key for key in ('prematureSuccessAndRollback', 'deliveryAndLateCallback', 'staleSessionAndStopAtQueue', 'publicationRaceAndCache', 'budgetAndCapacity', 'blockedConditionsAndStaleAdapter', 'checksPreserveParentAndOpenSlots', 'stopBetweenTargets'))
+new29.update("app\tcom.example.asu.chat.Guard29Test\t"+key for key in ('prematureSuccessAndRollback', 'deliveryAndLateCallback', 'staleSessionAndStopAtQueue', 'publicationRaceAndCache', 'budgetAndCapacity', 'blockedConditionsAndStaleAdapter', 'checksPreserveParentAndOpenSlots', 'stopBetweenTargets', 'retiredSourceMustMatch'))
 prior81 = [entry for entry in identities if entry not in new29]
 digest81 = hashlib.sha256("\n".join(sorted(prior81)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new29) or len(prior81)!=2997 or digest81!="9819308eaa69178c9330e5492b8d8961e9f26f114bbc650097f51dd786c90688":

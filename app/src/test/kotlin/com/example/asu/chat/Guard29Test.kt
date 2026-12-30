@@ -238,6 +238,28 @@ class Guard29Test {
         check(io.get()==1)
     }
 
+    @Test fun retiredSourceMustMatch() = runBlocking {
+        val initial = row(steps=listOf(first))
+        publish(initial)
+        val app = AsuChatOrchestrator(db,prefs)
+        val engine = planner(app)
+        val result = engine.executeQueuedPlan(initial,ctx)
+        check(!result.goalVerified)
+        app.withCurrentConversationScope {
+            app.runStageFollowUp("root",9,"root",result.status,goal,false,1,2,2,"",ctx,listener(),result.goalState)
+        }
+        val final = dao.getAllTasks().single { it.status == PlannerStatus.SUCCEEDED }
+        val prior = dao.getTask("root")!!
+        val sources = SearchObligations.verifiedFindings(final,dao)!!
+        check(sources.size == 2 && "lumut" in sources[0] && "akar" in sources[1])
+        check(engine.resumeTask(final.taskId,ctx).goalVerified && io.get()==2)
+        dao.insertOrUpdateTask(prior.copy(stepsJson=PlannerEntity.serializeSteps(
+            prior.parseSteps().map { it.copy(result="changed") })))
+        check(SearchObligations.verifiedFindings(final,dao)==null)
+        check(!engine.resumeTask(final.taskId,ctx).goalVerified && io.get()==2)
+        println("GUARD29|sources=2|modifiedAccepted=0|io=2")
+    }
+
     @Test fun stopBetweenTargets()=runBlocking {
         val root=row()
         publish(root)
