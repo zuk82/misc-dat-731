@@ -1,5 +1,6 @@
 package com.example.asu.prefs
 
+import com.example.asu.core.SearchPublication
 import android.content.Context
 import android.util.Log
 
@@ -20,17 +21,19 @@ open class UserPrefs(
 
     var remoteReasoning: Boolean
         get() = prefs.getBoolean("remote.consent.${recoveryScope()?.profileId}", false)
-        set(value) {
+        set(value) = SearchPublication.changing {
             val profile = recoveryScope()?.profileId ?: return
             prefs.edit().putBoolean("remote.consent.$profile", value)
                 .putString("remote.revision", UUID.randomUUID().toString()).apply()
         }
 
-    fun clearProviderLimits() = synchronized(CHAT_HISTORY_LOCK) {
-        val owner = recoveryScope()
-        prefs.edit().remove("remote.profile.${owner?.profileId}")
-            .remove("remote.session.${owner?.sessionId}")
-            .putString("remote.revision", UUID.randomUUID().toString()).apply()
+    fun clearProviderLimits() = SearchPublication.changing {
+        synchronized(CHAT_HISTORY_LOCK) {
+            val owner = recoveryScope()
+            prefs.edit().remove("remote.profile.${owner?.profileId}")
+                .remove("remote.session.${owner?.sessionId}")
+                .putString("remote.revision", UUID.randomUUID().toString()).apply()
+        }
     }
 
     internal fun providerLimit(owner: ChatHistoryScope?): Set<String> {
@@ -44,8 +47,10 @@ open class UserPrefs(
         synchronized(CHAT_HISTORY_LOCK) {
             if (owner != recoveryScope()) return@synchronized false
             val key = if (session) "remote.session.${owner?.sessionId}" else "remote.profile.${owner?.profileId}"
-            prefs.edit().putString(key, limit.joinToString(","))
-                .putString("remote.revision", UUID.randomUUID().toString()).commit()
+            SearchPublication.changing {
+                prefs.edit().putString(key, limit.joinToString(","))
+                    .putString("remote.revision", UUID.randomUUID().toString()).commit()
+            }
         }
 
     val secureStore by lazy {
@@ -106,7 +111,7 @@ open class UserPrefs(
     }
 
     private inline fun changeScope(write: () -> Boolean): Boolean {
-        val saved = synchronized(CHAT_HISTORY_LOCK) { write() }
+        val saved = SearchPublication.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
         // SharedPreferences may already have changed in RAM even if disk commit failed.
         com.example.asu.policy.ActionApprovalManager.clearAll()
         return saved
@@ -152,7 +157,7 @@ open class UserPrefs(
      */
     var activeMemoryEnabled: Boolean
         get() = prefs.getBoolean("active_memory_enabled", true)
-        set(value) {
+        set(value) = SearchPublication.changing {
             if (activeMemoryEnabled == value) return
             // Invalidate already assembled payloads, including fallback after off/on.
             prefs.edit().putBoolean("active_memory_enabled",value)
@@ -168,7 +173,7 @@ open class UserPrefs(
             if (key.isNotBlank()) Redactor.registerSecret(key)
             return key
         }
-        set(value) {
+        set(value) = SearchPublication.changing {
             val trimmed = value.trim()
             if (trimmed.isNotBlank()) {
                 Redactor.registerSecret(trimmed)
@@ -193,7 +198,7 @@ open class UserPrefs(
             if (key.isNotBlank()) Redactor.registerSecret(key)
             return key
         }
-        set(value) {
+        set(value) = SearchPublication.changing {
             val trimmed = value.trim()
             if (trimmed.isNotBlank()) {
                 Redactor.registerSecret(trimmed)

@@ -1,5 +1,6 @@
 package com.example.asu.policy
 
+import com.example.asu.core.SearchPublication
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
@@ -718,7 +719,7 @@ object AttestationAuthority {
     // Lock admission in D while checking the entire inventory. A Room rollback leaves
     // this digest sealed, so a retry can finish but a late dispatch cannot start.
     internal fun sealTask(context: Context, row: com.example.asu.planner.PlannerEntity,
-        digest: String, ids: Set<String>, profile: String): Boolean {
+        digest: String, ids: Set<String>, profile: String): Boolean = SearchPublication.changing {
         val store = ledgerOrNull(context) ?: return false
         val db = store.writableDatabase
         db.beginTransaction()

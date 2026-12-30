@@ -17,6 +17,7 @@ import com.example.asu.termux.TermuxJobEntity
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
+    override val openHelper: androidx.sqlite.db.SupportSQLiteOpenHelper by lazy { SearchWrites(super.openHelper) }
 
     abstract fun chatDao(): ChatDao
     abstract fun factDao(): FactDao

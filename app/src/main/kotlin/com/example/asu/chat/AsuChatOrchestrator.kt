@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import androidx.room.withTransaction
+import com.example.asu.core.SearchPublication
 import com.example.asu.planner.SearchObligations
 import android.content.Context
 import com.example.asu.awareness.DeviceObservation.Use
@@ -92,6 +94,14 @@ interface ChatOrchestratorListener {
     fun onAiMessageUpdated(text: String)
     fun onSpeechRequested(text: String)
     fun onProcessingStateChanged(isProcessing: Boolean)
+    /** No text crosses the dispatcher boundary as an accepted result. The actual
+     * recipient takes a one-use offer synchronously, then renders the accepted text. */
+    fun onSearchReady(speech: Boolean, take: () -> String?): Boolean {
+        val text = take() ?: return false
+        if (speech) onSpeechRequested(text) else onAiMessageAdded(text)
+        return true
+    }
+
     fun onChatHistoryScopeChanged() {}
     fun onModeActivationRequested(action: String, target: String, details: String, onActivate: () -> Unit) {}
 }
@@ -105,6 +115,8 @@ private class WeakChatOrchestratorListener(delegate: ChatOrchestratorListener) :
     override fun onAiMessageUpdated(text: String) { delegateRef.get()?.onAiMessageUpdated(text) }
     override fun onSpeechRequested(text: String) { delegateRef.get()?.onSpeechRequested(text) }
     override fun onProcessingStateChanged(isProcessing: Boolean) { delegateRef.get()?.onProcessingStateChanged(isProcessing) }
+    override fun onSearchReady(speech: Boolean, take: () -> String?) =
+        delegateRef.get()?.onSearchReady(speech, take) == true
     override fun onChatHistoryScopeChanged() { delegateRef.get()?.onChatHistoryScopeChanged() }
     override fun onModeActivationRequested(action: String, target: String, details: String, onActivate: () -> Unit) {
         delegateRef.get()?.onModeActivationRequested(action, target, details, onActivate)
@@ -509,19 +521,19 @@ class AsuChatOrchestrator(
     private suspend fun deliverSearch(
         context:Context, original:PlannerEntity, full:Boolean, listener:ChatOrchestratorListener,
         speak:Boolean=false, current:()->Boolean
-    ) {
-        val progress=SearchObligations.current(original) ?: return
+    ) = withContext(Dispatchers.IO) {
+        val progress=SearchObligations.current(original) ?: return@withContext
         val row=if (full) original.copy(stageChainState=JSONObject(original.stageChainState)
             .put("closed",true).also { it.remove("revocationPending") }.toString()) else original
         val labels=SearchObligations.labels(row.userGoal,progress)
-        if (labels.size!=progress.items.size) return
+        if (labels.size!=progress.items.size) return@withContext
         val done=labels.indices.filter { progress.items[it].state==com.example.asu.planner.SearchState.VERIFIED }
         fun allowed()=current() && ExecutionControl.allowedTask(context,row.taskId) &&
             ManagedPlan.admitted(context,row,terminalRead=full) &&
             (!full || row.status==PlannerStatus.SUCCEEDED && !PlannerCompletionPolicy.pending(context,row,row.parseSteps()))
-        if (!allowed()) return
-        val raw=plannerDao.searchSnapshot(row,partial=!full) ?: return
-        if (raw.size!=done.size || !allowed()) return
+        if (!allowed()) return@withContext
+        val raw=plannerDao.searchSnapshot(row,partial=!full) ?: return@withContext
+        if (raw.size!=done.size || !allowed()) return@withContext
         val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
         val missing=labels.filter { label -> results.none { it.label==label } }
         val complete=full && missing.isEmpty() && results.isNotEmpty()
@@ -557,17 +569,52 @@ class AsuChatOrchestrator(
                 add(reason)
             }
         }.joinToString("\n")
-        suspend fun fresh()=plannerDao.searchSnapshot(row,partial=!full)==raw && allowed()
-        if (!fresh()) return
-        val sent=withContext(Dispatchers.Main) {
-            if (!allowed()) return@withContext false
-            listener.onAiMessageAdded(message)
-            true
+        val savedAt = JSONObject(row.stageChainState).getLong("savedAt")
+        fun unexpired() = System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS
+
+        suspend fun deliver(speech: Boolean): Boolean {
+            // Arm before the transaction, never after a suspended read. A writer
+            // between SQLite commit and resumption must also cancel the offer.
+            val unchanged = SearchPublication.observe()
+            if (plannerDao.searchSnapshot(row, partial = !full) != raw || !allowed()) return false
+            return withContext(Dispatchers.Main) {
+                val job = coroutineContext[kotlinx.coroutines.Job]
+                val open = AtomicBoolean(true)
+                var received = false
+                try {
+                    listener.onSearchReady(speech) {
+                        if (!open.compareAndSet(true, false) || job?.isActive != true ||
+                            !unexpired() || !unchanged()) null
+                        else {
+                            received = true
+                            message
+                        }
+                    } && received
+                } finally {
+                    open.set(false)
+                }
+            }
         }
-        if (sent && speak && fresh()) withContext(Dispatchers.Main) {
-            if (allowed()) listener.onSpeechRequested(message)
+
+        if (!deliver(speech = false)) return@withContext
+        if (speak && !deliver(speech = true)) return@withContext
+
+        // History is a different recipient. Validate and insert under the SAME
+        // SQLite transaction. No listener, ledger lookup or provider runs in it.
+        val scope = historyScopeLocal.get() ?: return@withContext
+        val unchanged = SearchPublication.observe()
+        if (!allowed() || !prefs.isCurrentChatHistoryScope(scope)) return@withContext
+        val entry = MessageEntity(role = "ai", content = message, ownerProfileId = scope.profileId,
+            conversationSessionId = scope.sessionId, promptEligible = exportAllowed.get() == true)
+        val id = database.withTransaction {
+            if (plannerDao.searchSnapshot(row, partial = !full) != raw || !unchanged()) return@withTransaction null
+            val inserted = chatDao.insertMessage(entry)
+            if (unexpired() && unchanged()) inserted else {
+                chatDao.deleteMessageById(inserted)
+                null
+            }
         }
-        if (sent && fresh()) persistConversationMessage("ai",message)
+        if (id != null && !prefs.isCurrentChatHistoryScope(scope)) chatDao.deleteMessageById(id)
     }
 
     private suspend fun postAi(listener: ChatOrchestratorListener, msg: String, speak: Boolean = false,

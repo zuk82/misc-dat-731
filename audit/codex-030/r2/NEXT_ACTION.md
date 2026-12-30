@@ -9,3 +9,9 @@ Satu dari tiga dispatch dipakai (#83, 52692683718, sukses). Belum ada pengujian 
 Pembekuan 51328ecabbbc6f4ade97a6b65103a0c08cf9aa4c. BASE.sha256 dan base-dev.jsonl dari worktree 6dba516 dengan hanya salinan instrumen tambahan. JUnit 10 dijalankan, dua assertion payload gagal seperti prediksi. Oracle eksternal mendeteksi P1B lengkap dan P2B parsial diterima usang oleh Chat serta P4B permintaan TTS usang sesudah Chat yang sah. Lima kontrol positif, P3B dan P5B sesuai oracle. Hanya hasil final dihitung pada kolom Chat, TTS, riwayat. Tidak ada replay. Kode produksi belum diubah.
 
 Lanjutkan koordinasi semua penulis dan penerima, lalu uji dev. Simpan kandidat pertama sebelum membuka P6, ulangi P6 di 6dba516 dan kandidat. Sisa dua dispatch, belum ada run R2.
+
+## Kandidat pertama · pengiriman
+
+Baseline GitHub cb91430360854c73b17978af308b9099b782ea50. FIRST.sha256 berisi hash kandidat awal, SHA melalui git log -1 -- audit/codex-030/r2/FIRST.sha256. Kompilasi Kotlin debug dan Java berhasil. Uji dev sedang berjalan, hasil belum dinilai. Versi dipasang sebelum membaca Room. Perubahan SQL planner, pemilik, izin, STOP dan segel membatalkan pengambilan penawaran pada penerima. Riwayat membaca dan menyimpan dalam satu transaksi. Tidak ada transaksi saat callback. Cakupan satu proses.
+
+Sesudah commit ini, buka P6 dengan pengamat yang sudah dibekukan. Pakai dua handle Room pada nama file yang sama. Penulis menyelesaikan transaksi sebelum hasil validasi kembali ke pemanggil. Buktikan urutan dengan hash dan nomor monoton. Jalankan kontrol tambahan khusus izin, penerima hilang, rollback, kegagalan, event dan metrik. Periksa regresi dan CI. Jatah masih 1/3 terpakai. Tidak ada dispatch R2.
