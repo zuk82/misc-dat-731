@@ -11,3 +11,7 @@ Dispatch WO-030 0/3, belum ada run. Periksa remote dan run aktif sebelum lanjut.
 ## Estafet R1 dari 35d5717f25d2d487dcdf66e9e520aefaf0e39241
 
 Run terakhir #82, anggaran WO-030 0/3. Checkout R1 terpisah. Log lokal lama tidak tersedia. SHA produksi 364aab1 dan pohon 5fab176 tidak berubah. FREEZE di 33197b0, INSTRUMENT dan PAIRED di 35d5717 serta kedua lampiran estafet cocok. Pertahankan S4 awal NOT_VERIFIED. Kompilasi lokal dan persiapan regresi dua partisi berlangsung, hasil belum dikreditkan. Lanjutkan dengan tools/ci-regression.sh, semantic17.py, ci-summary.py dan CH24. Periksa kembali run sebelum dispatch pertama. Gunakan reproduce.sh untuk dependensi dan jangan ulang pasangan historis.
+
+## Validasi lokal pada d449eb85bb515cdb2756841cccd63b6e81e05e78
+
+Build debug, Kotlin release, APK instrumentation dan lint selesai di worktree terpisah. 0 error dan 268 peringatan lokal, sama dengan WO-029 lokal. Lihat local-build.txt, local-lint.tsv dan python3 -B audit/codex-030/verify30.py. Tabel historis dapat dibuat ulang tanpa perubahan. Regresi partisi SQLite 3 suite selesai, komplemen dan discovery dalam proses. Tunggu kedua modul, periksa 3.033 identitas lama dan 29 identitas tambahan serta oracle. Belum ada dispatch WO-030, 0/3. Jangan pakai APK lokal sebagai kiriman CI.
