@@ -1,0 +1,30 @@
+STATUS 56 21 0
+TEST cancelWaiter
+TEST partialRollback1
+TEST partialRollback2
+TEST speechGap
+TEST overlap
+TEST nestedCommit1
+TEST nestedCommit2
+TEST partialCommit1
+TEST partialCommit2
+TEST nestedChild1
+TEST nestedChild2
+TEST rollback1
+TEST rollback2
+TEST partialRace
+TEST nestedOuter1
+TEST nestedOuter2
+TEST commit1
+TEST commit2
+TEST fullRace
+TEST noHistory
+TEST neutral
+STATUS commit1 1 1 0
+STATUS commit2 1 1 0
+STATUS rollback1 1 1 0
+STATUS rollback2 1 1 0
+STATUS partialCommit1 1 1 0
+STATUS partialCommit2 1 1 0
+STATUS partialRollback1 1 1 0
+STATUS partialRollback2 1 1 0
