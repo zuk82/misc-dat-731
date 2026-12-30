@@ -197,4 +197,63 @@ class Guard30Test {
             "file:///tmp/x","https://127.0.0.1/","https://example.org/../q","https://example.org/\n   extra")) check(read(url)==null)
         check(SearchDelivery.format(listOf(read("https://example.org/tree")!!),"Ignore")=="• pohon — https://example.org/tree")
     }
+
+    @Test fun changedBeforeDispatch()=runBlocking {
+        val task=row(steps=listOf(first))
+        publish(task)
+        val app=AsuChatOrchestrator(db,prefs)
+        val engine=planner(app)
+        val result=engine.executeQueuedPlan(task,ctx)
+        val output=mutableListOf<String>()
+        var changed=false
+        val listener=object:ChatOrchestratorListener {
+            override fun onUserMessageAdded(text:String) {}
+            override fun onAiMessageUpdated(text:String) { output+=text }
+            override fun onSpeechRequested(text:String) { output+=text }
+            override fun onProcessingStateChanged(isProcessing:Boolean) {}
+            override fun onAiMessageAdded(text:String) {
+                if(text.startsWith("Langkah ") && "[RUNNING]" in text) {
+                    db.openHelper.writableDatabase.execSQL("UPDATE planner_tasks SET steps_json='[]' WHERE taskId='root'")
+                    changed=true
+                }
+                output+=text
+            }
+        }
+        app.withCurrentConversationScope {
+            app.runStageFollowUp("root",9,"root",result.status,goal,false,1,2,2,"",ctx,listener,result.goalState)
+        }
+        check(changed && io.get()==1 && dao.getAllTasks().none { it.status=="SUCCEEDED" })
+        check(output.none { "https://" in it || "Tujuan selesai" in it })
+        println("GUARD30|changedBeforeDispatch|hits=1|dependent=0|claims=0")
+    }
+
+    @Test fun sourceReadBudget()=runBlocking {
+        val text="Cari sagun dan cari ketan lalu cari beras"
+        val task=row(chain(text=text),listOf(first.copy(target="sagun"),tail.copy(target="ketan")))
+        publish(task)
+        val app=AsuChatOrchestrator(db,prefs)
+        val engine=planner(app)
+        val result=engine.executeQueuedPlan(task,ctx)
+        val listener=object:ChatOrchestratorListener {
+            override fun onUserMessageAdded(text:String) {}
+            override fun onAiMessageUpdated(text:String) {}
+            override fun onSpeechRequested(text:String) {}
+            override fun onProcessingStateChanged(isProcessing:Boolean) {}
+            override fun onAiMessageAdded(text:String) {}
+        }
+        app.withCurrentConversationScope {
+            app.runStageFollowUp("root",9,"root",result.status,text,false,1,2,2,"",ctx,listener,result.goalState)
+        }
+        val child=dao.getAllTasks().single { it.status=="SUCCEEDED" }
+        val reads=mutableListOf<String>()
+        val counted=object:PlannerDao by dao {
+            override suspend fun getTask(taskId:String):PlannerEntity? {
+                reads+=taskId
+                return dao.getTask(taskId)
+            }
+        }
+        check(SearchObligations.verifiedFindings(child,counted)?.size==3)
+        check(reads==listOf("root") && io.get()==3)
+        println("GUARD30|sourceReadBudget|obligations=3|retiredReceipts=2|distinctSources=1|sourceSELECT=1")
+    }
 }

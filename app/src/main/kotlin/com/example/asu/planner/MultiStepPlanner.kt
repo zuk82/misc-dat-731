@@ -951,7 +951,11 @@ class MultiStepPlanner(
                     operationId = observationOperation.toString(),
                     attemptId = "1"
                 ) { awarenessLease ->
-                    val actionResult = screenBlock ?: if (!eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
+                    // A prior result can disappear between scheduling and dispatch.
+                    val missingSource = finalAction==ToolRegistry.WEB_SEARCH &&
+                        search?.items?.any { it.state==SearchState.VERIFIED }==true &&
+                        plannerDao.searchSnapshot(currentTask,partial=true)==null
+                    val actionResult = screenBlock ?: if (missingSource || !eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
                         ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
                     else (
                         actionDispatchOverride?.invoke(

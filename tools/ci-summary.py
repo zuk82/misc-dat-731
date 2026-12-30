@@ -204,12 +204,12 @@ new29.update("app\tcom.example.asu.chat.Guard29Test\t"+key for key in ('prematur
 new30 = {"app\tcom.example.asu.chat.Challenge30Test\t"+split+"_"+key
          for key,split in (line.split("\t")[:2] for line in Path("app/src/test/resources/challenge30.tsv").read_text().splitlines()[1:])}
 new30.update("app\tcom.example.asu.chat.Guard30Test\t"+key for key in (
-    "concurrentRecovery","sourceChangedAfterCommit","summaryFallback","summaryRevoked","summaryStale","safeFields"))
+    "concurrentRecovery","sourceChangedAfterCommit","summaryFallback","summaryRevoked","summaryStale","safeFields","changedBeforeDispatch","sourceReadBudget"))
 new30.update({"app\tcom.example.asu.chat.Codec30Test\twireRoundTrip",
               "app\tcom.example.asu.planner.SearchEvaluationTest\tindependentCardinality"})
 prior82 = [entry for entry in identities if entry not in new30]
 digest82 = hashlib.sha256("\n".join(sorted(prior82)).encode()).hexdigest()
-if len(new30)!=26 or any(identities.count(case)!=1 for case in new30) or len(prior82)!=3033 or digest82!="800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48":
+if len(new30)!=28 or any(identities.count(case)!=1 for case in new30) or len(prior82)!=3033 or digest82!="800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48":
     raise SystemExit("WO30 controls or CI82 identities changed "+digest82)
 print("JUNIT CI82",len(prior82),digest82)
 prior81 = [entry for entry in prior82 if entry not in new29]
