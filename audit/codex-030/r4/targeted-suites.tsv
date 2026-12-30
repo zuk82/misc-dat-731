@@ -1,0 +1,14 @@
+module	suite	passed
+app	com.example.asu.chat.Challenge29Test	27
+app	com.example.asu.chat.Challenge30Test	19
+app	com.example.asu.chat.Codec30Test	1
+app	com.example.asu.chat.Continuity30Test	8
+app	com.example.asu.chat.Guard29Test	9
+app	com.example.asu.chat.Guard30Test	8
+app	com.example.asu.chat.Handoff30Test	13
+app	com.example.asu.chat.Outer30Test	56
+app	com.example.asu.chat.Publication30Test	12
+app	com.example.asu.chat.PublicationGuard30Test	7
+app	com.example.asu.chat.WriterFence30Test	3
+app	com.example.asu.core.PackageDependencyArchitectureTest	2
+app	com.example.asu.planner.SearchEvaluationTest	1

@@ -54,6 +54,10 @@ def collect(label,paths):
         assert digest(old)=='3a1d7f319322a69bb28832cf67103e60ba0fd1251b5c93d15570775dd819e862'
         print('legacy',len(old),digest(old),'R4',len(extra),digest(extra))
         emit('new-tests.tsv',sorted(extra))
+        # Preserve names without log content. A fresh executor can recompute both fingerprints.
+        for group in (ids, extra):
+            assert all(len(x.split('\t'))==3 and len(x.splitlines())==1 for x in group)
+        (dest/'methods.tsv.gz').write_bytes(gzip.compress('\n'.join(sorted(ids)).encode(),mtime=0))
         emit('controls.txt',sorted(signal))
         assert [r.split('|')[:7] for r in ch23]==[['CH23',str(i),'true','true','true','false','true'] for i in range(1,61)]
         emit('CH23.txt',ch23)
