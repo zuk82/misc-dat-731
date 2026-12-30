@@ -1,25 +1,25 @@
-# WO-029 · Handoff
+# Serah terima WO-ASU-CODEX-029 · Revisi 2
 
-Branch codex/asu-takeover-001, Draft PR #1. Baca STATUS.md, 00_MANDATE.md, 10_ACCEPTANCE_CRITERIA.tsv, PROTOCOL.md dan riwayat Git. Verifikasi dari akar dengan sha256sum -c audit/codex-029/FROZEN.sha256. Sumber produksi awal abba947 (CI #81, run 52601247415). Hanya audit dan docs berubah hingga HEAD awal e462a9b. Tidak ada dispatch WO-029 sebelumnya.
+**READY_FOR_INDEPENDENT_AUDIT** untuk pilot. [Draft PR #1](https://github.com/zuk82/misc-dat-731/pull/1) pada codex/asu-takeover-001 tetap draft. [Status dan seluruh checkpoint](STATUS.md) · [Laporan](ENGINEERING.md) · [Matriks](ACCEPTANCE_MATRIX.tsv) · [Reproduksi](README.md).
 
-Gunakan JDK 17, SDK 34 dan runtime native yang dipatok tools/ci-native-runtime.sh. Jalankan ./gradlew -I tools/ci-native-runtime.gradle :app:testDebugUnitTest --tests '*Challenge29Test' lalu python3 tools/ch29.py. Baseline negatif diharapkan menghasilkan assertion gagal. Jangan pernah menyesuaikan oracle dengan produk. Lindungi pekerjaan lain, branch utama, workflow, ACC-01 OFF dan keputusan V12 serta F-10 milik Owner.
+| Acuan | Identitas |
+|---|---|
+| Produksi dan CI | 006826857f286576187b38fe7f84c0b9ac867965 |
+| Bukti lokal | 67c52d5bbbe1acf4a765c59d85e1a5c5c8f51d34 |
+| Bukti CI | 015197d3173561d3c555ea265d66b307309020af |
+| Run | [#82 · 52649008149](https://github.com/zuk82/misc-dat-731/actions/runs/52649008149), attempt 1, satu dispatch dari tiga |
+| APK | [ZIP debug](https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18200570113) · [SHA-256 dan sertifikat](apk.txt) · [Manifest GitHub](evidence-manifest.json) |
 
-## Baseline pertama pada 483df79
+SHA-256 APK setelah ekstraksi adalah b46588265269e2221ee1653151a033e15c2ca94e698f04ef04b878163e5b683d. Retensi ZIP Actions sampai 2 Januari 2027 pukul 01.04 UTC. Simpan salinan APK dan ZIP bukti distribusi beserta checksum yang diberikan kepada Owner. APK dan kunci tidak berada dalam Git. Kunci debug sementara dapat menghalangi pembaruan di atas instalasi dengan sertifikat berbeda.
 
-Jangan ulangi baseline. Verifikasi (cd audit/codex-029 && sha256sum -c BASELINE.sha256). Semua pengukuran tersedia. Pemeriksaan awal menunjukkan hasil salah target dan persiapan saja diterima, usulan pendek bisa menghilangkan sasaran, kebutuhan alternatif sebelum sisa PLANNED ditahan, dan penutupan sukses tanpa bukti pesan menghapus konteks untuk pembacaan status. Lihat baris wrong, prepOnly, short, repair, prefix, continuePlan dan lost. Gunakan kasus dev selama pengembangan, sisihkan final sampai evaluasi sesudah implementasi. Jangan mengubah oracle.
+## Verifikasi audit
 
-## Implementasi pertama
+1. Jalankan pemeriksaan klon bersih pada README.md. Kontrak asli tidak diubah. Commit pembekuan 483df79 dan baseline 0aa56f7 mendahului produksi. Tidak perlu mengulang baseline yang masih utuh.
+2. Cocokkan repair dengan dry, short dengan shortDry, prefix, order dengan reorder dan four dengan finalDry di PAIRS.tsv serta SLOTS.tsv. Hit dan panggilan diamati di luar planner. Periksa bukti tiap kanal melalui CH29_FINAL.tsv dan CONTROLS_AFTER.txt. Jangan menganggap kehilangan notifikasi sebagai tugas baru yang selesai.
+3. Telaah bukti H09, empat interupsi dan pembukaan ulang Room secara terpisah. Penerimaan pesan dapat tak pasti sesudah CAS. Status pemilik tetap dapat diperiksa tanpa redispatch. [Batas pembuktian](LIMITATIONS.md) mencatat skenario yang belum diuji.
 
-Commit setelah 0aa56f7 menambahkan SearchObligations, bukti adapter, gerbang pelaporan dan anggaran, penerus lokal serta retensi status tertutup. DEVELOPMENT.txt mencatat hasil pengembangan. Jangan mengubah korpus. Jalankan Guard29Test melalui Gradle bersama seluruh CH29, lalu tools/ci-regression.sh dengan partisi SQLite. Verifikasi 2.997 identitas lama dan 35 kontrol tambahan. Belum ada dispatch atau perubahan workflow.
+Tidak ada P0 atau P1 terbuka dalam pilot. Audit independen adalah langkah berikutnya. Sisa kuota dua dispatch tidak perlu digunakan untuk SHA yang sudah hijau. Perangkat fisik, cloud nyata dan 24 jam belum diuji. ACC-01 instalasi baru OFF. V12 dan F-10 milik Owner. Tidak ada merge, force push, perubahan workflow atau rilis.
 
-## Evaluasi pertama kandidat
+## Pemulihan bila ada regresi
 
-Setelah 2fed73d109a88bfcbacfc1eb24eea52596f60c87 ditambahkan validasi bukti dari row sebelumnya dan Guard29Test.retiredSourceMustMatch sehingga total baru 36 dan target penuh 3.033. Protokol, oracle, 27 kasus dan digest tetap. DIRECTED.txt dan CH29_DIRECTED.tsv berisi uji Gradle pertama termasuk final, tanpa koreksi fixture. Regresi penuh sedang berlangsung. Simpan hasil terpisah sebagai CH29_FINAL.tsv lalu jalankan python3 tools/ch29_metrics.py. Verifikasi lokal sebelum memakai dispatch pertama dari tiga. Tidak ada dispatch WO-029 sampai checkpoint ini.
-
-## Validasi lokal dan dispatch 1
-
-Sumber produksi dan CI 006826857f286576187b38fe7f84c0b9ac867965. Regresi penuh selesai dengan digest seluruh 3.033 identitas 800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48. Tabel CH29_FINAL.tsv menyimpan pengukuran regresi. Keputusan, sasaran, panggilan dan kanal terminal cocok dengan CH29_DIRECTED.tsv untuk 27/27. Lihat PAIRED_RESULTS.md dan LIMITATIONS.md. Run 52649008149 nomor 82 adalah satu-satunya dispatch WO-029 saat ini. Periksa run tersebut sebelum tindakan lain. Jangan menjalankan ulang SHA hijau. Verifikasi API 29/33, bukti Termux, APK dari CI, digest dan klon bersih sebelum serah terima.
-
-## Bukti CI
-
-Run 52649008149 berhasil pada 006826857f286576187b38fe7f84c0b9ac867965, kuota 1/3. Enam ZIP diverifikasi. Lihat REGRESSION_SUMMARY.md, ci-52649008149.json, evidence-manifest.json dan apk.txt. Bukti lokal ada di 67c52d5bbbe1acf4a765c59d85e1a5c5c8f51d34. Sisa pekerjaan administratif adalah memastikan klon baru, pembaruan penunjuk, PR dan distribusi.
+Hentikan rantai aktif dan simpan bukti Room terlebih dahulu. Bila Owner memutuskan rollback, siapkan perubahan balik biasa atas 0068268 kemudian 2fed73d di branch kerja dan tinjau kompatibilitas checkpoint sebelum pengujian ulang. Jangan menjalankan ulang aksi dengan status UNKNOWN, memulihkan jatah dari cache, atau menghapus data. Tidak ada migrasi skema. Sumber lama belum memahami kewajiban tambahan sehingga kontinuitas tugas lama harus diverifikasi sebelum eksekusi.

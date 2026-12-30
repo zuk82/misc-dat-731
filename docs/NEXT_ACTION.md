@@ -1,5 +1,11 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-029 · Kewajiban tujuan dan bukti penyelesaian
+
+[Status](../audit/codex-029/STATUS.md) · [Handoff](../audit/codex-029/HANDOFF.md) · [Matriks W29 dan T02](../audit/codex-029/ACCEPTANCE_MATRIX.tsv) · [CI #82](https://github.com/zuk82/misc-dat-731/actions/runs/52649008149)
+
+READY_FOR_INDEPENDENT_AUDIT pada pilot. Produksi 0068268, bukti CI 015197d, dispatch 1/3. Audit independen berikutnya. ACC-01 awal OFF. V12 dan F-10 tetap milik Owner.
+
 ## WO-028 · Pemulihan dan kontinuitas eksekusi
 
 [Status terbaru](../audit/codex-028/STATUS.md) · [Handoff](../audit/codex-028/HANDOFF.md) · [AC01–AC13](../audit/codex-028/ACCEPTANCE_MATRIX.tsv) · [CI #81](https://github.com/zuk82/misc-dat-731/actions/runs/52601247415)
