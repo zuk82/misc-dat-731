@@ -12,27 +12,34 @@ import kotlin.coroutines.coroutineContext
 /** One instance per claimed result. Only an explicitly untaken, closed offer
  * or a provably uncommitted history write may request another validation. */
 internal class SearchHandoff(private val unexpired: () -> Boolean) {
+    private companion object { const val RECOVERY_MS = 1_500L }
     enum class Outcome { ACCEPTED, CONFLICT, STOP }
     private val original = SearchPublication.originalAuthority()
 
-    fun current() = original() && unexpired()
+    private val confirmed = SearchPublication.originalFinality()
+
+    fun current() = original() && confirmed() && unexpired()
 
     fun invalidated() = if (current()) Outcome.CONFLICT else Outcome.STOP
 
     suspend fun send(attempt: suspend (unchanged: () -> Boolean) -> Outcome): Boolean {
-        suspend fun once(): Outcome {
+        suspend fun once(inTime: () -> Boolean): Outcome {
             coroutineContext.ensureActive()
             val unchanged = SearchPublication.observe()
-            return if (current()) attempt(unchanged) else Outcome.STOP
+            return if (current() && inTime()) attempt { inTime() && unchanged() } else Outcome.STOP
         }
-        when (once()) {
+        when (once { true }) {
             Outcome.ACCEPTED -> return true
             Outcome.STOP -> return false
             Outcome.CONFLICT -> Unit
         }
-        val next = withTimeoutOrNull(1_500L) {
-            SearchPublication.awaitWriters()
-            once()
+        // Timeout cancellation can be delayed by a native call or a blocked
+        // dispatcher. The same monotonic budget also guards the actual take.
+        val start = System.nanoTime()
+        val next = withTimeoutOrNull(RECOVERY_MS) {
+            val job = coroutineContext[Job]!!
+            if (!SearchPublication.awaitWriters()) return@withTimeoutOrNull Outcome.STOP
+            once { job.isActive && System.nanoTime() - start < RECOVERY_MS * 1_000_000L }
         }
         if (next == Outcome.CONFLICT || next == null) {
             Log.d("SearchHandoff", "Search delivery unconfirmed after bounded revalidation")
