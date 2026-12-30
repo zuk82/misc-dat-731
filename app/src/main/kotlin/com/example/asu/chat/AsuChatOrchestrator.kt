@@ -516,26 +516,51 @@ class AsuChatOrchestrator(
     private fun searchEvent(event:PlannerExecutionEvent):String =
         "🔄 Tugas [${event.status}] — ${event.completedSteps}/${event.totalSteps} langkah tersimpan."
 
-    /** The caller has already consumed a complete terminal row by CAS. Re-read
-     * that exact closed version (or the unchanged partial row) at each boundary. */
+    /** True permits ordinary terminal cleanup. A losing follower must not
+     * retire the winning follower's source while it is still delivering.
+     * The persisted marker prevents replay. Only the live set inhibits cleanup,
+     * so a restart can still finish revocation without publishing again. */
+    private suspend fun deliverPartial(
+        context: Context, original: PlannerEntity, listener: ChatOrchestratorListener, current: () -> Boolean
+    ): Boolean = withContext(Dispatchers.IO) {
+        val envelope = JSONObject(original.stageChainState)
+        if (envelope.has("partialOffered"))
+            return@withContext envelope.optString("partialOffered") !in activePartialOffers
+        val handoff = searchHandoff(envelope)
+        if (!handoff.current() || !current() || !ManagedPlan.admitted(context, original)) return@withContext true
+        // A rival may have claimed the row since the caller last read it.
+        // A stale follower cannot clean up that newer version either.
+        val raw = plannerDao.searchSnapshot(original, partial = true)
+            ?: return@withContext plannerDao.getTask(original.taskId) == original
+        if (!handoff.current() || !current()) return@withContext true
+        val claim = java.util.UUID.randomUUID().toString()
+        val row = original.copy(stageChainState = envelope.put("partialOffered", claim).toString())
+        check(activePartialOffers.add(claim))
+        try {
+            if (plannerDao.compareAndSet(original, row) != 1) return@withContext false
+            deliverSearch(context, row, false, listener, current = current, handoff = handoff, partialRaw = raw)
+            true
+        } finally {
+            activePartialOffers.remove(claim)
+        }
+    }
+
+    private fun searchHandoff(envelope: JSONObject): SearchHandoff {
+        val savedAt = envelope.getLong("savedAt")
+        return SearchHandoff { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
+    }
+
+    /** Terminal callers own the close CAS. Partial callers own the per-stage
+     * offer CAS. Every recipient re-reads that exact row and all its sources. */
     private suspend fun deliverSearch(
         context:Context, original:PlannerEntity, full:Boolean, listener:ChatOrchestratorListener,
-        speak:Boolean=false, current:()->Boolean
+        speak:Boolean=false, current:()->Boolean,
+        handoff: SearchHandoff = searchHandoff(JSONObject(original.stageChainState)),
+        partialRaw: List<String>? = null
     ) {
         val progress=SearchObligations.current(original) ?: return
-        val envelope = JSONObject(original.stageChainState)
-        val savedAt = envelope.getLong("savedAt")
-        val handoff = SearchHandoff { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
-        // Terminal delivery already owns the close CAS. A partial result has
-        // no terminal transition. Consume its opportunity once on that stage,
-        // without closing, re-reserving, or advancing the task.
-        if (full) {
-            envelope.put("closed", true).remove("revocationPending")
-        } else {
-            if (envelope.has("partialOffered")) return
-            envelope.put("partialOffered", true)
-        }
-        val row = original.copy(stageChainState = envelope.toString())
+        val row=if (full) original.copy(stageChainState=JSONObject(original.stageChainState)
+            .put("closed",true).also { it.remove("revocationPending") }.toString()) else original
         val labels=SearchObligations.labels(row.userGoal,progress)
         if (labels.size!=progress.items.size) return
         val done=labels.indices.filter { progress.items[it].state==com.example.asu.planner.SearchState.VERIFIED }
@@ -544,9 +569,8 @@ class AsuChatOrchestrator(
             (!full || row.status==PlannerStatus.SUCCEEDED && !PlannerCompletionPolicy.pending(context,row,row.parseSteps()))
         val (raw, message) = withContext(Dispatchers.IO) {
             if (!allowed()) return@withContext null
-            val raw=plannerDao.searchSnapshot(if (full) row else original,partial=!full) ?: return@withContext null
+            val raw = (if (full) plannerDao.searchSnapshot(row) else partialRaw) ?: return@withContext null
             if (raw.size!=done.size || !allowed()) return@withContext null
-            if (!full && plannerDao.compareAndSet(original, row) != 1) return@withContext null
             val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
             val missing=labels.filter { label -> results.none { it.label==label } }
             val complete=full && missing.isEmpty() && results.isNotEmpty()
@@ -794,9 +818,10 @@ class AsuChatOrchestrator(
             val hasRemainder = search!=null && !search.complete && search.items.size>1 &&
                 taskSnapshot.status==PlannerStatus.RESULT_UNKNOWN && steps.isNotEmpty() &&
                 steps.all { it.status==PlannerStatus.SUCCEEDED } && !PlannerCompletionPolicy.needsVerification(steps,goal,taskId)
-            suspend fun partialSearch() {
-                if (search!=null && !search.complete && !parentPending && publicationRow.status!=PlannerStatus.SUCCEEDED)
-                    deliverSearch(context,publicationRow,false,listener,current=::mayPublish)
+            suspend fun mayFinishPartial(): Boolean {
+                if (search==null || search.complete || parentPending || publicationRow.status==PlannerStatus.SUCCEEDED)
+                    return true
+                return deliverPartial(context, publicationRow, listener, ::mayPublish)
             }
             val kind = if (parentPending) {
                 // A failed or inconclusive observation never becomes an action repair.
@@ -809,8 +834,8 @@ class AsuChatOrchestrator(
                 needsVerification, StageFollowUp.hasUnknownStep(steps), checkBudget,
                 effectiveGoalState
             )
-            if (kind==StageFollowUp.Kind.NONE || kind==StageFollowUp.Kind.VERIFY_BLOCKED ||
-                publicationRow.status==PlannerStatus.BLOCKED) partialSearch()
+            if ((kind==StageFollowUp.Kind.NONE || kind==StageFollowUp.Kind.VERIFY_BLOCKED ||
+                publicationRow.status==PlannerStatus.BLOCKED) && !mayFinishPartial()) return
             if (kind == StageFollowUp.Kind.VERIFY_BLOCKED) {
                 val message = "⚠️ Tahap $stage selesai, tetapi verifikasi belum tersedia dan batas pemeriksaan habis. " +
                     "Tujuan tidak diklaim selesai."
@@ -885,7 +910,7 @@ class AsuChatOrchestrator(
             if (history==null || (compound && residual==null) ||
                 (residual==null && !RecoveryPolicy.canPlan(context,goal,history,steps)) ||
                 (search!=null && !history.pending && !search.complete && steps.none { it.action==ToolRegistry.WEB_SEARCH })) {
-                if (kind!=StageFollowUp.Kind.NONE && publicationRow.status!=PlannerStatus.BLOCKED) partialSearch()
+                if (kind!=StageFollowUp.Kind.NONE && publicationRow.status!=PlannerStatus.BLOCKED && !mayFinishPartial()) return
                 val detail = if (needsVerification || history?.pending==true)
                     " Verifikasi belum lengkap. Tindakan yang mengubah keadaan ditahan." else " Periksa prasyarat atau hasil sebelumnya."
                 postAi(listener,"Checkpoint dipertahankan. Tujuan belum terbukti."+detail)
@@ -2828,10 +2853,10 @@ class AsuChatOrchestrator(
                             StageFollowUp.MAX_CHECKS, planResult.goalState
                         ) != StageFollowUp.Kind.NONE
 
-                    if (!needsFollowUp && !goalVerified && completedRow!=null &&
+                    val mayRetire = if (!needsFollowUp && !goalVerified && completedRow!=null &&
                         SearchObligations.current(completedRow)?.complete==false &&
                         planResult.status in setOf(PlannerStatus.BLOCKED,PlannerStatus.FAILED,PlannerStatus.RESULT_UNKNOWN))
-                        deliverSearch(context,completedRow,false,listener,current=::publishable)
+                        deliverPartial(context, completedRow, listener, ::publishable) else true
                     if (needsFollowUp) {
                         // Persist before handing the same reservation to the autonomous follow-up job.
                         synchronized(initialRequestLock) {
@@ -2848,6 +2873,7 @@ class AsuChatOrchestrator(
                             activeInitialChains.remove(firstChain.chainId)
                             stageChainJobs.unregister(firstChain.chainId)
                         }
+                        if (!mayRetire) return@withContext
                         if (planResult.status in setOf(PlannerStatus.CANCELLED, PlannerStatus.FAILED, PlannerStatus.BLOCKED)) {
                             retireStoppedStageChain(
                                 context, firstChain.chainId,
@@ -3568,6 +3594,7 @@ class AsuChatOrchestrator(
     }
 
     companion object {
+        private val activePartialOffers = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         private const val TAG = "aSuChatOrchestrator"
     }
 }

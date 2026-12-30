@@ -11,3 +11,7 @@ Pembekuan 347f262d14c712aa2f23cf4bb8a4bf69b5573c52, BASE.sha256 60418fbb315826d8
 ## Kandidat pertama terkunci
 
 Baseline 93adcb0b5105ad0dd90f07bfb354ddbac60c9b04. Pohon produksi c84040efa842ef69f987fb30a6a91d4bdd9a1f76, FIRST.sha256 64a9d89848f81336cf04e7dbe4daf8a917b468c3eebab2f7e5957ca3f3852167. Kompilasi berjalan. Cari SHA lewat git log -1 -- audit/codex-030/r3/FIRST.sha256. Belum ada dispatch, dua dari tiga terpakai. Berikutnya buka D pada 347f262 dan kandidat, lalu uji seluruh kanal.
+
+## Perbaikan persaingan parsial
+
+91396608ef690287eb7d5ca936af211daa637afb diuji dengan perbaikan instrumen 0466175. Bukti awal di ATTEMPTS.md. Kandidat selanjutnya 014a77b8803f7b20192e7f213fd7061b524cb900 dan CANDIDATE.sha256 d91615f18b02be79c4bfb3453d315f66ab8a834c404a6e98044ffec704070911. Dua dispatch terpakai, #84 masih pembanding. Berikutnya periksa seluruh regresi lokal dan mode penahanan, tanpa dispatch sebelum semuanya lulus.

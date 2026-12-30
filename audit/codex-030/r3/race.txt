@@ -1,0 +1,2 @@
+Diagnostic on 9139660 production and two contenders, before cleanup fix
+OBS|partial=true|status=FAILED|calls=2|claims=2|offers=0|rounds=3|history=0|retired=true

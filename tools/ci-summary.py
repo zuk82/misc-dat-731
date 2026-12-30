@@ -213,7 +213,17 @@ new_r2 = {"app\tcom.example.asu.chat.Publication30Test\t"+("reserved" if n==6 el
 new_r2.update("app\tcom.example.asu.chat.PublicationGuard30Test\t"+name for name in (
     "singleUse","stopAtReceiver","exportOffOn","ownerAtReceiver","cancelledReceiver",
     "invalidateBeforeMetric","writersRollbackAndFailure"))
-prior83 = [entry for entry in identities if entry not in new_r2]
+new_r3 = {"app\tcom.example.asu.chat.Continuity30Test\t"+("reserved" if p=="D" else "dev")+f"_{p}{n}"
+          for p in "ABCD" for n in "01"}
+new_r3.update("app\tcom.example.asu.chat.Handoff30Test\t"+name for name in (
+    "voiceOnly","repeatedConflict","noListener","expiresAtTake","cancelledAfterTake","throwsAfterTake",
+    "falseAfterTake","ambiguousAck","revokedAfterConflict","writerExits","writerTimeout","competingPartial","historyOnly"))
+prior84 = [entry for entry in identities if entry not in new_r3]
+digest84 = hashlib.sha256("\n".join(sorted(prior84)).encode()).hexdigest()
+if len(new_r3)!=21 or any(identities.count(case)!=1 for case in new_r3) or len(prior84)!=3081 or digest84!="1afe59f19f3bbcba2a27164d713d915cd8bee6ac3995d947e95f4184a46ccb66":
+    raise SystemExit("WO30-R3 controls or CI84 identities changed "+digest84)
+print("JUNIT CI84",len(prior84),digest84)
+prior83 = [entry for entry in prior84 if entry not in new_r2]
 digest83 = hashlib.sha256("\n".join(sorted(prior83)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new_r2) or len(prior83)!=3062 or digest83!="bc9035397c5481c9b701ae95939485ff2e1a0b9994e2d0eacd3c544040af5eaa":
     raise SystemExit("WO30-R2 controls or CI83 identities changed "+digest83)
@@ -434,3 +444,10 @@ r2 = subprocess.check_output(["python3","audit/codex-030/r2/oracle.py",
 if len(r2.splitlines()) != 12 or any(" PASS " not in row for row in r2.splitlines()):
     raise SystemExit("CH30-R2 listener or channel mismatch")
 print("CH30-R2 12/12 conditions, 6 pairs, 7 additional controls")
+
+subprocess.run(["sha256sum","-c","audit/codex-030/r3/FIXTURE.sha256"],check=True)
+r3 = subprocess.check_output(["python3","audit/codex-030/r3/oracle.py",
+    "app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Continuity30Test.xml"],text=True)
+if len(r3.splitlines()) != 8 or any(" PASS " not in row for row in r3.splitlines()):
+    raise SystemExit("CH30-R3 continuity or channel mismatch")
+print("CH30-R3 8/8 conditions, 4 pairs, 13 additional controls")
