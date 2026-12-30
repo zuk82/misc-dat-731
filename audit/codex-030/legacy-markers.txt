@@ -5,6 +5,12 @@ GUARD29|VERIFY|stage=3|sequence=9|slots=VP|unknown=1|checks=0
 GUARD29|delivered=1|history=0|readable=1|afterRotation=0|io=2
 GUARD29|full=8|recovery=1666|obligations=474|repairs=1|checks=0|io=0
 HISTORY28|8|1682
+AC01|during|1|EXPORT_INTERRUPTED|UNKNOWN
+AC01|post|1|EXPORT_REVOKED_AFTER_RESPONSE|SENT
+AC01|pre|0|EXPORT_DENIED|NOT_SENT
+AC10|n=2|last=false|attempts=3|hits=1|proposals=0|success=0|claim=false
+AC10|n=2|last=true|attempts=3|hits=2|proposals=0|success=1|claim=true
+AC10|n=3|last=true|attempts=4|hits=3|proposals=0|success=1|claim=true
 R1 planner=SUCCEEDED sends=1 effects=1 probes=4
 R1 reopened=SUCCEEDED claims=1 messages=1
 R1 negative target status=RESULT_UNKNOWN claims=0
@@ -22,3 +28,29 @@ R1 rejected=7 deliveries=2 publications=1
 R1 reopened=SUCCEEDED claims=1 messages=1
 R1 append rows=0 state=null
 R1 append adapter=REJECTED bridge=false
+SLOTS30|empty|required=[]|received=[]|matched=invalid
+SLOTS30|duplicate id|required=[A, A]|received=[op1]|matched=invalid
+SLOTS30|duplicate observation|required=[A, B]|received=[op1, op1]|matched=invalid
+SLOTS30|operation reused|required=[A, B]|received=[op1, op1]|matched=invalid
+SLOTS30|wrong target|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|unauthorized option|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|second option|required=[A, B]|received=[op1, other, op2]|matched=invalid
+SLOTS30|owner|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|prerequisite|required=[A, B]|received=[op2]|matched=invalid
+SLOTS30|order|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|optional only|required=[A, B]|received=[op3]|matched=[]
+SLOTS30|partial|required=[A, B]|received=[op1, op3]|matched=[A]
+SLOTS30|complete|required=[A, B]|received=[op2, op1, op3]|matched=[A, B]
+CODEC30|self|index=0|VERIFIED, PLANNED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=1|VERIFIED, PLANNED|reserved=true|closed=false|wire=equal
+CODEC30|self|index=2|VERIFIED, VERIFIED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=3|VERIFIED, VERIFIED|reserved=false|closed=true|wire=equal
+CODEC30|reopen=ok|reservedRetained=true|dispatch=5|replay=0
+GUARD30|sourceReadBudget|obligations=3|retiredReceipts=2|distinctSources=1|sourceSELECT=1
+GUARD30|commit=valid|mutatedAtEvent=true|newClaims=0|hits=2
+GUARD30|summary=empty|provider=1|hits=2|delivery=1|history=1
+GUARD30|changedBeforeDispatch|hits=1|dependent=0|claims=0
+GUARD30|CAS|sameSnapshot=2|success=1|metrics=0|hits=2|readable=true
+GUARD30|summary=change|provider=1|hits=2|delivery=0|history=0
+GUARD30|summary=revoke|provider=1|hits=2|delivery=0|history=0
+GUARD30|stopBeforeClaim|technical=0|hits=0|claims=0|steps=PLANNED

@@ -1,4 +1,53 @@
-# WO-030 · Pencarian terkelola
+# WO-030-R1 · Pencarian terkelola
+
+**READY_FOR_INDEPENDENT_AUDIT** untuk ruang uji internal. [Matriks dan rujukan tiap butir](ACCEPTANCE_MATRIX.tsv) · [Handoff](HANDOFF.md) · [CI #83](https://github.com/zuk82/misc-dat-731/actions/runs/52692683718) · [Manifest](ci-manifest.json)
+
+## Kesimpulan untuk Owner
+
+Ketiga kegagalan acuan A011-A-R1 tertutup pada kasus yang diuji. C8 menghentikan sukses palsu akibat mandat tidak lengkap. X2–X4 menghilangkan tiga penulisan SUCCEEDED sesaat dari sumber yang tidak sah. S1 menyelesaikan sisa secara mandiri setelah persiapan netral. Tidak ditemukan kemunduran pada 18 pasangan terukur atau 27 kontrol CH29. Pengukuran ini belum merupakan penerimaan independen.
+
+C5 dan S1 menambah dua tujuan selesai. Jumlah pencarian lengkap dengan tautan yang diterima Chat meningkat dari nol menjadi lima. Tiga di antaranya sudah selesai secara internal di basis. Pada S3 listener menerima tautan gaharu, menyebut meranti belum tersedia dan meminta kueri terpisah. Pada S6 listener menerima tautan pakis dan menjelaskan bahwa lumut tidak memberi hasil. Tidak ada klaim penuh pada kedua kasus. Penerimaan diukur pada listener Chat produksi dengan adapter sintetis. Keterbacaan oleh manusia tidak diukur.
+
+Biaya tambahan nyata. Total SELECT naik 248 atau 31,4%, operasi tulis naik 12 dan panggilan adapter bersih naik satu. Ketika pekerjaan setara, jumlah panggilan adapter tetap tujuh. Sampel durasi tidak membuktikan peningkatan kecepatan. Lihat tabel biaya di bawah.
+
+## Bukti penerimaan
+
+| ID | Kriteria | Hasil internal |
+|---|---|---|
+| R1-01 | Pembekuan dan evaluasi terpisah | PASS |
+| R1-02 | Cakupan berdasarkan mandat | PASS |
+| R1-03 | Kardinalitas, pilihan dan integritas bukti | PASS |
+| R1-04 | Pemulihan konsisten pada batas X1 | PASS |
+| R1-05 | Penutupan dan publikasi setiap jalur | PASS |
+| R1-06 | Pemulihan sisa setelah persiapan | PASS |
+| R1-07 | Independensi, perubahan kondisi dan UNKNOWN | PASS |
+| R1-08 | Otorisasi dan privasi | PASS |
+| R1-09 | Kompatibilitas dan rollback | PASS |
+| R1-10 | Regresi fungsi WO-029 | PASS |
+| R1-11 | Biaya dan waktu | PASS |
+| P1-01 | Hasil parsial yang aman dan berguna | PASS |
+| P1-02 | Kejelasan bagian yang belum terpetakan | PASS |
+
+## Perubahan sesudah estafet
+
+Sumber awal 35d5717 memiliki produksi 364aab1. Regresi lokal pertama mengungkap kegagalan semantik CH23 nomor 27 meski JUnit hijau. [Perbaikan 3fff2f9](https://github.com/zuk82/misc-dat-731/commit/3fff2f9b4a4bacca193833ab33044392585e2ac8) mengembalikan keterangan ditahan untuk langkah pencarian dalam hitungan lokal dan membatasi label pada klausa terkait. Tidak ada keputusan tindakan yang diubah. [Reproduksi dan pengujian](LOCAL.md) mencatat kedua percobaan, batas serta kontrol tambahan.
+
+Pada [18 jejak final](CH30-final.jsonl), hanya balasan C6 berubah. Semua hit, klaim, publikasi terukur dan status terminal tetap sesuai oracle. Pengukuran ulang 1.039 SELECT konsisten dengan hasil sebelumnya. Perbandingan utama di bawah tetap memakai hasil pertama yang sah. S4 awal NOT_VERIFIED untuk kenetralan. S4 pengganti menguji syarat verifikasi dan sudah terlihat pengembang.
+
+## Regresi dan distribusi
+
+- [Lokal](local-tests.txt) dan [CI](ci-build.txt) masing-masing 2.769 app dan 293 discovery, total 3.062 tanpa gagal, error atau skip. Seluruh 3.033 identitas CI #82 cocok. Tambahan 19 Challenge30, 8 Guard30, satu Codec30 dan satu SearchEvaluation. [Kontrol arsitektur dan warisan](control-tests.tsv) dan [jejak pemeriksaan](legacy-markers.txt) dicatat terpisah dari penyebut pasangan.
+- CH23 60/60, CH24 48/48, CH28 27/27 dan CH29 27/27 termasuk 14/14 lengkap, 0/13 sukses keliru. Puncak CH29 525 byte riwayat dan 1.170 byte kewajiban. CH28 mencapai delapan entri pada 1.682 byte. CH30 18/18 sesuai oracle, termasuk penahanan yang tepat.
+- Build debug, Kotlin release, kompilasi dan perakitan instrumentation lulus. Lint 0 error, 268 peringatan lokal dan 279 pada CI. Sebelas GradleDependency di app/build.gradle.kts menjelaskan selisih. [Delta CI terhadap #82](ci-lint-delta.tsv) kosong menurut aturan, tingkat dan berkas. Tidak ada klaim pengurangan peringatan.
+- [API 29](ci-api29.txt) dan [API 33](ci-api33.txt) lulus. Termux asli 0.118.3, H09 dan empat interupsi sesudah dispatch menghasilkan RESULT_UNKNOWN tanpa replay. Bukti restart, pencabutan dan reboot berasal dari emulator. Tidak ada uji telepon fisik, cloud berbayar atau ketahanan 24 jam.
+- Sumber [CI #83](https://github.com/zuk82/misc-dat-731/actions/runs/52692683718) adalah `6dba51601ae3d292e1fa7463a6fb8579d23e1406`. Sebanyak satu dari tiga dispatch digunakan. Hanya audit dan dokumentasi menyusul. [Manifest](ci-manifest.json) memuat ID, digest, masa simpan dan pohon sumber. APK debug v2 lolos zipalign 4 dan CRC. SHA-256 APK `3580c2ce1dff165b4639d8a50238093f9721c0ec99abedf9c4ad53d98797c376`. SHA-256 sertifikat `be47ad83b7f2761c8493b2aca3a34216b1d1e3754a211580aeee268161746679`. Kunci debug sementara tidak menjamin pembaruan di atas instalasi lama.
+- ACC-01 dan instalasi baru tetap OFF. V12 serta F-10 milik Project Owner. Tidak ada merge, force push, perubahan main atau workflow, rilis produksi, provider berbayar atau implementasi WO-031.
+
+## Batas dan agenda A012
+
+Uji formulasi baru untuk perintah campuran, klausa terkutip dan syarat lintas langkah. Dalam [empat variasi tambahan](clause-probe.txt), satu hitungan lolos dan tiga tertahan oleh aturan metode lama. Periksa apakah pemisahan tugas yang lebih luas aman. Uji juga batas URL yang saat ini menolak parameter, bukti yang berubah tepat sebelum callback, persaingan penulis lintas proses, kehilangan notifikasi dan biaya validasi pada rantai terpanjang. Gunakan kasus independen untuk memastikan manfaat tetap ada di luar fixture. Periksa antarmuka aktual dan penerimaan manusia sebelum menarik kesimpulan pengalaman pengguna.
+
+## Rekonsiliasi dengan eksperimen sebelum estafet
 
 ## Hasil produk
 

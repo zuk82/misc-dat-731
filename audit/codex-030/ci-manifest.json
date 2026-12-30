@@ -1,0 +1,163 @@
+{
+  "id": 52692683718,
+  "run_number": 83,
+  "run_attempt": 1,
+  "head_sha": "6dba51601ae3d292e1fa7463a6fb8579d23e1406",
+  "head_branch": "codex/asu-takeover-001",
+  "event": "workflow_dispatch",
+  "conclusion": "success",
+  "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52692683718",
+  "created_at": "2026-12-30T06:12:06Z",
+  "updated_at": "2026-12-30T06:28:31Z",
+  "jobs": [
+    {
+      "name": "build",
+      "id": 163072961085,
+      "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52692683718/job/163072961085",
+      "started_at": "2026-12-30T06:12:15Z",
+      "completed_at": "2026-12-30T06:28:30Z",
+      "conclusion": "success",
+      "steps": {
+        "Set up job": "success",
+        "Check out source": "success",
+        "Set up JDK 17": "success",
+        "Stage pinned Robolectric native test runtime": "success",
+        "Run unit and Robolectric regression tests": "success",
+        "Summarize both modules": "success",
+        "Preserve CH24 measurements if another suite fails": "skipped",
+        "Upload sanitized test counts": "success",
+        "Run actions/upload-artifact@v4": "success",
+        "Create temporary debug signing key": "success",
+        "Build debug APK": "success",
+        "Verify signed debug identity": "success",
+        "Save lint rule locations without source snippets": "success",
+        "Upload debug APK": "success",
+        "Post Set up JDK 17": "success",
+        "Post Check out source": "success",
+        "Complete job": "success"
+      }
+    },
+    {
+      "name": "restart (33)",
+      "id": 163072961438,
+      "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52692683718/job/163072961438",
+      "started_at": "2026-12-30T06:12:22Z",
+      "completed_at": "2026-12-30T06:18:50Z",
+      "conclusion": "success",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@v4": "success",
+        "Run actions/setup-java@v4": "success",
+        "Create temporary debug signing key": "success",
+        "Check out the compatible prior debug source": "skipped",
+        "Build previous debug with this runner's temporary key": "skipped",
+        "Build target and test APKs": "success",
+        "Prepare isolated screenshot checks": "success",
+        "Check startup, upgrade on API 29, and restart and external routes on API 33": "success",
+        "Save disposable emulator screenshots and startup timings": "success",
+        "Post Run actions/setup-java@v4": "success",
+        "Post Run actions/checkout@v4": "success",
+        "Complete job": "success"
+      }
+    },
+    {
+      "name": "restart (29)",
+      "id": 163072961553,
+      "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52692683718/job/163072961553",
+      "started_at": "2026-12-30T06:12:15Z",
+      "completed_at": "2026-12-30T06:25:36Z",
+      "conclusion": "success",
+      "steps": {
+        "Set up job": "success",
+        "Run actions/checkout@v4": "success",
+        "Run actions/setup-java@v4": "success",
+        "Create temporary debug signing key": "success",
+        "Check out the compatible prior debug source": "success",
+        "Build previous debug with this runner's temporary key": "success",
+        "Build target and test APKs": "success",
+        "Prepare isolated screenshot checks": "success",
+        "Check startup, upgrade on API 29, and restart and external routes on API 33": "success",
+        "Save disposable emulator screenshots and startup timings": "success",
+        "Post Check out the compatible prior debug source": "success",
+        "Post Run actions/setup-java@v4": "success",
+        "Post Run actions/checkout@v4": "success",
+        "Complete job": "success"
+      }
+    },
+    {
+      "name": "historical",
+      "id": 163072963736,
+      "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52692683718/job/163072963736",
+      "started_at": "2026-12-30T06:12:08Z",
+      "completed_at": "2026-12-30T06:12:08Z",
+      "conclusion": "skipped",
+      "steps": {}
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18217985765,
+      "name": "lint-index",
+      "digest": "sha256:06a9af96d971f61cceb3418fc1a92685d0b3bb87bf7b7b46abbaa3e022d44f65",
+      "size_in_bytes": 2162,
+      "expires_at": "2027-01-06T06:28:23Z",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18217960410,
+      "name": "device-proof-29",
+      "digest": "sha256:b70be474c91deba05e668881514ab1eb60d99926f7e4d25214359dc4b008fb32",
+      "size_in_bytes": 1094434,
+      "expires_at": "2027-01-06T06:25:31Z",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18217660535,
+      "name": "ch24-candidate",
+      "digest": "sha256:c239881c945565bb5ee54f0081d803a485ab4ed1c14c0f314d22a17aec311410",
+      "size_in_bytes": 1413,
+      "expires_at": "2027-01-06T06:24:37Z",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18216644598,
+      "name": "misc-dat-731-debug-apk",
+      "digest": "sha256:fa300e49f41efc884577bde55579c3f35ec05508dcd1d4650be19d41ea2494ff",
+      "size_in_bytes": 16762646,
+      "expires_at": "2027-01-02T06:28:25Z",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18216573131,
+      "name": "test-summary",
+      "digest": "sha256:e506d32f1d7ab738a19632a1e70de9f547e095c925bf92fbc1def0d63a6a299a",
+      "size_in_bytes": 3901,
+      "expires_at": "2027-01-06T06:24:36Z",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18216483974,
+      "name": "device-proof-33",
+      "digest": "sha256:cde71f8a2f3d226bb6f1343c5ba59e3e4cbfd20e6e400bf6821b384e1b1a53d1",
+      "size_in_bytes": 580705,
+      "expires_at": "2027-01-06T06:18:46Z",
+      "retrieved_crc_sha256": "PASS"
+    }
+  ],
+  "apk": {
+    "file": "asu-wo030-ci-debug.apk",
+    "sha256": "3580c2ce1dff165b4639d8a50238093f9721c0ec99abedf9c4ad53d98797c376",
+    "certificate_sha256": "be47ad83b7f2761c8493b2aca3a34216b1d1e3754a211580aeee268161746679",
+    "size": 33123184,
+    "v2": true,
+    "zipalign_4": true,
+    "zip_crc": true
+  },
+  "source_trees": {
+    "app/src/main": "cff6468887d6f4c371117ad3aa6b9ec276a6c941",
+    "app": "3ff7352bee042e78eb394de4171556c2afb04bd4",
+    "discovery": "60665e4279435665dbb966d525a474eed0d1a718",
+    "tools": "71ef018a933017ffff64fb7cec50688274470a90",
+    ".github": "8a9a4348f1549453f10e0695eb133970060000d5"
+  }
+}

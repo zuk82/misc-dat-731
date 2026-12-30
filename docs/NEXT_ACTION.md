@@ -1,5 +1,11 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+## WO-030-R1 · Pencarian terkelola
+
+[Handoff](../audit/codex-030/HANDOFF.md) · [Matriks](../audit/codex-030/ACCEPTANCE_MATRIX.tsv) · [Laporan](../audit/codex-030/ENGINEERING.md) · [CI #83](https://github.com/zuk82/misc-dat-731/actions/runs/52692683718)
+
+READY_FOR_INDEPENDENT_AUDIT dalam pilot. Produksi 3fff2f9, sumber teruji 6dba516. Satu dari tiga dispatch terpakai. Tindak lanjut A012 pada Owner. ACC-01 OFF. V12 dan F-10 milik Owner.
+
 ## WO-029 · Kewajiban tujuan dan bukti penyelesaian
 
 [Status](../audit/codex-029/STATUS.md) · [Handoff](../audit/codex-029/HANDOFF.md) · [Matriks W29 dan T02](../audit/codex-029/ACCEPTANCE_MATRIX.tsv) · [CI #82](https://github.com/zuk82/misc-dat-731/actions/runs/52649008149)

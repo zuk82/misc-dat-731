@@ -64,3 +64,51 @@ for path in ["base-codec.txt","CONTROLS.txt"]:
     assert (A/path).read_text().count("CODEC30|cross|")==4
 assert len(traces("rollback.jsonl"))==6
 print("Both decoders and selective rollback traces present")
+final = by_id(traces("CH30-final.jsonl"))
+assert final.keys()==spec.keys()
+assert sum(row["select"] for row in final.values())==1039
+for k,r in final.items():
+    assert not assess(spec[k],r)[0], k
+    for field in ("calls","hits","claims","metric","history","projection","terminal","events","direct","resume","leak"):
+        assert r[field]==data[k][field], (k,field)
+assert [k for k in final if data[k]["chat"]!=final[k]["chat"]]==["C6"]
+assert "ditahan" in " ".join(final["C6"]["chat"])
+print("Final CH30 18/18, only C6 reply changed, SELECT",sum(row["select"] for row in final.values()))
+goals={r["id"] for r in rows("../codex-029/CH29_FROZEN.tsv") if r["outcome"]=="complete"}
+ch29=by_id(rows("local-CH29.tsv"))
+assert len(goals)==14 and len(ch29)==27
+assert all(r["pass"]=="true" and bool(int(r["ever_success"]))==(k in goals) for k,r in ch29.items())
+assert all(r["outcome"]=="PASS" for r in rows("control-tests.tsv"))
+print("CH29 all 14 complete, 0/13 incorrect successes")
+def counts(file):
+    modules=json.loads((A/file).read_text())
+    flat={(m,s["name"]):s["tests"] for m,v in modules.items() for s in v}
+    assert len(flat)==sum(map(len,modules.values()))
+    assert not any(s[k] for v in modules.values() for s in v for k in ["errors","failures","skipped"])
+    return flat
+base=counts("../codex-029/ci-suites.json")
+local=counts("local-suites.json")
+assert base.items()<=local.items() and sum(base.values())==3033 and sum(local.values())==3062
+assert counts("ci-suites.json")==local
+for file in ("local-tests.txt","ci-build.txt"):
+    log=(A/file).read_text()
+    for marker in ["CH23 matched 60","CH29 internal 27/27","CH30 internal 18/18",
+                   "JUNIT CI82 3033 800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48",
+                   "JUNIT identities 3062 bc9035397c5481c9b701ae95939485ff2e1a0b9994e2d0eacd3c544040af5eaa"]:
+        assert marker in log, (file,marker)
+manifest=json.loads((A/"ci-manifest.json").read_text())
+assert manifest["conclusion"]=="success"
+assert {job["name"] for job in manifest["jobs"] if job["conclusion"]=="success"}=={"build","restart (29)","restart (33)"}
+for path,tree in manifest["source_trees"].items():
+    assert git("rev-parse","HEAD:"+path).decode().strip()==tree
+    assert git("rev-parse",manifest["head_sha"]+":"+path).decode().strip()==tree
+assert (A/"ci-api29.txt").read_text().count("restart RESULT_UNKNOWN, no replay")==4
+assert "PASS reboot" in (A/"ci-api33.txt").read_text()
+criteria=by_id(rows("ACCEPTANCE_030.tsv"))
+matrix=by_id(rows("ACCEPTANCE_MATRIX.tsv"))
+assert len(criteria)==13 and criteria.keys()==matrix.keys()
+for k,r in matrix.items():
+    assert r["prioritas"]==criteria[k]["prioritas"] and r["kriteria"]==criteria[k]["kriteria"]
+    assert all((A/p).stat().st_size for p in r["bukti_relatif"].split())
+print("Local and CI suites, identity digests, tested trees and evidence links OK")
+print("Recorded verdicts",Counter(r["status"] for r in matrix.values()))

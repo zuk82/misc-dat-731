@@ -18,5 +18,5 @@ with (a/'control-tests.tsv').open('w') as file,(a/'legacy-markers.txt').open('w'
             write([suite,case.get('name'),'PASS',case.get('time')])
         lines=root.findtext('system-out','').splitlines()
         for line in lines:
-            if re.match(r'^(GUARD29\||HISTORY28\||R1 (append|reused|planner|concurrent|stored|rejected|reopened|negative)|EXPORT28\||TAIL28\|)',line):
+            if re.match(r'^(AC01\||AC10\||GUARD30\||SLOTS30\||CODEC30\||GUARD29\||HISTORY28\||R1 (append|reused|planner|concurrent|stored|rejected|reopened|negative)|EXPORT28\||TAIL28\|)',line):
                 print(line,file=markers)
