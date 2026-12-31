@@ -231,7 +231,8 @@ new_r4.update("app\tcom.example.asu.chat.WriterFence30Test\t"+method for method 
 new31 = {"app\tcom.example.asu.chat.Challenge31Test\t"+m for m in ("development","controls","reserved")}
 new31.update("app\tcom.example.asu.chat.Conversation31Test\t"+m for m in (
     "oneQueryTwoLinksAndResume","profileCannotInheritChoice","singleUseChoice",
-    "revokeBetweenRecipients","unsolicitedPlanIsNotAuthority","ambiguousMethodAndOrder"))
+    "revokeBetweenRecipients","unsolicitedPlanIsNotAuthority","ambiguousMethodAndOrder",
+    "webAndCalculationChoice","orderedSourceAndUnmappedMethod"))
 prior86 = [entry for entry in identities if entry not in new31]
 digest86 = hashlib.sha256("\n".join(sorted(prior86)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new31) or len(prior86)!=3161 or digest86!="7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de":

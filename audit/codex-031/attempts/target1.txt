@@ -1,0 +1,6 @@
+2026-12-31T03:12:56Z HEAD b5b49df (sumber fd73fa0)
+target1.log SHA256 6defc650831082486c32e6e4ca36fb9a764587009ffd3e31e44bd513c4024bf5
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:98)
+	at com.example.asu.chat.Conversation31Test.unsolicitedPlanIsNotAuthority(Conversation31Test.kt:140)
+Main Robolectric menunggu runBlocking sementara callback memerlukan Main. Eksekutor khusus pengujian lokal ini dihentikan setelah stack dan CPU tetap sama. Gradle exit 1, worker 143. Tidak dinilai PASS.
+Perbaikan di Conversation31Test saja. Jalankan giliran dari worker, pompa Main PAUSED dan batasi setiap episode 60 detik. CH31 dan oracle tetap.
