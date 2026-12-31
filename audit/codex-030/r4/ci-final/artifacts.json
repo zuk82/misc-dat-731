@@ -1,0 +1,104 @@
+[
+  {
+    "id": 18292810986,
+    "name": "device-proof-29",
+    "size_in_bytes": 1090187,
+    "digest": "sha256:3652f544172a003394cd220de7a734ac1371fbb50061352bf890fa15017d1325",
+    "expired": false,
+    "created_at": "2026-12-31T00:57:50Z",
+    "updated_at": "2026-12-31T00:57:50Z",
+    "expires_at": "2027-01-07T00:57:49Z",
+    "workflow_run": {
+      "id": 52872711105,
+      "repository_id": 1511421398,
+      "head_repository_id": 1511421398,
+      "head_branch": "codex/asu-takeover-001",
+      "head_sha": "edcd4fc777dcc82acc9f52b2c991f918925e2f29"
+    }
+  },
+  {
+    "id": 18292695701,
+    "name": "misc-dat-731-debug-apk",
+    "size_in_bytes": 16783146,
+    "digest": "sha256:56c34b0935282452ffdc7cca98092c916daf3a57fed84462a1b15095a82cd517",
+    "expired": false,
+    "created_at": "2026-12-31T00:58:49Z",
+    "updated_at": "2026-12-31T00:58:49Z",
+    "expires_at": "2027-01-03T00:58:46Z",
+    "workflow_run": {
+      "id": 52872711105,
+      "repository_id": 1511421398,
+      "head_repository_id": 1511421398,
+      "head_branch": "codex/asu-takeover-001",
+      "head_sha": "edcd4fc777dcc82acc9f52b2c991f918925e2f29"
+    }
+  },
+  {
+    "id": 18292550952,
+    "name": "lint-index",
+    "size_in_bytes": 2162,
+    "digest": "sha256:b9bbf1aa5516f4ffa18d6af364b13b27b9c8c92241c25658e257c9cb48a6f102",
+    "expired": false,
+    "created_at": "2026-12-31T00:58:46Z",
+    "updated_at": "2026-12-31T00:58:46Z",
+    "expires_at": "2027-01-07T00:58:45Z",
+    "workflow_run": {
+      "id": 52872711105,
+      "repository_id": 1511421398,
+      "head_repository_id": 1511421398,
+      "head_branch": "codex/asu-takeover-001",
+      "head_sha": "edcd4fc777dcc82acc9f52b2c991f918925e2f29"
+    }
+  },
+  {
+    "id": 18292196629,
+    "name": "test-summary",
+    "size_in_bytes": 3953,
+    "digest": "sha256:dbb16010cf717d85a13151841ae89b16dd6ce8b387d56c0101b100657d612e48",
+    "expired": false,
+    "created_at": "2026-12-31T00:55:29Z",
+    "updated_at": "2026-12-31T00:55:29Z",
+    "expires_at": "2027-01-07T00:55:28Z",
+    "workflow_run": {
+      "id": 52872711105,
+      "repository_id": 1511421398,
+      "head_repository_id": 1511421398,
+      "head_branch": "codex/asu-takeover-001",
+      "head_sha": "edcd4fc777dcc82acc9f52b2c991f918925e2f29"
+    }
+  },
+  {
+    "id": 18292052012,
+    "name": "ch24-candidate",
+    "size_in_bytes": 1396,
+    "digest": "sha256:18dc421114da0bb0b7d109c8fb5e827c57994aec989a0719a2a70a21e7a90bfb",
+    "expired": false,
+    "created_at": "2026-12-31T00:55:31Z",
+    "updated_at": "2026-12-31T00:55:31Z",
+    "expires_at": "2027-01-07T00:55:30Z",
+    "workflow_run": {
+      "id": 52872711105,
+      "repository_id": 1511421398,
+      "head_repository_id": 1511421398,
+      "head_branch": "codex/asu-takeover-001",
+      "head_sha": "edcd4fc777dcc82acc9f52b2c991f918925e2f29"
+    }
+  },
+  {
+    "id": 18290679642,
+    "name": "device-proof-33",
+    "size_in_bytes": 590842,
+    "digest": "sha256:12d2c242192405f85ec4e51f00c1c47052da96f9b9eefbe83b6f45689fe218f4",
+    "expired": false,
+    "created_at": "2026-12-31T00:50:58Z",
+    "updated_at": "2026-12-31T00:50:58Z",
+    "expires_at": "2027-01-07T00:50:57Z",
+    "workflow_run": {
+      "id": 52872711105,
+      "repository_id": 1511421398,
+      "head_repository_id": 1511421398,
+      "head_branch": "codex/asu-takeover-001",
+      "head_sha": "edcd4fc777dcc82acc9f52b2c991f918925e2f29"
+    }
+  }
+]

@@ -1,0 +1,2 @@
+rule	severity	file	CI85	local_R4	CI86
+GradleDependency	Warning	app/build.gradle.kts	11	0	11

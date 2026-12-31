@@ -1,0 +1,3 @@
+phase	status	launch	total_ms	wait_ms	main_activity
+candidate	ok	COLD	2160	2163	True
+return	ok	HOT	201	203	True

@@ -1,0 +1,16 @@
+WO-ASU-CODEX-030-R4-CI-FINAL, ASU-R4-CI-2MAX
+Owner target, remote branch and Draft PR #1 head edcd4fc777dcc82acc9f52b2c991f918925e2f29
+Local tested c2861fe74298dedac8a835b9328d5506ff947ad5, diff to target confined to docs and audit.
+Production abecafb7392230fbae632c2e41fb9d91ba1ab376, app/src/main tree d6546f2071cad478b4cc4860604f6540dc20a4d1 at all three revisions.
+CI #85 ecf371ee47a27104df3fed9cba1087b235de3a39, 52772790364 attempt 1.
+CI #85 lint-index 18252080233 rechecked via GitHub connector, 2162 bytes ZIP, CRC PASS.
+4d8fc99487f881c36357a2e99a3826420a6d732977c49af024b45cd2eb8dccd8  lint85.zip
+d03297968cf7dad28ba9504e87162ffb666d21f6bfc28dea0ce2cc4e752e107f  lint-85.tsv
+Same TSV as audit/codex-030/r3/ci-lint.tsv
+Workflow ID 468106219, active. compare_ch24=false supplied on dispatch.
+31765f775f58b81d00fabce746bb9ab9709ce830a956f88214dd1b380c0d8378  .github/workflows/android-build.yml
+main:AGENTS.md checked at 16182d3eb13f8f624b888010059ce021ef139f11. Clean working tree.
+Before dispatch 85 runs paginated, 0 active, 0 matching target, last #85 success.
+Source R4 manifest verified, 96 files, see local-check.txt.
+cfb6a04daf29530e10d87c6186ec593f4f4bd8fcaf8fcf2e0aa903fe5a1ceb29  audit/codex-030/r4/SHA256SUMS.txt
+CI #85 build job 163341583211 · Image ubuntu-26.04 · Version 20261214.36.1, same as #86.

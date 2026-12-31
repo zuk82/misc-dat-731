@@ -1,0 +1,16 @@
+phase	status	launch	total_ms	wait_ms	main_activity
+baseline	ok	COLD	2086	2090	True
+upgrade	ok	COLD	1411	1421	True
+rollback	ok	COLD	1215	1219	True
+reupgrade	ok	COLD	1162	1163	True
+active-after-recovery	ok	COLD	1134	1136	True
+return-1	ok	HOT	497	549	True
+return-2	ok	HOT	405	409	True
+return-3	ok	HOT	214	230	True
+return-4	ok	HOT	236	245	True
+return-5	ok	HOT	192	198	True
+return-6	ok	HOT	327	341	True
+return-7	ok	HOT	222	225	True
+return-8	ok	HOT	313	325	True
+candidate	ok	COLD	1316	1322	True
+return	ok	HOT	455	462	True

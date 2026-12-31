@@ -1,0 +1,8 @@
+Run, head, attempt, jobs verified
+Six artifact records and job logs consistent. ZIP bytes rechecked: True APK bytes rechecked: True
+app 308 {'tests': 2868, 'failures': 0, 'errors': 0, 'skipped': 0}
+discovery 14 {'tests': 293, 'failures': 0, 'errors': 0, 'skipped': 0}
+Method fingerprints (CI vs local) and challenge log markers verified
+API 29 15 startup samples
+API 33 2 startup samples
+Lint #85, local, #86 279 268 279
