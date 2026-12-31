@@ -77,3 +77,6 @@ DISABLED.sha256 50277fef1684cdb45b4b9e77ed43e054fbe2aae307602de883f7bce2937fef24
 
 ## Regresi 993f517 • parent 56035484f901410c57c4e0b737155232c08e5695 lokal/remote
 REG.sha256 2bf2dfc0bb6896b3c0fb4ae40c5d02560c7362256bc197c4206fd5778ae71839. CH31_OUT=$RUNNER_TEMP/reg.jsonl OFFLINE=1 bash audit/codex-030/r4/local.sh regression exit 0. bash audit/codex-031/r1/t1/kirim/regression.sh dan python3 -B audit/codex-031/r1/legacy.py $RUNNER_TEMP/reg.jsonl. 3172/3172, #86 3161 identik, CH31 69/75/168, 8 mutasi ditolak, R4 56/56, WriterFence 3/3. Build-local aktif. D14 dan 31-16 FAIL, CI/T2 HOLD.
+
+## Saksi tambahan • 86d7f40dfe791fae621b01a85c75c3e35bc7da6f lokal/remote, produksi 993f517
+PRECLAIM.sha256 215b54e85495ce4b626b2525141b8b3e5978f0297d7c394b27c9fde3f1901f08. bash audit/codex-031/r1/t1/kirim/preclaim.sh setelah harness.sh dan checks.sh controls. Dua full-claimed 2/2 terbuka, admitted, latest=1 sebelum CAS, committed=1, closed dan latest=0 sesudah, nol replay. Skor awal tetap 34/36. Build berlangsung. CI/T2 HOLD.
