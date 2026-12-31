@@ -11,24 +11,28 @@ internal object ConversationClauses {
     private val join = Regex("""(?i)(?:[,;.!\n]\s*(?:(?:dan|serta|sekalian|lalu|terus|kemudian)\b)?|\b(?:dan|serta|sekalian|lalu|terus|kemudian)\b)""")
     private val prefix = Regex("""(?i)^(?:tolong|mohon|coba)\s+""")
     private val suffix = Regex("""(?i)\s+(?:ya|dong|deh)$""")
-    private val web = Regex("""(?i)^(jangan\s+)?cari(?:kan)?\s+di\s+web\s+""")
+    private val web = Regex("""(?i)^(jangan\s+)?cari(?:kan)?\s+(?:di|lewat|melalui|via)\s+web\s+""")
     private val note = Regex("""(?i)^cat[ae]t(?:kan|in)?\s+""")
     private val privacy = Regex("""(?i)(?:lokal (?:saja|aja)|hanya lokal|tanpa (?:riwayat|memori|konteks|internet|akses daring)|jangan (?:pakai|gunakan) internet)""")
     private val preview = Regex("""(?i)^(?:pratinjau(?: saja)?|rencana saja)$""")
     private val guard = Regex("""(?i)\b(?:wajib|jika|bila|kalau|kalo|hanya|sesuai|kecuali|asal(?:kan)?|sebelum|sesudah|setelah|lewat|via|aturan|pakai|gunakan|harus|tanpa|jangan|dilarang|bergantung|syarat|selama|ketika|dengan|koreksi|ralat|bukan|janganlah|tidak|atau|tapi|sambil|namun)\b""")
     private val unsafeQuery = Regex("""(?i)\b(?:hitung\w*|cat[ae]t\w*|buka|cari\w*|kirim\w*|hapus\w*|salin|tulis|simpan|terbitkan|jalankan|pasang|unduh|nyalakan|telepon|setel|ubah|atur|cek|baca|terus|sekalian|hasil\w*|riwayat|kontak|sandi|rahasia|memori|draf|data saya|ini|tadi|itu|saja|berdasarkan|jika|tergantung|apabila)\b""")
     private val price = Regex("""(?i)hitung(?:kan)?\s+(?:\d{1,9}|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+kali\s+harga (?:itu|tersebut)""")
+    private val query = Regex("""[\p{L}\p{N} ]{1,100}""")
     private val spaces = Regex("""\s+""")
 
     fun parse(original: GoalFrame): GoalFrame? {
         val raw = original.objective
         if (raw.length !in 3..1600 || raw.trimStart().startsWith('/')) return null
-        val visible = QuotedContent.mask(raw)
+        val quotes = QuotedContent.segments(raw)
+        val visible = raw.toCharArray().apply {
+            for (quote in quotes) fill('_',quote.start,quote.end+1)
+        }.concatToString()
         if (!command.containsMatchIn(visible)) return null
         val spans = mutableListOf<IntRange>()
         val tasks = mutableListOf<Task>()
         var ordered = false
-        var hold = false
+        var hold = '?' in visible || quotes.any { !it.closed }
         var plan = false
         var start = 0
         fun append(end: Int) {
@@ -44,21 +48,26 @@ internal object ConversationClauses {
                 return
             }
             part = part.replaceFirst(prefix,"")
-            if (!web.containsMatchIn(part)) part = part.replace(suffix,"")
+            val bare = part.replace(suffix,"")
+            // Do not trim possible payload words from a query or an unquoted literal draft.
+            val noteBody = note.find(bare)?.let { bare.drop(it.value.length) }
+            if (!web.containsMatchIn(part) && (noteBody == null ||
+                QuotedContent.segments(noteBody).isNotEmpty() || NoteReference.resolve(noteBody,tasks) != null))
+                part = bare
             val offset = raw.indexOf(part,start)
             spans += offset until offset+part.length
             val after = tasks.size.takeIf { ordered && it > 0 }
             val normal = part.replace(spaces," ").lowercase()
             val search = web.find(part)
             val label = note.find(part)
-            val calc = ArithmeticClause.parse(normal,tasks.lastOrNull()?.op == Op.CALC)
+            val calc = ArithmeticClause.parse(normal,conversational=true,elided=tasks.lastOrNull()?.op == Op.CALC)
             val task = when {
                 calc != null -> calc
                 search != null -> {
                     val value = part.drop(search.value.length)
                     val denied = search.groupValues[1].isNotEmpty()
                     if (!denied && (guard.containsMatchIn(value) || unsafeQuery.containsMatchIn(value) ||
-                        !Regex("""[\p{L}\p{N} ]{1,100}""").matches(value))) hold = true
+                        !query.matches(value))) hold = true
                     Task(Op.WEB,value,denied=denied)
                 }
                 label != null -> {
@@ -68,7 +77,12 @@ internal object ConversationClauses {
                         Task(Op.NOTE,quoted.content)
                     } else {
                         val link = NoteReference.resolve(value,tasks,after)
+                        // The local resolver cannot disambiguate an untyped reference
+                        // between a link and a calculation. Never draft the nearest number.
+                        val mixedSource = tasks.any { it.op == Op.WEB && !it.denied } &&
+                            !Regex("""(?i)\b(?:hitung(?:an)?|perhitungan|perkalian|pembagian|penjumlahan|pengurangan)\b""").containsMatchIn(value)
                         when {
+                            link != null && mixedSource -> Task(Op.NOTE,value,missing="sumber hasil")
                             link != null -> Task(Op.NOTE,value,dependency=link.source,
                                 missing=if (link.source == null) "sumber hasil" else "",
                                 reference=if (link.source == null) "" else "result")
@@ -84,6 +98,7 @@ internal object ConversationClauses {
             }
             tasks += task.copy(after=after,dependency=task.dependency ?: after)
             if (task.op == Op.OTHER && guard.containsMatchIn(part)) hold = true
+            if (task.denied && tasks.size == 1) hold = true
         }
         for (separator in join.findAll(visible)) {
             val i = separator.range.first
@@ -107,8 +122,7 @@ internal object ConversationClauses {
         if (tasks.size !in 2..3 || tasks.none { it.op == Op.CALC || it.op == Op.DEPENDENT }) return null
         val hasWeb = tasks.any { it.op == Op.WEB }
         if (tasks.any { it.op == Op.OTHER } && !hold && !hasWeb) return null
-        if (tasks.count { it.op == Op.WEB } > 1 || tasks.any { it.op == Op.OTHER } ||
-            QuotedContent.segments(raw).any { !it.closed }) hold = true
+        if (tasks.count { it.op == Op.WEB } > 1 || tasks.any { it.op == Op.OTHER }) hold = true
         return original.copy(tasks=tasks,spans=spans,planOnly=hold || plan)
     }
 }
@@ -120,9 +134,9 @@ internal object ArithmeticClause {
     private const val number = """-?\d{1,9}(?:[.,]\d{1,9})?"""
     private val expression = Regex("""(?:hitung(?:kan)?|berapa) ($number) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *($number)""")
 
-    fun parse(line: String, elided: Boolean? = null): Task? {
-        if (elided == null && ('.' in line || ',' in line)) return null
-        val text = if (elided == true && line.firstOrNull()?.let { it.isDigit() || it == '-' } == true)
+    fun parse(line: String, conversational: Boolean = false, elided: Boolean = false): Task? {
+        if (!conversational && ('.' in line || ',' in line)) return null
+        val text = if (elided && line.firstOrNull()?.let { it.isDigit() || it == '-' } == true)
             "hitung $line" else line
         val (a,op,b) = expression.matchEntire(text)?.destructured ?: return null
         return Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b".replace(',','.'))

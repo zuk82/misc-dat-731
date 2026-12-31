@@ -599,6 +599,8 @@ class AsuChatOrchestrator(
                 else {
                     val steps=row.parseSteps()
                     val reason=when {
+                        clause && row.status == PlannerStatus.RESULT_UNKNOWN ->
+                            "Hasil pencarian belum pasti. Tidak diulang otomatis."
                         results.size<done.size -> "Tautan sumber belum dapat ditampilkan dengan aman."
                         steps.any { it.failureSignal==com.example.asu.core.FailureSignal.EMPTY_SEARCH } ->
                             "Pencarian tidak menemukan hasil. Coba kueri alternatif."
@@ -1924,7 +1926,7 @@ class AsuChatOrchestrator(
     internal val countdown = Countdown()
     private val draftChoice = DraftChoice()
     internal fun isLocalConsultation(text: String) =
-        StrategyBook.matches(text) ||
+        StrategyBook.matches(text) || draftChoice.isReply(text) ||
         com.example.asu.llm.ReplyEvidence.statusInquiry(text) ||
         GoalFrame.parse(text).let { it.localPlan || ConversationClauses.parse(it) != null } ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
@@ -2911,8 +2913,6 @@ class AsuChatOrchestrator(
                     if (ownsPublication && claimSearch && completedRow!=null)
                         deliverSearch(context,completedRow,true,listener,speak=true,current=::publishable)
                     else if (ownsPublication && !clause) postAi(listener, finalMsg, speak = true, current = ::publishable)
-                    else if (clause && !claimSearch && planResult.status == PlannerStatus.RESULT_UNKNOWN)
-                        postAi(listener,"Hasil pencarian belum pasti. Tidak diulang otomatis.",current=::publishable)
                     if (ownsPublication && !claimSearch && goalVerified && publishable()) {
                         val findings = plannerDao.getTask(task.taskId)?.parseSteps().orEmpty()
                             .filter { it.action == ToolRegistry.WEB_SEARCH && it.status == PlannerStatus.SUCCEEDED && it.result.isNotBlank() }
