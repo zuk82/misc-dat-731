@@ -23,3 +23,9 @@ Parent dan remote 4863471da35eb62829eefdf3dede3b2022876584. Parser terbatas, ide
 ## 2026-12-31T02:38:11Z · Integrasi Chat WIP
 
 Parent dan remote 18fd0734ec90e1d3c48617082b28d4a415aaea5a. Proyeksi satu kueri terikat revisi izin, jalur planner WO-030, pesan lokal terpisah dan jawaban draf sekali pakai. Belum dikunci. Kompilasi produksi #86 selesai, tes masih dibangun di ref86. Berikutnya uji dev di /workspace/wo31 dengan bash audit/codex-031/run.sh dev /workspace/proof31/wip1-dev.jsonl dan periksa dengan check.py. Log base-c4-dev.log dan wip1-dev.log di /workspace/proof31. Jangan buka sisihan. CI NOT_EXECUTED.
+
+## 2026-12-31T02:50:07Z · Baseline pembanding C4 lengkap untuk dev
+
+HEAD produksi WIP dan remote fd73fa0c9b37099d8942589adc46acc8bf9080a8. CI NOT_EXECUTED. [Trace #86](traces/base-dev.json) SHA-256 JSONL mentah a8a6ced7a05e1a8aaa42cbd370c33494885dea70ad1e04142b0dac18937a4302. edcd4fc + instrumen 8484b1f, build sukses. 63 ID unik, 69 giliran selesai, 5/18 dev dan 6/45 kontrol PASS, pemeriksa keluar 1 untuk 52 kegagalan produk. S memberi tautan sah dengan satu model dan satu adapter. E1 terkunci OTHER, E2 tanpa tautan atau harga, E3 dua OTHER, E4 benar. Jangan ulangi baseline dev. Pemeriksaan ulang dari akar dengan python3 -B audit/codex-031/check.py audit/codex-031/traces/base-dev.jsonl.gz.
+
+Aktif hanya lint di ref86 (base-lint.log) dan dev WIP di wo31 (wip1-dev.log), direktori /workspace/proof31. Berikutnya periksa wip1-dev.jsonl dengan check.py setelah 63 baris dan build sukses. Perbaiki kesalahan pengembangan, lalu kunci SHA sebelum reserve.
