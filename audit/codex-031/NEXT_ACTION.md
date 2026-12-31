@@ -53,3 +53,7 @@ Log Cloud /workspace/proof31/{post,post-check,target,disable1}.log. Kontrol tera
 ## 2026-12-31T03:54:13Z · Terarah dan penahanan pilot
 
 HEAD dan remote 685c7b1, sumber 4ba5f85. [Terarah](results/targeted/suites.tsv) 30/30 termasuk 8 Conversation31Test. CH30 18/18, C6 nol ekspor. Salinan terpisah melalui rollback.sh dan disable.patch, [penahanan](results/rollback.txt) 1/1, Outer30Test 56/56 (nol selisih kanal dengan score.py), WriterFence30Test 3/3. SHA-256 jejak 547387dd78de0e369e350eca5a9edcfb8f3cb251898a613fbf2ca7190c345d43. Tidak mengubah branch untuk penahanan. Regresi SQLite terisolasi 10/10, sisanya aktif /workspace/proof31/reg.log. Berikutnya periksa exit dan ringkasan, jalankan python3 -B audit/codex-031/junit.py dengan direktori tujuan, XML app dan discovery. Build lokal dijadwalkan dalam shell yang sama sesudah regresi. CI NOT_EXECUTED.
+
+## 2026-12-31T04:09:39Z · Regresi pada 4ba5f85 menolak CH23
+
+HEAD dan remote 372b5a6. [Percobaan](attempts/reg-4ba5f85.txt) dan [60 penanda](attempts/CH23-4ba5f85.txt) SHA-256 6df2e2f73955139826cc3508a3d33d2165c445e1d8b961f6e060638fcdca86fd. Gradle dan 3.172 identitas sukses tetapi exit regresi 1. Lima kasus kehilangan hasil, 31-17 gagal. Jangan menerima 4ba5f85. Log /workspace/proof31/reg.log, build sumber lama dihentikan. Uji diagnosis aktif memakai classpath R4 dengan ConversationClauses.kt terpisah, log fix23.log. Berikutnya pertahankan rute asli tugas nonpilot dan batas lokal MethodScope.PRIVACY, periksa 60 penanda, CH31, regresi dan build pada SHA baru. CI NOT_EXECUTED.
