@@ -50,3 +50,6 @@ PR #1 OPEN Draft. t1/kirim/FIRST.sha256 8d16512b0638fc1036be4a9b469a977336db80df
 
 ## T1 WIP tampilan
 Parent lokal/remote 819bad646055fa294187ddc2d6e64bdf041cec23. Matikan animasi perubahan holder kedua layar. Belum teruji. Ulang classpath dan click.sh click2 seperti sebelumnya. CI/T2 HOLD.
+
+## T1 Kirim 8/8 • b1a8d0b6ab819779a14264da4a4c9cbfd4a88f17 teruji lokal/remote
+t1/kirim/SECOND.sha256 12b08fc0fa300857badc23839be9ee4e31ac386c731e884ccfba4d44b2dc2111. click.sh click2, clickscore.py identik. Nol files/prefs/SQL/StrictMode Main selama klik. Satu jawaban, kedua draf tanpa riwayat. Lanjut bash audit/codex-031/r1/t1/kirim/checks.sh controls lalu p3 pada harness sebelumnya. CI/T2 HOLD, sisihan tertutup.
