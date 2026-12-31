@@ -9,6 +9,10 @@
 - 69 ID, 75 giliran. 16 penuh, 7 parsial dan 1 klarifikasi dalam 24 utama. Sisihan pertama 4/6, ulang 6/6. Regresi 3.172/3.172 termasuk 3.161 identitas lama. Build exit 0, lint lokal identik 0/268. APK LOCAL di /workspace/WO031, pemeriksaan host saja. Proses validasi selesai. Log asal Cloud /workspace/proof31/final*.log. Gunakan bukti Git saat disk tidak tersedia.
 - Langkah berikutnya untuk auditor dari akar checkout bersih, jalankan python3 -B audit/codex-031/verify-traces.py lalu bagian pemeriksaan rekaman di REPRODUCE.md. Jangan mengulang pembanding lama. CI, penerimaan dan WO-032 tetap keputusan Owner. Tidak ada perubahan main, workflow, release atau perangkat.
 
+### 2026-12-31T05:01:35Z · Paket terverifikasi
+
+[Checksum distribusi](DISTRIBUTION.sha256) identik dengan ASU-WO031-SHA256SUMS.txt. Berkas ada di /workspace/WO031 saat serah terima. Commit paket 66f3c773713a7676997b8155aaae150400a550f8 di GitHub, pohon 49d1a2671e6fd9f290e2050bba67ffe08cc3fefb. Autentikasi HTTPS sempat terputus. Konektor GitHub meneruskan branch secara fast-forward dari 0c1d689, tanpa force, dengan isi persis sama. Clone baru dari remote mengonfirmasi pohon, kedua manifest beku, enam rekaman CH31, tabel biaya dan hasil, R4 reguler dan penahanan. ZIP 89 entri, CRC, 88 checksum internal setelah ekstraksi, tiga checksum luar dan salinan laporan cocok. Metadata distribusi berada satu commit setelah paket. Tidak ada patch penerapan tertunda. Pertahankan Draft #1. CI WO-031 NOT_EXECUTED.
+
 ## Riwayat kerja
 
 ## 2026-12-31T01:52:47Z · Bekukan CH31 dan oracle 18+6
