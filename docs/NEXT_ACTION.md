@@ -1,5 +1,7 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
+[WO-031-R1 · Estafet dan gerbang T1](../audit/codex-031/r1/NEXT_ACTION.md) · CI HOLD · Draft #1
+
 [WO-031 · Titik lanjut](../audit/codex-031/NEXT_ACTION.md) · [Laporan dan 18 kriteria](../audit/codex-031/ASU-WO031-Engineering.md) · READY_FOR_INDEPENDENT_AUDIT_LOCAL · CI NOT_EXECUTED
 
 [WO-030-R4 · Estafet IND-01](../audit/codex-030/r4/HANDOFF.md) · [WO-030-R4 · Checkpoint IND-01](../audit/codex-030/r4/NEXT_ACTION.md)
