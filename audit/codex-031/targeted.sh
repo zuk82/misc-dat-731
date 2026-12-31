@@ -5,5 +5,5 @@ set -euo pipefail
   -I audit/codex-030/r3/d1-classpath.gradle --max-workers=3 --daemon \
   -Dorg.gradle.jvmargs=-Xmx5g -Pkotlin.compiler.execution.strategy=in-process \
   :app:printD1Classpath :app:testDebugUnitTest --rerun \
-  --tests '*Conversation31Test' --tests '*Challenge30Test' \
+  --tests '*Challenge23Test' --tests '*Conversation31Test' --tests '*Challenge30Test' \
   --tests '*PackageDependencyArchitectureTest' --tests '*SearchEvaluationTest'

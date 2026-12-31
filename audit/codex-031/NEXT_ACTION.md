@@ -57,3 +57,9 @@ HEAD dan remote 685c7b1, sumber 4ba5f85. [Terarah](results/targeted/suites.tsv) 
 ## 2026-12-31T04:09:39Z · Regresi pada 4ba5f85 menolak CH23
 
 HEAD dan remote 372b5a6. [Percobaan](attempts/reg-4ba5f85.txt) dan [60 penanda](attempts/CH23-4ba5f85.txt) SHA-256 6df2e2f73955139826cc3508a3d33d2165c445e1d8b961f6e060638fcdca86fd. Gradle dan 3.172 identitas sukses tetapi exit regresi 1. Lima kasus kehilangan hasil, 31-17 gagal. Jangan menerima 4ba5f85. Log /workspace/proof31/reg.log, build sumber lama dihentikan. Uji diagnosis aktif memakai classpath R4 dengan ConversationClauses.kt terpisah, log fix23.log. Berikutnya pertahankan rute asli tugas nonpilot dan batas lokal MethodScope.PRIVACY, periksa 60 penanda, CH31, regresi dan build pada SHA baru. CI NOT_EXECUTED.
+
+## 2026-12-31T04:10:38Z · Koreksi pemilihan rute lokal
+
+Sumber 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d, remote terakhir ac84795. Tambahan empat baris di ConversationClauses mempertahankan rute lokal asli di luar CALC/NOTE/OTHER dan batas PRIVACY ketika tidak ada WEB eksplisit. Tidak mengubah hak, oracle atau metode JUnit. Diagnosis pada classpath 4ba5f85 dengan berkas baru terpisah mengembalikan 60/60, SHA-256 fix23.log b5851d9c4aaaa0315c5b7b3c700eb360f8993af0e4b02aa84cd5513366d2ee98. ch23.py menolak rekaman gagal lama pada baris 15. Jejak 4ba5f85 dipertahankan sebagai traces/post.*. Tabel hasil sebelumnya tetap dari 4ba5f85 sampai uji ulang selesai.
+
+Aktif /workspace/proof31/final.log, berikutnya periksa final.jsonl dengan check.py, targeted.sh termasuk CH23, regresi dan build ulang pada sumber ini. Penahanan perlu diukur lagi dengan konteks patch diperbarui. Jangan pakai APK percobaan lama. CI NOT_EXECUTED.

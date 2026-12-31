@@ -13,13 +13,16 @@ out = Path(sys.argv[1])
 out.mkdir(exist_ok=True)
 traces = root / "traces"
 runs = {}
-for name in ("base", "first", "final"):
+for name in ("base", "first", "post", "final"):
     paths = sorted(traces.glob(name+"*.jsonl.gz"))
     scores = check.collect(paths)
     assert scores.keys() == check.oracle.keys()
     runs[name] = scores
-base, first, final = runs.values()
-assert all(not r["errors"] for r in final.values())
+base, first, post, final = runs.values()
+for i in final:
+    assert not final[i]["errors"] and not post[i]["errors"]
+    for key in ("actual","questions","turns","model","adapter","web","draft","effects","accepted"):
+        assert final[i][key]==post[i][key], (i,key)
 main = sorted(i for i in final if i[0].isdigit())
 controls = sorted(set(final)-set(main))
 assert (len(main), len(controls)) == (24, 45)
@@ -36,8 +39,8 @@ def status(row):
     return row["status"] + ("/"+row["category"] if not row["errors"] else "/"+",".join(row["errors"]))
 
 
-table("scenarios.tsv", ["id","group","mode","input","#86","locked","retest","accepted positions","chat results"],
-      ([i,x["group"],x["mode"],x["input"],status(base[i]),status(first[i]),status(final[i]),
+table("scenarios.tsv", ["id","group","mode","input","#86","locked","4ba5f85","retest","accepted positions","chat results"],
+      ([i,x["group"],x["mode"],x["input"],status(base[i]),status(first[i]),status(post[i]),status(final[i]),
         ",".join(map(str,final[i]["accepted"])),json.dumps(final[i]["actual"],ensure_ascii=False)]
        for i in main+controls for x in [check.oracle[i]]))
 fields = "turns questions model adapter web draft effects reads writes local_us chat_us settled_us".split()
@@ -104,7 +107,7 @@ for t in sorted(check.read(traces/"final.jsonl.gz"),key=lambda r:r["id"]):
         rows.append([i,pos,c["raw"],c["start"],c["end"],c["op"],c["value"],c["source"],
                      *(["standard search"]+[""]*6 if single else [op,value,source,order,limits,preview,denied]),
                      *[int(pos in s[i]["accepted"]) for s in runs.values()],result])
-table("clauses.tsv","id n original start end intent oracle source op payload data order constraints preview denied base locked retest disposition".split(),rows)
+table("clauses.tsv","id n original start end intent oracle source op payload data order constraints preview denied base locked post retest disposition".split(),rows)
 for name,scores in runs.items():
     for label,ids in [("main",main),("control",controls)]:
         print(name,label,Counter(r["category"] if r["status"]=="PASS" else "FAIL" for r in [scores[i] for i in ids]),
