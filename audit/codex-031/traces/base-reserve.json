@@ -1,0 +1,20 @@
+{
+  "revision": "edcd4fc777dcc82acc9f52b2c991f918925e2f29",
+  "production": "d6546f2071cad478b4cc4860604f6540dc20a4d1",
+  "instrument": "8484b1f01dad4829aad75965583f9fb84accddba",
+  "source": "base-reserve.jsonl",
+  "raw": "dfedb5d0b34a6b40669aef9ff5455b80adda646a4e4e42e423b6434328c0f83a",
+  "gzip": "3ca0c0e59b5863fd4ca0574689a4e14af26256e088c9753fb33d15dcccca4718",
+  "log_sha256": "6043b7ef7f1cc2147a64f982772a3e8a845ee8f8f83bb669dcea50bf4bad20d1",
+  "build": "BUILD SUCCESSFUL in 1m 23s",
+  "count": 6,
+  "turns": 6,
+  "check_failures": [
+    "10a",
+    "10b",
+    "11a",
+    "12a",
+    "11b",
+    "12b"
+  ]
+}
