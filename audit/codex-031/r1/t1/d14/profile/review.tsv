@@ -1,0 +1,73 @@
+series	N	diff	historyDiff	mainB	metric	missingA	missingB	p50A	p50B	p95A	p95B	limit	status	rankA	rankB	readB	maxGapB	bracketB	threadsB
+cold-main-failed	30	0	0	0	local	0	0	3330	4373	5097	7075	15097	ok	cold-main-failed-08	cold-main-failed-02	742	1124	turn -> entry	17->13
+cold-main-failed	30	0	0	0	final	0	0	10231	11554	15181	21209	25181	ok	cold-main-failed-08	cold-main-failed-24	691	9312	model -> io/validation	23->24
+cold-main-hold	30	0	0	0	local	30	30	None	None	None	None	-	NA	-	-	-	-	-	-
+cold-main-hold	30	0	0	0	final	0	0	17507	17708	27205	27412	37205	ok	cold-main-hold-15	cold-main-hold-15	413	5891	io/recovery -> io/mode	24->24
+cold-main-local	30	0	0	0	local	0	0	2431	3439	23894	4581	33894	ok	cold-main-local-00	cold-main-local-06	163	1016	io/recovery -> localOffer/USER	23->13
+cold-main-local	30	0	0	0	final	0	0	2431	3439	23894	4581	33894	ok	cold-main-local-00	cold-main-local-06	163	1016	io/recovery -> localOffer/USER	23->13
+cold-main-mix	30	0	0	0	local	0	0	2729	3631	3734	5599	13734	ok	cold-main-mix-03	cold-main-mix-23	193	3273	turn -> entry	17->13
+cold-main-mix	30	0	0	0	final	0	0	2729	3631	3734	5599	13734	ok	cold-main-mix-03	cold-main-mix-23	193	3273	turn -> entry	17->13
+cold-main-project	30	0	0	0	local	0	0	3226	4332	9269	6500	19269	ok	cold-main-project-27	cold-main-project-27	3497	1021	io/recovery -> io/recovery	23->23
+cold-main-project	30	0	0	0	final	0	0	66554	65873	106379	101816	127654.8	ok	cold-main-project-28	cold-main-project-11	2428	6685	sql -> io/validation	27->24
+cold-main-reply	30	0	0	0	local	0	0	2754	3327	8516	4736	18516	ok	cold-main-reply-29	cold-main-reply-06	350	1008	io/recovery -> localOffer/CHAT	23->13
+cold-main-reply	30	0	0	0	final	0	0	5618	9232	12874	12816	22874	ok	cold-main-reply-03	cold-main-reply-04	552	2285	user -> io/scope	13->34
+cold-worker-failed	30	0	0	0	local	0	0	2745	3798	5424	12613	15424	ok	cold-worker-failed-00	cold-worker-failed-02	913	9056	io/recovery -> localOffer/USER	24->13
+cold-worker-failed	30	0	0	0	final	0	0	9420	11165	14894	27833	24894	FAIL	cold-worker-failed-27	cold-worker-failed-08	541	8347	io/recovery -> localOffer/SPEECH	36->13
+cold-worker-hold	30	0	0	0	local	30	30	None	None	None	None	-	NA	-	-	-	-	-	-
+cold-worker-hold	30	0	0	0	final	0	0	16545	16278	24673	26964	34673	ok	cold-worker-hold-27	cold-worker-hold-18	665	4827	chat -> sql	13->28
+cold-worker-local	30	0	0	0	local	0	0	1777	2850	3106	4257	13106	ok	cold-worker-local-24	cold-worker-local-06	143	1007	io/recovery -> localOffer/USER	34->13
+cold-worker-local	30	0	0	0	final	0	0	1777	2850	3106	4257	13106	ok	cold-worker-local-24	cold-worker-local-06	143	1007	io/recovery -> localOffer/USER	34->13
+cold-worker-mix	30	0	0	0	local	0	0	2007	3074	5618	3680	15618	ok	cold-worker-mix-22	cold-worker-mix-17	267	1267	io/recovery -> localOffer/USER	24->13
+cold-worker-mix	30	0	0	0	final	0	0	2007	3074	5618	3680	15618	ok	cold-worker-mix-22	cold-worker-mix-17	267	1267	io/recovery -> localOffer/USER	24->13
+cold-worker-project	30	0	0	0	local	0	0	2598	3363	4569	6542	14569	ok	cold-worker-project-08	cold-worker-project-00	3113	1207	io/recovery -> localOffer/USER	36->13
+cold-worker-project	30	0	0	0	final	0	0	63037	70377	81104	97864	97324.8	FAIL	cold-worker-project-13	cold-worker-project-19	2832	10026	processing -> sql	13->28
+cold-worker-reply	30	0	0	0	local	0	0	2229	3006	3974	7423	13974	ok	cold-worker-reply-27	cold-worker-reply-24	279	3464	io/recovery -> localOffer/USER	23->13
+cold-worker-reply	30	0	0	0	final	0	0	3690	6438	5233	11965	15233	ok	cold-worker-reply-27	cold-worker-reply-14	336	4167	io/recovery -> localOffer/CHAT	24->13
+hot-main-failed	30	0	0	0	local	0	0	3708	4543	6790	9811	16790	ok	hot-main-failed-04	hot-main-failed-05	906	3689	turn -> entry	17->13
+hot-main-failed	30	0	0	0	final	0	0	9520	10774	14093	19454	24093	ok	hot-main-failed-06	hot-main-failed-28	914	2843	entry -> io/scope	13->23
+hot-main-hold	30	0	0	0	local	30	30	None	None	None	None	-	NA	-	-	-	-	-	-
+hot-main-hold	30	0	0	0	final	0	0	19995	18522	29852	31090	39852	ok	hot-main-hold-09	hot-main-hold-00	1184	6477	io/recovery -> io/validation	22->22
+hot-main-local	30	0	0	0	local	0	0	2685	4202	4075	6590	14075	ok	hot-main-local-04	hot-main-local-09	268	2797	turn -> entry	17->13
+hot-main-local	30	0	0	0	final	0	0	2685	4202	4075	6590	14075	ok	hot-main-local-04	hot-main-local-09	268	2797	turn -> entry	17->13
+hot-main-mix	30	0	0	0	local	0	0	3021	4170	5331	6605	15331	ok	hot-main-mix-01	hot-main-mix-05	583	1214	entry -> io/scope	13->24
+hot-main-mix	30	0	0	0	final	0	0	3021	4170	5331	6605	15331	ok	hot-main-mix-01	hot-main-mix-05	583	1214	entry -> io/scope	13->24
+hot-main-project	30	0	0	0	local	0	0	3910	5550	9544	7867	19544	ok	hot-main-project-15	hot-main-project-11	3394	2163	io/file.readText() -> io/marker(c).exists()	36->36
+hot-main-project	30	0	0	0	final	0	0	73894	81103	114417	127590	137300.4	ok	hot-main-project-01	hot-main-project-00	6047	4945	sql -> io/recovery	27->24
+hot-main-reply	30	0	0	0	local	0	0	3108	4686	5005	8880	15005	ok	hot-main-reply-03	hot-main-reply-04	617	4742	turn -> entry	17->13
+hot-main-reply	30	0	0	0	final	0	0	5767	10354	8123	18439	18123	FAIL	hot-main-reply-04	hot-main-reply-17	365	3878	io/recovery -> localOffer/USER	34->13
+hot-worker-failed	30	0	0	0	local	0	0	3259	4515	13066	9155	23066	ok	hot-worker-failed-09	hot-worker-failed-18	470	2151	io/validation -> io/marker(c).exists()	34->34
+hot-worker-failed	30	0	0	0	final	0	0	8799	11869	24555	21587	34555	ok	hot-worker-failed-09	hot-worker-failed-23	919	4160	sql -> io/recovery	30->22
+hot-worker-hold	30	0	0	0	local	30	30	None	None	None	None	-	NA	-	-	-	-	-	-
+hot-worker-hold	30	0	0	0	final	0	0	17541	17842	24261	38439	34261	FAIL	hot-worker-hold-17	hot-worker-hold-04	937	11807	sql -> update	26->13
+hot-worker-local	30	0	0	0	local	0	0	1955	3084	3106	5574	13106	ok	hot-worker-local-10	hot-worker-local-00	414	1057	io/recovery -> localOffer/CHAT	24->13
+hot-worker-local	30	0	0	0	final	0	0	1955	3084	3106	5574	13106	ok	hot-worker-local-10	hot-worker-local-00	414	1057	io/recovery -> localOffer/CHAT	24->13
+hot-worker-mix	30	0	0	0	local	0	0	2721	3687	6318	7784	16318	ok	hot-worker-mix-16	hot-worker-mix-13	648	2434	entry -> io/scope	36->36
+hot-worker-mix	30	0	0	0	final	0	0	2721	3687	6318	7784	16318	ok	hot-worker-mix-16	hot-worker-mix-13	648	2434	entry -> io/scope	36->36
+hot-worker-project	30	0	0	0	local	0	0	2960	4237	16358	9464	26358	ok	hot-worker-project-26	hot-worker-project-02	8183	2417	io/recovery -> io/recovery	22->22
+hot-worker-project	30	0	0	0	final	0	0	81222	83837	114695	116960	137634.0	ok	hot-worker-project-29	hot-worker-project-02	8183	7233	io/recovery -> io/validation	36->36
+hot-worker-reply	30	0	0	0	local	0	0	2628	4069	6236	5725	16236	ok	hot-worker-reply-23	hot-worker-reply-04	578	1300	io/recovery -> io/recovery	23->23
+hot-worker-reply	30	0	0	0	final	0	0	4135	7610	7701	12698	17701	ok	hot-worker-reply-02	hot-worker-reply-29	607	5077	io/recovery -> localOffer/USER	34->13
+warmup-main-failed	3	0	0	0	local	0	0	5325	9937	6916	14513	16916	ok	warmup-main-failed-00	warmup-main-failed-01	1858	4594	io/file.readText() -> io/marker(c).exists()	34->34
+warmup-main-failed	3	0	0	0	final	0	0	12515	27109	40240	50765	50240	FAIL	warmup-main-failed-00	warmup-main-failed-00	1756	34364	model -> io/validation	22->23
+warmup-main-hold	3	0	0	0	local	3	3	None	None	None	None	-	NA	-	-	-	-	-	-
+warmup-main-hold	3	0	0	0	final	0	0	29030	26587	42448	61403	52448	FAIL	warmup-main-hold-00	warmup-main-hold-00	1902	20434	io/recovery -> io/scope	24->24
+warmup-main-local	3	0	0	0	local	0	0	3289	6693	9689	12259	19689	ok	warmup-main-local-00	warmup-main-local-00	1178	2029	io/recovery -> io/recovery	23->23
+warmup-main-local	3	0	0	0	final	0	0	3289	6693	9689	12259	19689	ok	warmup-main-local-00	warmup-main-local-00	1178	2029	io/recovery -> io/recovery	23->23
+warmup-main-mix	3	0	0	0	local	0	0	5186	7026	10281	12821	20281	ok	warmup-main-mix-00	warmup-main-mix-00	1509	3930	node -> local	23->23
+warmup-main-mix	3	0	0	0	final	0	0	5186	7026	10281	12821	20281	ok	warmup-main-mix-00	warmup-main-mix-00	1509	3930	node -> local	23->23
+warmup-main-project	3	0	0	0	local	0	0	6052	7504	6961	8427	16961	ok	warmup-main-project-01	warmup-main-project-00	7151	1390	io/recovery -> io/recovery	24->24
+warmup-main-project	3	0	0	0	final	0	0	130767	143622	150477	270474	180572.4	FAIL	warmup-main-project-00	warmup-main-project-00	7151	23709	io/validation -> io/marker(c).exists()	24->24
+warmup-main-reply	3	0	0	0	local	0	0	4094	7164	4765	9130	14765	ok	warmup-main-reply-01	warmup-main-reply-00	1013	2727	io/recovery -> io/recovery	24->24
+warmup-main-reply	3	0	0	0	final	0	0	7728	14199	8140	20543	18140	FAIL	warmup-main-reply-01	warmup-main-reply-00	1013	7692	tts -> settled	13->17
+warmup-worker-failed	3	0	0	0	local	0	0	4079	9170	5407	11048	15407	ok	warmup-worker-failed-00	warmup-worker-failed-01	1424	4564	io/recovery -> io/recovery	34->34
+warmup-worker-failed	3	0	0	0	final	0	0	11890	18525	11961	20089	21961	ok	warmup-worker-failed-00	warmup-worker-failed-00	1371	2173	sql -> io/recovery	27->34
+warmup-worker-hold	3	0	0	0	local	3	3	None	None	None	None	-	NA	-	-	-	-	-	-
+warmup-worker-hold	3	0	0	0	final	0	0	29332	31613	155435	214628	186522.0	FAIL	warmup-worker-hold-00	warmup-worker-hold-00	2981	59247	io/recovery -> io/mode	23->23
+warmup-worker-local	3	0	0	0	local	0	0	3677	6344	3865	6695	13865	ok	warmup-worker-local-01	warmup-worker-local-02	402	2314	io/recovery -> io/recovery	24->24
+warmup-worker-local	3	0	0	0	final	0	0	3677	6344	3865	6695	13865	ok	warmup-worker-local-01	warmup-worker-local-02	402	2314	io/recovery -> io/recovery	24->24
+warmup-worker-mix	3	0	0	0	local	0	0	6248	5972	87082	268728	104498.4	FAIL	warmup-worker-mix-00	warmup-worker-mix-00	5386	59833	io/recovery -> io/recovery	23->23
+warmup-worker-mix	3	0	0	0	final	0	0	6248	5972	87082	268728	104498.4	FAIL	warmup-worker-mix-00	warmup-worker-mix-00	5386	59833	io/recovery -> io/recovery	23->23
+warmup-worker-project	3	0	0	0	local	0	0	15505	11254	47815	72595	57815	FAIL	warmup-worker-project-00	warmup-worker-project-00	14027	46543	io/recovery -> io/recovery	23->23
+warmup-worker-project	3	0	0	0	final	0	0	155970	169704	956797	1238681	1148156.4	FAIL	warmup-worker-project-00	warmup-worker-project-00	14027	491120	io/mode -> sql	23->28
+warmup-worker-reply	3	0	0	0	local	0	0	6422	8109	9301	16260	19301	ok	warmup-worker-reply-00	warmup-worker-reply-00	1647	9174	io/recovery -> io/recovery	24->24
+warmup-worker-reply	3	0	0	0	final	0	0	9614	15377	15133	23164	25133	ok	warmup-worker-reply-00	warmup-worker-reply-00	1647	9174	io/recovery -> io/recovery	24->24

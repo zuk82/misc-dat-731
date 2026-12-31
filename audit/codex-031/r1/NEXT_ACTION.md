@@ -94,3 +94,7 @@ Parent lokal/remote 28cc05297a350beb4f3dd01b8697ed88a9a69cda. t1/d14/PROTOCOL.sh
 ## 2026-12-31T18:27:32Z · D14 · Pasang observer juga pada baris berindentasi
 
 Parent lokal/remote 7101fa1809562ae88adea7826069cbb7c63cd44a. t1/d14/RUN.sha256 SHA-256 a55861d6a988f15eb4c25d4b1db58ba0551eb037e1b013a10c22095c8a60db19. Profil pertama tidak mencapai satu episode. Lihat attempts.md. Classpath tetap, ulang series.sh profile ke dua keluaran kosong. Belum ada perubahan produksi. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.
+
+## 2026-12-31T18:31:29Z · D14 · Pisahkan waktu antre Main dari alokasi validasi pada 756 pasangan
+
+Parent lokal/remote 0db6f4d1484074beb20421aa88b60d3c0abfb6c4. t1/d14/PROFILE.sha256 SHA-256 dbba41d6955fd7b4fc3793252b5e2294c4f51a95b4e3860a1d4beddc74377197. Profil lengkap A vs pohon 993f517. Lihat DIAGNOSIS.md. D14 masih gagal. Tunggu classpath 993f517 lalu bash audit/codex-031/r1/t1/d14/series.sh trial "$TREE_993" "$TEMP_993" "$TEMP_B" "$OUT_BARU". Hanya salinan, belum ada koreksi produk. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.
