@@ -227,7 +227,17 @@ new_r4 = {"app\tcom.example.asu.chat.Outer30Test\t"+row.split("\t")[1]
           for row in r4_plan.decode().splitlines()[1:] if not row.startswith("R4-34\t")}
 new_r4.update("app\tcom.example.asu.chat.WriterFence30Test\t"+method for method in (
     "twoHelpersOneThread","finalizerThrowsBeforeAndAfter","failureBetweenConflictAndAwait"))
-prior85 = [entry for entry in identities if entry not in new_r4]
+# Verify the complete #86 identity digest before applying the older gates.
+new31 = {"app\tcom.example.asu.chat.Challenge31Test\t"+m for m in ("development","controls","reserved")}
+new31.update("app\tcom.example.asu.chat.Conversation31Test\t"+m for m in (
+    "oneQueryTwoLinksAndResume","profileCannotInheritChoice","singleUseChoice",
+    "revokeBetweenRecipients","unsolicitedPlanIsNotAuthority","ambiguousMethodAndOrder"))
+prior86 = [entry for entry in identities if entry not in new31]
+digest86 = hashlib.sha256("\n".join(sorted(prior86)).encode()).hexdigest()
+if any(identities.count(case)!=1 for case in new31) or len(prior86)!=3161 or digest86!="7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de":
+    raise SystemExit("WO31 controls or CI86 identities changed "+digest86)
+print("JUNIT CI86",len(prior86),digest86,"WO31",len(new31))
+prior85 = [entry for entry in prior86 if entry not in new_r4]
 digest85 = hashlib.sha256("\n".join(sorted(prior85)).encode()).hexdigest()
 if len(new_r4)!=59 or any(identities.count(case)!=1 for case in new_r4) or len(prior85)!=3102 or digest85!="3a1d7f319322a69bb28832cf67103e60ba0fd1251b5c93d15570775dd819e862":
     raise SystemExit("WO30-R4 controls or CI85 identities changed "+digest85)
