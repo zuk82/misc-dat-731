@@ -62,3 +62,6 @@ Parent 4056a7f lokal/remote. 93/94 tests, Review005Test.offlineReviewAndRecentCh
 
 ## T1 retest klik • 0a16ae5452d67ae6a9108d5e33dda596b3b686ef lokal/remote
 t1/kirim/REVIEW.sha256 d31ad5dabdc14dbf1e1e67211cb411969dcc6ee6b6701ab7a23f87ad07b8291b. click.sh click3 dan clickscore.py 8/8, Review005Test 1/1 via SKIP=1 bash audit/codex-030/r4/run.sh review Review005Test setelah kelas tes tersedia. Rollback terisolasi 4056a7f lulus R4 56 dan writer 3. CH31 pertama 69 ID. D14 aktif dari 0a16ae5, bash $RUNNER_TEMP/h/t1/relay/pair.sh /workspace/scratch/A /workspace/scratch/base. Berikutnya local.sh regression, build-local.py. CI/T2 HOLD.
+
+## D14 FAIL • sumber 0a16ae5452d67ae6a9108d5e33dda596b3b686ef, parent local/remote 47afccea56958764180ad86a58cb52662af9547d
+t1/kirim/D14.sha256 785208d4ae96678f422e9a51cd9e44c24fd17dc9310eae0824e99af9dbd7d090. python3 -B audit/codex-031/r1/pair.py audit/codex-031/r1/t1/kirim/d14/{base,t1}.jsonl.gz. Dua lengan 756 termasuk 36 pemanasan, 1512 penanda. 720 setara tanpa perubahan keluaran, file Main 15300 ke 0 tetapi total 78600 ke 82800. p95 akhir cold-main-project 109175 ke 134559 us dan hot-main-reply 10702 ke 22172 us melebihi ambang. 31-16 gagal. Regresi penuh dimulai. CI/T2 HOLD, D01 parsial.
