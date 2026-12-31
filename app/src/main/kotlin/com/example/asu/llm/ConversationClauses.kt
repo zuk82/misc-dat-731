@@ -121,6 +121,10 @@ internal object ConversationClauses {
         append(raw.length)
         if (tasks.size !in 2..3 || tasks.none { it.op == Op.CALC || it.op == Op.DEPENDENT }) return null
         val hasWeb = tasks.any { it.op == Op.WEB }
+        // A local pilot must not replace a richer legacy plan with a generic hold.
+        // Keep its device guards, corrections and scoped privacy constraints intact.
+        if (!hasWeb && (original.tasks.any { it.op !in setOf(Op.CALC, Op.NOTE, Op.OTHER) } ||
+            original.methods.any { it.choice == MethodScope.Choice.PRIVACY })) return null
         if (tasks.any { it.op == Op.OTHER } && !hold && !hasWeb) return null
         if (tasks.count { it.op == Op.WEB } > 1 || tasks.any { it.op == Op.OTHER }) hold = true
         return original.copy(tasks=tasks,spans=spans,planOnly=hold || plan)
