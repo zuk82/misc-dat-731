@@ -1,0 +1,61 @@
+2026-12-31T02:31:33Z
+ASU-031-C4-8484 | ASU-031-KLAUSA-18 | LOCAL_CANDIDATE_UNAVAILABLE
+Awal /workspace/misc-dat-731 HEAD work 16182d3. Satu worktree. Status, staged, unstaged, untracked, stash, commit lokal di luar remote dan fsck unreachable kosong. Tidak ada ref86, proof31, base1.log, base1.jsonl atau proses Gradle aktif.
+Cache yang ada sebelum pengukuran: /workspace/.gradle (1,3 GiB), Android SDK 34 dan Temurin 17.0.19. Hanya ada test-results lama di discovery, bukan hasil Chat. Tidak menyalin output atau kunci checkout awal.
+Draft PR #1 open, base development/executor2-stage-e ff72f5430b54ae04cef0d6751fea69ad28ed83d6. Trigger manual saja. CI WO-031 NOT_EXECUTED.
+8484b1f01dad4829aad75965583f9fb84accddba	refs/heads/codex/asu-takeover-001
+16182d3eb13f8f624b888010059ce021ef139f11	refs/heads/main
+8484b1f01dad4829aad75965583f9fb84accddba	refs/pull/1/head
+worktree /workspace/misc-dat-731
+HEAD 16182d3eb13f8f624b888010059ce021ef139f11
+branch refs/heads/work
+
+worktree /workspace/ref86
+HEAD edcd4fc777dcc82acc9f52b2c991f918925e2f29
+detached
+
+worktree /workspace/wo31
+HEAD 8484b1f01dad4829aad75965583f9fb84accddba
+branch refs/heads/codex/asu-takeover-001
+
+A	app/src/test/kotlin/com/example/asu/chat/Challenge31Test.kt
+A	app/src/test/resources/challenge31.jsonl
+A	audit/codex-031/DIAGNOSIS.md
+A	audit/codex-031/FREEZE.md
+A	audit/codex-031/FREEZE.sha256
+A	audit/codex-031/INSTRUMENT.sha256
+A	audit/codex-031/NEXT_ACTION.md
+A	audit/codex-031/check.py
+A	audit/codex-031/preflight.txt
+A	audit/codex-031/run.sh
+d6546f2071cad478b4cc4860604f6540dc20a4d1
+d6546f2071cad478b4cc4860604f6540dc20a4d1
+728ceab9aa5dd0f0e8a1ec31b315b8dd5dbbeda8f8f30fa22b59d7b78da99adb  audit/codex-031/FREEZE.sha256
+a0b4dec23ec35d4cc631c8d3a1a3390a0f6e411bdaa41befb28d74580a032824  audit/codex-031/INSTRUMENT.sha256
+edcd4fc777dcc82acc9f52b2c991f918925e2f29
+audit/codex-031/FREEZE.md: OK
+audit/codex-031/preflight.txt: OK
+app/src/test/resources/challenge31.jsonl: OK
+app/src/test/kotlin/com/example/asu/chat/Challenge31Test.kt: OK
+audit/codex-031/check.py: OK
+audit/codex-031/run.sh: OK
+audit/codex-031/DIAGNOSIS.md: OK
+8484b1f01dad4829aad75965583f9fb84accddba
+audit/codex-031/FREEZE.md: OK
+audit/codex-031/preflight.txt: OK
+app/src/test/resources/challenge31.jsonl: OK
+app/src/test/kotlin/com/example/asu/chat/Challenge31Test.kt: OK
+audit/codex-031/check.py: OK
+audit/codex-031/run.sh: OK
+audit/codex-031/DIAGNOSIS.md: OK
+Restaurasi pembanding dengan git archive 8484b1f app/src/test/kotlin/com/example/asu/chat/Challenge31Test.kt app/src/test/resources/challenge31.jsonl audit/codex-031
+/workspace/proof31/deps/asu-test-repo/org/json/json/20240303/json-20240303.jar: OK
+android-all-instrumented-13-robolectric-9030017-i7.jar: OK
+android-all-instrumented-15-robolectric-12650502-i7.jar: OK
+android-all-instrumented-10-robolectric-5803371-i7.jar: OK
+android-all-instrumented-14-robolectric-10818077-i7.jar: OK
+openjdk version "17.0.19" 2026-04-21
+OpenJDK Runtime Environment Temurin-17.0.19+10 (build 17.0.19+10)
+OpenJDK 64-Bit Server VM Temurin-17.0.19+10 (build 17.0.19+10, mixed mode, sharing)
+Gradle 8.7, SDK 34, 3 workers, 5 GiB in-process, JDK 17, 4 CPU / 16 GiB
+cd /workspace/ref86 && bash audit/codex-031/run.sh dev /workspace/proof31/base-c4-dev.jsonl

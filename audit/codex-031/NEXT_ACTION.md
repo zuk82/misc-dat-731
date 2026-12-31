@@ -7,3 +7,7 @@ Manifest FREEZE.sha256 · 728ceab9aa5dd0f0e8a1ec31b315b8dd5dbbeda8f8f30fa22b59d7
 ## 2026-12-31T01:58:55Z · Pasang instrumen Chat produksi dan pemeriksa mandiri
 HEAD 483f8df527660ab3adede07f3cc115fb14564398 · remote acbcd96c846daf6ac4246130e0651a4d86396069 · CI NOT_EXECUTED · Belum ada perubahan produksi. Percobaan lint kedua dihentikan untuk menghindari dua kompilasi di worktree sama. Dependensi lint tersedia via proksi. Pengukuran aktif base1.log di ref86. Berikutnya python3 -B audit/codex-031/check.py /workspace/proof31/base1.jsonl bila 63 baris lengkap. Lint diulang berurutan.
 Manifest INSTRUMENT.sha256 · a0b4dec23ec35d4cc631c8d3a1a3390a0f6e411bdaa41befb28d74580a032824 · log Cloud /workspace/proof31.
+
+## 2026-12-31T02:31:35Z · ASU-031-C4-8484 · Pemulihan C4
+
+LOCAL_CANDIDATE_UNAVAILABLE. [Inventaris dan integritas](recovery.txt) · SHA-256 e7b98cb390fdf719072a4835a1bde50e8ec0a263c88b265dee31e6a748b51596. HEAD dan remote kerja 8484b1f01dad4829aad75965583f9fb84accddba, Draft #1. Produksi #86 edcd4fc777dcc82acc9f52b2c991f918925e2f29 dipertahankan di /workspace/ref86, instrumen warisan 8484b1f. Cache Gradle, SDK dan JDK dipakai ulang. Proses dev aktif di ref86, log /workspace/proof31/base-c4-dev.log. Setelah sukses periksa 63 baris dan jalankan python3 -B audit/codex-031/check.py /workspace/proof31/base-c4-dev.jsonl. Sisihan tetap terkunci. CI NOT_EXECUTED.
