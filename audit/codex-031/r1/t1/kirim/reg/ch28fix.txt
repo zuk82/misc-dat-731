@@ -1,0 +1,3 @@
+Picked up JAVA_TOOL_OPTIONS: -Drobolectric.usePreinstrumentedJars=false
+CH28	U	true	1	1141	1	2	1	0	1	false	16	1031	6274
+STATUS uncertain 1 0 0

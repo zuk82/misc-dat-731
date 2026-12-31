@@ -18,17 +18,18 @@ internal class LocalDelivery(
     private val current: () -> Boolean
 ) {
     @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
-    suspend fun send(channel: LocalChannel, text: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun send(channel: LocalChannel, text: String): Boolean {
         val job = currentCoroutineContext()[Job]!!
         job.ensureActive()
-        if (!window.current() || !current()) return@withContext false
-        val offer = window.arm() ?: return@withContext false
+        // Resume the caller before entering Main.immediate. Only persistent validation needs IO.
+        if (!withContext(Dispatchers.IO) { window.current() && current() }) return false
+        val offer = window.arm() ?: return false
         val payload = AtomicReference(text)
         val cancel = job.invokeOnCompletion(onCancelling = true, invokeImmediately = true) {
             offer.close()
             payload.set(null)
         }
-        try {
+        return try {
             withContext(Dispatchers.Main.immediate) {
                 val thread = Thread.currentThread()
                 var received = false

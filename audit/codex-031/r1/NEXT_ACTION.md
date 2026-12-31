@@ -65,3 +65,6 @@ t1/kirim/REVIEW.sha256 d31ad5dabdc14dbf1e1e67211cb411969dcc6ee6b6701ab7a23f87ad0
 
 ## D14 FAIL • sumber 0a16ae5452d67ae6a9108d5e33dda596b3b686ef, parent local/remote 47afccea56958764180ad86a58cb52662af9547d
 t1/kirim/D14.sha256 785208d4ae96678f422e9a51cd9e44c24fd17dc9310eae0824e99af9dbd7d090. python3 -B audit/codex-031/r1/pair.py audit/codex-031/r1/t1/kirim/d14/{base,t1}.jsonl.gz. Dua lengan 756 termasuk 36 pemanasan, 1512 penanda. 720 setara tanpa perubahan keluaran, file Main 15300 ke 0 tetapi total 78600 ke 82800. p95 akhir cold-main-project 109175 ke 134559 us dan hot-main-reply 10702 ke 22172 us melebihi ambang. 31-16 gagal. Regresi penuh dimulai. CI/T2 HOLD, D01 parsial.
+
+## T1 CH28 • parent 8d86a01afc3da4855ec4c7195cf4bd76dae09685 lokal/remote
+Kontrol ulang hak 22/22, P4 2/2 dan transport 9/9. Partisi isolated selesai, remaining dihentikan setelah dua stack pada Challenge28Test.uncertain, runBlocking Main. Batasi IO ke validasi, kembali ke pemanggil sebelum Main.immediate, tetap CAS epoch dan Job. Overlay kelas LocalDelivery memperbaiki uncertain 1/1, belum lulus penuh. CH28.sha256 971461bffb7251ff21623bf5ac599f8d8f88c6f2625c4caf0301dcf7344beea0. Lanjut classpath dan uji ulang kontrol, D14 dan remaining, gunakan XML isolated yang sah bila setara. CI/T2 HOLD.
