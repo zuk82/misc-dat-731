@@ -314,14 +314,15 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     private fun sendMessage(text: String) {
-        if (isAiProcessing) {
+        if (isAiProcessing || activeAiJob?.isActive == true) {
             Toast.makeText(this, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
             return
         }
         dismissModeActivation()
         findViewById<EditText>(R.id.etMessage).setText("")
-        if (RecoveryTurn.parse(text) == null && draftController.handle(text, this, this)) return
         activeAiJob = lifecycleScope.launch {
+            if (RecoveryTurn.parse(text) == null &&
+                draftController.handle(text, this@ChatActivity, this@ChatActivity)) return@launch
             orchestrator.handleMessage(text, applicationContext, this@ChatActivity)
         }
     }

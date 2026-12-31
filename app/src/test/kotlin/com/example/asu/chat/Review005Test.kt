@@ -32,7 +32,7 @@ class Review005Test {
             val pkg = "com.whatsapp"
             val command = "Siapkan pesan WhatsApp untuk +12025550101, isinya sudah & 😀"
             val host = shadowOf(activity)
-            fun handle(text:String) = assertTrue(controller.handle(text,activity,activity))
+            fun handle(text:String) = assertTrue(kotlinx.coroutines.runBlocking { controller.handle(text,activity,activity) })
             fun button(which:Int) = ShadowAlertDialog.getLatestAlertDialog().getButton(which).performClick()
             handle(command)
             assertTrue(messages.last().contains("tidak tersedia"))

@@ -100,6 +100,7 @@ interface ChatOrchestratorListener {
         when (channel) {
             LocalChannel.USER -> onUserMessageAdded(text)
             LocalChannel.CHAT -> onAiMessageAdded(text)
+            LocalChannel.UPDATE -> onAiMessageUpdated(text)
             LocalChannel.SPEECH -> onSpeechRequested(text)
         }
         return true
@@ -3690,13 +3691,13 @@ class AsuChatOrchestrator(
             } else ""
 
             val fullText = attribution + brainResponse.content
-            withContext(Dispatchers.Main) {
-                if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))) {
-                    listener.onAiMessageUpdated(fullText)
-                    listener.onSpeechRequested(fullText)
-                }
-            }
-            if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit)))
+            val responseWindow = DeliveryAuthority.window() ?: return@withContext
+            fun stillAllowed() = currentTurn() &&
+                (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))
+            val response = LocalDelivery(responseWindow, listener, ::stillAllowed)
+            if (!response.send(LocalChannel.UPDATE, fullText)) return@withContext
+            if (!response.send(LocalChannel.SPEECH, fullText)) return@withContext
+            if (responseWindow.current() && stillAllowed())
                 persistConversationMessage("ai", fullText,outbound.exportable)
 
         } catch (cancelled: CancellationException) {

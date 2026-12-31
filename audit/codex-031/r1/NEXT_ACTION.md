@@ -41,3 +41,6 @@ Classpath R4 lokal T1 dan 2831849 sedang dibangun terpisah untuk D14. Sesudah se
 ## 2026-12-31T16:04:31Z · Reproduksi klik Kirim dan verifikasi izin serta biaya transport awal
 
 Parent lokal dan remote 7e79bd23b37bfbc9a403ff6c8bcddaa5400b7dea. t1/relay/INITIAL.sha256 SHA-256 73aaec8608e565076d35a6c75059fa3ca84da6b08bff633d4f5fd37f5fe2a61d. Di t1/relay, LOCK.md dan LOCK.sha256 mengunci klik dan pembanding. bash audit/codex-031/r1/t1/relay/click.sh before, lalu clickscore.py pada jejak. Activity lokal 10 operasi Main, Halo 15 dan draf 20 di kedua layar. P4 sah, 22/22 hak, 9/9 transport. P1b P2b tetap T2. P3 Chat parsial gagal cut, 27 peringatan CloseGuard awal. Classpath A, stack.sh, chat.sh, partial.sh dan extra.sh views aktif saat dicatat. Berikutnya lindungi klik, uji ulang dan ukur berpasangan. CI/T2 HOLD, Draft #1, D01 parsial, sisihan tertutup.
+
+## T1 WIP • ASU-031-T1-0F0F278
+Parent lokal/remote 0f0f2784d2c55e3ede26d78123a35b6058a90d47. INITIAL 73aaec8608e565076d35a6c75059fa3ca84da6b08bff633d4f5fd37f5fe2a61d, LOCK, SDK dan lima manifes cocok. Validasi klik dan jawaban dipindahkan ke IO. Belum lulus. Lanjut local.sh classpath, :discovery:bundleLibRuntimeToJarDebug dan bash audit/codex-031/r1/t1/relay/click.sh after. D01 parsial, sisihan tertutup, CI/T2 HOLD.

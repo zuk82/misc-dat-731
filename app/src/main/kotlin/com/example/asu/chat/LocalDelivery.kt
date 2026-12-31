@@ -8,7 +8,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
-enum class LocalChannel { USER, CHAT, SPEECH }
+enum class LocalChannel { USER, CHAT, UPDATE, SPEECH }
 
 /** A result is held by the sender until the synchronous Main recipient consumes it.
  * Each channel has a distinct validation and a distinct one-use capability. */

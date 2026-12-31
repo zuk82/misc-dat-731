@@ -670,7 +670,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun sendMessage(text: String, typed: Boolean = false) {
         if (!isAdded || view == null || !isResumed) return
-        if (isAiProcessing || consultingLocally) {
+        if (isAiProcessing || consultingLocally || activeAiJob?.isActive == true) {
             Toast.makeText(context, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
             return
         }
@@ -698,7 +698,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         consultingLocally = true
         activeAiJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
-                consultingLocally = withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
+                consultingLocally = !draftController.isPreview(text) &&
+                    withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
                 if (!readyForResult() || !isAdded || view == null) return@launch
                 if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return@launch
                 setVoiceState("Berpikir...")
