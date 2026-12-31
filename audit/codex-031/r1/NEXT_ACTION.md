@@ -68,3 +68,6 @@ t1/kirim/D14.sha256 785208d4ae96678f422e9a51cd9e44c24fd17dc9310eae0824e99af9dbd7
 
 ## T1 CH28 • parent 8d86a01afc3da4855ec4c7195cf4bd76dae09685 lokal/remote
 Kontrol ulang hak 22/22, P4 2/2 dan transport 9/9. Partisi isolated selesai, remaining dihentikan setelah dua stack pada Challenge28Test.uncertain, runBlocking Main. Batasi IO ke validasi, kembali ke pemanggil sebelum Main.immediate, tetap CAS epoch dan Job. Overlay kelas LocalDelivery memperbaiki uncertain 1/1, belum lulus penuh. CH28.sha256 971461bffb7251ff21623bf5ac599f8d8f88c6f2625c4caf0301dcf7344beea0. Lanjut classpath dan uji ulang kontrol, D14 dan remaining, gunakan XML isolated yang sah bila setara. CI/T2 HOLD.
+
+## D14 ulang setelah koreksi CH28 • 993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb lokal dan remote
+t1/kirim/RETEST.sha256 61fc90df797de6a8678d60df435fe749f99f059afb9ff86147e82feb100bfd6a. Keluaran terpisah di t1/kirim/993f517. Kirim 8/8, hak 22/22, net 9/9, P4 2/2. Ulang pair.sh pada dua RUNNER_TEMP baru, masing-masing 756 episode. Nol I/O Main teramati, hasil dan panggilan setara. D14 FAIL 5/24 kelompok akhir melampaui batas, 2/20 lokal tersedia melampaui batas. Regresi aktif melalui local.sh regression, selanjutnya build-local.py. CI/T2 HOLD, sisihan tertutup.

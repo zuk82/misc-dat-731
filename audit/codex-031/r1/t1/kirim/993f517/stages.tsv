@@ -1,0 +1,11 @@
+arm	episode	read_us	events_us
+2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	cold-worker-failed-25	500	[('turn', 27), ('entry', 455), ('chat', 5508), ('model', 15298), ('chat', 16561), ('settled', 18496)]
+2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	hot-main-failed-07	464	[('turn', 53), ('entry', 1123), ('chat', 9396), ('model', 15796), ('chat', 19534), ('settled', 23507)]
+2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	hot-main-reply-14	1109	[('turn', 179), ('entry', 2306), ('chat', 8506), ('settled', 10959), ('turn', 10996), ('entry', 12300), ('chat', 14664), ('settled', 16272)]
+2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	hot-worker-local-03	318	[('turn', 649), ('entry', 852), ('chat', 5860), ('settled', 6742)]
+2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	hot-worker-reply-05	609	[('turn', 27), ('entry', 169), ('chat', 7348), ('settled', 8475), ('turn', 8642), ('entry', 8702), ('chat', 10522), ('settled', 12495)]
+993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb	cold-worker-failed-05	2045	[('turn', 32), ('entry', 94), ('localTake', 10957), ('localTake', 12060), ('chat', 12061), ('localTake', 14232), ('model', 41457), ('localTake', 42250), ('chat', 42252), ('settled', 44349)]
+993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb	hot-main-failed-13	635	[('turn', 27), ('entry', 2426), ('localTake', 30486), ('localTake', 32964), ('chat', 32968), ('localTake', 34135), ('model', 43154), ('localTake', 44202), ('chat', 44209), ('settled', 50086)]
+993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb	hot-main-reply-08	628	[('turn', 62), ('entry', 3302), ('localTake', 64616), ('localTake', 68283), ('chat', 68287), ('localTake', 69445), ('settled', 70889), ('turn', 70919), ('entry', 71803), ('localTake', 72963), ('localTake', 74243), ('chat', 74246), ('settled', 76339)]
+993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb	hot-worker-local-12	224	[('turn', 35), ('entry', 75), ('localTake', 17552), ('localTake', 18725), ('chat', 18727), ('localTake', 19942), ('settled', 20682)]
+993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb	hot-worker-reply-04	594	[('turn', 68), ('entry', 207), ('localTake', 18634), ('localTake', 24496), ('chat', 24498), ('localTake', 25606), ('settled', 25936), ('turn', 25958), ('entry', 26043), ('localTake', 27903), ('localTake', 29082), ('chat', 29085), ('settled', 30612)]

@@ -1,0 +1,4 @@
+Picked up JAVA_TOOL_OPTIONS: -Drobolectric.usePreinstrumentedJars=false
+STATUS bank 1 0 0
+P4a ok {'local': 259014, 'final': 259014, 'end': 287562, 'mainFiles': 0, 'mainValid': 0, 'mainPrefs': 0, 'fileOps': 30, 'readUs': 3679, 'mainSql': 0, 'reads': 0, 'writes': 0, 'modelBytes': 0, 'entry': 1, 'model': 0, 'adapter': 0, 'web': 0, 'tts': 1, 'effect': 0, 'strict': 0}
+P4b ok {'local': None, 'final': None, 'end': 163161, 'mainFiles': 0, 'mainValid': 0, 'mainPrefs': 0, 'fileOps': 25, 'readUs': 5134, 'mainSql': 0, 'reads': 0, 'writes': 0, 'modelBytes': 0, 'entry': 1, 'model': 0, 'adapter': 0, 'web': 0, 'tts': 0, 'effect': 0, 'strict': 2}
