@@ -80,3 +80,9 @@ REG.sha256 2bf2dfc0bb6896b3c0fb4ae40c5d02560c7362256bc197c4206fd5778ae71839. CH3
 
 ## Saksi tambahan • 86d7f40dfe791fae621b01a85c75c3e35bc7da6f lokal/remote, produksi 993f517
 PRECLAIM.sha256 215b54e85495ce4b626b2525141b8b3e5978f0297d7c394b27c9fde3f1901f08. bash audit/codex-031/r1/t1/kirim/preclaim.sh setelah harness.sh dan checks.sh controls. Dua full-claimed 2/2 terbuka, admitted, latest=1 sebelum CAS, committed=1, closed dan latest=0 sesudah, nol replay. Skor awal tetap 34/36. Build berlangsung. CI/T2 HOLD.
+
+## T1_PARTIAL • parent lokal/remote fd0dd76409bebb7ccc2a7f3df2d23c2113b8b1b8
+
+[Engineering](ASU-WO031-R1-T1-Engineering.md) · [31](t1/kirim/31.tsv) · [D](t1/kirim/D.tsv) · [D14 akhir](t1/kirim/993f517/pair.tsv). Sumber 993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb. BUILD.sha256 9594dd2d25d6707efcf8ddb643d5c7d3701ebfdfe724aa845a91ccfe7c325d78. Empat ringkasan build ditambahkan eksplisit karena direktori build diabaikan Git. Build lokal via proxy Gradle berhasil, 268 Warning setara. APK hanya di Cloud, hash di Engineering. Tidak ada pengujian aktif.
+
+Kirim 8/8, P4 2/2, hak 22/22, transport 9/9, regresi 3172/3172, R4 56/56, writer 3/3. P3 UI 34/36 dan dua saksi tambahan terpisah. Dari akar jalankan python3 -B audit/codex-031/r1/pair.py audit/codex-031/r1/t1/kirim/993f517/{base,t1}.jsonl.gz. D14 dan 31-16 FAIL. Prioritas ukur antrean sebelum take hot-main-reply, lalu validasi IPC dan kepemilikan Android. D01 parsial. 31-14 belum disahkan. CI dan T2 HOLD, sisihan 32 pasangan tertutup, WO-032 HOLD, ACC-01 OFF, PR #1 Draft. Jangan menutup WO-031-R1.
