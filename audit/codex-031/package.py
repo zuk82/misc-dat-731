@@ -15,8 +15,8 @@ def approved(name):
     path = PurePosixPath(name)
     assert not path.is_absolute() and ".." not in path.parts and "\\" not in name
     assert all(not part.startswith(".") for part in path.parts)
-    assert path.suffix in (".py", ".md", ".txt", ".kt", ".tsv", ".json", ".jsonl",
-                           ".sh", ".sha256", ".gz", ".patch", ".gradle")
+    assert name == "audit/codex-030/r4/RunR4.java" or path.suffix in (".py", ".md", ".txt", ".kt", ".tsv", ".json", ".jsonl",
+                           ".sh", ".sha256", ".gz", ".patch", ".gradle"), name
     assert path.as_posix() == name
 
 def files(ref):
@@ -41,8 +41,9 @@ def files(ref):
 mode, path = sys.argv[1:]
 assert mode in ("build", "verify")
 if mode=="build":
+    payload = files(git("rev-parse","HEAD").decode().strip())
     with ZipFile(path,"x",ZIP_DEFLATED) as z:
-        for name,body in files(git("rev-parse","HEAD").decode().strip()).items():
+        for name,body in payload.items():
             z.writestr(name,body)
 with ZipFile(path) as z:
     names = z.namelist()

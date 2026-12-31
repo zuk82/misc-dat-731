@@ -32,7 +32,9 @@ def verify(name):
     if name.startswith(("base-", "first-")):
         assert ref == git("edcd4fc" if name.startswith("base-") else "fd73fa0")
     else:
-        assert meta["exit"] == 0
+        assert ref == git({"post":"4ba5f85", "final":"2831849"}[name])
+        assert git(ref+":app/src/test") == meta["tests"]
+        assert meta["exit"] == 0 and not meta["check_failures"]
     expected = {k for k,v in check.oracle.items() if "-" not in name or
                 (v["group"] == "reserve") == name.endswith("-reserve")}
     rows = check.read(path)
@@ -62,5 +64,7 @@ for manifest, digest in [("FREEZE", "728ceab9aa5dd0f0e8a1ec31b315b8dd5dbbeda8f8f
     path = root / (manifest+".sha256")
     assert sha(path.read_bytes()) == digest
     subprocess.run(["sha256sum", "-c", str(path)], check=True)
-for path in sorted(archive.glob("*.json")):
-    verify(path.stem)
+required = {"base-dev","base-reserve","first-dev","first-reserve","post","final"}
+assert {p.stem for p in archive.glob("*.json")} == required
+for name in sorted(required):
+    verify(name)

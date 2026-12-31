@@ -1,5 +1,16 @@
 # Checkpoint WO-031 · ASU-031-KLAUSA-18 · Draft #1
 
+## 2026-12-31T04:59:28Z · Estafet WO-031 · ASU-031-VALIDASI-4BA5
+
+**READY_FOR_INDEPENDENT_AUDIT_LOCAL** · 18/18 PASS lokal · CI **NOT_EXECUTED** · PR #1 Draft. Entri di bawah riwayat kerja bersifat historis.
+
+- [Laporan dan matriks](ASU-WO031-Engineering.md) · [Reproduksi serta penahanan pilot](REPRODUCE.md) · [Manifest](EVIDENCE.sha256) SHA-256 7756f76934e007a7f201d401ec217631332c56957a63835fa1a9491aa7872bbb.
+- Branch codex/asu-takeover-001. Acuan edcd4fc777dcc82acc9f52b2c991f918925e2f29. Sumber final 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d. Checkpoint regresi 0c1d689e74406f74fe645fcf03786156db5f2bea terverifikasi di GitHub. Koreksi pemilihan rute menutup lima kegagalan CH23 pada 4ba5f85.
+- 69 ID, 75 giliran. 16 penuh, 7 parsial dan 1 klarifikasi dalam 24 utama. Sisihan pertama 4/6, ulang 6/6. Regresi 3.172/3.172 termasuk 3.161 identitas lama. Build exit 0, lint lokal identik 0/268. APK LOCAL di /workspace/WO031, pemeriksaan host saja. Proses validasi selesai. Log asal Cloud /workspace/proof31/final*.log. Gunakan bukti Git saat disk tidak tersedia.
+- Langkah berikutnya untuk auditor dari akar checkout bersih, jalankan python3 -B audit/codex-031/verify-traces.py lalu bagian pemeriksaan rekaman di REPRODUCE.md. Jangan mengulang pembanding lama. CI, penerimaan dan WO-032 tetap keputusan Owner. Tidak ada perubahan main, workflow, release atau perangkat.
+
+## Riwayat kerja
+
 ## 2026-12-31T01:52:47Z · Bekukan CH31 dan oracle 18+6
 HEAD acbcd96c846daf6ac4246130e0651a4d86396069 · remote acbcd96c846daf6ac4246130e0651a4d86396069 · CI NOT_EXECUTED · Acuan edcd4fc terverifikasi. Lint acuan saat pembekuan (ref.log, kemudian gagal DNS), belum ada skenario dinilai. Berikutnya pasang harness dan jalankan dev di edcd4fc. Jangan buka reserve.
 Manifest FREEZE.sha256 · 728ceab9aa5dd0f0e8a1ec31b315b8dd5dbbeda8f8f30fa22b59d7b78da99adb · log Cloud /workspace/proof31.
