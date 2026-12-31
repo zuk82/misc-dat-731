@@ -71,3 +71,6 @@ Kontrol ulang hak 22/22, P4 2/2 dan transport 9/9. Partisi isolated selesai, rem
 
 ## D14 ulang setelah koreksi CH28 • 993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb lokal dan remote
 t1/kirim/RETEST.sha256 61fc90df797de6a8678d60df435fe749f99f059afb9ff86147e82feb100bfd6a. Keluaran terpisah di t1/kirim/993f517. Kirim 8/8, hak 22/22, net 9/9, P4 2/2. Ulang pair.sh pada dua RUNNER_TEMP baru, masing-masing 756 episode. Nol I/O Main teramati, hasil dan panggilan setara. D14 FAIL 5/24 kelompok akhir melampaui batas, 2/20 lokal tersedia melampaui batas. Regresi aktif melalui local.sh regression, selanjutnya build-local.py. CI/T2 HOLD, sisihan tertutup.
+
+## Penahanan 993f517 • parent 5da0ec03f6e084f4cc237f5ee1b5086030945bdc lokal/remote
+DISABLED.sha256 50277fef1684cdb45b4b9e77ed43e054fbe2aae307602de883f7bce2937fef24. bash audit/codex-031/rollback.sh 993f517. Setelah Disabled31Test lulus, Outer30Test belum terkompilasi. Lanjut dua perintah SKIP=1 dan pemeriksa dari skrip yang sama setelah kelas tersedia. R4 56/56, WriterFence 3/3. Partisi isolated berhasil, remaining aktif. CI/T2 HOLD.
