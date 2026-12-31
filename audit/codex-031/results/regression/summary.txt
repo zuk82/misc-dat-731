@@ -1,0 +1,33 @@
+LOCAL 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d · regression exit 0
+Thu Dec 31 04:24:40 UTC 2026
+Thu Dec 31 04:40:06 UTC 2026
+3172 unique methods 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+app isolated 3 suites 10 0 0 0
+app remaining 307 suites 2869 0 0 0
+discovery remaining 14 suites 293 0 0 0
+#86 3161 matched, missing 0 new 11
+BUILD SUCCESSFUL in 2m 25s
+BUILD SUCCESSFUL in 12m 59s
+CH24 candidate 48 of 48
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2879}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+JUNIT identities 3172 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+JUNIT CI86 3161 7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de WO31 11
+JUNIT CI85 3102 3a1d7f319322a69bb28832cf67103e60ba0fd1251b5c93d15570775dd819e862 R4 59
+CH20 decisions 60/60 including 30 held-out, no device effect inferred
+CH21 production Chat 60/60, local slots and mutation controls passed
+CH22 matched 54 frames, 26 controlled completions including 10 recovery cases
+CH23 matched 60 contracts including 12 partial recovery cases
+CH25 paired 32/32, forbidden body bytes 0 authorized body bytes 296
+CH26 11 internal contracts including partial recovery and mandatory method hold
+CH27 A-I matched, 8 adapter controls and 40 samples
+CH28 internal 27/27, recovery bytes at 8 entries 1682
+CH29 internal 27/27. Recovery and obligations peak bytes 525 1170
+CH30 internal 18/18, paired oracle including held-out cases
+CH30-R2 12/12 conditions, 6 pairs, 7 additional controls
+CH30-R3 8/8 conditions, 4 pairs, 13 additional controls
+Counter({('control', 'PASS'): 45, ('dev', 'PASS'): 18, ('reserve', 'PASS'): 6})
+56 traces, 56 complete
+regression 56 channel mismatches 0
+4b85e1c57cc7893ef1130037547d1072ccc8b4dfe1d57ae78d098e2d7deb5fb5  /workspace/proof31/final-reg.log
+ee6a3c1dc57d0fb8836e820418e155becb3a8345e2b59966c1a1387687c61d8f  /workspace/proof31/final-reg.jsonl

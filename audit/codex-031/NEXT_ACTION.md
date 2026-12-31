@@ -69,3 +69,9 @@ Aktif /workspace/proof31/final.log, berikutnya periksa final.jsonl dengan check.
 HEAD dan remote 9efc143, produksi 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d. [Rekaman final](traces/final.json) SHA-256 mentah f59fdf5a4abdd27626ca88f8347f9e4553279deca76f2714108524151b85d928. Build dan pemeriksa exit 0, 69 ID / 75 giliran, hasil dan panggilan cocok per ID dengan 4ba5f85. [Terarah](results/targeted/suites.tsv) 31/31, [CH23](results/targeted/CH23.txt) 60/60, CH30 18/18. [Biaya akhir](results/cost.tsv) dan [rincian](results/scenarios.tsv). Tidak ada hasil baru yang dihitung dua kali.
 
 Regresi aktif di /workspace/proof31/final-reg.log, penahanan di final-disable.log. Berikutnya periksa final-reg.exit, junit.py, oracle R4 dan build-local.py pada 2831849. Build serta lint belum dinilai. CI NOT_EXECUTED.
+
+## 2026-12-31T04:42:34Z · Regresi final dan penahanan pada 2831849
+
+HEAD dan remote 6a4c1b8. Sumber 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d. [Ringkasan](results/regression/summary.txt) SHA-256 6e1907f5897e876e64d87b547b8c8ea1d4df354fa44642a15856e7ea05d78a8e. Gradle, semantic17.py, ci-summary.py, junit.py, ch23.py dan r4.py exit 0. 3.172/3.172, 3.161 identitas #86 cocok, 11 baru. CH31 ulang dalam regresi identik untuk hasil dan panggilan 69 ID. CH23 60, CH28 27, CH29 27, CH30 18, R2 12, R3 8, R4 56 kondisi cocok. Penahanan terpisah kembali lulus probe, 56 kanal dan 3 tes penulis pada sumber final. CI NOT_EXECUTED.
+
+Aktif /workspace/proof31/final-build.log melalui python3 -B audit/codex-030/r4/build-local.py. Periksa exit, lint-index.tsv dibanding R4 lokal, lalu bash audit/codex-030/r4/check-apk.sh app/build/outputs/apk/debug/app-debug.apk. Susun laporan, manifest dan ZIP sesudah pemeriksaan APK. Jangan mengulang regresi jika sumber sama dan bukti utuh.
