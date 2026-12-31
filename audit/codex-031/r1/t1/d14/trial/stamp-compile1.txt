@@ -1,0 +1,3 @@
+audit/codex-031/r1/t1/d14/Stamp31.kt:19:52: error: no type arguments expected for fun getApplication(): Application!
+        val app = RuntimeEnvironment.getApplication<Application>()
+                                                   ^

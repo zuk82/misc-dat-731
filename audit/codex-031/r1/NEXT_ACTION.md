@@ -98,3 +98,7 @@ Parent lokal/remote 7101fa1809562ae88adea7826069cbb7c63cd44a. t1/d14/RUN.sha256 
 ## 2026-12-31T18:31:29Z · D14 · Pisahkan waktu antre Main dari alokasi validasi pada 756 pasangan
 
 Parent lokal/remote 0db6f4d1484074beb20421aa88b60d3c0abfb6c4. t1/d14/PROFILE.sha256 SHA-256 dbba41d6955fd7b4fc3793252b5e2294c4f51a95b4e3860a1d4beddc74377197. Profil lengkap A vs pohon 993f517. Lihat DIAGNOSIS.md. D14 masih gagal. Tunggu classpath 993f517 lalu bash audit/codex-031/r1/t1/d14/series.sh trial "$TREE_993" "$TEMP_993" "$TEMP_B" "$OUT_BARU". Hanya salinan, belum ada koreksi produk. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.
+
+## 2026-12-31T18:37:06Z · D14 · Baca tepat 36 byte dan periksa EOF setiap validasi revisi
+
+Parent lokal/remote cd1dfb151bc30e01f42e593c7c6c9dbd67801d8f. t1/d14/TRIAL.sha256 SHA-256 9deda07d5425e57e6295838195acc639493375bd5c8d76863c22292dd482d65c. WIP terkunci sebelum seri resmi. Lihat TRIAL.md, sandbox 6 gangguan + rotasi. Siapkan classpath dua checkout bersih termasuk :discovery:bundleLibRuntimeToJarDebug. Jalankan bash audit/codex-031/r1/t1/d14/series.sh official "$TREE_283" "$TEMP_283" "$TEMP_KANDIDAT" "$OUT_BARU" lalu save.sh. Setelah itu jalankan kontrol, regresi, rollback dan build. Belum ada klaim p95. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.

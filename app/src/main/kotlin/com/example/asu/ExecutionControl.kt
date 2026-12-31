@@ -25,6 +25,16 @@ internal object ExecutionControl {
     // The stamp authorizes nothing. Missing (after migration), unreadable, or
     // different revisions require explicit recovery, never a replay.
     private fun stamp(c: Context) = java.io.File(requireNotNull(c.noBackupFilesDir), "dispatch-revision")
+    // A revision is a 36-byte UUID. Read it afresh without a general-purpose
+    // text reader. Check EOF too, in case the stamp changed after length().
+    private fun readRevision(file: java.io.File): String =
+        java.io.DataInputStream(file.inputStream()).use { input ->
+            val bytes = ByteArray(36)
+            input.readFully(bytes)
+            check(input.read() == -1)
+            bytes.decodeToString(throwOnInvalidSequence = true)
+        }
+
     private fun needsRecovery(c: Context): Boolean {
         if (recovery(c).getBoolean("hold", false)) return true
         if (!real(c)) return false
@@ -32,7 +42,7 @@ internal object ExecutionControl {
         val file = stamp(c)
         if (marker(c).exists()) return true
         if (!file.exists()) return saved.getBoolean("stamped", false)
-        return file.length() != 36L || file.readText() != saved.getString("revision", null) ||
+        return file.length() != 36L || readRevision(file) != saved.getString("revision", null) ||
             marker(c).exists()
     }
     private fun markChanging(c: Context) = runCatching {
@@ -51,7 +61,7 @@ internal object ExecutionControl {
             it.write(revision.toByteArray())
             it.fd.sync()
         }
-        return file.readText() == revision && marker(c).delete()
+        return readRevision(file) == revision && marker(c).delete()
     }
     private val consultations = mutableSetOf<Job>()
     private fun scope(c: Context) = UserPrefs(c).recoveryScope()?.let {
