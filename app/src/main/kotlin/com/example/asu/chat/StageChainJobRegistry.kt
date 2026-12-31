@@ -1,6 +1,6 @@
 package com.example.asu.chat
 
-import com.example.asu.core.SearchPublication
+import com.example.asu.core.ControlWrite
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -90,7 +90,7 @@ internal class StageChainJobRegistry {
         chains.compute(chainId) { _, existing ->
             val entry = existing ?: ActiveChain()
             requested = com.example.asu.policy.OpenClaim.change {
-                SearchPublication.changing { entry.stopRequested.compareAndSet(false, true) }
+                ControlWrite.changing { entry.stopRequested.compareAndSet(false, true) }
             }
             entry
         }
@@ -106,7 +106,7 @@ internal class StageChainJobRegistry {
         var requested = false
         chains.computeIfPresent(chainId) { _, entry ->
             requested = com.example.asu.policy.OpenClaim.change {
-                SearchPublication.changing { entry.stopRequested.compareAndSet(false, true) }
+                ControlWrite.changing { entry.stopRequested.compareAndSet(false, true) }
             }
             entry
         }
@@ -120,7 +120,7 @@ internal class StageChainJobRegistry {
     fun cancel(chainId: String): Boolean {
         val job = chains[chainId]?.job ?: return false
         if (job.isCompleted || job.isCancelled) return false
-        com.example.asu.policy.OpenClaim.change { SearchPublication.changing { job.cancel() } }
+        com.example.asu.policy.OpenClaim.change { ControlWrite.changing { job.cancel() } }
         return true
     }
 

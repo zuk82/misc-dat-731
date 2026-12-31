@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import com.example.asu.chat.SearchHandoff.Outcome
 import com.example.asu.planner.SearchObligations
 import android.content.Context
+import com.example.asu.ChatOwner
+import com.example.asu.core.DeliveryAuthority
 import com.example.asu.awareness.DeviceObservation.Use
 import kotlinx.coroutines.async
 import android.util.Log
@@ -90,6 +92,19 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 interface ChatOrchestratorListener {
+    /** Snapshot only. Concrete views also guard the synchronous take on Main. */
+    fun readyForResult(): Boolean = true
+    fun onLocalReady(channel: LocalChannel, take: () -> String?): Boolean {
+        if (!readyForResult()) return false
+        val text = take() ?: return false
+        when (channel) {
+            LocalChannel.USER -> onUserMessageAdded(text)
+            LocalChannel.CHAT -> onAiMessageAdded(text)
+            LocalChannel.SPEECH -> onSpeechRequested(text)
+        }
+        return true
+    }
+
     fun onUserMessageAdded(text: String)
     fun onAiMessageAdded(text: String)
     fun onAiMessageUpdated(text: String)
@@ -98,6 +113,7 @@ interface ChatOrchestratorListener {
     /** No text crosses the dispatcher boundary as an accepted result. The actual
      * recipient takes a one-use offer synchronously, then renders the accepted text. */
     fun onSearchReady(speech: Boolean, take: () -> String?): Boolean {
+        if (!readyForResult()) return false
         val text = take() ?: return false
         if (speech) onSpeechRequested(text) else onAiMessageAdded(text)
         return true
@@ -110,6 +126,9 @@ interface ChatOrchestratorListener {
 /** A process-owned task chain must never keep a Fragment or Activity alive. */
 private class WeakChatOrchestratorListener(delegate: ChatOrchestratorListener) : ChatOrchestratorListener {
     private val delegateRef = WeakReference(delegate)
+    override fun readyForResult() = delegateRef.get()?.readyForResult() == true
+    override fun onLocalReady(channel: LocalChannel, take: () -> String?) =
+        delegateRef.get()?.onLocalReady(channel, take) == true
 
     override fun onUserMessageAdded(text: String) { delegateRef.get()?.onUserMessageAdded(text) }
     override fun onAiMessageAdded(text: String) { delegateRef.get()?.onAiMessageAdded(text) }
@@ -657,13 +676,13 @@ class AsuChatOrchestrator(
 
     private suspend fun postAi(listener: ChatOrchestratorListener, msg: String, speak: Boolean = false,
                                current: () -> Boolean = { true }) {
-        val sent = withContext(Dispatchers.Main) {
-            if (!current()) return@withContext false
-            listener.onAiMessageAdded(msg)
-            if (speak && current()) listener.onSpeechRequested(msg)
-            true
+        val window = DeliveryAuthority.window() ?: return
+        val delivery = LocalDelivery(window, listener, current)
+        if (!delivery.send(LocalChannel.CHAT, msg)) return
+        if (speak && !delivery.send(LocalChannel.SPEECH, msg)) return
+        withContext(Dispatchers.IO) {
+            if (window.current() && current()) persistConversationMessage("ai", msg)
         }
-        if (sent && current()) persistConversationMessage("ai", msg)
     }
 
     /**
@@ -1976,7 +1995,15 @@ class AsuChatOrchestrator(
         context: Context,
         listener: ChatOrchestratorListener
     ) {
+        val admission = DeliveryAuthority.window() ?: return
+        withContext(Dispatchers.IO) {
+            if (ChatOwner.acquire(context) && admission.current()) handleOnWorker(text, context, listener)
+        }
+    }
+
+    private suspend fun handleOnWorker(text: String, context: Context, listener: ChatOrchestratorListener) {
         val scope = prefs.currentChatHistoryScope()
+        val window = DeliveryAuthority.window() ?: return
         val identity = scope ?: prefs.recoveryScope()
         val entryTicket = ExecutionControl.ticket(context)
         val entryGeneration = AuthorizationGeneration.snapshot()
@@ -1984,12 +2011,9 @@ class AsuChatOrchestrator(
         if (choice.reply) {
             fun validChoice() = draftChoice.current(choice) && scope == prefs.currentChatHistoryScope() &&
                 ExecutionControl.valid(context,entryTicket) && entryGeneration == AuthorizationGeneration.snapshot()
-            val draft = withContext(Dispatchers.IO) { countdown.resumeDraft(choice.selected,::validChoice) }
-            withContext(Dispatchers.Main) {
-                if (scope != prefs.currentChatHistoryScope()) return@withContext
-                listener.onUserMessageAdded(text)
-                listener.onAiMessageAdded(if (validChoice()) draft.text else "Kontrol berubah. Draf ditahan.")
-            }
+            val draft = countdown.resumeDraft(choice.selected, ::validChoice)
+            val delivery = LocalDelivery(window, listener, ::validChoice)
+            if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, draft.text)
             return
         }
         if (StrategyBook.matches(text)) {
@@ -2015,16 +2039,13 @@ class AsuChatOrchestrator(
         }
         countdown.observer?.frame(frame)
         if (conversation != null && frame.planOnly) {
-            withContext(Dispatchers.Main) {
-                if (identity == prefs.recoveryScope() && ExecutionControl.valid(context,entryTicket)) {
-                    listener.onUserMessageAdded(text)
-                    val reason = if (Regex("""(?i)^(?:pratinjau|rencana)""").containsMatchIn(text.trim()))
-                        "Pratinjau saja" else "Syarat, aturan atau metode belum jelas"
-                    listener.onAiMessageAdded("$reason. " + frame.graph.joinToString(" ") {
-                        "Bagian ${it.id} ditahan."
-                    })
-                }
+            val delivery = LocalDelivery(window, listener) {
+                identity == prefs.recoveryScope() && ExecutionControl.valid(context, entryTicket)
             }
+            val reason = if (Regex("""(?i)^(?:pratinjau|rencana)""").containsMatchIn(text.trim()))
+                "Pratinjau saja" else "Syarat, aturan atau metode belum jelas"
+            val message = "$reason. " + frame.graph.joinToString(" ") { "Bagian ${it.id} ditahan." }
+            if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, message)
             return
         }
         // Preserve the existing read-only advice surface when execution is off.
@@ -2134,18 +2155,14 @@ class AsuChatOrchestrator(
                 else -> null
             }
             val reply = (outcomes.map { it.text }.filter(String::isNotEmpty) + listOfNotNull(hold)).joinToString("\n")
-            withContext(Dispatchers.Main) {
-                if (current()) {
-                    listener.onUserMessageAdded(text)
-                    if (!current()) return@withContext
-                    listener.onAiMessageAdded(reply)
-                    if (conversation != null && current())
-                        draftChoice.offered(choice,scope,entryTicket,generation,frame,outcomes)
-                    job.ensureActive()
-                    if (!privateReport && !powerReport && current()) listener.onSpeechRequested(reply)
-                } else listener.onAiMessageAdded("Sesi atau kontrol berubah. Periksa status sebelum mengulang.")
+            val delivery = LocalDelivery(window, listener, ::current)
+            if (!delivery.send(LocalChannel.USER, text) || !delivery.send(LocalChannel.CHAT, reply)) return
+            if (conversation != null && window.current() && current()) {
+                job.ensureActive()
+                draftChoice.offered(choice, scope, entryTicket, generation, frame, outcomes, window)
             }
-            if (projected != null && hold == null && current() && aiBrain.valid(permit) &&
+            if (!privateReport && !powerReport && !delivery.send(LocalChannel.SPEECH, reply)) return
+            if (projected != null && hold == null && window.current() && current() && aiBrain.valid(permit) &&
                 prefs.remoteReasoning && ModeStore(context).get() == AsuMode.ON) {
                 withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
                     exportAllowed.asContextElement(false)) {
@@ -3635,10 +3652,11 @@ class AsuChatOrchestrator(
             throw cancelled
         } catch (e: Exception) {
             val safeErr = Redactor.redact("Error: ${e.message}")
-            withContext(Dispatchers.Main) {
-                if (!clause) listener.onAiMessageUpdated(safeErr)
-                else if (ExecutionControl.valid(context,ticketAtEntry) && aiBrain.valid(initialPermit))
-                    listener.onAiMessageAdded("Hasil pencarian belum pasti. Periksa status tanpa mengulang.")
+            if (!clause) withContext(Dispatchers.Main) { listener.onAiMessageUpdated(safeErr) }
+            else DeliveryAuthority.window()?.let { window ->
+                LocalDelivery(window, listener) {
+                    ExecutionControl.valid(context,ticketAtEntry) && aiBrain.valid(initialPermit)
+                }.send(LocalChannel.CHAT, "Hasil pencarian belum pasti. Periksa status tanpa mengulang.")
             }
         } finally {
             withContext(Dispatchers.Main) {

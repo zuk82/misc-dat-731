@@ -62,16 +62,20 @@ internal object AuthorizationGeneration {
     private var value = 1L
     @Synchronized fun snapshot(): Long = value
     @Synchronized fun advance(): Long {
+        com.example.asu.core.DeliveryAuthority.revoke()
         check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
         value += 1L
         return value
     }
-    @Synchronized fun <T> change(block: () -> T): T = try {
-        block()
-    } finally {
-        check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
-        value += 1L
-    }
+    @Synchronized fun <T> change(block: () -> T): T =
+        com.example.asu.core.DeliveryAuthority.changing {
+            try {
+                block()
+            } finally {
+                check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
+                value += 1L
+            }
+        }
     @Synchronized fun <T> withSnapshot(block: (Long) -> T): T = block(value)
     @Synchronized internal fun resetForTest() { value = 1L }
 }

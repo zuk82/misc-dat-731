@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import android.os.SystemClock
+import com.example.asu.core.DeliveryAuthority
 import com.example.asu.ExecutionControl
 import com.example.asu.llm.GoalFrame
 import com.example.asu.llm.GoalFrame.Op
@@ -11,7 +12,7 @@ import com.example.asu.prefs.ChatHistoryScope
 internal class DraftChoice {
     private data class Pending(
         val turn: Long, val scope: ChatHistoryScope, val ticket: ExecutionControl.Ticket,
-        val generation: Long, val created: Long, val values: Map<Int,Input>
+        val generation: Long, val created: Long, val values: Map<Int,Input>, val window: DeliveryAuthority.Window
     )
     private var latest = 0L
     private var pending: Pending? = null
@@ -32,7 +33,7 @@ internal class DraftChoice {
         val recent = lastQuestion?.let { id-it in 1L..2L } == true
         if (answer == null || !recent) return Turn(id,false,null)
         val candidates = question?.takeIf {
-            it.turn+1 == id && it.scope == scope && it.ticket == ticket && it.generation == generation &&
+            it.window.current() && it.turn+1 == id && it.scope == scope && it.ticket == ticket && it.generation == generation &&
                 SystemClock.elapsedRealtime()-it.created in 0L..120_000L
         }?.values
         val source = when (answer.lowercase()) {
@@ -46,7 +47,8 @@ internal class DraftChoice {
     @Synchronized fun current(turn: Turn) = turn.id == latest
 
     @Synchronized fun offered(turn: Turn, scope: ChatHistoryScope?, ticket: ExecutionControl.Ticket,
-                              generation: Long, frame: GoalFrame, outcomes: List<Countdown.Outcome>) {
+                              generation: Long, frame: GoalFrame, outcomes: List<Countdown.Outcome>,
+                              window: DeliveryAuthority.Window) {
         if (!current(turn) || scope == null || frame.planOnly ||
             frame.tasks.size != 3 || frame.tasks.last().op != Op.NOTE ||
             frame.tasks.take(2).any { it.op != Op.CALC && it.op != Op.WEB } ||
@@ -64,6 +66,6 @@ internal class DraftChoice {
                 proof.operation != key || proof.identity.goal != frame.turn.id || proof.identity.node != key) return
             sources[index+1] = Input(proof.identity,key,Op.CALC,proof.observation,time,outcome.value ?: return)
         }
-        pending = Pending(turn.id,scope,ticket,generation,time,sources)
+        if (window.current()) pending = Pending(turn.id,scope,ticket,generation,time,sources,window)
     }
 }

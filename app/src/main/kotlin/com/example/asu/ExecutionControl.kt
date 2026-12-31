@@ -1,6 +1,7 @@
 package com.example.asu
 
-import com.example.asu.core.SearchPublication
+import com.example.asu.core.ControlWrite
+import com.example.asu.core.DeliveryAuthority
 import android.content.Context
 import com.example.asu.monitor.ModeStore
 import com.example.asu.monitor.AsuMode
@@ -59,9 +60,12 @@ internal object ExecutionControl {
 
     // A failed commit may have changed the preferences in RAM, including on resume.
     @Volatile private var storageFence = false
-    fun state(c: Context): State = if (storageFence) State.STOPPED else try {
-        if (needsRecovery(c)) State.STOPPED else State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
-    } catch (_: Exception) { State.STOPPED }
+    fun state(c: Context): State = if (storageFence || !ChatOwner.primary(c)) State.STOPPED else try {
+        if (needsRecovery(c)) {
+            DeliveryAuthority.revoke()
+            State.STOPPED
+        } else State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
+    } catch (_: Exception) { DeliveryAuthority.revoke(); State.STOPPED }
 
     // A pause invalidates outstanding work tickets. A stop also retires the
     // durable task namespace. Neither decision depends on the device clock.
@@ -114,8 +118,10 @@ internal object ExecutionControl {
 
     @Synchronized fun detach(job: Job) { consultations.remove(job) }
 
-    @Synchronized fun change(c: Context, expected: State, next: State): String =
-        SearchPublication.changing { changeState(c, expected, next) }
+    fun change(c: Context, expected: State, next: State): String {
+        if (!ChatOwner.primary(c)) return ChatControlProvider.request(c, expected, next)
+        return synchronized(this) { ControlWrite.changing { changeState(c, expected, next) } }
+    }
 
     private fun changeState(c: Context, expected: State, next: State): String {
         if (state(c) != expected || next == expected || next == State.PAUSED && expected != State.ACTIVE)

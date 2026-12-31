@@ -99,7 +99,7 @@ class AiBrain(
         authorized(GoalFrame.parse(prompt)))
 
     private fun stream(prompt: String, systemInstruction: String?, forceJson: Boolean, meter: ProviderMeter,
-                       requiredProvider: String?, turn: RemoteTurn): Flow<String> {
+                       requiredProvider: String?, turn: RemoteTurn, retryRateLimit: Boolean = true): Flow<String> {
         if (turn.providers.isEmpty() || !turn.current()) return flow { throw LlmException("Pengiriman dibatasi.") }
         val owner = prefs.recoveryScope()
         val revision = prefs.remoteRevision
@@ -193,7 +193,7 @@ class AiBrain(
                 throw cancelled
             } catch (e: Exception) {
                 val safeMsg = Redactor.redact(e.message ?: "Groq API error")
-                if (!groqProducedOutput && isRateLimitFailure(safeMsg) && turn.fallback && PayloadScope.of(prompt).fallback) {
+                if (retryRateLimit && !groqProducedOutput && isRateLimitFailure(safeMsg) && turn.fallback && PayloadScope.of(prompt).fallback) {
                     var groqFallbackProducedOutput = false
                     var groqFallbackFailure: Throwable? = null
                     flow {
@@ -272,9 +272,9 @@ class AiBrain(
     }
 
     internal suspend fun complete(turn: RemoteTurn, prompt: String, system: String?, json: Boolean,
-                                  meter: ProviderMeter): String {
+                                  meter: ProviderMeter, retryRateLimit: Boolean = true): String {
         val answer = StringBuilder()
-        stream(prompt,system,json,meter,null,turn).collect { answer.append(it) }
+        stream(prompt,system,json,meter,null,turn,retryRateLimit).collect { answer.append(it) }
         if (!turn.current()) throw LlmException("Izin atau sesi berubah.")
         return answer.toString()
     }

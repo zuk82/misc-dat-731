@@ -37,6 +37,7 @@ class AsuApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (!ChatOwner.primary(this)) return
         CrashLogger.install(this)
         com.example.asu.policy.AttestationAuthority.initialize(this)
         AccessibilityAwarenessRegistry.register(AndroidAwarenessBridge)
@@ -56,10 +57,11 @@ class AsuApplication : Application() {
                 false
             }
         }
-        if (Application.getProcessName() == packageName) applicationScope.launch {
+        applicationScope.launch {
+            if (!ChatOwner.acquire(applicationContext)) return@launch
+            PendingWorkResumer.runOnce(applicationContext)
             runCatching { com.example.asu.chat.Reminders.reconcile(applicationContext) }
         }
-        PendingWorkResumer.runOnce(applicationContext)
     }
 
     override fun onTerminate() {

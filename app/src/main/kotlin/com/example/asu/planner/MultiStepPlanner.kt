@@ -956,9 +956,7 @@ class MultiStepPlanner(
                     val missingSource = finalAction==ToolRegistry.WEB_SEARCH &&
                         search?.items?.any { it.state==SearchState.VERIFIED }==true &&
                         plannerDao.searchSnapshot(currentTask,partial=true)==null
-                    val actionResult = screenBlock ?: if (missingSource || !eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
-                        ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
-                    else (
+                    fun dispatch() =
                         actionDispatchOverride?.invoke(
                             finalAction,
                             finalTarget,
@@ -978,7 +976,19 @@ class MultiStepPlanner(
                             riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step),
                             onAsyncResult = asyncResultCallback
                         )
-                    )
+                    val actionResult = screenBlock ?: if (missingSource || !eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
+                        ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
+                    else if (finalAction == ToolRegistry.WEB_SEARCH && search != null &&
+                        com.example.asu.chat.ClauseSearch.projected(searchChainId(currentTask))) {
+                        val chain = searchChainId(currentTask)
+                        val prefs = UserPrefs(context)
+                        val job = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
+                        com.example.asu.executor.WebActionExecutor.bound({
+                            job?.isActive == true && !stale() && !stopRequested(shouldStopBeforeNextStep) &&
+                                prefs.remoteReasoning && com.example.asu.chat.ClauseSearch.matches(chain, prefs.remoteRevision) &&
+                                com.example.asu.monitor.ModeStore(context).get() == com.example.asu.core.AsuMode.ON
+                        }, ::dispatch)
+                    } else dispatch()
                     val postActionDigest = observationToken?.takeUnless {
                         finalAction == ToolRegistry.OPEN_APP && actionResult.status == ActionStatus.FAILED &&
                             actionResult.missingBeforeLaunch
@@ -2796,6 +2806,9 @@ class MultiStepPlanner(
 
     suspend fun cancelQueuedTask(taskId: String): Boolean =
         queueCoordinator.cancelQueuedTask(taskId)
+
+    private fun searchChainId(task: PlannerEntity) =
+        org.json.JSONObject(task.stageChainState).getString("chainId")
 
     suspend fun getQueuedTasks(): List<PlannerEntity> = queueCoordinator.getQueuedTasks()
 

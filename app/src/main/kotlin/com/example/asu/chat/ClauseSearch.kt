@@ -41,7 +41,7 @@ internal object ClauseSearch {
         val turn = brain.authorized(frame,current)
         if (turn.providers.isEmpty() || !turn.current()) return null
         val answer = try {
-            brain.complete(turn,frame.objective,SYSTEM,true,ProviderMeter())
+            brain.complete(turn,frame.objective,SYSTEM,true,ProviderMeter(),retryRateLimit=false)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {

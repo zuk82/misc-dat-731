@@ -1,6 +1,6 @@
 package com.example.asu.prefs
 
-import com.example.asu.core.SearchPublication
+import com.example.asu.core.ControlWrite
 import android.content.Context
 import android.util.Log
 
@@ -14,6 +14,7 @@ open class UserPrefs(
     context: Context,
     customCryptoEngine: SecureCredentialStore.CryptoEngine? = null
 ) {
+    private val ownerProcess = com.example.asu.ChatOwner.primary(context)
     private val prefs = context.applicationContext
         .getSharedPreferences("asu_user_prefs", Context.MODE_PRIVATE)
 
@@ -21,13 +22,15 @@ open class UserPrefs(
 
     var remoteReasoning: Boolean
         get() = prefs.getBoolean("remote.consent.${recoveryScope()?.profileId}", false)
-        set(value) = SearchPublication.changing {
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
             val profile = recoveryScope()?.profileId ?: return
             prefs.edit().putBoolean("remote.consent.$profile", value)
                 .putString("remote.revision", UUID.randomUUID().toString()).apply()
         }
 
-    fun clearProviderLimits() = SearchPublication.changing {
+    fun clearProviderLimits() = ControlWrite.changing {
+        if (!ownerProcess) return
         synchronized(CHAT_HISTORY_LOCK) {
             val owner = recoveryScope()
             prefs.edit().remove("remote.profile.${owner?.profileId}")
@@ -45,9 +48,9 @@ open class UserPrefs(
 
     internal fun storeLimit(owner: ChatHistoryScope?, session: Boolean, limit: Set<String>) =
         synchronized(CHAT_HISTORY_LOCK) {
-            if (owner != recoveryScope()) return@synchronized false
+            if (!ownerProcess || owner != recoveryScope()) return@synchronized false
             val key = if (session) "remote.session.${owner?.sessionId}" else "remote.profile.${owner?.profileId}"
-            SearchPublication.changing {
+            ControlWrite.changing {
                 prefs.edit().putString(key, limit.joinToString(","))
                     .putString("remote.revision", UUID.randomUUID().toString()).commit()
             }
@@ -111,7 +114,8 @@ open class UserPrefs(
     }
 
     private inline fun changeScope(write: () -> Boolean): Boolean {
-        val saved = SearchPublication.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
+        if (!ownerProcess) return false
+        val saved = ControlWrite.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
         // SharedPreferences may already have changed in RAM even if disk commit failed.
         com.example.asu.policy.ActionApprovalManager.clearAll()
         return saved
@@ -147,8 +151,9 @@ open class UserPrefs(
     private fun readOrCreateHistoryUuidLocked(key: String): String? {
         val current = try { prefs.getString(key, null) } catch (_: Exception) { return null }
         if (current != null) return try { UUID.fromString(current).toString() } catch (_: Exception) { null }
+        if (!ownerProcess) return null
         val created = UUID.randomUUID().toString()
-        return if (prefs.edit().putString(key, created).commit()) created else null
+        return ControlWrite.changing { if (prefs.edit().putString(key, created).commit()) created else null }
     }
 
     /**
@@ -157,7 +162,8 @@ open class UserPrefs(
      */
     var activeMemoryEnabled: Boolean
         get() = prefs.getBoolean("active_memory_enabled", true)
-        set(value) = SearchPublication.changing {
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
             if (activeMemoryEnabled == value) return
             // Invalidate already assembled payloads, including fallback after off/on.
             prefs.edit().putBoolean("active_memory_enabled",value)
@@ -173,7 +179,8 @@ open class UserPrefs(
             if (key.isNotBlank()) Redactor.registerSecret(key)
             return key
         }
-        set(value) = SearchPublication.changing {
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
             val trimmed = value.trim()
             if (trimmed.isNotBlank()) {
                 Redactor.registerSecret(trimmed)
@@ -198,7 +205,8 @@ open class UserPrefs(
             if (key.isNotBlank()) Redactor.registerSecret(key)
             return key
         }
-        set(value) = SearchPublication.changing {
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
             val trimmed = value.trim()
             if (trimmed.isNotBlank()) {
                 Redactor.registerSecret(trimmed)

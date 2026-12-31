@@ -21,6 +21,17 @@ internal class WebActionExecutor(
         WebSearchClient.format(query, hits)
     }
 ) {
+    companion object {
+        // The adapter is synchronous. Never inherit the authority of another
+        // dispatch, even on the same worker, and never persist the callback.
+        private val consent = ThreadLocal<(() -> Boolean)?>()
+        fun <T> bound(check: () -> Boolean, action: () -> T): T {
+            val previous = consent.get()
+            consent.set(check)
+            return try { action() } finally { consent.set(previous) }
+        }
+    }
+
     /** Membaca halaman HTTPS publik; formulir, login, unduhan dan metode tulis tidak tersedia. */
     fun executeWebOpen(url: String, context: Context): ActionResult {
         val safeUrl = url.trim().take(2_048)
@@ -73,7 +84,8 @@ internal class WebActionExecutor(
         }
         val ticket = ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.WEB_SEARCH, safeQuery, false)?.let { return it.copy(failureSignal = FailureSignal.EXPORT_DENIED) }
-        val live = { ExecutionControl.valid(context, ticket) }
+        val original = consent.get()
+        val live = { ExecutionControl.valid(context, ticket) && original?.invoke() != false }
         // An expired ticket proves nothing about an invocation already in flight.
         // Suppress both results and exception details on every revocation path.
         var revoked = FailureSignal.EXPORT_DENIED

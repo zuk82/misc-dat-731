@@ -16,3 +16,8 @@ Parent lokal dan remote terverifikasi 69e3b1c656e5a3c4d175128ca821e65ff5912355. 
 
 Parent lokal dan remote terverifikasi ce83cecb1ea83e796711f54dc17597d544854796. BASE.sha256 edd0a3f2a63a4f1c7794b4655276527b8c6ac0ee534fb390b342d42deb596910. Hasil pertama sah 31 probe terbuka per revisi. P4a #86 10, WO031 20 operasi marker dan revisi Main. Cancel masih menerima 53. P1b dan P2b gagal. Empat upaya saat 429, HTTP cadangan setelah pencabutan. Proses P3 dan biaya #86 di /workspace/r1. Jalankan python3 -B audit/codex-031/r1/score.py open audit/codex-031/r1/proof/early31.jsonl.gz. Berikutnya perbaiki T1 D11 dan 31-16, putuskan D12 dari cut, tahan perluasan T2.
 
+
+## 2026-12-31T14:52:31Z · T1 WIP amankan pengambilan lokal dan batasi upaya proyeksi
+
+Parent lokal dan remote terverifikasi e01d719c8ea02f316d26645b03bc09983c039ebb. P3.sha256 46b87401f4b46ed964a061b589c80d15ef90bf4386d47c7b531cd955872297b5. Probe P3 penuh 12 cut, 12 parsial Chat gagal prasyarat. Parsial ManagedPlan nol anggaran 12 cut terpisah. Noop mengambil keduanya. Ulang dengan partial.sh dan reprobe.sh. #86 selesai 756 episode termasuk pemanasan. Lease JVM 2.000 race, tanpa bukti Binder. Sumber T1 belum dibangun. Berikutnya lindungi CAS sebelum Noop dan pasang pemicu UI, jalankan ulang probe serta regresi. T2 tertahan.
+

@@ -7,11 +7,17 @@ import android.content.SharedPreferences
 typealias AsuMode = com.example.asu.core.AsuMode
 
 class ModeStore(context: Context) {
+    private val ownerProcess = com.example.asu.ChatOwner.primary(context)
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun get(): AsuMode = synchronized(LOCK) { readUnlocked() }
 
     private fun writeWithAuthorizationBoundary(mode: AsuMode): Boolean {
+        if (!ownerProcess) return false
+        return com.example.asu.core.ControlWrite.changing { changeMode(mode) }
+    }
+
+    private fun changeMode(mode: AsuMode): Boolean {
         OneShotGrantStore.revokeLiveLocked()
         val modeChanged = readUnlocked() != mode
         val oneShotPresent = try { prefs.contains(OneShotGrantStore.KEY_ID) } catch (_: Exception) { true }
