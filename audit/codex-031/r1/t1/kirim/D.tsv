@@ -1,0 +1,17 @@
+ID	Fokus	Status	Penyebut	SHA	Bukti	Batas
+D01	Pembekuan	PARTIAL	0/32 dibuka	0f0f278	../relay/LOCK.md	Penilai kedua belum tersedia
+D02	Bahasa	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D03	Rentang	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D04	Kueri	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D05	Batas	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D06	Urutan	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D07	Sumber	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D08	Klarifikasi	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D09	Generalisasi	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D10	Muatan	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+D11	Hak	PARTIAL	2/2 P4 dan 22/22 hak	993f517	993f517/p4.txt + rights.tsv	Binder dan kematian proses belum diuji
+D12	Startup	PARTIAL	24 Chat + 12 ManagedPlan terpisah, UI 34/36 + 2 saksi tambahan	14bd3d0 + 86d7f40	gates/views.tsv + chat.tsv	Dua full-claimed gagal oracle, preclaim 2/2 terpisah
+D13	CAS	PARTIAL	R4 56/56, writer 3/3, 4/4 dua koneksi	993f517 + 14bd3d0	reg/final/suites.tsv + gates/views.tsv	Belum menyelesaikan D12 dan seluruh race OS
+D14	Latensi	FAIL	19/24 akhir, 18/20 lokal tersedia	993f517	993f517/pair.tsv + cost.tsv	5 kelompok akhir melampaui ambang
+D15	Transport	PASS_T1	9/9 sintetis	993f517	993f517/net.tsv	Token dan tarif tidak terverifikasi
+D16	Regresi	PARTIAL	3172 lulus, rollback 56+3	993f517	reg/	Lihat rincian build dan regresi di laporan

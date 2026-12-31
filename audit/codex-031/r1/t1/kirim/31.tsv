@@ -1,0 +1,19 @@
+ID	Fokus	Status	Penyebut	SHA	Bukti	Batas
+31-01	Identitas	PARTIAL	18+16 kontrak	0f0f278	../relay/LOCK.md	D01 parsial
+31-02	Bahasa	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-03	Literal	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-04	Campuran dua arah	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-05	Tiga klausa	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-06	Web gagal	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-07	Klausa asing	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-08	Urutan	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-09	Rujukan	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-10	Klarifikasi	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-11	Privasi	PARTIAL	8/8 klik dan 9/9 transport	993f517	993f517/click4.tsv + 993f517/net.tsv	Hanya kontrol T1
+31-12	Otorisasi	PARTIAL	2/2 P4 dan 22/22 hak	993f517	993f517/p4.txt + rights.tsv	Binder dan kematian proses belum diuji
+31-13	Kejujuran	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-14	Konkurensi	PARTIAL	34/36 UI, R4 56/56	14bd3d0 + 993f517	gates/views.tsv + disabled/status.txt	D11–D13 belum lengkap
+31-15	Generalisasi	T2_HOLD	belum diukur R1	0f0f278	../relay/initial/open.tsv	Hanya diagnosis terbuka. P1b dan P2b belum dikoreksi.
+31-16	Biaya	FAIL	19/24 akhir, 18/20 lokal tersedia	993f517	993f517/pair.tsv + cost.tsv	5 kelompok akhir melampaui ambang
+31-17	Regresi	PASS_LOCAL	3172 lulus, rollback 56+3	993f517	reg/	Lihat rincian build dan regresi di laporan
+31-18	Handoff	PARTIAL	1 paket T1	993f517	../../NEXT_ACTION.md	Hanya penutupan lokal parsial
