@@ -102,3 +102,7 @@ Parent lokal/remote 0db6f4d1484074beb20421aa88b60d3c0abfb6c4. t1/d14/PROFILE.sha
 ## 2026-12-31T18:37:06Z · D14 · Baca tepat 36 byte dan periksa EOF setiap validasi revisi
 
 Parent lokal/remote cd1dfb151bc30e01f42e593c7c6c9dbd67801d8f. t1/d14/TRIAL.sha256 SHA-256 9deda07d5425e57e6295838195acc639493375bd5c8d76863c22292dd482d65c. WIP terkunci sebelum seri resmi. Lihat TRIAL.md, sandbox 6 gangguan + rotasi. Siapkan classpath dua checkout bersih termasuk :discovery:bundleLibRuntimeToJarDebug. Jalankan bash audit/codex-031/r1/t1/d14/series.sh official "$TREE_283" "$TEMP_283" "$TEMP_KANDIDAT" "$OUT_BARU" lalu save.sh. Setelah itu jalankan kontrol, regresi, rollback dan build. Belum ada klaim p95. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.
+
+## 2026-12-31T18:41:25Z · D14 · Simpan seluruh seri resmi dan kunci kontrol tambahan
+
+Parent lokal/remote 5deb91bc71b66ff6056097655e0f70b7eaa7f4f3. t1/d14/OFFICIAL.sha256 SHA-256 c44629f57620bff3db70eaccbe41ad6b8516dc51331b6e79c960a18fbee34791. Seri A vs 5deb91b selesai. local 20 lulus, 4 NA, 0 gagal. final 24 lulus, 0 NA, 0 gagal.  Lihat comparison.tsv dan official/review.tsv. Jangan ulang untuk mengganti hasil. Lanjut bash audit/codex-031/r1/t1/d14/controls.sh TEMP_BARU KELUARAN_BARU, stress.sh dari TEMP_BARU, local-tests.sh target lalu regression lalu rollback, build-local.py. D11–13 belum disahkan. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.

@@ -1,0 +1,11 @@
+run	metric	ok	NA	fail	diff	mainB	failed groups
+first	local	20	4	0	0	0	-
+first	final	22	0	2	0	0	cold-main-project,hot-main-reply
+previous	local	18	4	2	0	0	hot-main-failed,hot-worker-local
+previous	final	19	0	5	0	0	cold-worker-failed,hot-main-failed,hot-main-reply,hot-worker-local,hot-worker-reply
+profile	local	20	4	0	0	0	-
+profile	final	20	0	4	0	0	cold-worker-failed,cold-worker-project,hot-main-reply,hot-worker-hold
+trial	local	20	4	0	0	0	-
+trial	final	22	0	2	0	0	cold-worker-project,hot-worker-hold
+official	local	20	4	0	0	0	-
+official	final	24	0	0	0	0	-
