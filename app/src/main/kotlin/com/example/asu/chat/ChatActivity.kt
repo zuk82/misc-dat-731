@@ -112,6 +112,8 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         adapter = ChatAdapter()
         recyclerView.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         recyclerView.adapter = adapter
+        // Replace the loading row in place so an empty holder cannot overlap the reply.
+        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
 
         loadHistory()
 

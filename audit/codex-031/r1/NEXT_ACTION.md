@@ -47,3 +47,6 @@ Parent lokal/remote 0f0f2784d2c55e3ede26d78123a35b6058a90d47. INITIAL 73aaec8608
 
 ## T1 klik pertama • cfdebba5431c880a2c6b7cf2e08c1b196187aef2 lokal dan remote
 PR #1 OPEN Draft. t1/kirim/FIRST.sha256 8d16512b0638fc1036be4a9b469a977336db80dfe23b7ebb889b0fd700c00008. Kompilasi observer lama gagal UPDATE. Jalankan bash audit/codex-031/r1/t1/kirim/harness.sh lalu bash $RUNNER_TEMP/h/t1/relay/click.sh click1 dan python3 -B audit/codex-031/r1/t1/relay/clickscore.py $RUNNER_TEMP/click1.jsonl. Oracle asli 6/8. Nol I/O Main tetapi kedua Halo masih menampilkan holder kosong saat perubahan. Berikutnya perbaiki binding, ulang klik. Pembanding 2831849 sudah dibangun. CI/T2 HOLD, sisihan tertutup.
+
+## T1 WIP tampilan
+Parent lokal/remote 819bad646055fa294187ddc2d6e64bdf041cec23. Matikan animasi perubahan holder kedua layar. Belum teruji. Ulang classpath dan click.sh click2 seperti sebelumnya. CI/T2 HOLD.

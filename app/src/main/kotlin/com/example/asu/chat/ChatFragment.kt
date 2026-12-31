@@ -226,6 +226,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         adapter = ChatAdapter(onSpeak = { toggleSpeak(it) }, onCopy = { copyMessage(it) }, onShare = { shareMessage(it) })
         recyclerView.layoutManager = LinearLayoutManager(ctx).apply { stackFromEnd = true }
         recyclerView.adapter = adapter
+        // Replace the loading row in place so an empty holder cannot overlap the reply.
+        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
 
         loadHistory()
         updateModeUi()
