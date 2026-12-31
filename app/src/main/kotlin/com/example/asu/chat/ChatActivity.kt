@@ -56,6 +56,9 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
 
     @Volatile private var isAiProcessing = false
     private var activeAiJob: Job? = null
+    @Volatile private var acceptingResults = false
+    override fun readyForResult() = acceptingResults
+    private var messageVersion = 0L
     private var activationTimeout: Runnable? = null
     private var pendingActivationCallback: (() -> Unit)? = null
 
@@ -173,6 +176,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     private fun addMessage(message: ChatMessage) {
+        messageVersion++
         messagesList.add(message)
         adapter.submitList(messagesList.toList()) {
             if (messagesList.isNotEmpty()) {
@@ -197,6 +201,19 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     private fun clearChatUi() {
         messagesList.clear()
         adapter.submitList(emptyList())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        acceptingResults = true
+        lifecycleScope.launch {
+            orchestrator.publishWaitingResults(applicationContext, this@ChatActivity)
+        }
+    }
+
+    override fun onPause() {
+        acceptingResults = false
+        super.onPause()
     }
 
     override fun onStart() {
@@ -275,12 +292,13 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     private fun loadHistory() {
+        val version = messageVersion
         lifecycleScope.launch(Dispatchers.IO) {
             val scope = prefs.currentChatHistoryScope()
             val history = scope?.let { chatDao.getRecentMessagesForScope(it.profileId, it.sessionId, 20) }.orEmpty()
             val current = scope != null && prefs.isCurrentChatHistoryScope(scope)
             withContext(Dispatchers.Main) {
-                if (!isFinishing && !isDestroyed && current) {
+                if (!isFinishing && !isDestroyed && current && version == messageVersion) {
                     messagesList.clear()
                     history.reversed().forEach { msg ->
                         messagesList.add(ChatMessage(msg.content, msg.role == "user"))

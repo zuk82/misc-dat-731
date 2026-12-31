@@ -21,3 +21,8 @@ Parent lokal dan remote terverifikasi ce83cecb1ea83e796711f54dc17597d544854796. 
 
 Parent lokal dan remote terverifikasi e01d719c8ea02f316d26645b03bc09983c039ebb. P3.sha256 46b87401f4b46ed964a061b589c80d15ef90bf4386d47c7b531cd955872297b5. Probe P3 penuh 12 cut, 12 parsial Chat gagal prasyarat. Parsial ManagedPlan nol anggaran 12 cut terpisah. Noop mengambil keduanya. Ulang dengan partial.sh dan reprobe.sh. #86 selesai 756 episode termasuk pemanasan. Lease JVM 2.000 race, tanpa bukti Binder. Sumber T1 belum dibangun. Berikutnya lindungi CAS sebelum Noop dan pasang pemicu UI, jalankan ulang probe serta regresi. T2 tertahan.
 
+
+## 2026-12-31T14:53:42Z · Cegah klaim Noop dan pulihkan hanya hasil terminal pada UI aktif
+
+Parent lokal dan remote terverifikasi 77d58f58dfc63069fcc577b44e90be0b740033e5. Bukti prakoreksi P3.sha256 tersimpan. Kunci sumber T1 untuk evaluasi lokal dari checkout bersih. Selanjutnya bash audit/codex-030/r4/local.sh classpath serta reprobe.sh dan partial.sh. Belum teruji. Periksa kepemilikan, D11–D14 dan biaya sebelum T2. Sisihan tetap tertutup.
+

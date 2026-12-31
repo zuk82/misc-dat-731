@@ -81,6 +81,9 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     @Volatile private var isAiProcessing = false
     private var activeAiJob: Job? = null
+    @Volatile private var acceptingResults = false
+    override fun readyForResult() = acceptingResults
+    private var messageVersion = 0L
     private var consultingLocally = false
 
     private lateinit var recyclerView: RecyclerView
@@ -306,14 +309,27 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     override fun onResume() {
         super.onResume()
+        acceptingResults = true
+        val app = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            orchestrator.publishWaitingResults(app, this@ChatFragment)
+        }
         updateModeUi()
     }
 
     fun updateModeUi() {
         if (!isAdded || view == null || !::chatModeLabel.isInitialized || !::chatModeDot.isInitialized) return
         val ctx = context ?: return
-        val mode = modeStore.get()
-        val admission = ExecutionControl.state(ctx)
+        val app = ctx.applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (mode, admission) = withContext(Dispatchers.IO) {
+                modeStore.get() to ExecutionControl.state(app)
+            }
+            if (isAdded && view != null) renderMode(mode, admission)
+        }
+    }
+
+    private fun renderMode(mode: AsuMode, admission: ExecutionControl.State) {
         chatModeLabel.text = when (admission) {
             ExecutionControl.State.ACTIVE -> mode.name
             ExecutionControl.State.PAUSED -> getString(R.string.chat_paused)
@@ -432,6 +448,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun addMessage(message: ChatMessage) {
         if (!isAdded || view == null || !::adapter.isInitialized || !::recyclerView.isInitialized) return
+        messageVersion++
         messagesList.add(message)
         adapter.submitList(messagesList.toList()) {
             if (messagesList.isNotEmpty() && isAdded && view != null) {
@@ -478,6 +495,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     override fun onPause() {
+        acceptingResults = false
         dismissModeDialog()
         super.onPause()
     }
@@ -628,12 +646,13 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     private fun loadHistory() {
+        val version = messageVersion
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val scope = prefs.currentChatHistoryScope()
             val history = scope?.let { chatDao.getRecentMessagesForScope(it.profileId, it.sessionId, 30) }.orEmpty()
             val current = scope != null && prefs.isCurrentChatHistoryScope(scope)
             withContext(Dispatchers.Main) {
-                if (isAdded && current) {
+                if (isAdded && current && version == messageVersion) {
                     messagesList.clear()
                     history.reversed().forEach { msg ->
                         messagesList.add(ChatMessage(msg.content, msg.role == "user"))
@@ -675,13 +694,14 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             }
             return
         }
-        consultingLocally = orchestrator.isLocalConsultation(text)
-        if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return
-        setVoiceState("Berpikir...")
-        updateSendButtonState(true)
-
+        consultingLocally = true
         activeAiJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
+                consultingLocally = withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
+                if (!readyForResult() || !isAdded || view == null) return@launch
+                if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return@launch
+                setVoiceState("Berpikir...")
+                updateSendButtonState(true)
                 orchestrator.handleMessage(text, appCtx, this@ChatFragment)
             } finally {
                 if (consultingLocally) {

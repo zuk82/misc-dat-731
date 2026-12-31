@@ -554,11 +554,16 @@ class AsuChatOrchestrator(
         // A rival may have claimed the row since the caller last read it.
         // A stale follower cannot clean up that newer version either.
         if (raw == null) return withContext(Dispatchers.IO) { plannerDao.getTask(original.taskId) == original }
+        // Do not consume the durable opportunity for a missing view.
+        if (!listener.readyForResult()) return false
         val claim = java.util.UUID.randomUUID().toString()
         val row = original.copy(stageChainState = envelope.put("partialOffered", claim).toString())
         check(activePartialOffers.add(claim))
         return try {
-            if (withContext(Dispatchers.IO) { plannerDao.compareAndSet(original, row) } != 1) return false
+            if (withContext(Dispatchers.IO) {
+                    if (listener.readyForResult() && handoff.current() && current())
+                        plannerDao.compareAndSet(original, row) else 0
+                } != 1) return false
             deliverSearch(context, row, false, listener, current = current, handoff = handoff, partialRaw = raw)
             true
         } finally {
@@ -577,7 +582,7 @@ class AsuChatOrchestrator(
         context:Context, original:PlannerEntity, full:Boolean, listener:ChatOrchestratorListener,
         speak:Boolean=false, current:()->Boolean,
         handoff: SearchHandoff = searchHandoff(JSONObject(original.stageChainState)),
-        partialRaw: List<String>? = null
+        partialRaw: List<String>? = null, selectLink: Boolean = true
     ) {
         val progress=SearchObligations.current(original) ?: return
         val clause = ClauseSearch.projected(JSONObject(original.stageChainState).getString("chainId"))
@@ -596,7 +601,7 @@ class AsuChatOrchestrator(
             val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
             val missing=labels.filter { label -> results.none { it.label==label } }
             val complete=full && missing.isEmpty() && results.isNotEmpty()
-            val selected=if (!clause && complete && results.any { it.links.size>1 }) {
+            val selected=if (selectLink && !clause && complete && results.any { it.links.size>1 }) {
                 // At most one authorized selection. No observation, snippets, URLs
                 // with paths, or results from an unverified operation leave Chat.
                 val prompt="HASIL PENCARIAN\n"+results.joinToString("\n") { item ->
@@ -703,9 +708,12 @@ class AsuChatOrchestrator(
         context: Context,
         listener: ChatOrchestratorListener,
         initialGoalState: GoalExecutionState? = null,
-        dAttestationOperationIds: Set<String> = setOf(chainId)
+        dAttestationOperationIds: Set<String> = setOf(chainId),
+        publicationOnly: Boolean = false
     ) {
         try {
+            if (publicationOnly && (!listener.readyForResult() || stageChainJobs.isStopRequested(chainId) ||
+                    initialStatus !in setOf(PlannerStatus.SUCCEEDED, PlannerStatus.FAILED, PlannerStatus.BLOCKED))) return
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
                 return
@@ -727,6 +735,8 @@ class AsuChatOrchestrator(
             fun stageCurrent() = !stageChainJobs.isStopRequested(chainId) &&
                 ExecutionControl.valid(context,stageTicket) && aiBrain.valid(stagePermit)
             var taskSnapshot = plannerDao.getTask(taskId)
+            if (publicationOnly && (taskSnapshot?.status != initialStatus ||
+                SearchObligations.current(taskSnapshot)?.owner.isNullOrEmpty())) return
             if (taskSnapshot != null && !ManagedPlan.admitted(context, taskSnapshot)) return
             var effectiveGoalState = if (status == initialStatus) initialGoalState else null
 
@@ -736,6 +746,7 @@ class AsuChatOrchestrator(
             if (status == PlannerStatus.SUCCEEDED && taskSnapshot != null) {
                 val terminalFailure = multiStepPlanner.validateTerminalSuccess(taskSnapshot, context)
                 if (terminalFailure != null) {
+                    if (publicationOnly) return
                     val reconciled = plannerDao.getTask(taskId)
                     val reconciledSteps = reconciled?.parseStepsStrict().orEmpty()
                     val allStepsResumable = reconciledSteps.isNotEmpty() &&
@@ -806,10 +817,21 @@ class AsuChatOrchestrator(
                 !stageChainJobs.isStopRequested(chainId) && ManagedPlan.admitted(context,publicationRow) &&
                 (!goalVerified || !PlannerCompletionPolicy.pending(context,publicationRow,steps))
             val consumeTerminal = saved != null && goalVerified
+            if (consumeTerminal && saved?.obligations != null && !listener.readyForResult()) return
             if (consumeTerminal && (!mayPublish() ||
                 !stageChainCheckpoints.clear(context,chainId,publicationRow))) return
             if (consumeTerminal && saved?.obligations!=null) {
-                deliverSearch(context,publicationRow,true,listener,current=::mayPublish)
+                deliverSearch(context,publicationRow,true,listener,current=::mayPublish,selectLink=!publicationOnly)
+                return
+            }
+            if (publicationOnly) {
+                // Only a terminal, unclaimed search with no repair/check budget
+                // can have an offline partial result. Never enter the work queue.
+                if (saved?.obligations?.complete == false && !saved.recovery.reserved &&
+                    !saved.recovery.pending && repairBudget == 0 && checkBudget == 0 &&
+                    status in setOf(PlannerStatus.FAILED, PlannerStatus.BLOCKED)) {
+                    deliverPartial(context, publicationRow, listener, ::mayPublish)
+                }
                 return
             }
             if (awaited) {
@@ -1492,11 +1514,40 @@ class AsuChatOrchestrator(
         launchChain(chain, task.status, context, listener, PlannerResultSemantics.stateForPersistedTask(task))
     }
 
+    /** A returning view may request publication, never recovery of execution.
+     * No extra history grant. Only original, scoped Room evidence may be used. */
+    internal suspend fun publishWaitingResults(context: Context, listener: ChatOrchestratorListener) =
+        withContext(Dispatchers.IO) {
+            if (!ChatOwner.acquire(context) || !listener.readyForResult()) return@withContext
+            PendingWorkResumer.awaitCurrentScan()
+            val ticket = ExecutionControl.ticket(context)
+            if (!ExecutionControl.valid(context, ticket)) return@withContext
+            val owner = prefs.recoveryScope() ?: return@withContext
+            if (stageChainCheckpoints.pendingRevocations().blocked) return@withContext
+            for (chain in stageChainCheckpoints.latest(context)) {
+                if (chain.obligations?.owner.isNullOrEmpty() || chain.wantsContinue ||
+                    chain.recovery.reserved || chain.recovery.pending) continue
+                val task = plannerDao.getTask(chain.taskId) ?: continue
+                if (task.status !in setOf(PlannerStatus.SUCCEEDED, PlannerStatus.FAILED, PlannerStatus.BLOCKED) ||
+                    task.parseStepsStrict()?.all { it.action == ToolRegistry.WEB_SEARCH } != true ||
+                    !ManagedPlan.admitted(context, task) || JSONObject(task.stageChainState).has("partialOffered")) continue
+                if (!listener.readyForResult() || prefs.recoveryScope() != owner ||
+                    !ExecutionControl.valid(context, ticket)) return@withContext
+                withContext(ExecutionControl.element(ticket) + historyScopeLocal.asContextElement(null)) {
+                    runStageFollowUp(chain.chainId, chain.requestSequence, chain.taskId, task.status,
+                        chain.goal, false, chain.stage, chain.repairsLeft, chain.checksLeft, chain.notes,
+                        context, listener, PlannerResultSemantics.stateForPersistedTask(task),
+                        chain.dAttestationOperationIds, publicationOnly = true)
+                }
+            }
+        }
+
     /**
      * Setelah proses aSu mati/dibuka ulang: melanjutkan tugas READY yang sudah berprogres dan rantai tahap otonom
      * tanpa menunggu tombol Resume. Pemulihan planner harus sudah dijalankan lebih dulu.
      */
     suspend fun resumePendingWork(context: Context, listener: ChatOrchestratorListener) {
+        if (!ChatOwner.acquire(context)) return
         // Retry Room-backed pending revocations before considering any automatic recovery.
         val pendingScan = stageChainCheckpoints.pendingRevocations()
         for (pending in pendingScan.chains) {
@@ -2925,7 +2976,7 @@ class AsuChatOrchestrator(
                         (completedRow != null && ManagedPlan.admitted(context,completedRow) &&
                             !PlannerCompletionPolicy.pending(context,completedRow,doneSteps)))
                     val claimSearch = goalVerified && firstChain.obligations!=null
-                    val ownsPublication = !claimSearch || (publishable() && completedRow!=null &&
+                    val ownsPublication = !claimSearch || (listener.readyForResult() && publishable() && completedRow!=null &&
                         stageChainCheckpoints.clear(context,firstChain.chainId,completedRow))
                     if (ownsPublication && claimSearch && completedRow!=null)
                         deliverSearch(context,completedRow,true,listener,speak=true,current=::publishable)

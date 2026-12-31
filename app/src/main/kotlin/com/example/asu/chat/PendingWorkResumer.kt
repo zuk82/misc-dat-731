@@ -14,8 +14,10 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Listener kosong untuk pekerjaan latar belakang tanpa UI (pesan tetap tersimpan di database chat). */
+/** Startup has no visible recipient and cannot grant permission to write history. */
 object NoopChatListener : ChatOrchestratorListener {
+    override fun readyForResult() = false
+    override fun onSearchReady(speech: Boolean, take: () -> String?) = false
     override fun onUserMessageAdded(text: String) {}
     override fun onAiMessageAdded(text: String) {}
     override fun onAiMessageUpdated(text: String) {}
