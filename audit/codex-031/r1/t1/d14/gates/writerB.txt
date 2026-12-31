@@ -1,0 +1,23 @@
+72da285e47155487f4b87dbc6591b144d457cbc2
+ab76cd141aa13883c80fcabcafe0982cfac05680
+STATUS dispatchControlsSurviveBackgroundAndRecreation 1 0 0
+      3 CONTROL new file.exists()
+      3 CONTROL new file.length()
+      4 CONTROL new file.readText()
+      6 CONTROL new marker(c).exists()
+      3 CONTROL new validation
+      3 CONTROL pause file.exists()
+      1 CONTROL pause file.length()
+      2 CONTROL pause file.readText()
+      4 CONTROL pause marker(c).exists()
+      3 CONTROL pause validation
+      3 CONTROL resume file.exists()
+      3 CONTROL resume file.length()
+      4 CONTROL resume file.readText()
+      6 CONTROL resume marker(c).exists()
+      3 CONTROL resume validation
+      4 CONTROL stop file.exists()
+      4 CONTROL stop file.length()
+      5 CONTROL stop file.readText()
+      8 CONTROL stop marker(c).exists()
+      4 CONTROL stop validation

@@ -1,0 +1,7 @@
+run	arm	sha	N	fullPrompt	calcInQuery	plannerAdapter	urlUpdate	eligibleRequest	eligibleResponse
+d14	base.jsonl.gz	2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	120	120	120	0	120	120	120
+d14	t1.jsonl.gz	0a16ae5452d67ae6a9108d5e33dda596b3b686ef	120	120	120	0	120	120	120
+993f517	base.jsonl.gz	2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	120	120	120	0	120	120	120
+993f517	t1.jsonl.gz	993f51771bdc6cb4a412efc8ae8cb3b94c54c8fb	120	120	120	0	120	120	120
+official	base.jsonl.gz	2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	120	120	120	0	120	120	120
+official	t1.jsonl.gz	5deb91bc71b66ff6056097655e0f70b7eaa7f4f3	120	120	120	0	120	120	120

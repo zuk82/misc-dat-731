@@ -1,0 +1,8 @@
+STATUS 1 0 0
+STAMP different STOPPED stale=0
+STAMP malformed STOPPED stale=0
+STAMP truncated STOPPED stale=0
+STAMP extra STOPPED stale=0
+STAMP missing STOPPED stale=0
+STAMP marker STOPPED stale=0
+STAMP rotate stale=0 fresh=1 replay=0
