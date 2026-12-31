@@ -74,3 +74,6 @@ t1/kirim/RETEST.sha256 61fc90df797de6a8678d60df435fe749f99f059afb9ff86147e82feb1
 
 ## Penahanan 993f517 • parent 5da0ec03f6e084f4cc237f5ee1b5086030945bdc lokal/remote
 DISABLED.sha256 50277fef1684cdb45b4b9e77ed43e054fbe2aae307602de883f7bce2937fef24. bash audit/codex-031/rollback.sh 993f517. Setelah Disabled31Test lulus, Outer30Test belum terkompilasi. Lanjut dua perintah SKIP=1 dan pemeriksa dari skrip yang sama setelah kelas tersedia. R4 56/56, WriterFence 3/3. Partisi isolated berhasil, remaining aktif. CI/T2 HOLD.
+
+## Regresi 993f517 • parent 56035484f901410c57c4e0b737155232c08e5695 lokal/remote
+REG.sha256 2bf2dfc0bb6896b3c0fb4ae40c5d02560c7362256bc197c4206fd5778ae71839. CH31_OUT=$RUNNER_TEMP/reg.jsonl OFFLINE=1 bash audit/codex-030/r4/local.sh regression exit 0. bash audit/codex-031/r1/t1/kirim/regression.sh dan python3 -B audit/codex-031/r1/legacy.py $RUNNER_TEMP/reg.jsonl. 3172/3172, #86 3161 identik, CH31 69/75/168, 8 mutasi ditolak, R4 56/56, WriterFence 3/3. Build-local aktif. D14 dan 31-16 FAIL, CI/T2 HOLD.
