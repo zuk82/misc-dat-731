@@ -53,3 +53,6 @@ Parent lokal/remote 819bad646055fa294187ddc2d6e64bdf041cec23. Matikan animasi pe
 
 ## T1 Kirim 8/8 • b1a8d0b6ab819779a14264da4a4c9cbfd4a88f17 teruji lokal/remote
 t1/kirim/SECOND.sha256 12b08fc0fa300857badc23839be9ee4e31ac386c731e884ccfba4d44b2dc2111. click.sh click2, clickscore.py identik. Nol files/prefs/SQL/StrictMode Main selama klik. Satu jawaban, kedua draf tanpa riwayat. Lanjut bash audit/codex-031/r1/t1/kirim/checks.sh controls lalu p3 pada harness sebelumnya. CI/T2 HOLD, sisihan tertutup.
+
+## T1 kontrol • 14bd3d0f2200ac0fca3f66e5c5cf7c9f9cc76580 lokal/remote, produksi b1a8d0b
+t1/kirim/GATES.sha256 9632b32123cea0f355d2828f372987af4ea5af6a95bd96e2deba5fa22d510cbe. Jalankan checks.sh controls dahulu, baru checks.sh p3 dan p4.sh. Peluncuran p3 terlalu awal gagal sebelum fixture, diulang sesudah salinan siap. P4 2/2, hak 22/22, net 9/9. resume.py gates/{chat,managed}.jsonl.gz 24 dan 12 sah. P3 setelah settled, nol peringatan CloseGuard teramati. assess.py ui 34/36, dua full-claimed gagal syarat admitted dan latest=1 walau CAS sudah menutup baris. closed.py gates/views.jsonl.gz memeriksa kontrol negatif secara terpisah, 2/2 tertutup tanpa replay. Jangan mengubah skor asli. Lanjut regresi terarah aktif lalu pair.sh, D16. Binder belum teruji. CI/T2 HOLD.

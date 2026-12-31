@@ -1,0 +1,3 @@
+chat.log:0
+managed.log:0
+views.log:0
