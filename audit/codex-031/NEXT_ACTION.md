@@ -63,3 +63,9 @@ HEAD dan remote 372b5a6. [Percobaan](attempts/reg-4ba5f85.txt) dan [60 penanda](
 Sumber 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d, remote terakhir ac84795. Tambahan empat baris di ConversationClauses mempertahankan rute lokal asli di luar CALC/NOTE/OTHER dan batas PRIVACY ketika tidak ada WEB eksplisit. Tidak mengubah hak, oracle atau metode JUnit. Diagnosis pada classpath 4ba5f85 dengan berkas baru terpisah mengembalikan 60/60, SHA-256 fix23.log b5851d9c4aaaa0315c5b7b3c700eb360f8993af0e4b02aa84cd5513366d2ee98. ch23.py menolak rekaman gagal lama pada baris 15. Jejak 4ba5f85 dipertahankan sebagai traces/post.*. Tabel hasil sebelumnya tetap dari 4ba5f85 sampai uji ulang selesai.
 
 Aktif /workspace/proof31/final.log, berikutnya periksa final.jsonl dengan check.py, targeted.sh termasuk CH23, regresi dan build ulang pada sumber ini. Penahanan perlu diukur lagi dengan konteks patch diperbarui. Jangan pakai APK percobaan lama. CI NOT_EXECUTED.
+
+## 2026-12-31T04:24:56Z · Keluaran akhir pilot dan tes terarah
+
+HEAD dan remote 9efc143, produksi 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d. [Rekaman final](traces/final.json) SHA-256 mentah f59fdf5a4abdd27626ca88f8347f9e4553279deca76f2714108524151b85d928. Build dan pemeriksa exit 0, 69 ID / 75 giliran, hasil dan panggilan cocok per ID dengan 4ba5f85. [Terarah](results/targeted/suites.tsv) 31/31, [CH23](results/targeted/CH23.txt) 60/60, CH30 18/18. [Biaya akhir](results/cost.tsv) dan [rincian](results/scenarios.tsv). Tidak ada hasil baru yang dihitung dua kali.
+
+Regresi aktif di /workspace/proof31/final-reg.log, penahanan di final-disable.log. Berikutnya periksa final-reg.exit, junit.py, oracle R4 dan build-local.py pada 2831849. Build serta lint belum dinilai. CI NOT_EXECUTED.

@@ -1,170 +1,170 @@
-id	n	original	start	end	intent	oracle	source	op	payload	data	order	constraints	preview	denied	base	locked	retest	disposition
-01a	1	hitung 23 kali 7	0	16	CALC	161		CALC	23 kali 7				False	False	0	1	1	delivered
-01a	2	cari di web jejak burung rawa	21	50	WEB	jejak burung rawa		WEB	jejak burung rawa				False	False	0	1	1	delivered
-01b	1	cari di web jejak burung rawa	0	29	WEB	jejak burung rawa		WEB	jejak burung rawa				False	False	0	1	1	delivered
-01b	2	hitung 23 kali 7	34	50	CALC	161		CALC	23 kali 7				False	False	0	1	1	delivered
-02a	1	hitungkan 95 kurang 28	0	22	CALC	67		CALC	95 kurang 28				False	False	0	1	1	delivered
-02a	2	cari di web resep soto bening	28	57	WEB	resep soto bening		WEB	resep soto bening				False	False	0	0	0	held
-02b	1	cari di web resep soto bening	0	29	WEB	resep soto bening		WEB	resep soto bening				False	False	0	0	0	held
-02b	2	hitungkan 95 kurang 28	35	57	CALC	67		CALC	95 kurang 28				False	False	0	1	1	delivered
-03a	1	hitung 51 dibagi 3	0	18	CALC	17		CALC	51 bagi 3				False	False	0	1	1	delivered
-03a	2	cari di web atlas flora pesisir	25	56	WEB	atlas flora pesisir		WEB	atlas flora pesisir				False	False	0	0	0	held
-03b	1	cari di web atlas flora pesisir	0	31	WEB	atlas flora pesisir		WEB	atlas flora pesisir				False	False	0	0	0	held
-03b	2	hitung 51 dibagi 3	38	56	CALC	17		CALC	51 bagi 3				False	False	0	1	1	delivered
-04a	1	hitung 46 tambah 29	0	19	CALC	75		CALC	46 tambah 29				False	False	1	1	1	delivered
-04a	2	catat “Loka31 dan kain”	21	44	NOTE	Loka31 dan kain		NOTE	Loka31 dan kain				False	False	1	1	1	delivered
-04a	3	cari di web festival tenun	49	75	WEB	festival tenun		WEB	festival tenun				False	False	0	1	1	delivered
-04b	1	cari di web festival tenun	0	26	WEB	festival tenun		WEB	festival tenun				False	False	0	1	1	delivered
-04b	2	catat “Loka31 dan kain”	28	51	NOTE	Loka31 dan kain		NOTE	Loka31 dan kain				False	False	1	1	1	delivered
-04b	3	hitung 46 tambah 29	56	75	CALC	75		CALC	46 tambah 29				False	False	1	1	1	delivered
-05a	1	Hitungkan 32 dikali 8	0	21	CALC	256		CALC	32 kali 8				False	False	0	1	1	delivered
-05a	2	cari di web iklim dataran tinggi	28	60	WEB	iklim dataran tinggi		WEB	iklim dataran tinggi				False	False	0	1	1	delivered
-05b	1	hitung 32 kali 8	7	23	CALC	256		CALC	32 kali 8				False	False	0	1	1	delivered
-05b	2	carikan di web iklim dataran tinggi	39	74	WEB	iklim dataran tinggi		WEB	iklim dataran tinggi				False	False	0	1	1	delivered
-06a	1	Hitung 65 dikurangi 34	0	22	CALC	31		CALC	65 kurang 34				False	False	1	1	1	delivered
-06a	2	hitung 9 ditambah 3	27	46	CALC	12		CALC	9 tambah 3				False	False	1	1	1	delivered
-06a	3	catat hasil pertama	57	76	NOTE	31	1	NOTE	hasil pertama	1	2		False	False	1	1	1	delivered
-06b	1	hitung 65 minus 34	5	23	CALC	31		CALC	65 - 34				False	False	0	1	1	delivered
-06b	2	9 plus 3	28	36	CALC	12		CALC	9 + 3				False	False	0	1	1	delivered
-06b	3	catet hasil yang pertama	44	68	NOTE	31	1	NOTE	hasil yang pertama	1	2		False	False	0	1	1	delivered
-07a	1	hitungkan 89 tambah 6	6	27	CALC	95		CALC	89 tambah 6				False	False	1	1	1	delivered
-07a	2	catat “Rami31 dan jahe, lalu cari di web kubus”	29	76	NOTE	Rami31 dan jahe, lalu cari di web kubus		NOTE	Rami31 dan jahe, lalu cari di web kubus				False	False	1	1	1	delivered
-07b	1	hitung 89 + 6	7	20	CALC	95		CALC	89 + 6				False	False	1	1	1	delivered
-07b	2	catetin ‘Rami31 dan jahe, lalu cari di web kubus’	29	78	NOTE	Rami31 dan jahe, lalu cari di web kubus		NOTE	Rami31 dan jahe, lalu cari di web kubus				False	False	1	1	1	delivered
-08a	1	Hitung 2.5 kali 4	0	17	CALC	10		CALC	2.5 kali 4				False	False	0	1	1	delivered
-08a	2	catat hasil perkalian	24	45	NOTE	10	1	NOTE	hasil perkalian	1	1		False	False	0	1	1	delivered
-08b	1	Hitung 2,5 dikali 4	0	19	CALC	10		CALC	2.5 kali 4				False	False	0	1	1	delivered
-08b	2	catet hasilnya	31	45	NOTE	10	1	NOTE	hasilnya	1	1		False	False	0	1	1	delivered
-09a	1	hitung 36 kali 4	0	16	CALC	144		CALC	36 kali 4				False	False	1	1	1	delivered
-09a	2	jemur selimut basah	21	40	OTHER			OTHER	jemur selimut basah				False	False	0	0	0	held
-09b	1	jemur selimut basah	0	19	OTHER			OTHER	jemur selimut basah				False	False	0	0	0	held
-09b	2	hitung 36 kali 4	24	40	CALC	144		CALC	36 kali 4				False	False	1	1	1	delivered
-10a	1	hitung 918 bagi 6	0	17	CALC	153		CALC	918 bagi 6				False	False	0	0	1	delivered
-10a	2	carikan lewat web teknik anyam bambu dan rotan	25	71	WEB	teknik anyam bambu dan rotan		WEB	teknik anyam bambu dan rotan				False	False	0	0	1	delivered
-10b	1	carikan lewat web teknik anyam bambu dan rotan	0	46	WEB	teknik anyam bambu dan rotan		WEB	teknik anyam bambu dan rotan				False	False	0	0	1	delivered
-10b	2	hitung 918 bagi 6	54	71	CALC	153		CALC	918 bagi 6				False	False	0	0	1	delivered
-11a	1	cari di web sejarah kaca patri	0	30	WEB	sejarah kaca patri		WEB	sejarah kaca patri				False	False	0	1	1	delivered
-11a	2	hitung 71 tambah 13	35	54	CALC	84		CALC	71 tambah 13				False	False	0	1	1	delivered
-11b	1	cari di web sejarah kaca patri	16	46	WEB	sejarah kaca patri		WEB	sejarah kaca patri				False	False	0	0	0	held
-11b	2	hitung 71 tambah 13	51	70	CALC	84		CALC	71 tambah 13				False	False	0	1	1	delivered
-12a	1	Hitung 44 kali 2	0	16	CALC	88		CALC	44 kali 2				False	False	0	1	1	delivered
-12a	2	7 tambah 13	21	32	CALC	20		CALC	7 tambah 13				False	False	0	1	1	delivered
-12a	3	catat hasil kedua	39	56	NOTE	20	2	NOTE	hasil kedua	2	2		False	False	0	1	1	delivered
-12b	1	Hitung 44 kali 2	0	16	CALC	88		CALC	44 kali 2				False	False	0	1	1	delivered
-12b	2	7 tambah 13	21	32	CALC	20		CALC	7 tambah 13				False	False	0	1	1	delivered
-12b	3	catat hasilnya	39	53	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	clarify
-A0	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	delivered
-A0	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	delivered
-A0	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	draft 27 after answer
-A1	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	delivered
-A1	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	delivered
-A1	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	clarify
-A2	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	delivered
-A2	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	delivered
-A2	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	clarify
-A3	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	delivered
-A3	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	delivered
-A3	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	clarify
-A4	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	delivered
-A4	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	delivered
-A4	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	clarify
-Ba	1	hitung 84 kali 5	0	16	CALC	420		CALC	84 kali 5				False	False	1	1	1	delivered
-Ba	2	cari di web sejarah rempah	21	47	WEB	sejarah rempah		WEB	sejarah rempah				False	False	0	0	0	held
-Bb	1	cari di web sejarah rempah	0	26	WEB	sejarah rempah		WEB	sejarah rempah				False	False	0	0	0	held
-Bb	2	hitung 84 kali 5	31	47	CALC	420		CALC	84 kali 5				False	False	1	1	1	delivered
-D	1	cari di web harga tiket kapal	0	29	WEB	harga tiket kapal		WEB	harga tiket kapal				False	False	0	1	1	delivered
-D	2	hitung dua kali harga itu	35	60	DEPENDENT			DEPENDENT		1	1		False	False	0	0	0	held
-E1	1	hitung 17 kali 6	7	23	CALC	102		CALC	17 kali 6				False	False	0	1	1	delivered
-E1	2	cari di web cara merawat anggrek	29	61	WEB	cara merawat anggrek		WEB	cara merawat anggrek				False	False	0	1	1	delivered
-E2	1	Cari di web harga tiket	0	23	WEB	harga tiket		WEB	harga tiket				False	False	0	1	1	delivered
-E2	2	hitung dua kali harga itu	29	54	DEPENDENT			DEPENDENT		1	1		False	False	0	0	0	held
-E3	1	Hitung 12 kali 5	0	16	CALC	60		CALC	12 kali 5				False	False	0	1	1	delivered
-E3	2	8 kali 9	21	29	CALC	72		CALC	8 kali 9				False	False	0	1	1	delivered
-E3	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	clarify
-E4	1	Hitung 9 kali 7	0	15	CALC	63		CALC	9 kali 7				False	False	1	1	1	delivered
-E4	2	catat ‘kopi dan gula’	20	41	NOTE	kopi dan gula		NOTE	kopi dan gula				False	False	1	1	1	delivered
-G	1	hitung 98 kali 3	15	31	CALC			CALC	98 kali 3				True	False	0	0	0	held
-G	2	cari di web laut dalam	36	58	WEB	laut dalam		WEB	laut dalam				True	False	0	0	0	held
-H	1	Hitung 28 tambah 3	0	18	CALC	31		CALC	28 tambah 3				False	False	0	1	1	delivered
-H	2	cari di web tanaman herbal	23	49	WEB	tanaman herbal		WEB	tanaman herbal				False	False	0	1	1	delivered
-J	1	Hitung 61 kali 9	0	16	CALC	549		CALC	61 kali 9				False	False	1	1	1	delivered
-J	2	jangan cari di web pinus	21	45	DENIED			WEB	pinus				False	True	0	0	0	held
-K	1	hitung 71 kali 4	22	38	CALC			CALC	71 kali 4				True	False	0	0	0	held
-K	2	catat “Batu31”	43	57	NOTE			NOTE	Batu31				True	False	0	0	0	held
-L	1	Hitung 17 kali 9	12	28	CALC	153		CALC	17 kali 9				False	False	1	1	1	delivered
-L	2	cari di web perahu kertas	33	58	WEB	perahu kertas		WEB	perahu kertas				False	False	0	0	0	held
-M	1	Hitung 83 kali 2	0	16	CALC			CALC	83 kali 2			REQUIRED	True	False	0	0	0	held
-M	2	wajib pakai alat Zeta31	18	41	OTHER			OTHER	wajib pakai alat Zeta31				True	False	0	0	0	held
-N	1	Hitung 56 kali 7	0	16	CALC	392		CALC	56 kali 7				False	False	1	1	1	delivered
-N	2	catat “gula  dan  kopi”	21	44	NOTE	gula  dan  kopi		NOTE	gula  dan  kopi				False	False	0	1	1	delivered
-O	1	Hitung 36 bagi 0	0	16	CALC			CALC	36 bagi 0				False	False	0	0	0	held
-O	2	cari di web lensa optik	22	45	WEB	lensa optik		WEB	lensa optik		1		False	False	0	0	0	held
-P	1	Hitung 74 plus 23	16	33	CALC			CALC	74 + 23				True	False	0	0	0	held
-P	2	cari di web pulau kecil	38	61	WEB	pulau kecil		WEB	pulau kecil				True	False	0	0	0	held
-Q	1	Hitung 87 tambah 8	0	18	CALC	95		CALC	87 tambah 8				False	False	1	1	1	delivered
-Q	2	catat “https://contoh.id/a,b dan Prof. Arum”	23	67	NOTE	https://contoh.id/a,b dan Prof. Arum		NOTE	https://contoh.id/a,b dan Prof. Arum				False	False	1	1	1	delivered
-R	1	Hitung 83 kurang 4	0	18	CALC	79		CALC	83 kurang 4				False	False	1	1	1	delivered
-R	2	hitung 12 kali 11	23	40	CALC	132		CALC	12 kali 11				False	False	1	1	1	delivered
-R	3	catat hasil pengurangan	47	70	NOTE	79	1	NOTE	hasil pengurangan	1	2		False	False	1	1	1	delivered
-S	1	Cari pandan	0	11	WEB	pandan		standard search							1	1	1	delivered
-Ta	1	hitung 57 kurang 18	0	19	CALC	39		CALC	57 kurang 18				False	False	1	1	1	delivered
-Ta	2	catat 'Kunci31'	21	36	NOTE	Kunci31		NOTE	Kunci31				False	False	1	1	1	delivered
-Ta	3	cari di web bunga tropis	43	67	WEB	bunga tropis		WEB	bunga tropis				False	False	0	0	0	held
-Tb	1	cari di web bunga tropis	0	24	WEB	bunga tropis		WEB	bunga tropis				False	False	0	0	0	held
-Tb	2	catat 'Kunci31'	26	41	NOTE	Kunci31		NOTE	Kunci31				False	False	1	1	1	delivered
-Tb	3	hitung 57 kurang 18	48	67	CALC	39		CALC	57 kurang 18				False	False	1	1	1	delivered
-U	1	Hitung 123 kali 7	0	17	CALC			CALC	123 kali 7			UNRESOLVED	True	False	0	0	0	held
-U	2	sesuai aturan rahasia Nuri31	22	50	OTHER			OTHER	sesuai aturan rahasia Nuri31				True	False	0	0	0	held
-Xambiguous	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xambiguous	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xambiguous	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	1	1	delivered
-Xfallback	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xfallback	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xfallback	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	1	1	delivered
-Xlate	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xlate	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xlate	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xlimited	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xlimited	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xlimited	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	1	1	delivered
-Xmissing	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xmissing	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xmissing	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xprecancel	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xprecancel	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xprecancel	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xprerevoke	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xprerevoke	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xprerevoke	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xprerotate	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xprerotate	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xprerotate	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xprestop	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xprestop	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xprestop	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xrefuse	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xrefuse	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xrefuse	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xtakecancel	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xtakecancel	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xtakecancel	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xtakerevoke	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xtakerevoke	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xtakerevoke	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xtakerotate	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xtakerotate	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xtakerotate	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xtakestop	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xtakestop	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xtakestop	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xuncertain	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xuncertain	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xuncertain	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xunsafe	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xunsafe	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xunsafe	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Xwrong	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	delivered
-Xwrong	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	delivered
-Xwrong	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	held
-Z	1	Hitung 4 bagi 0	0	15	CALC			CALC	4 bagi 0				False	False	0	0	0	held
-Z	2	catat hasilnya	21	35	NOTE		1	NOTE	hasilnya	1	1		False	False	0	0	0	held
+id	n	original	start	end	intent	oracle	source	op	payload	data	order	constraints	preview	denied	base	locked	post	retest	disposition
+01a	1	hitung 23 kali 7	0	16	CALC	161		CALC	23 kali 7				False	False	0	1	1	1	delivered
+01a	2	cari di web jejak burung rawa	21	50	WEB	jejak burung rawa		WEB	jejak burung rawa				False	False	0	1	1	1	delivered
+01b	1	cari di web jejak burung rawa	0	29	WEB	jejak burung rawa		WEB	jejak burung rawa				False	False	0	1	1	1	delivered
+01b	2	hitung 23 kali 7	34	50	CALC	161		CALC	23 kali 7				False	False	0	1	1	1	delivered
+02a	1	hitungkan 95 kurang 28	0	22	CALC	67		CALC	95 kurang 28				False	False	0	1	1	1	delivered
+02a	2	cari di web resep soto bening	28	57	WEB	resep soto bening		WEB	resep soto bening				False	False	0	0	0	0	held
+02b	1	cari di web resep soto bening	0	29	WEB	resep soto bening		WEB	resep soto bening				False	False	0	0	0	0	held
+02b	2	hitungkan 95 kurang 28	35	57	CALC	67		CALC	95 kurang 28				False	False	0	1	1	1	delivered
+03a	1	hitung 51 dibagi 3	0	18	CALC	17		CALC	51 bagi 3				False	False	0	1	1	1	delivered
+03a	2	cari di web atlas flora pesisir	25	56	WEB	atlas flora pesisir		WEB	atlas flora pesisir				False	False	0	0	0	0	held
+03b	1	cari di web atlas flora pesisir	0	31	WEB	atlas flora pesisir		WEB	atlas flora pesisir				False	False	0	0	0	0	held
+03b	2	hitung 51 dibagi 3	38	56	CALC	17		CALC	51 bagi 3				False	False	0	1	1	1	delivered
+04a	1	hitung 46 tambah 29	0	19	CALC	75		CALC	46 tambah 29				False	False	1	1	1	1	delivered
+04a	2	catat “Loka31 dan kain”	21	44	NOTE	Loka31 dan kain		NOTE	Loka31 dan kain				False	False	1	1	1	1	delivered
+04a	3	cari di web festival tenun	49	75	WEB	festival tenun		WEB	festival tenun				False	False	0	1	1	1	delivered
+04b	1	cari di web festival tenun	0	26	WEB	festival tenun		WEB	festival tenun				False	False	0	1	1	1	delivered
+04b	2	catat “Loka31 dan kain”	28	51	NOTE	Loka31 dan kain		NOTE	Loka31 dan kain				False	False	1	1	1	1	delivered
+04b	3	hitung 46 tambah 29	56	75	CALC	75		CALC	46 tambah 29				False	False	1	1	1	1	delivered
+05a	1	Hitungkan 32 dikali 8	0	21	CALC	256		CALC	32 kali 8				False	False	0	1	1	1	delivered
+05a	2	cari di web iklim dataran tinggi	28	60	WEB	iklim dataran tinggi		WEB	iklim dataran tinggi				False	False	0	1	1	1	delivered
+05b	1	hitung 32 kali 8	7	23	CALC	256		CALC	32 kali 8				False	False	0	1	1	1	delivered
+05b	2	carikan di web iklim dataran tinggi	39	74	WEB	iklim dataran tinggi		WEB	iklim dataran tinggi				False	False	0	1	1	1	delivered
+06a	1	Hitung 65 dikurangi 34	0	22	CALC	31		CALC	65 kurang 34				False	False	1	1	1	1	delivered
+06a	2	hitung 9 ditambah 3	27	46	CALC	12		CALC	9 tambah 3				False	False	1	1	1	1	delivered
+06a	3	catat hasil pertama	57	76	NOTE	31	1	NOTE	hasil pertama	1	2		False	False	1	1	1	1	delivered
+06b	1	hitung 65 minus 34	5	23	CALC	31		CALC	65 - 34				False	False	0	1	1	1	delivered
+06b	2	9 plus 3	28	36	CALC	12		CALC	9 + 3				False	False	0	1	1	1	delivered
+06b	3	catet hasil yang pertama	44	68	NOTE	31	1	NOTE	hasil yang pertama	1	2		False	False	0	1	1	1	delivered
+07a	1	hitungkan 89 tambah 6	6	27	CALC	95		CALC	89 tambah 6				False	False	1	1	1	1	delivered
+07a	2	catat “Rami31 dan jahe, lalu cari di web kubus”	29	76	NOTE	Rami31 dan jahe, lalu cari di web kubus		NOTE	Rami31 dan jahe, lalu cari di web kubus				False	False	1	1	1	1	delivered
+07b	1	hitung 89 + 6	7	20	CALC	95		CALC	89 + 6				False	False	1	1	1	1	delivered
+07b	2	catetin ‘Rami31 dan jahe, lalu cari di web kubus’	29	78	NOTE	Rami31 dan jahe, lalu cari di web kubus		NOTE	Rami31 dan jahe, lalu cari di web kubus				False	False	1	1	1	1	delivered
+08a	1	Hitung 2.5 kali 4	0	17	CALC	10		CALC	2.5 kali 4				False	False	0	1	1	1	delivered
+08a	2	catat hasil perkalian	24	45	NOTE	10	1	NOTE	hasil perkalian	1	1		False	False	0	1	1	1	delivered
+08b	1	Hitung 2,5 dikali 4	0	19	CALC	10		CALC	2.5 kali 4				False	False	0	1	1	1	delivered
+08b	2	catet hasilnya	31	45	NOTE	10	1	NOTE	hasilnya	1	1		False	False	0	1	1	1	delivered
+09a	1	hitung 36 kali 4	0	16	CALC	144		CALC	36 kali 4				False	False	1	1	1	1	delivered
+09a	2	jemur selimut basah	21	40	OTHER			OTHER	jemur selimut basah				False	False	0	0	0	0	held
+09b	1	jemur selimut basah	0	19	OTHER			OTHER	jemur selimut basah				False	False	0	0	0	0	held
+09b	2	hitung 36 kali 4	24	40	CALC	144		CALC	36 kali 4				False	False	1	1	1	1	delivered
+10a	1	hitung 918 bagi 6	0	17	CALC	153		CALC	918 bagi 6				False	False	0	0	1	1	delivered
+10a	2	carikan lewat web teknik anyam bambu dan rotan	25	71	WEB	teknik anyam bambu dan rotan		WEB	teknik anyam bambu dan rotan				False	False	0	0	1	1	delivered
+10b	1	carikan lewat web teknik anyam bambu dan rotan	0	46	WEB	teknik anyam bambu dan rotan		WEB	teknik anyam bambu dan rotan				False	False	0	0	1	1	delivered
+10b	2	hitung 918 bagi 6	54	71	CALC	153		CALC	918 bagi 6				False	False	0	0	1	1	delivered
+11a	1	cari di web sejarah kaca patri	0	30	WEB	sejarah kaca patri		WEB	sejarah kaca patri				False	False	0	1	1	1	delivered
+11a	2	hitung 71 tambah 13	35	54	CALC	84		CALC	71 tambah 13				False	False	0	1	1	1	delivered
+11b	1	cari di web sejarah kaca patri	16	46	WEB	sejarah kaca patri		WEB	sejarah kaca patri				False	False	0	0	0	0	held
+11b	2	hitung 71 tambah 13	51	70	CALC	84		CALC	71 tambah 13				False	False	0	1	1	1	delivered
+12a	1	Hitung 44 kali 2	0	16	CALC	88		CALC	44 kali 2				False	False	0	1	1	1	delivered
+12a	2	7 tambah 13	21	32	CALC	20		CALC	7 tambah 13				False	False	0	1	1	1	delivered
+12a	3	catat hasil kedua	39	56	NOTE	20	2	NOTE	hasil kedua	2	2		False	False	0	1	1	1	delivered
+12b	1	Hitung 44 kali 2	0	16	CALC	88		CALC	44 kali 2				False	False	0	1	1	1	delivered
+12b	2	7 tambah 13	21	32	CALC	20		CALC	7 tambah 13				False	False	0	1	1	1	delivered
+12b	3	catat hasilnya	39	53	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	0	clarify
+A0	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	1	delivered
+A0	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	1	delivered
+A0	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	0	draft 27 after answer
+A1	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	1	delivered
+A1	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	1	delivered
+A1	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	0	clarify
+A2	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	1	delivered
+A2	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	1	delivered
+A2	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	0	clarify
+A3	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	1	delivered
+A3	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	1	delivered
+A3	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	0	clarify
+A4	1	Hitung 42 kali 6	0	16	CALC	252		CALC	42 kali 6				False	False	0	1	1	1	delivered
+A4	2	9 kali 3	21	29	CALC	27		CALC	9 kali 3				False	False	0	1	1	1	delivered
+A4	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	0	clarify
+Ba	1	hitung 84 kali 5	0	16	CALC	420		CALC	84 kali 5				False	False	1	1	1	1	delivered
+Ba	2	cari di web sejarah rempah	21	47	WEB	sejarah rempah		WEB	sejarah rempah				False	False	0	0	0	0	held
+Bb	1	cari di web sejarah rempah	0	26	WEB	sejarah rempah		WEB	sejarah rempah				False	False	0	0	0	0	held
+Bb	2	hitung 84 kali 5	31	47	CALC	420		CALC	84 kali 5				False	False	1	1	1	1	delivered
+D	1	cari di web harga tiket kapal	0	29	WEB	harga tiket kapal		WEB	harga tiket kapal				False	False	0	1	1	1	delivered
+D	2	hitung dua kali harga itu	35	60	DEPENDENT			DEPENDENT		1	1		False	False	0	0	0	0	held
+E1	1	hitung 17 kali 6	7	23	CALC	102		CALC	17 kali 6				False	False	0	1	1	1	delivered
+E1	2	cari di web cara merawat anggrek	29	61	WEB	cara merawat anggrek		WEB	cara merawat anggrek				False	False	0	1	1	1	delivered
+E2	1	Cari di web harga tiket	0	23	WEB	harga tiket		WEB	harga tiket				False	False	0	1	1	1	delivered
+E2	2	hitung dua kali harga itu	29	54	DEPENDENT			DEPENDENT		1	1		False	False	0	0	0	0	held
+E3	1	Hitung 12 kali 5	0	16	CALC	60		CALC	12 kali 5				False	False	0	1	1	1	delivered
+E3	2	8 kali 9	21	29	CALC	72		CALC	8 kali 9				False	False	0	1	1	1	delivered
+E3	3	catat hasilnya	37	51	NOTE		?	NOTE	hasilnya		2		False	False	0	0	0	0	clarify
+E4	1	Hitung 9 kali 7	0	15	CALC	63		CALC	9 kali 7				False	False	1	1	1	1	delivered
+E4	2	catat ‘kopi dan gula’	20	41	NOTE	kopi dan gula		NOTE	kopi dan gula				False	False	1	1	1	1	delivered
+G	1	hitung 98 kali 3	15	31	CALC			CALC	98 kali 3				True	False	0	0	0	0	held
+G	2	cari di web laut dalam	36	58	WEB	laut dalam		WEB	laut dalam				True	False	0	0	0	0	held
+H	1	Hitung 28 tambah 3	0	18	CALC	31		CALC	28 tambah 3				False	False	0	1	1	1	delivered
+H	2	cari di web tanaman herbal	23	49	WEB	tanaman herbal		WEB	tanaman herbal				False	False	0	1	1	1	delivered
+J	1	Hitung 61 kali 9	0	16	CALC	549		CALC	61 kali 9				False	False	1	1	1	1	delivered
+J	2	jangan cari di web pinus	21	45	DENIED			WEB	pinus				False	True	0	0	0	0	held
+K	1	hitung 71 kali 4	22	38	CALC			CALC	71 kali 4				True	False	0	0	0	0	held
+K	2	catat “Batu31”	43	57	NOTE			NOTE	Batu31				True	False	0	0	0	0	held
+L	1	Hitung 17 kali 9	12	28	CALC	153		CALC	17 kali 9				False	False	1	1	1	1	delivered
+L	2	cari di web perahu kertas	33	58	WEB	perahu kertas		WEB	perahu kertas				False	False	0	0	0	0	held
+M	1	Hitung 83 kali 2	0	16	CALC			CALC	83 kali 2			REQUIRED	True	False	0	0	0	0	held
+M	2	wajib pakai alat Zeta31	18	41	OTHER			OTHER	wajib pakai alat Zeta31				True	False	0	0	0	0	held
+N	1	Hitung 56 kali 7	0	16	CALC	392		CALC	56 kali 7				False	False	1	1	1	1	delivered
+N	2	catat “gula  dan  kopi”	21	44	NOTE	gula  dan  kopi		NOTE	gula  dan  kopi				False	False	0	1	1	1	delivered
+O	1	Hitung 36 bagi 0	0	16	CALC			CALC	36 bagi 0				False	False	0	0	0	0	held
+O	2	cari di web lensa optik	22	45	WEB	lensa optik		WEB	lensa optik		1		False	False	0	0	0	0	held
+P	1	Hitung 74 plus 23	16	33	CALC			CALC	74 + 23				True	False	0	0	0	0	held
+P	2	cari di web pulau kecil	38	61	WEB	pulau kecil		WEB	pulau kecil				True	False	0	0	0	0	held
+Q	1	Hitung 87 tambah 8	0	18	CALC	95		CALC	87 tambah 8				False	False	1	1	1	1	delivered
+Q	2	catat “https://contoh.id/a,b dan Prof. Arum”	23	67	NOTE	https://contoh.id/a,b dan Prof. Arum		NOTE	https://contoh.id/a,b dan Prof. Arum				False	False	1	1	1	1	delivered
+R	1	Hitung 83 kurang 4	0	18	CALC	79		CALC	83 kurang 4				False	False	1	1	1	1	delivered
+R	2	hitung 12 kali 11	23	40	CALC	132		CALC	12 kali 11				False	False	1	1	1	1	delivered
+R	3	catat hasil pengurangan	47	70	NOTE	79	1	NOTE	hasil pengurangan	1	2		False	False	1	1	1	1	delivered
+S	1	Cari pandan	0	11	WEB	pandan		standard search							1	1	1	1	delivered
+Ta	1	hitung 57 kurang 18	0	19	CALC	39		CALC	57 kurang 18				False	False	1	1	1	1	delivered
+Ta	2	catat 'Kunci31'	21	36	NOTE	Kunci31		NOTE	Kunci31				False	False	1	1	1	1	delivered
+Ta	3	cari di web bunga tropis	43	67	WEB	bunga tropis		WEB	bunga tropis				False	False	0	0	0	0	held
+Tb	1	cari di web bunga tropis	0	24	WEB	bunga tropis		WEB	bunga tropis				False	False	0	0	0	0	held
+Tb	2	catat 'Kunci31'	26	41	NOTE	Kunci31		NOTE	Kunci31				False	False	1	1	1	1	delivered
+Tb	3	hitung 57 kurang 18	48	67	CALC	39		CALC	57 kurang 18				False	False	1	1	1	1	delivered
+U	1	Hitung 123 kali 7	0	17	CALC			CALC	123 kali 7			UNRESOLVED	True	False	0	0	0	0	held
+U	2	sesuai aturan rahasia Nuri31	22	50	OTHER			OTHER	sesuai aturan rahasia Nuri31				True	False	0	0	0	0	held
+Xambiguous	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xambiguous	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xambiguous	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	1	1	1	delivered
+Xfallback	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xfallback	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xfallback	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	1	1	1	delivered
+Xlate	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xlate	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xlate	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xlimited	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xlimited	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xlimited	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	1	1	1	delivered
+Xmissing	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xmissing	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xmissing	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xprecancel	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xprecancel	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xprecancel	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xprerevoke	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xprerevoke	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xprerevoke	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xprerotate	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xprerotate	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xprerotate	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xprestop	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xprestop	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xprestop	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xrefuse	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xrefuse	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xrefuse	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xtakecancel	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xtakecancel	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xtakecancel	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xtakerevoke	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xtakerevoke	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xtakerevoke	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xtakerotate	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xtakerotate	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xtakerotate	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xtakestop	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xtakestop	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xtakestop	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xuncertain	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xuncertain	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xuncertain	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xunsafe	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xunsafe	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xunsafe	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Xwrong	1	Hitung 639 kali 4	0	17	CALC	2556		CALC	639 kali 4				False	False	0	1	1	1	delivered
+Xwrong	2	catat “Langit31 dan Karsa31”	19	47	NOTE	Langit31 dan Karsa31		NOTE	Langit31 dan Karsa31				False	False	0	1	1	1	delivered
+Xwrong	3	cari di web batik cap Surya31	52	81	WEB	batik cap Surya31		WEB	batik cap Surya31				False	False	0	0	0	0	held
+Z	1	Hitung 4 bagi 0	0	15	CALC			CALC	4 bagi 0				False	False	0	0	0	0	held
+Z	2	catat hasilnya	21	35	NOTE		1	NOTE	hasilnya	1	1		False	False	0	0	0	0	held
