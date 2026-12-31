@@ -23,6 +23,7 @@ import com.example.asu.policy.TaskGrantStore
 import com.example.asu.policy.AuthorizationGeneration
 import com.example.asu.llm.AiBrain
 import com.example.asu.llm.GoalFrame
+import com.example.asu.llm.ConversationClauses
 import kotlinx.coroutines.ensureActive
 import com.example.asu.llm.BrainResponse
 import com.example.asu.llm.BrainSource
@@ -560,6 +561,7 @@ class AsuChatOrchestrator(
         partialRaw: List<String>? = null
     ) {
         val progress=SearchObligations.current(original) ?: return
+        val clause = ClauseSearch.projected(JSONObject(original.stageChainState).getString("chainId"))
         val row=if (full) original.copy(stageChainState=JSONObject(original.stageChainState)
             .put("closed",true).also { it.remove("revocationPending") }.toString()) else original
         val labels=SearchObligations.labels(row.userGoal,progress)
@@ -575,7 +577,7 @@ class AsuChatOrchestrator(
             val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
             val missing=labels.filter { label -> results.none { it.label==label } }
             val complete=full && missing.isEmpty() && results.isNotEmpty()
-            val selected=if (complete && results.any { it.links.size>1 }) {
+            val selected=if (!clause && complete && results.any { it.links.size>1 }) {
                 // At most one authorized selection. No observation, snippets, URLs
                 // with paths, or results from an unverified operation leave Chat.
                 val prompt="HASIL PENCARIAN\n"+results.joinToString("\n") { item ->
@@ -592,7 +594,8 @@ class AsuChatOrchestrator(
             } else ""
             val message=buildList {
                 if (results.isNotEmpty()) add(SearchDelivery.format(results,selected))
-                if (complete) add(ChatExecutionFeedback.goalVerified("Semua hasil pencarian terverifikasi."))
+                if (complete) add(if (clause) "Tautan pencarian terverifikasi."
+                    else ChatExecutionFeedback.goalVerified("Semua hasil pencarian terverifikasi."))
                 else {
                     val steps=row.parseSteps()
                     val reason=when {
@@ -625,7 +628,7 @@ class AsuChatOrchestrator(
         val scope = historyScopeLocal.get() ?: return
         withContext(Dispatchers.IO) {
             val entry = MessageEntity(role = "ai", content = message, ownerProfileId = scope.profileId,
-                conversationSessionId = scope.sessionId, promptEligible = exportAllowed.get() == true)
+                conversationSessionId = scope.sessionId, promptEligible = !clause && exportAllowed.get() == true)
             handoff.send { unchanged ->
                 if (!allowed() || !prefs.isCurrentChatHistoryScope(scope)) return@send Outcome.STOP
                 // A new attempt is possible only after the transaction returned
@@ -1919,9 +1922,11 @@ class AsuChatOrchestrator(
 
     private val drafts = com.example.asu.specialist.DraftConversation()
     internal val countdown = Countdown()
+    private val draftChoice = DraftChoice()
     internal fun isLocalConsultation(text: String) =
         StrategyBook.matches(text) ||
-        com.example.asu.llm.ReplyEvidence.statusInquiry(text) || GoalFrame.parse(text).localPlan ||
+        com.example.asu.llm.ReplyEvidence.statusInquiry(text) ||
+        GoalFrame.parse(text).let { it.localPlan || ConversationClauses.parse(it) != null } ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
         LinkSequence.matches(text.trim()) || review.boundary(text) != null || LocalReceipt.matches(text) || DeviceRoutes.matches(text) || FileGoal.suggestion(text) != null || FileGoal.parse(text) != null || ShellInspection.parse(text) != null || review.needsSelection(text) || review.quoted(text) || review.parse(text, prefs.recoveryScope()) != null || (!com.example.asu.llm.SemanticConstraintPolicy.isTranslation(text) && drafts.interpret(text, prefs.recoveryScope()) != null) || LocalAdvice.parse(text) != null
 
@@ -1971,6 +1976,20 @@ class AsuChatOrchestrator(
     ) {
         val scope = prefs.currentChatHistoryScope()
         val identity = scope ?: prefs.recoveryScope()
+        val entryTicket = ExecutionControl.ticket(context)
+        val entryGeneration = AuthorizationGeneration.snapshot()
+        val choice = draftChoice.begin(text,scope,entryTicket,entryGeneration)
+        if (choice.reply) {
+            fun validChoice() = draftChoice.current(choice) && scope == prefs.currentChatHistoryScope() &&
+                ExecutionControl.valid(context,entryTicket) && entryGeneration == AuthorizationGeneration.snapshot()
+            val draft = withContext(Dispatchers.IO) { countdown.resumeDraft(choice.selected,::validChoice) }
+            withContext(Dispatchers.Main) {
+                if (scope != prefs.currentChatHistoryScope()) return@withContext
+                listener.onUserMessageAdded(text)
+                listener.onAiMessageAdded(if (validChoice()) draft.text else "Kontrol berubah. Draf ditahan.")
+            }
+            return
+        }
         if (StrategyBook.matches(text)) {
             val ticket = ExecutionControl.ticket(context)
             val result = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
@@ -1983,7 +2002,9 @@ class AsuChatOrchestrator(
             return
         }
         // Only a fresh user turn can establish durable restrictions.
-        val parsed = GoalFrame.parse(text)
+        val original = GoalFrame.parse(text)
+        val conversation = ConversationClauses.parse(original)
+        val parsed = conversation ?: original
         val frame = parsed.copy(providers = aiBrain.mandate(parsed, remember = true))
         val permit = aiBrain.capture()
         val failed = failedOpen.getAndSet(null)?.takeIf {
@@ -1991,7 +2012,19 @@ class AsuChatOrchestrator(
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
         }
         countdown.observer?.frame(frame)
-        val entryTicket = ExecutionControl.ticket(context)
+        if (conversation != null && frame.planOnly) {
+            withContext(Dispatchers.Main) {
+                if (identity == prefs.recoveryScope() && ExecutionControl.valid(context,entryTicket)) {
+                    listener.onUserMessageAdded(text)
+                    val reason = if (Regex("""(?i)^(?:pratinjau|rencana)""").containsMatchIn(text.trim()))
+                        "Pratinjau saja" else "Syarat, aturan atau metode belum jelas"
+                    listener.onAiMessageAdded("$reason. " + frame.graph.joinToString(" ") {
+                        "Bagian ${it.id} ditahan."
+                    })
+                }
+            }
+            return
+        }
         // Preserve the existing read-only advice surface when execution is off.
         // Only a closed, unqualified battery query can take that route.
         val adviceOnly = frame.tasks.singleOrNull() == GoalFrame.Task(GoalFrame.Op.POWER) &&
@@ -2089,13 +2122,33 @@ class AsuChatOrchestrator(
                     } finally { opening.unlock() }
                 }
             }
-            val reply = outcomes.joinToString("\n") { it.text }
+            val search = outcomes.indices.singleOrNull { outcomes[it].searchReady }
+            val projected = search?.let { ClauseSearch.project(frame,frame.graph[it]) }
+            val hold = when {
+                search == null -> null
+                projected == null -> "Kueri web bagian ${search+1} belum jelas. Pencarian ditahan."
+                projected.providers.isEmpty() || !prefs.remoteReasoning || identity == null ->
+                    "Pencarian bagian ${search+1} ditahan karena izin ekspor dibatasi."
+                else -> null
+            }
+            val reply = (outcomes.map { it.text }.filter(String::isNotEmpty) + listOfNotNull(hold)).joinToString("\n")
             withContext(Dispatchers.Main) {
                 if (current()) {
                     listener.onUserMessageAdded(text)
+                    if (!current()) return@withContext
                     listener.onAiMessageAdded(reply)
-                    if (!privateReport && !powerReport) listener.onSpeechRequested(reply)
+                    if (conversation != null && current())
+                        draftChoice.offered(choice,scope,entryTicket,generation,frame,outcomes)
+                    job.ensureActive()
+                    if (!privateReport && !powerReport && current()) listener.onSpeechRequested(reply)
                 } else listener.onAiMessageAdded("Sesi atau kontrol berubah. Periksa status sebelum mengulang.")
+            }
+            if (projected != null && hold == null && current() && aiBrain.valid(permit) &&
+                prefs.remoteReasoning && ModeStore(context).get() == AsuMode.ON) {
+                withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
+                    exportAllowed.asContextElement(false)) {
+                    handleMessageInHistoryScope(projected,context,listener,permit,clause=true)
+                }
             }
             return
         }
@@ -2421,7 +2474,8 @@ class AsuChatOrchestrator(
         outbound: GoalFrame,
         context: Context,
         listener: ChatOrchestratorListener,
-        initialPermit: Pair<com.example.asu.prefs.ChatHistoryScope?,String>
+        initialPermit: Pair<com.example.asu.prefs.ChatHistoryScope?,String>,
+        clause: Boolean = false
     ) {
         val text = outbound.objective
         val requestHistoryScope = historyScopeLocal.get()
@@ -2430,7 +2484,7 @@ class AsuChatOrchestrator(
         val ticketAtEntry = ExecutionControl.ticket(context)
         // Run privacy/session commands first. Normal turns recover only within the
         // currently active profile/session; D discards projections from stale scopes.
-        if (!text.trimStart().startsWith("/konteks", ignoreCase = true)) {
+        if (!clause && !text.trimStart().startsWith("/konteks", ignoreCase = true)) {
             try {
                 memoryManager.recoverDVerifiedExperienceOutbox(context)
             } catch (error: Exception) {
@@ -2499,7 +2553,11 @@ class AsuChatOrchestrator(
                 InitialRequestOrdering.nextSequence(previous, System.currentTimeMillis())
             }
         } else null
-        val initialChainId = if (isRegularMessage) UUID.randomUUID().toString() else null
+        val initialChainId = when {
+            !isRegularMessage -> null
+            clause -> ClauseSearch.id(initialPermit.second)
+            else -> UUID.randomUUID().toString()
+        }
 
         if (initialChainId != null && requestSequence != null) {
             val pendingChain = ChainState(
@@ -2597,16 +2655,16 @@ class AsuChatOrchestrator(
 
         // 5. Pesan Reguler -> Alur Two-Brain + Planner
         withContext(Dispatchers.Main) {
-            listener.onUserMessageAdded(text)
+            if (!clause) listener.onUserMessageAdded(text)
             listener.onProcessingStateChanged(true)
-            listener.onAiMessageAdded("") // placeholder loading
+            if (!clause) listener.onAiMessageAdded("") // placeholder loading
         }
 
-        persistConversationMessage("user", text, outbound.exportable)
+        if (!clause) persistConversationMessage("user", text, outbound.exportable)
 
         // Resolve short replies using the immediately preceding clarification before
         // asking either brain to reason. The raw user message remains unchanged in history.
-        val openClarification = com.example.asu.discovery.LocalRequests.clarification(text)
+        val openClarification = if (clause) null else com.example.asu.discovery.LocalRequests.clarification(text)
             ?: if (trimmed.endsWith('?') && Regex("""(?i)^(buka|open|launch|start)\s+""").containsMatchIn(trimmed))
                 "Apakah kamu ingin aku membuka aplikasi itu sekarang? Sebutkan perintahnya tanpa tanda tanya."
             else null
@@ -2636,7 +2694,8 @@ class AsuChatOrchestrator(
             // Evaluasi via TwoBrainRouter. A superseded request must not dispatch stale output.
             if (stageChainJobs.isStopRequested(activeChainId)) return@withContext
             fun currentTurn() = !stageChainJobs.isStopRequested(activeChainId) &&
-                ExecutionControl.valid(context,ticketAtEntry) && prefs.recoveryScope() == initialOwner
+                ExecutionControl.valid(context,ticketAtEntry) && prefs.recoveryScope() == initialOwner &&
+                (!clause || aiBrain.valid(initialPermit) && prefs.remoteReasoning && ModeStore(context).get() == AsuMode.ON)
             val searchScope = SearchObligations.scope(text)
             val clarifySearch = "Pencarian belum dijalankan. Sebutkan kueri untuk tiap bagian secara terpisah dan jelaskan urutan atau syaratnya."
             if (searchScope == com.example.asu.planner.SearchScope.UNRESOLVED ||
@@ -2645,7 +2704,12 @@ class AsuChatOrchestrator(
                 if (currentTurn()) postAi(listener,clarifySearch,current=::currentTurn)
                 return@withContext
             }
-            val brainResponse = twoBrainRouter.routeTurn(outbound,effectiveRequestText,context,conversationHistory,
+            val brainResponse = if (clause) {
+                ClauseSearch.propose(aiBrain,outbound,::currentTurn) ?: run {
+                    postAi(listener,"Pencarian ditahan. Penyedia daring tidak tersedia.",current=::currentTurn)
+                    return@withContext
+                }
+            } else twoBrainRouter.routeTurn(outbound,effectiveRequestText,context,conversationHistory,
                 stillCurrent = { currentTurn() && aiBrain.valid(initialPermit) })
             if (!currentTurn() || brainResponse.source == BrainSource.ONLINE && !aiBrain.valid(initialPermit))
                 return@withContext
@@ -2684,7 +2748,11 @@ class AsuChatOrchestrator(
             val initialPlanJson = wrapped ?: brainResponse.planJson
             if ((brainResponse.isPlan || wrapped!=null) && initialPlanJson != null) {
                 // Eksekusi Rencana Bertahap (Multi-Step Planner)
-                val (task, refinedJson) = refinePlan(
+                // A projected proposal contains only the locally wrapped, validated web step.
+                // Never ask a model to repair it or expand it into another action.
+                val (task, refinedJson) = if (clause)
+                    multiStepPlanner.parsePlan(initialPlanJson,effectiveRequestText,context) to initialPlanJson
+                else refinePlan(
                     initialPlanJson, effectiveRequestText, context, requireGoalCoverage = true,
                     current = { currentTurn() && aiBrain.valid(initialPermit) }
                 )
@@ -2725,8 +2793,8 @@ class AsuChatOrchestrator(
                         goal = effectiveRequestText,
                         wantsContinue = wantsContinue,
                         stage = 1,
-                        repairsLeft = StageFollowUp.MAX_REPAIRS,
-                        checksLeft = StageFollowUp.MAX_CHECKS,
+                        repairsLeft = if (clause) 0 else StageFollowUp.MAX_REPAIRS,
+                        checksLeft = if (clause) 0 else StageFollowUp.MAX_CHECKS,
                         notes = StageFollowUp.planNotes(refinedJson),
                         chainId = activeChainId,
                         requestSequence = activeRequestSequence,
@@ -2752,8 +2820,8 @@ class AsuChatOrchestrator(
                         postAi(listener, "Rencana ditahan. Periksa profil pemilik dan penyimpanan sebelum mencoba lagi.")
                         return@withContext
                     }
-                    grantFromGoal(task, effectiveRequestText, context)
-                    withContext(Dispatchers.Main) {
+                    if (!clause) grantFromGoal(task, effectiveRequestText, context)
+                    if (!clause) withContext(Dispatchers.Main) {
                         val message = "📋 Memulai rencana bertahap: ${task.userGoal}\nJumlah langkah: ${task.parseSteps().size}"
                         listener.onAiMessageUpdated(message)
                         listener.onSpeechRequested(message)
@@ -2778,20 +2846,23 @@ class AsuChatOrchestrator(
                             task = persistedInitial,
                             context = context,
                             onStepProgress = { step, current, total ->
+                                if (clause) return@executeQueuedPlan
                                 val progressMsg = "Langkah $current/$total: ${step.description.ifBlank { step.action }} [${step.status}]"
                                 listener.onAiMessageAdded(progressMsg)
                                 listener.onSpeechRequested(progressMsg)
                             },
                             onAsyncResult = { asyncRes ->
+                                if (clause) return@executeQueuedPlan
                                 val asyncMsg = "Hasil asinkron: ${asyncRes.message}"
                                 listener.onAiMessageAdded(asyncMsg)
                                 listener.onSpeechRequested(asyncMsg)
                             },
                             onExecutionEvent = { event ->
-                                listener.onAiMessageAdded(if (firstChain.obligations!=null) searchEvent(event)
+                                if (!clause) listener.onAiMessageAdded(if (firstChain.obligations!=null) searchEvent(event)
                                     else PlannerExecutionEventFormatter.format(event))
                             },
-                            shouldStopBeforeNextStep = { stageChainJobs.isStopRequested(firstChain.chainId) }
+                            shouldStopBeforeNextStep = { stageChainJobs.isStopRequested(firstChain.chainId) ||
+                                clause && !currentTurn() }
                         )
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         synchronized(initialRequestLock) {
@@ -2839,7 +2910,9 @@ class AsuChatOrchestrator(
                         stageChainCheckpoints.clear(context,firstChain.chainId,completedRow))
                     if (ownsPublication && claimSearch && completedRow!=null)
                         deliverSearch(context,completedRow,true,listener,speak=true,current=::publishable)
-                    else if (ownsPublication) postAi(listener, finalMsg, speak = true, current = ::publishable)
+                    else if (ownsPublication && !clause) postAi(listener, finalMsg, speak = true, current = ::publishable)
+                    else if (clause && !claimSearch && planResult.status == PlannerStatus.RESULT_UNKNOWN)
+                        postAi(listener,"Hasil pencarian belum pasti. Tidak diulang otomatis.",current=::publishable)
                     if (ownsPublication && !claimSearch && goalVerified && publishable()) {
                         val findings = plannerDao.getTask(task.taskId)?.parseSteps().orEmpty()
                             .filter { it.action == ToolRegistry.WEB_SEARCH && it.status == PlannerStatus.SUCCEEDED && it.result.isNotBlank() }
@@ -2849,9 +2922,9 @@ class AsuChatOrchestrator(
                     val needsFollowUp = planResult.status == PlannerStatus.WAITING_RESULT ||
                         planResult.status == PlannerStatus.WAITING_APPROVAL ||
                         StageFollowUp.decide(
-                            planResult.status, wantsContinue, 1, StageFollowUp.MAX_REPAIRS,
+                            planResult.status, wantsContinue, 1, firstChain.repairsLeft,
                             pendingProof, StageFollowUp.hasUnknownStep(doneSteps),
-                            StageFollowUp.MAX_CHECKS, planResult.goalState
+                            firstChain.checksLeft, planResult.goalState
                         ) != StageFollowUp.Kind.NONE
 
                     val mayRetire = if (!needsFollowUp && !goalVerified && completedRow!=null &&
@@ -3563,7 +3636,9 @@ class AsuChatOrchestrator(
         } catch (e: Exception) {
             val safeErr = Redactor.redact("Error: ${e.message}")
             withContext(Dispatchers.Main) {
-                listener.onAiMessageUpdated(safeErr)
+                if (!clause) listener.onAiMessageUpdated(safeErr)
+                else if (ExecutionControl.valid(context,ticketAtEntry) && aiBrain.valid(initialPermit))
+                    listener.onAiMessageAdded("Hasil pencarian belum pasti. Periksa status tanpa mengulang.")
             }
         } finally {
             withContext(Dispatchers.Main) {

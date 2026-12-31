@@ -36,7 +36,12 @@ internal object ManagedPlan {
         if (context == null) return false
         val state = snapshot(row, historical) ?: return false
         val id = state.chainId
-        val scope = UserPrefs(context).recoveryScope() ?: return false
+        val prefs = UserPrefs(context)
+        val scope = prefs.recoveryScope() ?: return false
+        if (ClauseSearch.projected(id) && (!prefs.remoteReasoning ||
+            !ClauseSearch.matches(id,prefs.remoteRevision) || state.obligations == null ||
+            state.wantsContinue || state.repairsLeft != 0 || state.checksLeft != 0 ||
+            com.example.asu.monitor.ModeStore(context).get() != com.example.asu.core.AsuMode.ON)) return false
         if (!SearchObligations.admitted(row,state.obligations,state.recovery,state.stage,scope)) return false
         if (state.obligations!=null && System.currentTimeMillis()-state.savedAt !in 0..StageChainStore.MAX_AGE_MS)
             return false

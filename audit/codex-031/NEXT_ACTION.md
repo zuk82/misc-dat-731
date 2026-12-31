@@ -19,3 +19,7 @@ HEAD 2c7881c, remote b7192bf. Pohon pembanding dan kedua manifest valid, dev mas
 ## 2026-12-31T02:36:17Z · Checkpoint produksi pertama C4 · WIP, belum dikunci
 
 Parent dan remote 4863471da35eb62829eefdf3dede3b2022876584. Parser terbatas, identitas pilihan dan proyeksi kueri disiapkan, belum diaktifkan di handleMessage atau diuji. Temukan SHA WIP dengan git log -1 --format=%H -- app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt pada checkpoint ini. Pembanding beku tetap dikompilasi di ref86 (base-c4-dev.log), belum ada hasil akhir. Berikutnya hubungkan handleMessage dan penerbitan, nilai baseline dan dev kandidat sebelum kunci. CI NOT_EXECUTED, sisihan belum dibuka.
+
+## 2026-12-31T02:38:11Z · Integrasi Chat WIP
+
+Parent dan remote 18fd0734ec90e1d3c48617082b28d4a415aaea5a. Proyeksi satu kueri terikat revisi izin, jalur planner WO-030, pesan lokal terpisah dan jawaban draf sekali pakai. Belum dikunci. Kompilasi produksi #86 selesai, tes masih dibangun di ref86. Berikutnya uji dev di /workspace/wo31 dengan bash audit/codex-031/run.sh dev /workspace/proof31/wip1-dev.jsonl dan periksa dengan check.py. Log base-c4-dev.log dan wip1-dev.log di /workspace/proof31. Jangan buka sisihan. CI NOT_EXECUTED.
