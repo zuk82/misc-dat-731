@@ -44,3 +44,6 @@ Parent lokal dan remote 7e79bd23b37bfbc9a403ff6c8bcddaa5400b7dea. t1/relay/INITI
 
 ## T1 WIP • ASU-031-T1-0F0F278
 Parent lokal/remote 0f0f2784d2c55e3ede26d78123a35b6058a90d47. INITIAL 73aaec8608e565076d35a6c75059fa3ca84da6b08bff633d4f5fd37f5fe2a61d, LOCK, SDK dan lima manifes cocok. Validasi klik dan jawaban dipindahkan ke IO. Belum lulus. Lanjut local.sh classpath, :discovery:bundleLibRuntimeToJarDebug dan bash audit/codex-031/r1/t1/relay/click.sh after. D01 parsial, sisihan tertutup, CI/T2 HOLD.
+
+## T1 klik pertama • cfdebba5431c880a2c6b7cf2e08c1b196187aef2 lokal dan remote
+PR #1 OPEN Draft. t1/kirim/FIRST.sha256 8d16512b0638fc1036be4a9b469a977336db80dfe23b7ebb889b0fd700c00008. Kompilasi observer lama gagal UPDATE. Jalankan bash audit/codex-031/r1/t1/kirim/harness.sh lalu bash $RUNNER_TEMP/h/t1/relay/click.sh click1 dan python3 -B audit/codex-031/r1/t1/relay/clickscore.py $RUNNER_TEMP/click1.jsonl. Oracle asli 6/8. Nol I/O Main tetapi kedua Halo masih menampilkan holder kosong saat perubahan. Berikutnya perbaiki binding, ulang klik. Pembanding 2831849 sudah dibangun. CI/T2 HOLD, sisihan tertutup.
