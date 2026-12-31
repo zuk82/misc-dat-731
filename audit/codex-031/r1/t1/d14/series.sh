@@ -36,7 +36,7 @@ sed -i 's|^src=\$root/audit/codex-031/r1$|src=$RUNNER_TEMP/h|' "$h/t1/relay/pair
 if [ "$mode" != official ]; then
     export DIAG_DIR=$dir
     # In the profile only, observe the application jar from an overlay before RunR4.
-    sed -i '/^python3 .*instrument.py/a\  python3 -B "$DIAG_DIR/observe.py" "$src"' "$h/probe.sh"
+    sed -i '/python3 .*instrument.py/a\  python3 -B "$DIAG_DIR/observe.py" "$src"' "$h/probe.sh"
     sed -i '/^export R1_OVERRIDE/i\sed -i \x27/^javac /i bash "$DIAG_DIR/weave.sh" "$main" "$W/$name"\x27 "$R1_OVERRIDE"\nsed -i \x27s|^java -ea |java -Xlog:gc,safepoint:file="$W/pause.txt":uptimenanos,level,tags -ea |\x27 "$R1_OVERRIDE"' "$h/reprobe.sh"
     if [ "$mode" = trial ]; then
         sed -i 's/git rev-parse 2831849/git rev-parse 993f517/' "$h/t1/relay/pair.sh"

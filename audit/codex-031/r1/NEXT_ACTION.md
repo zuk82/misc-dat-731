@@ -90,3 +90,7 @@ Kirim 8/8, P4 2/2, hak 22/22, transport 9/9, regresi 3172/3172, R4 56/56, writer
 ## 2026-12-31T18:26:40Z · D14 · Bekukan diagnosis antrean, validasi dan alokasi
 
 Parent lokal/remote 28cc05297a350beb4f3dd01b8697ed88a9a69cda. t1/d14/PROTOCOL.sha256 SHA-256 177fd1149247d40a27c52373d7dc79a8aba02d71e1b15373c6b291cd24714396. Dua seri lama identik untuk pair, cost dan stages. 17 manifes arsip lolos. Classpath siap, tanpa regresi aktif. Dari akar lihat t1/d14/PROTOCOL.md lalu bash audit/codex-031/r1/t1/d14/series.sh profile "$BASE_TREE" "$TEMP_A" "$TEMP_B" "$OUT_BARU". Perubahan lama 0f0f278 diisolasi. D14 FAIL, IPC Android belum tersedia. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.
+
+## 2026-12-31T18:27:32Z · D14 · Pasang observer juga pada baris berindentasi
+
+Parent lokal/remote 7101fa1809562ae88adea7826069cbb7c63cd44a. t1/d14/RUN.sha256 SHA-256 a55861d6a988f15eb4c25d4b1db58ba0551eb037e1b013a10c22095c8a60db19. Profil pertama tidak mencapai satu episode. Lihat attempts.md. Classpath tetap, ulang series.sh profile ke dua keluaran kosong. Belum ada perubahan produksi. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.
