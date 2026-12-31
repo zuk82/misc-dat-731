@@ -1,0 +1,9 @@
+id	files	prefs	sql	strict	shown	result
+click-activity-local	10	2	0	0	['Hitung 84 kurang 31', '84 kurang 31 = 53']	FAIL
+click-activity-ordinary	15	4	0	0	['', 'Halo', '[Kemampuan Lokal (Berbasis Aturan Android)]\nPemrosesan daring dibatasi. Saya belum bisa menjawabnya dengan kemampuan lokal.']	FAIL
+click-activity-draft	20	4	0	0	['WhatsApp atau WhatsApp Business tidak tersedia untuk membuka draf.']	FAIL
+click-activity-empty	10	2	0	0	['Belum ada draf lokal terbaru. Sebutkan penerima dan isinya.']	FAIL
+click-fragment-local	0	0	0	0	['Hitung 84 kurang 31', '84 kurang 31 = 53']	ok
+click-fragment-ordinary	15	4	0	0	['', 'Halo', '[Kemampuan Lokal (Berbasis Aturan Android)]\nPemrosesan daring dibatasi. Saya belum bisa menjawabnya dengan kemampuan lokal.']	FAIL
+click-fragment-draft	20	4	0	0	['WhatsApp atau WhatsApp Business tidak tersedia untuk membuka draf.']	FAIL
+click-fragment-empty	0	1	0	0	['Memeriksa permintaan dengan spesialis lokal…', 'Pratinjau saja. Belum ada tindakan.\n1. Jangan kirim dulu, tunjukkan drafnya\n   Pastikan izin dan tentukan hasil yang harus terlihat.']	FAIL

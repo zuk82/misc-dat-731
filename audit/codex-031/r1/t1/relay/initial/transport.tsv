@@ -1,0 +1,10 @@
+ID	providers	bytes	adapter	http	urlBytes	links	endUs	tokens	tariff	result
+net-primary	gemini	172	1	1	49	1	3618574	NOT_VERIFIED	NOT_VERIFIED	ok
+net-backup	gemini	172	1	2	94	0	540685	NOT_VERIFIED	NOT_VERIFIED	ok
+net-endpoint	gemini	172	1	1	49	0	573598	NOT_VERIFIED	NOT_VERIFIED	ok
+net-limit	gemini,groq	344	0	0	0	0	117043	NOT_VERIFIED	NOT_VERIFIED	ok
+net-fallback	gemini,groq	344	1	2	94	0	582775	NOT_VERIFIED	NOT_VERIFIED	ok
+net-revoke	gemini	172	0	0	0	0	85193	NOT_VERIFIED	NOT_VERIFIED	ok
+net-broken	gemini	172	0	0	0	0	48927	NOT_VERIFIED	NOT_VERIFIED	ok
+net-off	-	0	0	0	0	0	21381	NOT_VERIFIED	NOT_VERIFIED	ok
+net-foreign	gemini	172	0	0	0	0	64374	NOT_VERIFIED	NOT_VERIFIED	ok

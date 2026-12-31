@@ -1,0 +1,5 @@
+      1 STATUS startup 1 0 0
+     27 System.logW: A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+     10 java.lang.Throwable: Explicit termination method 'SQLiteConnection.close' not called
+      5 java.lang.Throwable: Explicit termination method 'SQLiteConnectionPool.close' not called
+     12 java.lang.Throwable: Explicit termination method 'close' not called
