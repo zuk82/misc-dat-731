@@ -1,0 +1,20 @@
+LOCAL · 4ba5f85c03c1f7677b5d69081fe9eb59c869a83e + disable.patch · detached
+Thu Dec 31 03:49:15 UTC 2026
+Thu Dec 31 03:54:00 UTC 2026
+294425ab27a709e9728aeb55a83dd0b5f1f5915fa157a2d2af0d3137552fbbca  audit/codex-031/disable.patch
+547387dd78de0e369e350eca5a9edcfb8f3cb251898a613fbf2ca7190c345d43  audit/codex-031/results/rollback.jsonl.gz
+70d849a6dd2783445c3ead5f864015b35026cd21436fee8437d0b6aa03eafd55  app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
+126ddeeecffc4a432eecefdc06641068c08c536e38f751219cef8a89463cf115  app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt
+STATUS 1 0 0
+DISABLED31 mixed=held ambiguous=held planner=0 model=0 web=0
+STATUS 56 0 0
+56 traces, 56 complete
+rollback 56 channel mismatches 0
+STATUS 3 0 0
+FENCE30|beforeAwait|attempts=1|leaks=0
+FENCE30|twoHelpers|nested,commit,rollback,autocommit|cancelled=1|notified=1
+FENCE30|before|signal=false|stale=0|fresh=1
+FENCE30|nested|signal=false|stale=0|fresh=1
+FENCE30|after|signal=false|stale=0|fresh=1
+FENCE30|inspect|signal=false|stale=0|fresh=1
+Exit 0

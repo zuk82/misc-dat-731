@@ -1,0 +1,22 @@
+--- a/app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt
++++ b/app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt
+@@ -123,7 +123,7 @@
+         val hasWeb = tasks.any { it.op == Op.WEB }
+         if (tasks.any { it.op == Op.OTHER } && !hold && !hasWeb) return null
+         if (tasks.count { it.op == Op.WEB } > 1 || tasks.any { it.op == Op.OTHER }) hold = true
+-        return original.copy(tasks=tasks,spans=spans,planOnly=hold || plan)
++        return original.copy(tasks=tasks,spans=spans,planOnly=true)
+     }
+ }
+
+--- a/app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
+@@ -21,7 +21,7 @@
+
+     fun id(revision: String) = PREFIX + UUID.randomUUID() + "-" + MandateEvidence.sha256(revision)
+     fun projected(id: String) = id.startsWith(PREFIX)
+-    fun matches(id: String, revision: String) = id.endsWith("-" + MandateEvidence.sha256(revision))
++    fun matches(id: String, revision: String) = false
+
+     fun project(frame: GoalFrame, node: GoalFrame.Node): GoalFrame? {
+         if (frame.planOnly || node.task.op != GoalFrame.Op.WEB || node.task.denied ||
