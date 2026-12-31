@@ -110,3 +110,7 @@ Parent lokal/remote 5deb91bc71b66ff6056097655e0f70b7eaa7f4f3. t1/d14/OFFICIAL.sh
 ## 2026-12-31T18:48:40Z · D14 · Pertahankan 34 dari 36 dan ikat kedua sisi CAS pada satu tugas
 
 Parent lokal/remote 72da285e47155487f4b87dbc6591b144d457cbc2. t1/d14/CONTROLS.sha256 SHA-256 699fde18730d83d1f55e8bc542e6b71a519851511f9b7ce7e88c12e74a238a87. GATES.md. Target 85/85, hak 22/22, Kirim 8/8, D15 9/9, stress 14/14. Build terpisah di C, regresi dua partisi di pohon C identik dan rollback menyusul. Bank hold meneruskan pratinjau pada A maupun C. Sesudah beban lain berhenti, jalankan bash audit/codex-031/r1/t1/d14/bank/blocked.sh TREE_A TEMP_A TEMP_C RUN_BARU BUKTI_BARU. Ini tambahan terpisah, bukan pengganti seri resmi. Binder NOT_VERIFIED. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.
+
+## 2026-12-31T23:45:05Z · D14 · Pisahkan pengukuran penahanan dan pertahankan partisi SQLite
+
+Parent lokal/remote c0c88dde7653545b172cd146d4e10ce8c822a2fe. t1/d14/HELD.sha256 SHA-256 9c9fd22599b987b4bed0de31c6b99f37770db01af4905e2b1980b787813ff421. Lihat CONTINUE.md. Jalur tambahan dev-metode lulus 4/4 p95. Bukti c0c88dd tetap utuh. Partisi remaining, discovery dan build kandidat C berlangsung. Setelahnya nilai oracle lama dan rollback pada salinan. replay.sh initial tersedia untuk pemeriksaan antara. Belum putusan Binder atau persetujuan T2. CI, T2, 32 pasangan dan WO-032 HOLD. D01 parsial, ACC-01 OFF, PR #1 Draft.

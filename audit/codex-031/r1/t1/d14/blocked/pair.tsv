@@ -1,0 +1,7 @@
+series	N	diff	main	localA_us	localB_us	local	finalA_us	finalB_us	final
+cold-main-blocked	30	0	0	None	None	NA	4357	7271	ok
+cold-worker-blocked	30	0	0	None	None	NA	6690	5813	ok
+hot-main-blocked	30	0	0	None	None	NA	5002	8989	ok
+hot-worker-blocked	30	0	0	None	None	NA	5692	7810	ok
+warmup-main-blocked	3	0	0	None	None	NA	15958	27020	FAIL
+warmup-worker-blocked	3	0	0	None	None	NA	73857	79241	ok
