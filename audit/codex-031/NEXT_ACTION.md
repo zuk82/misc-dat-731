@@ -11,3 +11,7 @@ Manifest INSTRUMENT.sha256 · a0b4dec23ec35d4cc631c8d3a1a3390a0f6e411bdaa41befb2
 ## 2026-12-31T02:31:35Z · ASU-031-C4-8484 · Pemulihan C4
 
 LOCAL_CANDIDATE_UNAVAILABLE. [Inventaris dan integritas](recovery.txt) · SHA-256 e7b98cb390fdf719072a4835a1bde50e8ec0a263c88b265dee31e6a748b51596. HEAD dan remote kerja 8484b1f01dad4829aad75965583f9fb84accddba, Draft #1. Produksi #86 edcd4fc777dcc82acc9f52b2c991f918925e2f29 dipertahankan di /workspace/ref86, instrumen warisan 8484b1f. Cache Gradle, SDK dan JDK dipakai ulang. Proses dev aktif di ref86, log /workspace/proof31/base-c4-dev.log. Setelah sukses periksa 63 baris dan jalankan python3 -B audit/codex-031/check.py /workspace/proof31/base-c4-dev.jsonl. Sisihan tetap terkunci. CI NOT_EXECUTED.
+
+## 2026-12-31T02:35:31Z · Cakupan sebelum kode produksi
+
+HEAD 2c7881c, remote b7192bf. Pohon pembanding dan kedua manifest valid, dev masih kompilasi Kotlin di ref86, belum ada klaim lulus. [Diagnosis E1–E4](DIAGNOSIS.md) tetap berlaku pada sumber #86. Pemeriksaan tambahan menemukan ChatFragment memperbarui elemen terakhir pada onAiMessageUpdated. Proyeksi web wajib memakai penambahan baru, tanpa pembacaan konteks, perbaikan kueri atau ringkasan provider. Biarkan Countdown dan LocalProjection memutuskan bukti nilai. C6 CH30 tetap lewat jalur lama. Enam kontrol baru terpisah di Conversation31Test dan pemeriksa identitas #86 di tools/ci-summary.py. Berikutnya selesaikan baseline, simpan jejak gagal, implementasikan parser terbatas dan jalur terkelola. Tanpa eksekusi sisihan sebelum SHA terkunci. CI NOT_EXECUTED.
