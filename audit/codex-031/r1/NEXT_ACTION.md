@@ -11,3 +11,8 @@ Parent lokal dan remote terverifikasi db74544d7336fc0536409d4d78cd48e46b7d17e8. 
 
 Parent lokal dan remote terverifikasi 69e3b1c656e5a3c4d175128ca821e65ff5912355. OBSERVERS.sha256 8cab7dca3f4e91ae2e6befd0e64ed22cd085f8568ccfc43e9ef9bc89df634337. Manifest lama sah, tabel identik, 69 ID/75 giliran, R4 56+56 rekaman lama, delapan mutasi ditolak. Koreksi fixture sebelum pemakaian: J menandai WEB dengan denied, dipetakan DENIED sesuai measure.py. origin/main:app/src/test di input.tsv memang tidak ada pada main. Tidak dipakai sebagai SHA. Manifest debug punya proses lease_fixture, tinjau startup dan penulis. Kompilasi b31 dan b86 aktif. Lanjut probe.sh dan transport.sh dari akar pembanding. D15 pra-uji minimal: maksimal 1 per provider dan 2 total, tidak ada endpoint cadangan setelah pencabutan.
 
+
+## 2026-12-31T14:48:10Z · Catat pembanding Main, P1 P2 P4 dan dua pelanggaran biaya
+
+Parent lokal dan remote terverifikasi ce83cecb1ea83e796711f54dc17597d544854796. BASE.sha256 edd0a3f2a63a4f1c7794b4655276527b8c6ac0ee534fb390b342d42deb596910. Hasil pertama sah 31 probe terbuka per revisi. P4a #86 10, WO031 20 operasi marker dan revisi Main. Cancel masih menerima 53. P1b dan P2b gagal. Empat upaya saat 429, HTTP cadangan setelah pencabutan. Proses P3 dan biaya #86 di /workspace/r1. Jalankan python3 -B audit/codex-031/r1/score.py open audit/codex-031/r1/proof/early31.jsonl.gz. Berikutnya perbaiki T1 D11 dan 31-16, putuskan D12 dari cut, tahan perluasan T2.
+
