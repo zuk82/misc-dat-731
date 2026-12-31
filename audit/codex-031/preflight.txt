@@ -1,0 +1,50 @@
+2026-12-31T01:52:47Z
+{"pr":["open",true,"codex/asu-takeover-001","acbcd96c846daf6ac4246130e0651a4d86396069","development/executor2-stage-e","ff72f5430b54ae04cef0d6751fea69ad28ed83d6"],"jobs":[["build","success",null],["restart (33)","success",null],["restart (29)","success",null],["historical","skipped",null]]}
+acbcd96c846daf6ac4246130e0651a4d86396069	refs/heads/codex/asu-takeover-001
+16182d3eb13f8f624b888010059ce021ef139f11	refs/heads/main
+acbcd96c846daf6ac4246130e0651a4d86396069	refs/pull/1/head
+ .../r4/ci-final/ASU-WO030-R4-CI-SHA256SUMS.txt     |   3 +
+ audit/codex-030/r4/ci-final/ENGINEERING.md         |  94 +++++++++++++++++++
+ audit/codex-030/r4/ci-final/NEXT_ACTION.md         |  13 +++
+ audit/codex-030/r4/ci-final/README.md              |   9 ++
+ audit/codex-030/r4/ci-final/SUMMARY.sha256         |  20 ++++
+ audit/codex-030/r4/ci-final/api29.txt              |  92 ++++++++++++++++++
+ audit/codex-030/r4/ci-final/api33.txt              |  86 +++++++++++++++++
+ audit/codex-030/r4/ci-final/apk.txt                |  17 ++++
+ audit/codex-030/r4/ci-final/artifacts.json         | 104 +++++++++++++++++++++
+ audit/codex-030/r4/ci-final/build.txt              |  56 +++++++++++
+ audit/codex-030/r4/ci-final/ch24.txt               |   6 ++
+ audit/codex-030/r4/ci-final/files.tsv              |  44 +++++++++
+ audit/codex-030/r4/ci-final/h09-interrupt.txt      |   4 +
+ audit/codex-030/r4/ci-final/inventory.tsv          |   7 ++
+ audit/codex-030/r4/ci-final/lint-delta.tsv         |   2 +
+ audit/codex-030/r4/ci-final/preflight.txt          |  16 ++++
+ audit/codex-030/r4/ci-final/run.json               |  17 ++++
+ audit/codex-030/r4/ci-final/startup-29.tsv         |  16 ++++
+ audit/codex-030/r4/ci-final/startup-33.tsv         |   3 +
+ audit/codex-030/r4/ci-final/totals.tsv             |   3 +
+ audit/codex-030/r4/ci-final/verification.txt       |   8 ++
+ 21 files changed, 620 insertions(+)
+d6546f2071cad478b4cc4860604f6540dc20a4d1
+d6546f2071cad478b4cc4860604f6540dc20a4d1
+26c2aa6e4d5126300c371375161f78deaa209b9e7b90d19dcd5f1c592c745daa  -
+ffcd3c9481d2edbdc33c9fa783bf78c7decfd1972069bba587cbbeeadf80715a
+31-01
+31-02
+31-03
+31-04
+31-05
+31-06
+31-07
+31-08
+31-09
+31-10
+31-11
+31-12
+31-13
+31-14
+31-15
+31-16
+31-17
+31-18
+R4 and CI #86 hashes OK
