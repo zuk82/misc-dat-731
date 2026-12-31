@@ -330,6 +330,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     private fun renderMode(mode: AsuMode, admission: ExecutionControl.State) {
+        val ctx = context ?: return
         chatModeLabel.text = when (admission) {
             ExecutionControl.State.ACTIVE -> mode.name
             ExecutionControl.State.PAUSED -> getString(R.string.chat_paused)
