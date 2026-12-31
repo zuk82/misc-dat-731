@@ -1,0 +1,130 @@
+package com.example.asu.llm
+
+import com.example.asu.llm.GoalFrame.Op
+import com.example.asu.llm.GoalFrame.Task
+import com.example.asu.policy.QuotedContent
+
+/** A closed grammar for a single Chat turn. It cannot introduce device actions.
+ * All ranges refer to the user's unnormalised UTF-16 string. */
+internal object ConversationClauses {
+    private val command = Regex("""(?i)\b(?:hitung(?:kan)?|berapa|cat[ae]t(?:kan|in)?|cari(?:kan)?)\b""")
+    private val join = Regex("""(?i)(?:[,;.!\n]\s*(?:(?:dan|serta|sekalian|lalu|terus|kemudian)\b)?|\b(?:dan|serta|sekalian|lalu|terus|kemudian)\b)""")
+    private val prefix = Regex("""(?i)^(?:tolong|mohon|coba)\s+""")
+    private val suffix = Regex("""(?i)\s+(?:ya|dong|deh)$""")
+    private val web = Regex("""(?i)^(jangan\s+)?cari(?:kan)?\s+di\s+web\s+""")
+    private val note = Regex("""(?i)^cat[ae]t(?:kan|in)?\s+""")
+    private val privacy = Regex("""(?i)(?:lokal (?:saja|aja)|hanya lokal|tanpa (?:riwayat|memori|konteks|internet|akses daring)|jangan (?:pakai|gunakan) internet)""")
+    private val preview = Regex("""(?i)^(?:pratinjau(?: saja)?|rencana saja)$""")
+    private val guard = Regex("""(?i)\b(?:wajib|jika|bila|kalau|kalo|hanya|sesuai|kecuali|asal(?:kan)?|sebelum|sesudah|setelah|lewat|via|aturan|pakai|gunakan|harus|tanpa|jangan|dilarang|bergantung|syarat|selama|ketika|dengan|koreksi|ralat|bukan|janganlah|tidak|atau|tapi|sambil|namun)\b""")
+    private val unsafeQuery = Regex("""(?i)\b(?:hitung\w*|cat[ae]t\w*|buka|cari\w*|kirim\w*|hapus\w*|salin|tulis|simpan|terbitkan|jalankan|pasang|unduh|nyalakan|telepon|setel|ubah|atur|cek|baca|terus|sekalian|hasil\w*|riwayat|kontak|sandi|rahasia|memori|draf|data saya|ini|tadi|itu|saja|berdasarkan|jika|tergantung|apabila)\b""")
+    private val price = Regex("""(?i)hitung(?:kan)?\s+(?:\d{1,9}|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+kali\s+harga (?:itu|tersebut)""")
+    private val spaces = Regex("""\s+""")
+
+    fun parse(original: GoalFrame): GoalFrame? {
+        val raw = original.objective
+        if (raw.length !in 3..1600 || raw.trimStart().startsWith('/')) return null
+        val visible = QuotedContent.mask(raw)
+        if (!command.containsMatchIn(visible)) return null
+        val spans = mutableListOf<IntRange>()
+        val tasks = mutableListOf<Task>()
+        var ordered = false
+        var hold = false
+        var plan = false
+        var start = 0
+        fun append(end: Int) {
+            var part = raw.substring(start,end).trim()
+            if (part.isBlank()) return
+            if (privacy.matches(part)) return
+            if (preview.matches(part)) {
+                plan = true
+                return
+            }
+            if (tasks.isEmpty() && guard.containsMatchIn(part) && !command.containsMatchIn(part)) {
+                hold = true
+                return
+            }
+            part = part.replaceFirst(prefix,"")
+            if (!web.containsMatchIn(part)) part = part.replace(suffix,"")
+            val offset = raw.indexOf(part,start)
+            spans += offset until offset+part.length
+            val after = tasks.size.takeIf { ordered && it > 0 }
+            val normal = part.replace(spaces," ").lowercase()
+            val search = web.find(part)
+            val label = note.find(part)
+            val calc = ArithmeticClause.parse(normal,tasks.lastOrNull()?.op == Op.CALC)
+            val task = when {
+                calc != null -> calc
+                search != null -> {
+                    val value = part.drop(search.value.length)
+                    val denied = search.groupValues[1].isNotEmpty()
+                    if (!denied && (guard.containsMatchIn(value) || unsafeQuery.containsMatchIn(value) ||
+                        !Regex("""[\p{L}\p{N} ]{1,100}""").matches(value))) hold = true
+                    Task(Op.WEB,value,denied=denied)
+                }
+                label != null -> {
+                    val value = part.drop(label.value.length)
+                    val quoted = QuotedContent.segments(value).singleOrNull()
+                    if (quoted != null && quoted.closed && quoted.start == 0 && quoted.end == value.lastIndex) {
+                        Task(Op.NOTE,quoted.content)
+                    } else {
+                        val link = NoteReference.resolve(value,tasks,after)
+                        when {
+                            link != null -> Task(Op.NOTE,value,dependency=link.source,
+                                missing=if (link.source == null) "sumber hasil" else "",
+                                reference=if (link.source == null) "" else "result")
+                            LocalGoal.parse(part)?.capability == "note" && !guard.containsMatchIn(value) &&
+                                QuotedContent.segments(value).isEmpty() -> Task(Op.NOTE,value)
+                            else -> Task(Op.OTHER,part)
+                        }
+                    }
+                }
+                price.matches(normal) && tasks.lastOrNull()?.op == Op.WEB ->
+                    Task(Op.DEPENDENT,missing="harga",dependency=tasks.size,reference="result")
+                else -> Task(Op.OTHER,part)
+            }
+            tasks += task.copy(after=after,dependency=task.dependency ?: after)
+            if (task.op == Op.OTHER && guard.containsMatchIn(part)) hold = true
+        }
+        for (separator in join.findAll(visible)) {
+            val i = separator.range.first
+            if (i < start) continue
+            if (separator.value in setOf(".",",") && raw.getOrNull(i-1)?.isDigit() == true &&
+                raw.getOrNull(i+1)?.isDigit() == true) continue
+            val end = separator.range.last+1
+            val word = separator.value.trimStart(',', ';', '.', '!', '\n', ' ', '\t').lowercase()
+            if (word in setOf("dan","serta") && separator.value.equals(word,true)) {
+                // A conjunction in a web object stays inside that object unless a new instruction starts.
+                val left = visible.substring(start,i).trim().replaceFirst(prefix,"")
+                val right = visible.substring(end).trimStart().replaceFirst(prefix,"")
+                if (web.containsMatchIn(left) && command.find(right)?.range?.first != 0 &&
+                    !guard.containsMatchIn(right.substringBefore(' '))) continue
+            }
+            append(i)
+            ordered = word in setOf("lalu","terus","kemudian")
+            start = end
+        }
+        append(raw.length)
+        if (tasks.size !in 2..3 || tasks.none { it.op == Op.CALC || it.op == Op.DEPENDENT }) return null
+        val hasWeb = tasks.any { it.op == Op.WEB }
+        if (tasks.any { it.op == Op.OTHER } && !hold && !hasWeb) return null
+        if (tasks.count { it.op == Op.WEB } > 1 || tasks.any { it.op == Op.OTHER } ||
+            QuotedContent.segments(raw).any { !it.closed }) hold = true
+        return original.copy(tasks=tasks,spans=spans,planOnly=hold || plan)
+    }
+}
+
+/** Only the conversational grammar supplies an elided verb or decimal separators. */
+internal object ArithmeticClause {
+    private val arithmetic = mapOf("dibagi" to "bagi", "dikali" to "kali",
+        "plus" to "+", "minus" to "-", "ditambah" to "tambah", "dikurangi" to "kurang")
+    private const val number = """-?\d{1,9}(?:[.,]\d{1,9})?"""
+    private val expression = Regex("""(?:hitung(?:kan)?|berapa) ($number) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *($number)""")
+
+    fun parse(line: String, elided: Boolean? = null): Task? {
+        if (elided == null && ('.' in line || ',' in line)) return null
+        val text = if (elided == true && line.firstOrNull()?.let { it.isDigit() || it == '-' } == true)
+            "hitung $line" else line
+        val (a,op,b) = expression.matchEntire(text)?.destructured ?: return null
+        return Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b".replace(',','.'))
+    }
+}

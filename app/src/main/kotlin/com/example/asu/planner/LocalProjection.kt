@@ -10,7 +10,7 @@ internal class LocalProjection(private val frame: GoalFrame) {
                        val effect: String?, val verified: Boolean, val consumed: String? = null)
     data class Entry(val node: GoalFrame.Node, val step: PlanStep) {
         val writes = node.task.op !in setOf(Op.CALC,Op.NOTE,Op.READ,Op.WORK,Op.SHELL_STATUS,Op.POWER,Op.STORAGE,Op.MEDIA_LEVEL,
-            Op.CHECK_SCHEDULE,Op.OTHER,Op.CHOICE,Op.ONLINE)
+            Op.CHECK_SCHEDULE,Op.OTHER,Op.CHOICE,Op.ONLINE,Op.WEB,Op.DEPENDENT)
         val resource = when (node.task.op) {
             Op.START,Op.EXTEND,Op.READ,Op.REPLACE,Op.STOP -> "clock"
             Op.VOLUME,Op.MEDIA_LEVEL -> "media"

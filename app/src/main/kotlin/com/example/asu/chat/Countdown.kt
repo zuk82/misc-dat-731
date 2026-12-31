@@ -57,7 +57,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
     internal enum class State { HELD, UNKNOWN, VERIFIED }
     internal data class Outcome(val state: State, val text: String, val attempted: Boolean = false, val value: String? = null,
                                 val receipt: LocalProjection.Receipt? = null, val hold: Hold? = null,
-                                val observation: com.example.asu.awareness.DeviceObservation<*>? = null)
+                                val observation: com.example.asu.awareness.DeviceObservation<*>? = null,
+                                val searchReady: Boolean = false)
     private fun held(text: String, reason: Hold = Hold.UNAVAILABLE) = Outcome(State.HELD,text,hold=reason)
     private fun unknown() = Outcome(State.UNKNOWN,"Hasil timer belum pasti. Cek timer sebelum mengulang.",true)
 
@@ -185,6 +186,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 Op.AT,Op.REMIND -> "jadwalkan"
                 Op.CANCEL_REMINDER -> "batalkan jadwal"
                 Op.RESCHEDULE -> "ubah jadwal"
+                Op.WEB -> "pencarian web"
                 Op.CALC -> "hitung"
                 Op.SHELL_STATUS -> "periksa status Termux"
                 Op.WORK -> "periksa pekerjaan"
@@ -192,7 +194,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 Op.STORAGE -> "cek penyimpanan internal"
                 Op.MEDIA_LEVEL -> "cek volume media"
                 else -> ""
-            } + " " + task.value + when (task.qualifier) {
+            } + " " + (if (task.op == Op.WEB) "" else task.value) + when (task.qualifier) {
                 "minutes" -> " menit"
                 "" -> ""
                 else -> " " + task.qualifier
@@ -228,6 +230,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                         held("Durasi mana yang dimaksud untuk timer Chat?",Hold.MISSING)
                     }
                 preview -> held("Rencana • $step. Belum dijalankan. Kriteria • ${task.op.completion}.",Hold.PREVIEW)
+                task.op == Op.DEPENDENT ->
+                    held("Hitungan bagian ${node.id} menunggu nilai harga terverifikasi. Tautan saja tidak menentukan angka.",Hold.DEPENDENCY)
                 blocked != null ->
                     held("$step ditahan sampai langkah $blocked terverifikasi.",Hold.DEPENDENCY)
                 node.constraints.isNotEmpty() -> {
@@ -236,6 +240,9 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                         if (task.op == Op.START) "Boleh memakai timer Chat tanpa notifikasi dan tanpa penyimpanan?"
                         else "Bisa perjelas alat dan syaratnya?",Hold.METHOD)
                 }
+                // A local receipt can never verify a web result. Only signal that
+                // all local prerequisites for the managed search are satisfied.
+                task.op == Op.WEB -> Outcome(State.HELD,"",searchReady=true)
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
                 task.op == Op.NOTE && task.missing.isNotEmpty() ->
@@ -260,7 +267,7 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                         body.isNullOrBlank() || !fresh || !current() || !permitted(task) ||
                             node.dataSource!=null && (input==null || !plan.accept(entry,input,now())) ->
                             held("Draf ditahan. Nilai atau sumber belum terverifikasi.",Hold.DEPENDENCY)
-                        else -> Outcome(State.VERIFIED,"Draf di Chat saja • $body\nBelum disimpan ke aplikasi catatan atau dikirim.")
+                        else -> draft(body)
                     }
                 }
                 task === revising -> {
@@ -296,6 +303,15 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
             })
             referent = read(owner,now())
         return results
+    }
+
+    private fun draft(body: String) =
+        Outcome(State.VERIFIED,"Draf di Chat saja • $body\nBelum disimpan ke aplikasi catatan atau dikirim.")
+
+    suspend fun resumeDraft(source: LocalProjection.Input?, current: () -> Boolean): Outcome = turns.withLock {
+        if (source == null || source.kind != Op.CALC || !current() || draftAdapter(source) != source || !current())
+            held("Draf ditahan. Pilihan atau sumber hitungan tidak lagi sah.",Hold.DEPENDENCY)
+        else draft(source.body)
     }
 
     private fun calculate(expression: String): Outcome {

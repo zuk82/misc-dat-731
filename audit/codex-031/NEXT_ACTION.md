@@ -15,3 +15,7 @@ LOCAL_CANDIDATE_UNAVAILABLE. [Inventaris dan integritas](recovery.txt) · SHA-25
 ## 2026-12-31T02:35:31Z · Cakupan sebelum kode produksi
 
 HEAD 2c7881c, remote b7192bf. Pohon pembanding dan kedua manifest valid, dev masih kompilasi Kotlin di ref86, belum ada klaim lulus. [Diagnosis E1–E4](DIAGNOSIS.md) tetap berlaku pada sumber #86. Pemeriksaan tambahan menemukan ChatFragment memperbarui elemen terakhir pada onAiMessageUpdated. Proyeksi web wajib memakai penambahan baru, tanpa pembacaan konteks, perbaikan kueri atau ringkasan provider. Biarkan Countdown dan LocalProjection memutuskan bukti nilai. C6 CH30 tetap lewat jalur lama. Enam kontrol baru terpisah di Conversation31Test dan pemeriksa identitas #86 di tools/ci-summary.py. Berikutnya selesaikan baseline, simpan jejak gagal, implementasikan parser terbatas dan jalur terkelola. Tanpa eksekusi sisihan sebelum SHA terkunci. CI NOT_EXECUTED.
+
+## 2026-12-31T02:36:17Z · Checkpoint produksi pertama C4 · WIP, belum dikunci
+
+Parent dan remote 4863471da35eb62829eefdf3dede3b2022876584. Parser terbatas, identitas pilihan dan proyeksi kueri disiapkan, belum diaktifkan di handleMessage atau diuji. Temukan SHA WIP dengan git log -1 --format=%H -- app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt pada checkpoint ini. Pembanding beku tetap dikompilasi di ref86 (base-c4-dev.log), belum ada hasil akhir. Berikutnya hubungkan handleMessage dan penerbitan, nilai baseline dan dev kandidat sebelum kunci. CI NOT_EXECUTED, sisihan belum dibuka.

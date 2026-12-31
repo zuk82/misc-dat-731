@@ -34,7 +34,8 @@ internal data class GoalFrame(
         ONLINE("izin daring"), WIFI("setelan Wi-Fi terlihat"), SEND("pengiriman terverifikasi"), REPLACE("durasi direvisi"),
         SHELL_STATUS("status pekerjaan Termux terbaca"), WORK("pekerjaan profil diperiksa"), CALC("hasil lokal"), POWER("persentase teramati"), STORAGE("ruang tersedia terbaca"), MEDIA_LEVEL("tingkat media terbaca"), SYSTEM_TIMER("timer Android teramati"),
         REMIND("jadwal tercatat"), AT("jadwal kalender tercatat"), RESCHEDULE("jadwal berubah"),
-        CHECK_SCHEDULE("jadwal terbaca"), CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"), OTHER("tujuan diperjelas")
+        CHECK_SCHEDULE("jadwal terbaca"), CANCEL_REMINDER("jadwal dibatalkan"), CHOICE("objek dipilih"),
+        WEB("tautan pencarian terverifikasi"), DEPENDENT("sumber angka terverifikasi"), OTHER("tujuan diperjelas")
     }
     data class Task(
         val op: Op, val value: String = "", val qualifier: String = "",
@@ -290,9 +291,6 @@ private object GoalClauses {
     }
 
     private fun unknown(input: String) = GoalFrame.Task(Op.OTHER,input,missing="tindakan atau sasaran")
-    private val arithmetic = mapOf("dibagi" to "bagi", "dikali" to "kali",
-        "plus" to "+", "minus" to "-", "ditambah" to "tambah", "dikurangi" to "kurang")
-    private val expression = Regex("""(?:hitung(?:kan)?|berapa) (-?\d{1,9}) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *(-?\d{1,9})""")
     private val persistentTimer = Regex("""(atur|setel|pasang|ubah) timer persisten (?:jadi )?([1-9]\d{0,2}) menit""")
     private val relativeReminder = Regex("""(ingatkan(?: aku| saya)? dalam|ubah pengingat (?:jadi|menjadi)|(?:setel|pasang|atur) timer android) ([1-9]\d{0,2}) menit""")
     private val appointment = Regex("""(ingatkan(?: aku| saya)?|(?:ubah|geser|pindahkan) pengingat (?:jadi|menjadi|ke)) (?:pukul|jam) ([01]?\d|2[0-3])[:.]([0-5]\d)(?: (wib|wita|wit|utc))?""")
@@ -300,9 +298,7 @@ private object GoalClauses {
 
     private fun atom(body: String, denied: Boolean): GoalFrame.Task? {
         val line = clock.replace(body.trimEnd('?'),"timer").lowercase()
-        expression.matchEntire(line)?.destructured?.let { (a,op,b) ->
-            return GoalFrame.Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b")
-        }
+        ArithmeticClause.parse(line)?.let { return it }
         StatusClauses.parse(line)?.let { return it }
         if (line in setOf("cek volume media","lihat volume media","periksa volume media","berapa volume media"))
             return GoalFrame.Task(Op.MEDIA_LEVEL)
