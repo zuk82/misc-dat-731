@@ -31,3 +31,9 @@ Parent lokal dan remote terverifikasi 77d58f58dfc63069fcc577b44e90be0b740033e5. 
 
 Parent lokal dan remote terverifikasi 1cb8d2d66fb21275914ff39e4fb9b84d1528bf75. Koreksi hasil inspeksi pemindahan mode ke IO sebelum kompilasi Kotlin. Persiapan classpath t1 aktif. Tidak ada hasil R1 dahulu. Gunakan P3.sha256 dan perintah pada entri sebelumnya.
 
+
+## 2026-12-31T15:33:04Z · Estafet T1, perluasan bukti D11/D12/D15
+
+Parent lokal dan remote 830ac608397b970c0574b62ecec436e8a1aa16a6, Draft #1, hanya workflow_dispatch. Kode ASU-031-RELAY-T1-830AC60 cocok, 18 warisan dan 16 D. Keempat manifes (34 entri) serta lima tabel lama direproduksi identik. Hash t1/OBSERVED.sha256 37b08b158f28570f559ed339be9dd4e3d74e5a3ef5598825cbe57cf3ceb49336. Pemeriksa transport menolak net-endpoint dan net-limit lama sesuai prediksi. D01 masih parsial. Tidak membuka sisihan, CI dan T2 HOLD.
+
+Classpath R4 lokal T1 dan 2831849 sedang dibangun terpisah untuk D14. Sesudah setup.sh dan local.sh classpath sertakan :discovery:bundleLibRuntimeToJarDebug. Jalankan bash audit/codex-031/r1/reprobe.sh open, partial.sh partial, transport.sh t1 dan t1/extra.sh views ui serta t1/extra.sh rights gaps. Nilai dengan python3 -B audit/codex-031/r1/t1/assess.py ui "$RUNNER_TEMP/views.jsonl" (gaps untuk rights, net untuk t1-net/transport). Belum ada putusan atas kandidat. Bukti dua JVM bukan Binder.
