@@ -56,3 +56,6 @@ t1/kirim/SECOND.sha256 12b08fc0fa300857badc23839be9ee4e31ac386c731e884ccfba4d44b
 
 ## T1 kontrol • 14bd3d0f2200ac0fca3f66e5c5cf7c9f9cc76580 lokal/remote, produksi b1a8d0b
 t1/kirim/GATES.sha256 9632b32123cea0f355d2828f372987af4ea5af6a95bd96e2deba5fa22d510cbe. Jalankan checks.sh controls dahulu, baru checks.sh p3 dan p4.sh. Peluncuran p3 terlalu awal gagal sebelum fixture, diulang sesudah salinan siap. P4 2/2, hak 22/22, net 9/9. resume.py gates/{chat,managed}.jsonl.gz 24 dan 12 sah. P3 setelah settled, nol peringatan CloseGuard teramati. assess.py ui 34/36, dua full-claimed gagal syarat admitted dan latest=1 walau CAS sudah menutup baris. closed.py gates/views.jsonl.gz memeriksa kontrol negatif secara terpisah, 2/2 tertutup tanpa replay. Jangan mengubah skor asli. Lanjut regresi terarah aktif lalu pair.sh, D16. Binder belum teruji. CI/T2 HOLD.
+
+## T1 WIP • regresi pertama
+Parent 4056a7f lokal/remote. 93/94 tests, Review005Test.offlineReviewAndRecentChoice baris 38 tidak menerima status tidak tersedia. Pembuatan identitas awal membatalkan epoch. Ikat tiket ke identitas awal dengan revisi asli dan validasi ulang IO. Uji ulang Review005Test, klik dan regresi penuh. CI/T2 HOLD.

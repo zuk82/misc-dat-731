@@ -1,0 +1,7 @@
+94 unique methods bfb56b07e6fd77e923b86a0c6f927d3c5fe90e5a23d849b616de053b27bb0d9a
+app remaining 9 suites 94 1 0 0
+Traceback (most recent call last):
+  File "/workspace/misc-dat-731/audit/codex-031/junit.py", line 50, in <module>
+    assert all(not any(x[4:]) for x in suites)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

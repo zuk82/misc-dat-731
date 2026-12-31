@@ -136,15 +136,30 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         recent.clear()
         // A first draft may precede the first ordinary chat message. Create only
         // the enabled context's identity, never enable history or persist the body.
-        if (ticket.owner == null && authorized) {
-            withContext(Dispatchers.IO) { runCatching { com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope() } }
-        } else if (!authorized) {
+        if (!authorized) {
             status("Sesi atau kontrol berubah. Tinjau ulang draf.")
             return true
         }
-        val reviewTicket = withContext(Dispatchers.IO) { com.example.asu.ExecutionControl.ticket(activity) }
-        if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
-            pending != null || !window.current() || (ticket.owner != null && ticket != reviewTicket)) return true
+        val reviewTicket = if (ticket.owner != null) ticket else {
+            // Creating the first identity retires the old epoch. There is no
+            // earlier draft to inherit. Bind only the identity just created,
+            // keeping the original control revision and checking it on IO.
+            val admission = withContext(Dispatchers.IO) {
+                if (!window.current()) return@withContext null
+                val scope = runCatching {
+                    com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope()
+                }.getOrElse { return@withContext null }
+                val expected = ticket.copy(owner = scope?.let {
+                    listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
+                })
+                val fresh = com.example.asu.core.DeliveryAuthority.window() ?: return@withContext null
+                if (!com.example.asu.ExecutionControl.valid(activity, expected)) return@withContext null
+                fresh to expected
+            } ?: return true
+            if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
+                activity.isFinishing || pending != null || admission.first.arm()?.take() != true) return true
+            admission.second
+        }
         val review = Review(activity, owner, draft, previous, incomplete != null, reviewTicket)
         pending = review
         review.begin()
