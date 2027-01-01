@@ -21,6 +21,32 @@ internal object ConversationClauses {
     private val query = Regex("""[\p{L}\p{N} ]{1,100}""")
     private val spaces = Regex("""\s+""")
 
+    // An explicit direction to preview applies to the turn even if its body is
+    // incomplete or outside the executable grammar. Never scan inside literals.
+    private val previewStart = Regex("""(?i)^\s*(?:(?:tolong|mohon|coba)\s+)?(?:pratinjau(?:\s+saja)?|rencana\s+saja)\b[\s:;,.!]*""")
+    private val calculation = Regex("""(?i)\b(?:hitung\p{L}*|berapa)\s+-?\d""")
+
+    fun requestsPreview(text: String) = previewStart.containsMatchIn(text)
+
+    fun previewFrame(text: String): GoalFrame? {
+        val start = previewStart.find(text)?.range?.last?.plus(1) ?: return null
+        val body = text.substring(start)
+        val original = GoalFrame.parse(body)
+        val frame = parse(original) ?: original
+        return frame.copy(objective = text, providers = emptySet(), planOnly = true,
+            spans = frame.spans.map { it.first + start..it.last + start })
+    }
+
+    // A failed parse is not permission to copy a private calculation into
+    // a general prompt. This check cannot create executable tasks.
+    fun containsCalculation(text: String): Boolean {
+        if (!calculation.containsMatchIn(text)) return false
+        val quotes = QuotedContent.segments(text)
+        return calculation.findAll(text).any { match ->
+            quotes.none { match.range.first in it.start..it.end }
+        }
+    }
+
     fun parse(original: GoalFrame): GoalFrame? {
         val raw = original.objective
         if (raw.length !in 3..1600 || raw.trimStart().startsWith('/')) return null

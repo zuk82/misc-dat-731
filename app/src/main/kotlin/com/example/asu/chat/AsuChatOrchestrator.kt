@@ -1997,7 +1997,7 @@ class AsuChatOrchestrator(
     internal val countdown = Countdown()
     private val draftChoice = DraftChoice()
     internal fun isLocalConsultation(text: String) =
-        StrategyBook.matches(text) || draftChoice.isReply(text) ||
+        ConversationClauses.requestsPreview(text) || StrategyBook.matches(text) || draftChoice.isReply(text) ||
         com.example.asu.llm.ReplyEvidence.statusInquiry(text) ||
         GoalFrame.parse(text).let { it.localPlan || ConversationClauses.parse(it) != null } ||
         focus.choice(text,prefs.currentChatHistoryScope()) != null || readiness.matches(text) || inquiries.answer(text,prefs.currentChatHistoryScope(),false) != null || focus.needsTime(text,prefs.currentChatHistoryScope()) || focus.parse(text, prefs.currentChatHistoryScope()) != null || RecoveryTurn.parse(text) != null ||
@@ -2068,6 +2068,23 @@ class AsuChatOrchestrator(
             if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, draft.text)
             return
         }
+        suspend fun hold(frame: GoalFrame, reason: String) {
+            failedOpen.set(null)
+            countdown.observer?.frame(frame)
+            val delivery = LocalDelivery(window, listener) {
+                identity == prefs.recoveryScope() && ExecutionControl.valid(context, entryTicket) &&
+                    entryGeneration == AuthorizationGeneration.snapshot()
+            }
+            val parts = frame.graph.joinToString(" ") { "Bagian ${it.id} ditahan." }
+            val message = "$reason. " + parts.ifEmpty { "Permintaan ditahan." }
+            if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, message)
+        }
+        // A preview cannot install durable provider choices, enter a planner
+        // or become eligible history, even when its body has no executable node.
+        ConversationClauses.previewFrame(text)?.let {
+            hold(it, "Pratinjau saja")
+            return
+        }
         if (StrategyBook.matches(text)) {
             val ticket = ExecutionControl.ticket(context)
             val result = withContext(Dispatchers.IO + ExecutionControl.element(ticket)) {
@@ -2083,6 +2100,19 @@ class AsuChatOrchestrator(
         val original = GoalFrame.parse(text)
         val conversation = ConversationClauses.parse(original)
         val parsed = conversation ?: original
+        if (original.explicitPlan && original.tasks.any { it.op == GoalFrame.Op.CALC }) {
+            hold(original.copy(providers = emptySet()), "Pratinjau saja")
+            return
+        }
+        if (!parsed.localPlan && ConversationClauses.containsCalculation(text)) {
+            hold(parsed.copy(providers = emptySet(), planOnly = true),
+                "Pisahkan hitungan lokal dari permintaan lain")
+            return
+        }
+        if (conversation != null && parsed.planOnly) {
+            hold(parsed.copy(providers = emptySet()), "Syarat, aturan atau metode belum jelas")
+            return
+        }
         val frame = parsed.copy(providers = aiBrain.mandate(parsed, remember = true))
         val permit = aiBrain.capture()
         val failed = failedOpen.getAndSet(null)?.takeIf {
@@ -2090,16 +2120,6 @@ class AsuChatOrchestrator(
                 android.os.SystemClock.elapsedRealtime()-it.at in 0L..120_000L
         }
         countdown.observer?.frame(frame)
-        if (conversation != null && frame.planOnly) {
-            val delivery = LocalDelivery(window, listener) {
-                identity == prefs.recoveryScope() && ExecutionControl.valid(context, entryTicket)
-            }
-            val reason = if (Regex("""(?i)^(?:pratinjau|rencana)""").containsMatchIn(text.trim()))
-                "Pratinjau saja" else "Syarat, aturan atau metode belum jelas"
-            val message = "$reason. " + frame.graph.joinToString(" ") { "Bagian ${it.id} ditahan." }
-            if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, message)
-            return
-        }
         // Preserve the existing read-only advice surface when execution is off.
         // Only a closed, unqualified battery query can take that route.
         val adviceOnly = frame.tasks.singleOrNull() == GoalFrame.Task(GoalFrame.Op.POWER) &&

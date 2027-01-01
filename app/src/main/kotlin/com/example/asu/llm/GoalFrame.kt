@@ -124,6 +124,7 @@ internal data class GoalFrame(
     val exportable get() = providers == TurnPolicy.providers && payload.history &&
         payload.memory && payload.documents && !payload.local && payload.fallback
     val localPlan get() = tasks.isNotEmpty()
+    val explicitPlan get() = planOnly && GoalClauses.planning.containsMatchIn(objective.trimStart())
     companion object {
         private val physical = Regex("""(?:cuci|bersihkan|lipat|jemur|setrika|susun|sapu|pel|siram|rapikan|potong|angkat) (?:baju|pakaian|celana|handuk|kain|selimut|seprai|sprei|piring|gelas|sendok|meja|kursi|lantai|halaman|tanaman|bunga|rumput|sayur|buah|buku)(?: (?:bersih|kotor|kering|basah|dapur|taman))?""")
         private val independentReads = setOf(Op.CALC, Op.POWER, Op.STORAGE, Op.MEDIA_LEVEL)
@@ -144,7 +145,7 @@ private object GoalClauses {
     private val polite = Regex("""(?i)^(?:tolong|coba|mohon) | (?:ya|dong|deh)$""")
     private val cancel = Regex("""(?i)\b(?:batal(?:kan|in)?|hentikan|stop|matikan|akhiri|setop|cancel)\b""")
     private val reference = Regex("""(?i)(?:(?:yang )?(?:tadi|itu|aktif|sekarang|sebelumnya)|chat|ini|saja|aja|yang)""")
-    private val planning = Regex("""(?i)^(?:buat(?:kan)? |susun(?:kan)? |bikin )?(?:rencana(?:kan)?|langkah-langkah)(?: untuk)? """)
+    val planning = Regex("""(?i)^(?:buat(?:kan)? |susun(?:kan)? |bikin )?(?:rencana(?:kan)?|langkah-langkah)(?: untuk)? """)
     private val information = Regex("""(?i)^(?:contoh|apa|cara|bagaimana|gimana|jelaskan|terangkan|terjemah\w*|translate|mengapa|kenapa|arti|makna|apakah|andaikan|misalnya)\b""")
     private val negative = Regex("""(?i)^(?:jangan(?: pernah)?|tanpa|hindari|dilarang|tidak (?:boleh|usah|perlu)|nggak usah|tak usah) """)
     private val condition = Regex("""(?i)\b(?:kalau|kalo|jika|bila|asalkan|sesudah|setelah|sebelum|ketika|saat|asal)\b""")
