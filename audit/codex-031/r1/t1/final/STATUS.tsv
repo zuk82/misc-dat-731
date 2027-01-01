@@ -11,3 +11,4 @@ tahap	parent	perubahan	bukti_dan_hambatan	berikut
 10	909887bccb29bfdce1c926186d2b94a9e25da769	Bekukan profil alokasi project dan simpan dua pelanggaran p95	909887b 32+12 PASS, v2/official 18/20, CI 87 aktif	bash audit/codex-031/r1/t1/final/format.sh DIR_BARU
 11	9a4c9142dd2107a6e05be8020adc45512c685e5f	Verifikasi CI 87 dan ukur representasi pada 10500 pemeriksaan	CI 87 PASS eb6d443, D15 v2/gates 9+22, v2/format.txt, D14 belum lulus	Ganti hanya format heksadesimal dan ukur ulang
 12	9ed63a731257cf7cbbdfe6ee120bb9f1c61feba8	Gunakan renderer hex Kotlin tanpa mengubah bukti atau validasi	Pohon baru, THIRD.sha256 dan v2/format.txt, tes dan D14 menunggu	Dispatch android-build.yml sesudah cek HEAD dan #87
+13	73e53b80ae221a4355876222fdd62c337af5d789	Dispatch Actions 88 attempt 1 pada 73e53b8	ci/88.tsv run 53109657096, preview, latensi dan rollback menunggu	gh run view 53109657096 -R zuk82/misc-dat-731
