@@ -1,6 +1,6 @@
 package com.example.asu.executor
 
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.ArrayDeque
 

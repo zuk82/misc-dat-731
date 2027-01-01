@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.ActionEvidence
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors

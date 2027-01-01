@@ -10,7 +10,7 @@ import com.example.asu.ChatOwner
 import com.example.asu.core.DeliveryAuthority
 import com.example.asu.awareness.DeviceObservation.Use
 import kotlinx.coroutines.async
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.AsuApplication
 import com.example.asu.executor.ActionExecutor
 import com.example.asu.executor.AppResolver

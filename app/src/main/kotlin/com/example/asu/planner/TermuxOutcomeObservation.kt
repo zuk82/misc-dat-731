@@ -1,7 +1,7 @@
 package com.example.asu.planner
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.TermuxProbeSnapshot
 import com.example.asu.executor.ActionResult
 import com.example.asu.executor.ActionStatus

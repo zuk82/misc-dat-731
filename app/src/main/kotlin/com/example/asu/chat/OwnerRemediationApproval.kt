@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import java.lang.ref.WeakReference
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.monitor.ModeGate
 import com.example.asu.prefs.ChatHistoryScope
 import com.example.asu.prefs.UserPrefs

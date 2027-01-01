@@ -6,7 +6,7 @@ import com.example.asu.policy.OpenClaim
 import com.example.asu.policy.ActionApprovalRequest
 import com.example.asu.policy.TaskGrantStore
 import android.content.Intent
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.accessibility.ASuAccessibilityService
 import com.example.asu.accessibility.MediaSessionPlaybackProbe
 import com.example.asu.core.AsuMode

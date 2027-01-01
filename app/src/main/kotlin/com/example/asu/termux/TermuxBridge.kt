@@ -10,7 +10,7 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import androidx.core.content.ContextCompat
 import com.example.asu.policy.Policy
 import com.example.asu.policy.Redactor

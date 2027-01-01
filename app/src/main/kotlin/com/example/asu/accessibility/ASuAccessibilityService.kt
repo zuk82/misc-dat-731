@@ -18,7 +18,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.accessibilityservice.GestureDescription
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat

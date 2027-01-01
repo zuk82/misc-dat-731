@@ -1,6 +1,6 @@
 package com.example.asu.planner
 
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.policy.Redactor
 import org.json.JSONObject
 import java.util.UUID

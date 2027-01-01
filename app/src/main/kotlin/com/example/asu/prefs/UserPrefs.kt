@@ -2,7 +2,7 @@ package com.example.asu.prefs
 
 import com.example.asu.core.ControlWrite
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 
 import com.example.asu.policy.Redactor
 import com.example.asu.security.SecureCredentialStore

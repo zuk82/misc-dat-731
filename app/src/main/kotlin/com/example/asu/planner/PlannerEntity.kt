@@ -4,7 +4,7 @@ import com.example.asu.core.TaskLifecycleStatus
 import com.example.asu.core.TaskStatusSnapshot
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import androidx.room.PrimaryKey
 import org.json.JSONArray
 import org.json.JSONObject

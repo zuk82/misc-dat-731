@@ -14,7 +14,7 @@ import com.example.asu.core.PlannerAwarenessLease
 import com.example.asu.core.PlannerAwarenessRegistry
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.executor.ActionExecutor
 import com.example.asu.executor.ActionResult
 import com.example.asu.executor.ActionStatus

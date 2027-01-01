@@ -1,6 +1,6 @@
 package com.example.asu.policy
 
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.discovery.sameInstallation
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap

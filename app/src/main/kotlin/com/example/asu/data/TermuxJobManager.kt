@@ -2,7 +2,7 @@ package com.example.asu.data
 
 import android.content.Context
 import androidx.room.withTransaction
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.memory.AppDatabase
 import com.example.asu.termux.TermuxBridge
 import com.example.asu.termux.TermuxJobDao

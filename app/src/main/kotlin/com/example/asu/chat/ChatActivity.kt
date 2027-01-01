@@ -14,7 +14,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout

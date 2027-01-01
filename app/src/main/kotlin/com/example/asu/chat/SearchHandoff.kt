@@ -1,6 +1,6 @@
 package com.example.asu.chat
 
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.SearchPublication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

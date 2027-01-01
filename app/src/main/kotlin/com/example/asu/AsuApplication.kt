@@ -2,7 +2,7 @@ package com.example.asu
 
 import android.app.Application
 import android.content.Intent
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.chat.ChatActivity
 import com.example.asu.chat.PendingWorkResumer
 import com.example.asu.chat.AsuChatOrchestrator

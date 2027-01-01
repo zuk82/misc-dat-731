@@ -6,7 +6,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import java.util.ArrayDeque
 
 /** Pure 3-shake sequence detector, measured as acceleration magnitude minus gravity. */

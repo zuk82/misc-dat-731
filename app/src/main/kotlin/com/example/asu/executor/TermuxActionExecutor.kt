@@ -123,7 +123,7 @@ internal class TermuxActionExecutor(
         }
         if (!acquired) {
             if (policyAction == "runTermux") {
-                android.util.Log.w("ActionExecutor", "Aksi Termux dibatalkan: Antrean eksekusi sibuk (timeout lock).")
+                com.example.asu.core.DiagnosticLog.w("ActionExecutor", "Aksi Termux dibatalkan: Antrean eksekusi sibuk (timeout lock).")
             }
             return lockFailure
         }

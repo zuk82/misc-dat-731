@@ -6,7 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import androidx.core.app.NotificationCompat
 import com.example.asu.R
 import com.example.asu.core.ApprovalReceiverContract

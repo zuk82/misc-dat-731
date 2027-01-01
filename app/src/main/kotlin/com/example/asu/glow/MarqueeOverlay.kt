@@ -6,7 +6,7 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.TextView

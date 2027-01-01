@@ -16,7 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.asu.core.AccessibilityModeControllerRegistry

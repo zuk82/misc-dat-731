@@ -12,7 +12,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.accessibility.ASuAccessibilityService
 import com.example.asu.policy.Redactor
 import com.example.asu.observe.CameraOpaqueUiPolicy

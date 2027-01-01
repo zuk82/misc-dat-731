@@ -2,7 +2,7 @@ package com.example.asu.chat
 
 import android.content.Context
 import com.example.asu.AsuApplication
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.memory.AppDatabase
 import com.example.asu.prefs.UserPrefs
 import kotlinx.coroutines.CancellationException

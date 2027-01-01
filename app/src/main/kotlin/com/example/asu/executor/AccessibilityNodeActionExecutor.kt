@@ -3,7 +3,7 @@ package com.example.asu.executor
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.view.accessibility.AccessibilityNodeInfo
 import com.example.asu.accessibility.ASuAccessibilityService
 import java.util.Locale

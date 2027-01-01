@@ -1,7 +1,7 @@
 package com.example.asu.llm
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.ActiveMemoryContext
 import com.example.asu.executor.ToolRegistry
 import com.example.asu.policy.Redactor

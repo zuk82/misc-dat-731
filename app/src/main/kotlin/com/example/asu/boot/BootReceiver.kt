@@ -3,7 +3,7 @@ package com.example.asu.boot
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.AsuMode
 import com.example.asu.monitor.ModeStore
 import com.example.asu.monitor.MonitorService

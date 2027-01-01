@@ -399,7 +399,7 @@ class ActiveMemoryManager internal constructor(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
+                com.example.asu.core.DiagnosticLog.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
                 false
             }
             if (written) {
@@ -537,7 +537,7 @@ class ActiveMemoryManager internal constructor(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
+            com.example.asu.core.DiagnosticLog.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
             return false
         }
         if (saved == null) {

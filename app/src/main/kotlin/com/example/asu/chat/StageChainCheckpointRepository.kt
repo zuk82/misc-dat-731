@@ -1,7 +1,7 @@
 package com.example.asu.chat
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.planner.PlannerDao
 import com.example.asu.planner.PlannerEntity
 import com.example.asu.policy.Redactor

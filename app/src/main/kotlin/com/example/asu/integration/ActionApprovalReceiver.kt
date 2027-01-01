@@ -3,7 +3,7 @@ package com.example.asu.integration
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.AsuApplication
 import com.example.asu.core.ApprovalReceiverContract
 import com.example.asu.core.AsuMode
