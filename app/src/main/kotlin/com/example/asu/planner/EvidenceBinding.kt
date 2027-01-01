@@ -204,8 +204,9 @@ internal object MandateEvidence {
     fun matches(prior: EvidenceBinding?, current: EvidenceBinding?): Boolean =
         prior != null && current != null && prior.sameIdentity(current)
 
+    @OptIn(ExperimentalStdlibApi::class)
     internal fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+            .toHexString()
 }

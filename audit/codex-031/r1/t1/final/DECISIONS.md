@@ -10,3 +10,5 @@ Batas lanjutan di 9a4c478 memberi 4/12, termasuk dua ekspor pada tanda baca sete
 Actions #87 sukses untuk eb6d443. Identitas 3172/3172, lint 0/279 sama dengan #86 pada level aturan, keparahan dan berkas. Sebelas lokasi berpindah. Perlu run baru karena sumber berubah sesudah dispatch.
 
 Profil 9a4c914 pada pohon produksi 909887b mencatat 10500 representasi pada 12 episode project. Uji 256 nilai byte, kosong dan 10500 hasil identik. Formatter lama memakai 221769050 ns CPU thread dan 198991504 byte alokasi, toHexString 31011711 ns dan 2715624 byte. Ini biaya bagian yang diukur, termasuk overhead probe. Angka tidak menjelaskan setiap jeda scheduler. Terima perubahan terbatas pada renderer Kotlin 1.9.24. Jangan kurangi pemeriksaan identitas. D14 tetap harus diukur pada jalur sebenarnya.
+
+909887b meluluskan 85 metode, R4 56, CH31 serta chain. off.sh juga meminta HEAD persis pada awal quarantine.sh. Setelah checkpoint bukti 9ed63a7, pemeriksaan ini menghentikan tahap kedua sebelum rollback v2 dimulai. Tidak ada skor rollback v2. Gunakan HEAD yang persis sama dengan sumber saat memulai off.sh untuk putaran produksi terakhir, lalu periksa identitas tree terhadap CI.
