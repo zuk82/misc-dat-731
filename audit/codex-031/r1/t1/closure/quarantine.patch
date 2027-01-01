@@ -1,0 +1,15 @@
+--- a/app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt
++++ b/app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt
+@@ -29,4 +29,12 @@
+             for (quote in quotes) fill('_',quote.start,quote.end+1)
+         }.concatToString()
++        // Isolated emergency build only. Block mixed local requests before fallback.
++        val local = Regex("""(?i)\b(?:hitung\w*|berapa|cat[ae]t\w*|draf)\b""")
++        val remote = Regex("""(?i)\b(?:cari\w*|web|internet|daring)\b""")
++        val restricted = Regex("""(?i)\b(?:pratinjau|rencana\s+saja)\b""")
++        if (restricted.containsMatchIn(visible) ||
++            (local.containsMatchIn(visible) && remote.containsMatchIn(visible))) {
++            return original.copy(planOnly = true)
++        }
+         if (!command.containsMatchIn(visible)) return null
+         val spans = mutableListOf<IntRange>()
