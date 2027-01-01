@@ -17,3 +17,7 @@ Pemeriksaan pilihan draf lengkap dijalankan bila sumber draf memang belum jelas.
 “Cari di web bunga kapas lalu hitung 739241 kurang 11” mengembalikan tautan, tetapi hitungan masih tertahan. Kasus P1b dan P2b juga tetap terbuka. Kematian proses di antara klaim dan ACK belum terverifikasi. Hasil JVM dan AVD tidak membuktikan perilaku perangkat fisik atau layanan produksi.
 
 Jika ada indikasi pengiriman tidak sah, hentikan pengujian, gunakan STOP dan pertahankan jurnal serta UNKNOWN. Simulasi penahanan ada di off.sh pada salinan JVM yang terpisah. Jangan mengulangi efek ambigu. Tidak ada sakelar penahanan baru pada APK. T2 dan WO-032 HOLD, ACC-01 OFF. V12 dan F-10 tetap milik Owner.
+
+## Hasil akhir engineering
+
+**T1_PARTIAL** karena urutan historis partialRace tidak dapat dipastikan. CI #89 selesai pada attempt 2. Hanya API 29 diulang setelah bootstrap Termux gagal sebelum input. Build, APK dan API 33 berasal dari attempt 1. Regresi 3.172/3.172, lint 0 error dan 279 peringatan. Fallback 18/19. Lihat [laporan](ASU-WO031-R1-T1-FINAL-Engineering.md) dan [matriks](ACCEPTANCE_MATRIX.tsv). Paket debug ini memakai tanda tangan pengembangan, minSdk 29 dan targetSdk 33. Tidak ada rilis produksi.

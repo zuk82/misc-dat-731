@@ -8,6 +8,7 @@ f=$r/t1/final
 d=$r/t1/d14
 v=$f/v4
 if [ -e CHECKPOINT.txt ]; then sha256sum --quiet -c SHA256SUMS.txt; fi
+python3 -B "$f/handoff.py"
 (cd "$f"; sha256sum --quiet -c FREEZE.sha256 INSTRUMENTS.sha256 SECOND.sha256 THIRD.sha256 FOURTH.sha256 EXTRA.sha256 EDGES.sha256)
 bash "$r/t1/closure/verify.sh" 2>&1 |sed -E '1s|tables .*|tables SCRATCH|;s/ +$//' | cmp - "$f/history.txt"
 echo 'History including failed controls OK'
