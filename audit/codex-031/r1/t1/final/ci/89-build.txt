@@ -55,3 +55,5 @@ Signer #1 certificate SHA-256 digest: bbb88fca61be04cdd5c859c1c27e42cc6253a4f67d
 2ea1f514112726fc26e29cd89852ac8e7a76f59108785d9f8640161cd1860079  app/build/outputs/apk/debug/app-debug.apk
 APK bytes 33295100
 0 errors, 279 warnings
+CH30-R2 12/12 conditions, 6 pairs, 7 additional controls
+CH30-R3 8/8 conditions, 4 pairs, 13 additional controls
