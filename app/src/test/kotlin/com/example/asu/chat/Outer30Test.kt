@@ -181,6 +181,11 @@ class Outer30Test {
             val actual=dao.getTask(parent.taskId)!!
             check(actual.priority==priority && actual.copy(priority=parent.priority,updatedAt=parent.updatedAt)==parent)
             s.log("priority",priority)
+            // R2: the typed write is now provably disjoint. Preserve the
+            // historical second-offer barriers using an unclassified write.
+            // The independent control below has no extra invalidation.
+            if (blocked) other.openHelper.writableDatabase.execSQL(
+                "UPDATE planner_tasks SET priority=priority WHERE taskId=?", arrayOf(parent.taskId))
         }
         suspend fun change(row:PlannerEntity) {
             val source=if(shared) "r4-a" else row.taskId
@@ -227,6 +232,7 @@ class Outer30Test {
                 if(channel==if(k in setOf("speechGap","voiceStale")) "voice" else "chat") {
                     when {
                         gap -> writer()
+                        k=="typedPriorities" -> { neutral(41); neutral(52) }
                         blocked || k=="priority" -> neutral(41)
                         k in setOf("sourceRollback","removePrior","replace","replace2","voiceStale") -> change(row)
                     }
@@ -359,7 +365,7 @@ class Outer30Test {
                     val read=s.reads.getValue(seq)
                     s.log("snapshot","$seq/"+read.keys.sorted().joinToString()+"/"+(raw?.size ?: -1))
                     check(read.values.all { it.get()==1 })
-                    if(channel=="prepare" && n==1 && (gap || blocked || k=="priority" || k=="quiet" || k=="voice" || k=="partial")) queueB()
+                    if(channel=="prepare" && n==1 && (gap || blocked || k=="typedPriorities" || k=="priority" || k=="quiet" || k=="voice" || k=="partial")) queueB()
                     if(raw!=null && channel in setOf("chat","voice")) intervene(expected,channel,n)
                     s.log("daoExit",seq)
                     return raw
@@ -582,6 +588,7 @@ class Outer30Test {
             check(persisted==before)
             if(hold) check(retained.isEmpty())
             d.put("fixture",true)
+            if (k=="typedPriorities") check(counts["chat"]?.get()==1)
             check(actual==expected) { "$k received $actual expected $expected" }
         } finally {
             s.release.countDown()
@@ -615,6 +622,7 @@ class Outer30Test {
     @Test fun partialCommit2()=runCase("partialCommit2","101")
     @Test fun partialRollback1()=runCase("partialRollback1","101")
     @Test fun partialRollback2()=runCase("partialRollback2","101")
+    @Test fun typedPriorities()=runCase("typedPriorities","101")
     @Test fun priority()=runCase("priority","101")
     @Test fun sourceRollback()=runCase("sourceRollback","101")
     @Test fun speechGap()=runCase("speechGap","111")
