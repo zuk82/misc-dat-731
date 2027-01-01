@@ -1,0 +1,23 @@
+BUILD SUCCESSFUL in 3m 56s
+BUILD SUCCESSFUL in 8m 48s
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2879}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+JUNIT identities 3172 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+JUNIT CI86 3161 7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de WO31 11
+CH23 matched 60 contracts including 12 partial recovery cases
+CH28 internal 27/27, recovery bytes at 8 entries 1682
+CH29 internal 27/27. Recovery and obligations peak bytes 525 1170
+CH30 internal 18/18, paired oracle including held-out cases
+CH30-R2 12/12 conditions, 6 pairs, 7 additional controls
+CH30-R3 8/8 conditions, 4 pairs, 13 additional controls
+> Task :app:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 3m 39s
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 3773551682275f6b6264103eb3510977312bea58c8af897a220fdd564c1cffcd
+9dbc8b42be717dcc3c4e6f08c907f7963ca3eb254e3798b02da6fcb550d36827  app/build/outputs/apk/debug/app-debug.apk
+APK bytes 33293552
+0 errors, 279 warnings

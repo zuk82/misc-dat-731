@@ -1,0 +1,6 @@
+CI86 lint {'Warning': 279}
+87 eb6d44372d69a3e044dd0e87d46b55eeef85b8b3 success
+jobs [('restart (33)', 'success'), ('build', 'success'), ('restart (29)', 'success'), ('historical', 'skipped')]
+suites 324 counts [3172, 0, 0, 0]
+identity matched 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+CI lint {'Warning': 279} added {} removed {} location differences 11

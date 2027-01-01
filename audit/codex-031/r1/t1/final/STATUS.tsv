@@ -9,3 +9,4 @@ tahap	parent	perubahan	bukti_dan_hambatan	berikut
 08	c1e4dae344b0721f215514da6a298722c5f36dc4	Simpan seri pertama 19 dari 20 dan bekukan pemeriksaan lanjutan	official/review.tsv, hot-main-project FAIL, setara 4/4	Periksa bounds.sh dan biaya DraftChoice. Tunggu CI 87
 09	9a4c47870bf843a33039fe44025e7780356a3679	Tutup batas arahan tersisa dan hindari validasi pilihan tanpa pertanyaan	after/bounds.tsv 4/12 awal, D14-FIRST.md, CI 87 masih aktif	Kelas baru, uji 32+12 dan ulangi bank baru. Dispatch bila 87 telah selesai
 10	909887bccb29bfdce1c926186d2b94a9e25da769	Bekukan profil alokasi project dan simpan dua pelanggaran p95	909887b 32+12 PASS, v2/official 18/20, CI 87 aktif	bash audit/codex-031/r1/t1/final/format.sh DIR_BARU
+11	9a4c9142dd2107a6e05be8020adc45512c685e5f	Verifikasi CI 87 dan ukur representasi pada 10500 pemeriksaan	CI 87 PASS eb6d443, D15 v2/gates 9+22, v2/format.txt, D14 belum lulus	Ganti hanya format heksadesimal dan ukur ulang
