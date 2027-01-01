@@ -38,6 +38,8 @@ internal object TurnModality {
         val steps = buildList {
             if (math) add("Periksa angka dan operasi, lalu hitung secara lokal.")
             if (web) add("Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil.")
+            if (note && instruction.contains("pilihan",true))
+                add("Pilihan draf • tinjau teks asli atau sunting isi sebelum meninjau penerima.")
             if (note) add("Susun draf lokal dari isi yang dipilih. Untuk mengirim perlu penerima dan persetujuan terpisah.")
             if (isEmpty()) add("Pastikan sasaran dan rincian, periksa izin tindakan, lalu verifikasi hasil.")
         }

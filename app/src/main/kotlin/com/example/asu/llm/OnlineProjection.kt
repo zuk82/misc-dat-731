@@ -10,6 +10,17 @@ internal object OnlineProjection {
     private val publicSubject = Regex("""(?i)^(?:(?:tolong|coba|mohon)\s+)?(?:jelaskan|ceritakan|terangkan|apa|siapa|berapa|kapan|bagaimana|kenapa|mengapa|sebutkan|bandingkan|jelasin|apa(?:kah)?|cari(?:kan)?|berita|halo|hai|pagi|terima kasih|lanjut(?:kan)?|lalu|dan|contoh(?:nya)?|bagaimana|terjemahkan|bantu|tuliskan|buat(?:kan)?)\b""")
     private val reference = Regex("""(?i)\b(?:itu|tadi|tersebut|sebelumnya|lanjut(?:kan)?|contohnya|jelaskan lagi)\b""")
 
+    // Normalize only a fresh, single explicit web instruction. Never reinterpret
+    // stored v1 goals or consume a conjunction, condition or reference as data.
+    private val singleWeb = Regex("""(?i)^(?:tolong\s+)?cari(?:kan)?\s+di\s+web\s+([\p{L}\p{N} ]{1,100})[.]?$""")
+    fun searchGoal(text: String): String {
+        val query = singleWeb.matchEntire(text.trim())?.groupValues?.get(1) ?: return text
+        if (!publicTurn(text) || reference.containsMatchIn(query) ||
+            Regex("""(?i)\b(?:dan|serta|lalu|kemudian|atau|jika|tanpa|jangan|hanya|pakai|gunakan|berdasarkan)\b""")
+                .containsMatchIn(query)) return text
+        return "Cari $query"
+    }
+
     fun publicTurn(text: String): Boolean {
         if (text.isBlank() || sensitive.containsMatchIn(text) ||
             PayloadScope.of(text).local || TurnModality.localReply(text) != null) return false

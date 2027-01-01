@@ -1,6 +1,9 @@
 package com.example.asu.llm
 
 import com.example.asu.executor.ToolRegistry
+import com.example.asu.planner.PlanStep
+import com.example.asu.planner.SearchObligations
+import com.example.asu.planner.SearchScope
 import org.json.JSONObject
 import java.util.Locale
 
@@ -38,13 +41,24 @@ internal object SemanticProposalValidator {
         if (steps.isEmpty()) return SemanticProposalValidation(false, "⚠️ Rencana semantik kosong.")
         // Local steps have their own verifiers. External tools cannot stand in
         // for them or turn a draft, condition or correction into authority.
-        if (frame.localPlan) return SemanticProposalValidation(false,"Usulan eksternal ditolak untuk rencana lokal.")
+        if (frame.localPlan || frame.planOnly || TurnModality.localReply(prompt) != null) return SemanticProposalValidation(false,"Usulan eksternal ditolak untuk rencana lokal.")
         val intent = frame.intent
         if (intent.blocksConsequentialAction) {
             return SemanticProposalValidation(
                 false,
                 "⚠️ Usulan semantik ditolak: permintaan ini tidak mengizinkan tindakan eksternal. Tidak ada tindakan yang dijalankan."
             )
+        }
+        // Compare the complete proposal against the original ordered query
+        // groups, before any step description or provider-written goal is used.
+        val searchGoal = OnlineProjection.searchGoal(prompt)
+        if (SearchObligations.scope(searchGoal) == SearchScope.MAPPED) {
+            val searches = steps.mapIndexed { i, step ->
+                PlanStep("query$i", "", step.optString("action"),step.optString("target"))
+            }
+            if (steps.any { it.optString("action") != ToolRegistry.WEB_SEARCH ||
+                    it.optString("details").isNotBlank() } || !SearchObligations.accepts(searchGoal, searches))
+                return SemanticProposalValidation(false, "Tindakan atau kueri berbeda dari permintaan awal.")
         }
         val parsedMessage = SemanticMessageParser.parse(intent.objective)
         val messageRecipient = intent.parameters["recipient"].orEmpty().ifBlank { parsedMessage.recipient }
@@ -92,6 +106,14 @@ internal object SemanticProposalValidator {
             val action = step.optString("action").trim()
             val target = step.optString("target", "")
             val details = step.optString("details", "")
+            if (action in setOf(ToolRegistry.WEB_OPEN, ToolRegistry.OPEN_URI) &&
+                (target.isBlank() || target !in prompt || !target.startsWith("https://") && !target.startsWith("http://"))) {
+                return SemanticProposalValidation(false, "Tujuan tautan tidak diberikan dalam permintaan awal.")
+            }
+            if (action == ToolRegistry.TYPE_TEXT && messageCommand &&
+                target.trim() != payload.trim() && target.trim() != messageRecipient.trim()) {
+                return SemanticProposalValidation(false, "Isi atau penerima tidak sesuai permintaan awal.")
+            }
             if (!ToolRegistry.supports(action)) {
                 return SemanticProposalValidation(false, "⚠️ Usulan semantik memuat alat yang tidak didukung: ${action.take(40)}.")
             }

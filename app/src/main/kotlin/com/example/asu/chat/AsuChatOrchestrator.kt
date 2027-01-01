@@ -2559,7 +2559,9 @@ class AsuChatOrchestrator(
         }
         withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
             exportAllowed.asContextElement(frame.exportable)) {
-            handleMessageInHistoryScope(frame, context, listener, permit)
+            val searchGoal = com.example.asu.llm.OnlineProjection.searchGoal(text)
+            val outbound = if (searchGoal == text) frame else GoalFrame.parse(searchGoal).restrictedBy(frame)
+            handleMessageInHistoryScope(outbound, context, listener, permit)
         }
     }
 
@@ -3415,14 +3417,16 @@ class AsuChatOrchestrator(
                     if (actionResult.modeGateDecision == ModeGateDecision.MODE_OFF &&
                         ModeGate.forTool(action) != ModeAction.UNKNOWN
                     ) {
+                        val activation = DeliveryAuthority.window() ?: return@withContext
                         val activationStarted = AtomicBoolean(false)
                         val activationContext = context.applicationContext
                         val activationTaskListener = WeakChatOrchestratorListener(listener)
                         val activationListenerRef = WeakReference(listener)
                         listener.onModeActivationRequested(action, target, details) {
-                            if (activationStarted.compareAndSet(false, true)) {
+                            if (activation.current() && activationStarted.compareAndSet(false, true)) {
                                 processScope(activationContext).launch(historyScopeLocal.asContextElement(requestHistoryScope)) {
                                     if (requestHistoryScope != null && !prefs.isCurrentChatHistoryScope(requestHistoryScope)) return@launch
+                                    if (!activation.current() || !currentTurn() || !aiBrain.valid(initialPermit)) return@launch
                                     val grantId = try {
                                         OneShotGrantStore(activationContext).issue(action, target, details)
                                     } catch (_: Exception) { null }
@@ -3480,6 +3484,7 @@ class AsuChatOrchestrator(
                                         )
                                         val oneShotAttemptId = oneShotAttempt?.attemptId.orEmpty()
                                         val oneShotAttestationRef = AtomicReference<GoalAttestation?>(null)
+                                        if (!activation.current() || !currentTurn() || !aiBrain.valid(initialPermit)) return@launch
                                         val oneShotResult = actionExecutor.executeActionWithOneShot(
                                             action = action,
                                             target = target,
@@ -3488,6 +3493,7 @@ class AsuChatOrchestrator(
                                             grantId = grantId
                                         ) { asyncResult ->
                                             processScope(activationContext).launch(historyScopeLocal.asContextElement(requestHistoryScope)) {
+                                                if (!activation.current() || !currentTurn()) return@launch
                                                 try {
                                                     val asyncPlayback = if (
                                                         MediaPlaybackVerificationPolicy.requiresPlaybackProof(effectiveRequestText) &&
