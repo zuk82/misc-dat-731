@@ -1,0 +1,7 @@
+case	channel	offers	takes	send	A	B	C	events_us
+clean	A/CHAT	1	1	true	1	1	1	return=65353,offer1=233197,take=244280,acktrue=244645,outcomeACCEPTED=246152,end=248026
+H1	A/CHAT	2	1	false	1	2	1	return=180,offer1=571,writerB=6698,release=6727,txEnd=6758,ackfalse=6782,outcomeCONFLICT=6915,return=16613,offer2=31321,take=31365,acktrue=31375,dispatcher=1681581,end=1683447
+twice	A/CHAT	2	0	false	1	2	2	return=547,offer1=2725,writerB=2782,release=2789,txEnd=2803,ackfalse=2819,outcomeCONFLICT=3032,return=3143,offer2=3312,writerC=3340,release=3347,txEnd=3357,ackfalse=3405,outcomeCONFLICT=3525,end=3649
+second	A/CHAT	2	0	false	3	1	1	return=212,offer1=358,writerA=392,release=398,txEnd=408,ackfalse=419,outcomeCONFLICT=542,return=618,offer2=739,writerA=760,release=770,txEnd=779,ackfalse=791,outcomeCONFLICT=937,end=1135
+unknown	A/CHAT	2	0	false	1	2	2	return=997,offer1=1254,writerB=1292,release=1299,txEnd=1309,ackfalse=1321,outcomeCONFLICT=1666,return=1745,offer2=1861,writerC=1884,release=1891,txEnd=1899,ackfalse=1934,outcomeCONFLICT=2249,end=4043
+failed	A/CHAT	1	0	false	1	2	1	return=211,offer1=369,writerB=403,release=409,txEnd=420,ackfalse=428,outcomeSTOP=496,end=554
