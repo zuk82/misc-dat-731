@@ -25,3 +25,21 @@ CI kedua direncanakan pada HEAD CP55 untuk integrasi AC04–AC09, verifikasi 3.1
 Tes lokal CP55 menggunakan SDK 35 pada salinan empat fixture Chat SDK 33, runtime sesuai CP47. Ulang dengan JUnitCore untuk LlmProviderHttpTest, P4E1BRoutingFallbackTest, Challenge21Test, Consent19Test, Router26Test, Challenge24Test, Phase4CoreFunctionalityTest, RowAuthorityTest, ProjectionWireR21Test. Pada kelas akhir gunakan Gradle SDK asli untuk hasil CI. Pengujian awal 58 berhasil sebelum penguatan kutipan. wire-first mencatat loop negatif yang bocor pada ekspresi. withheld-first menunjukkan empat transformasi teks sah sempat terblokir. Transformasi sekarang membutuhkan satu kutipan tertutup tanpa fragmen privat atau angka, jenis operasi dan akhiran terbatas. Kutipan tidak boleh menjadi topik lintas giliran.
 
 Oracle V4 tersedia melalui git show a5a945d:<path>. Di samping delta CP52, empat endpoint palsu Gemini sekarang meniru path produksi dengan kontrol pergantian tujuan. Consent19 dan P4E1B mengukur penarikan dan kegagalan hingga upaya kedua, mempertahankan positif kedua. Router26 melarang observasi tanpa label dan menuntut tujuan asli. P4E1B menolak web yang diciptakan oleh observasi file dan menerima pencarian eksplisit. Tidak ada perubahan pada tuple lama CH21, CH24, CH26 maupun workflow. tools/ci-summary.py memeriksa 21 identitas baru dengan digest terpisah dan menguji ulang tepat 3.172 identitas CP47 sebelum seluruh gerbang lama.
+
+## Integrasi lanjutan
+CP55 dipantau pada run 53216428121. cp55.jsonl berasal dari bank terbuka dengan empat harness b, post, web, urlcontrol dan extra. Reproduksi di root checkout, classpath debug sesuai CP54 dengan JDK 17, android.jar dan SDK uji 35. RUNNER_TEMP harus memakai direktori baru berisi d1-classpath dan tautan sdk tiap putaran.
+
+```bash
+a=audit/codex-031/r2/1
+b=audit/codex-031/r2/0
+for k in b post web urlcontrol; do bash "$b/$k.sh" > "$RUNNER_TEMP/$k.out"; done
+bash "$a/extra.sh" > "$RUNNER_TEMP/extra.out"
+python3 -B "$a/collect.py" "$RUNNER_TEMP" > "$RUNNER_TEMP/measured.jsonl"
+bash "$a/recheck.sh"
+```
+
+Pertahankan log hasil sintetis di luar repository. Empat harness lama menulis konstanta R1_SHA historis. Nilai ini tidak dipakai oleh kolektor. Verifikasi JAR lewat build dari commit dan periksa classpath. Kolektor membandingkan ukuran serta digest byte sebelum menyimpan hanya prompt terbuka, hash sistem, event terpilih dan ukuran. Kolom packets.kind=double mengukur input antarmuka tiruan, serialized mengukur isi UTF-8 Gemini atau Groq setelah serialisasi. URL pada fetcher sintetis didekode untuk dinilai. Berkas mentah tidak dibagikan.
+
+Percobaan pertama instrumentasi gagal karena ASM internal JDK belum mendukung sealed class. Gunakan ASM 9.7.1 dari cache build, hanya salinan kelas di RUNNER_TEMP. Observer menghitung panggilan langsung yang tercantum di ObserveFiles.java, termasuk File.exists dan length. Tidak mencakup seluruh kernel, transitive I/O, penyimpanan native, opening framework atau alokasi. SQL dari Room QueryCallback sinkron. Hitung fase send dan click tanpa readback. first_us dari turn/click ke teks pertama nonkosong atau snapshot list. final_us ke settled/list. Uji perf menggunakan indeks nol pemanasan dan 30 ulangan hangat. Jalur UI hanya snapshot akhir. Pengukuran JVM tidak setara perangkat fisik.
+
+Percobaan overlay awal CP56 bertemu NoSuchMethodError dari router yang belum dikompilasi ulang setelah penghapusan argumen retry. Kompilasi ulang bersama router mengembalikan 12 tes. target56.txt mencakup ProjectionR21Test, ProjectionWireR21Test, TransportBudgetR21Test dan WebPageReaderTest. recheck55.txt berasal dari Probe39 adaptasi pada CP55. Reproduksi cp55.jsonl menggunakan extra.py versi sebelum unit rupiah, recover berupa hitungan lokal tanpa retensi. Kandidat tambahan mengulang kondisi dan menambah pasangan kontrol v1 di luar grammar dan hitungan setelah web kosong, serta kontrol review dengan bukti history sah.

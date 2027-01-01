@@ -1,6 +1,6 @@
-# R2-1 · CP55
-Integrasi AC04 hingga AC09, 65 tes terarah lulus setelah perbaikan #90.
+# R2-1 · CP56
+Koreksi R14 dan kontrol ekspor layar serta redirect. Rollback 10 kelompok pulih identik.
 
-CI kedua untuk verifikasi integrasi dan 3193 identitas, ukur byte dan biaya, rekonsiliasi lalu rollback terisolasi.
+Pantau #91 sampai selesai. Ukur ulang CP56. CI ketiga hanya untuk koreksi terukur R14 dan regresi integrasi. Sisa satu.
 
-Baca MANDATE.md, STATUS.tsv, CHECKPOINTS.tsv, CI_LEDGER.tsv dan REPRODUCE.md. Sumber 3624840232cb8246c73c7ad1b9d028f8b25a692e. Periksa remote dengan git ls-remote origin refs/heads/codex/asu-takeover-001 dan git log --grep=^R21-CP. V4 REJECT, T1 PARTIAL, PR #1 Draft. Jangan memulai R2-2. T2 dan WO-032 HOLD, ACC-01 OFF.
+Baca MANDATE.md, STATUS.tsv, CHECKPOINTS.tsv, CI_LEDGER.tsv dan REPRODUCE.md. Sumber e6d10ec1cf9562fa3bdb0ba155ffcbc5adf21e7c. Periksa remote dengan git ls-remote origin refs/heads/codex/asu-takeover-001 dan git log --grep=^R21-CP. V4 REJECT, T1 PARTIAL, PR #1 Draft. Jangan memulai R2-2. T2 dan WO-032 HOLD, ACC-01 OFF.
