@@ -2,10 +2,10 @@ id	status	bukti
 I01	PASS	CP47.txt, REPRODUCE.md
 I02	PASS	oracle.tsv + CP47
 AC04	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
-AC05	NOT_EXECUTED	CP48
+AC05	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 AC06	NOT_EXECUTED	CP48
 AC07	NOT_EXECUTED	CP48
-AC08	NOT_EXECUTED	CP48
+AC08	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 AC09	NOT_EXECUTED	CP48
 R2-F01	PASS	rows.txt, Robolectric 35
 R2-F02	PASS	rows.txt, Robolectric 35
@@ -20,17 +20,17 @@ I07	PARTIAL	rows.txt, audio dan IPC belum lengkap
 I08	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
 I09	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
 I10	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
-I11	NOT_EXECUTED	CP48
-I12	NOT_EXECUTED	CP48
-I13	NOT_EXECUTED	CP48
-I14	NOT_EXECUTED	CP48
+I11	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
+I12	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
+I13	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
+I14	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I15	NOT_EXECUTED	CP48
 I16	NOT_EXECUTED	CP48
 I17	NOT_EXECUTED	CP48
 I18	NOT_EXECUTED	CP48
 I19	NOT_EXECUTED	CP48
-I20	NOT_EXECUTED	CP48
-I21	NOT_EXECUTED	CP48
+I20	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
+I21	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I22	NOT_EXECUTED	CP48
 I23	NOT_EXECUTED	CP48
 I24	NOT_EXECUTED	CP48
