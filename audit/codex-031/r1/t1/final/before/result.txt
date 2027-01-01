@@ -1,0 +1,5 @@
+TEST inlineFirst(com.example.asu.chat.Outer30Test)
+java.util.concurrent.ExecutionException: java.lang.IllegalStateException: partialRace received 000 expected 101
+Caused by: java.lang.IllegalStateException: partialRace received 000 expected 101
+STATUS inlineFirst 1 1 0
+STATUS independentWriter 1 0 0
