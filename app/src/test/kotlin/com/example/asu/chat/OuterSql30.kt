@@ -27,6 +27,7 @@ internal class OuterSql30(val case: String) {
     val inGap = CompletableFuture<Unit>()
     val release = CountDownLatch(1)
     val empty = AtomicBoolean()
+    val conflictOwner = AtomicReference<String>()
     val resumed = AtomicBoolean()
     val inserted = AtomicBoolean()
     val updated = AtomicBoolean()
@@ -47,14 +48,17 @@ internal class OuterSql30(val case: String) {
         log("active",live.values.sorted().joinToString())
         check("sender" !in live.values)
     }
-    // The first worker continuation after a rejected take runs up to its next
-    // suspension. In R3 this arms the final read. In B this joins the writer.
+    // Main may finish the rejected offer before dispatch returns. In that
+    // case the sender reaches awaitWriters without another context install.
+    // Sample rejection on worker suspension, never on Main or the losing job.
     val turn = object:ThreadContextElement<Boolean> {
         override val key = object:CoroutineContext.Key<ThreadContextElement<Boolean>> {}
         override fun updateThreadContext(context:CoroutineContext):Boolean =
-            empty.get() && Looper.myLooper()!=Looper.getMainLooper() && resumed.compareAndSet(false,true)
+            Looper.myLooper()!=Looper.getMainLooper()
         override fun restoreThreadContext(context:CoroutineContext,oldState:Boolean) {
-            if (oldState && case!="longWriter") {
+            if (!oldState || !empty.get() || case=="longWriter") return
+            if (case.endsWith("Race") && context[kotlinx.coroutines.CoroutineName]?.name != conflictOwner.get()) return
+            if (resumed.compareAndSet(false,true)) {
                 log("yield")
                 release.countDown()
             }

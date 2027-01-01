@@ -4,3 +4,4 @@ tahap	parent	perubahan	bukti_dan_hambatan	berikut
 02	5f1f66b8ede7ddf93873e0e331e8f5cbc326f16e	Bekukan probe dan oracle T1	FREEZE.sha256, D10 belum diuji	bash audit/codex-031/r1/t1/final/preview.sh DIR_BARU sesudah classpath
 03	c1c9bf44c00faca839de28962dc801a1775f3d5f	Reproduksi ekspor dan timeout sebelum perubahan	DIAGNOSIS.md, before/ 9 dari 32, 000 vs 101, Android R1	Pisahkan pratinjau dari eksekusi dan perbaiki fixture R4
 04	878b3b9adc50bfb434c7c5a5c90b7d3fc3dae894	Pisahkan pratinjau dan lindungi hitungan tanpa rute	Kandidat produksi pertama, belum lulus. D13 fixture menyusul	local.sh classpath dan preview.sh direktori baru
+05	ba44968228b75bbb0903f3753a133f9d5075991f	Perbaiki pelepasan writer oleh worker pemilik	D13 fixture, produksi ba44968, 3172 metode tetap, menunggu bukti	Dispatch android-build.yml branch kerja dan schedule-fixed.sh

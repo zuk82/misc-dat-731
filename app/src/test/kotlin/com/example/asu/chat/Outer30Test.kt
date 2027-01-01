@@ -417,6 +417,7 @@ class Outer30Test {
                 if(text==null) {
                     if(firstConflict==0L) firstConflict=s.time()
                     s.log("ack",false)
+                    s.conflictOwner.compareAndSet(null,who)
                     s.empty.set(true)
                     return false
                 }
@@ -461,7 +462,10 @@ class Outer30Test {
             }
             if(race) coroutineScope {
                 val rival=app("B").first
-                listOf(async(Dispatchers.IO){follow(chat,"A")},async(Dispatchers.IO){follow(rival,"B")}).awaitAll()
+                listOf(
+                    async(Dispatchers.IO + CoroutineName("A")) { follow(chat,"A") },
+                    async(Dispatchers.IO + CoroutineName("B")) { follow(rival,"B") }
+                ).awaitAll()
             } else follow(chat,"A")
         }
         try {
