@@ -1,0 +1,5 @@
+fixture	release	winner	first_us	dispatch_return	budget	await	yield	release	end	notified	exit_budget	retry	channels	sql_main	effects
+before	restore	B	10960036	276	641	8311	1551469	1570532	1588893	1591806	1546359	-	000	0	0
+before	independent	B	838283	3591	3636	3712	4711	124	3300	3523	28273	27935	101	0	0
+after	restore	A	5498990	188	503	1484	1650	1677	10529	11113	35078	31634	101	0	0
+after	independent	B	628075	2801	2825	2891	2986	143	8237	8465	46070	45720	101	0	0

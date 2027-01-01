@@ -1,0 +1,2 @@
+STATUS inlineFirst 1 0 0
+STATUS independentWriter 1 0 0
