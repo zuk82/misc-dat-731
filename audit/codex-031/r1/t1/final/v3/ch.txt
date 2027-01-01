@@ -1,0 +1,10 @@
+d45f952fe4377f7ef9d9559bc73d32ddd26413da
+d46879f30100a1732a9e4aa9a57f81082f30d322
+582fcc0b29d55204bda5298258dd0309152374e9
+com.example.asu.chat.Challenge21Test 1 1 0 0
+productionTurns False
+CH21|G15|-|0|false|true|true|false|true|false
+MISS21 G15 Pratinjau saja. Bagian 1 ditahan. Bagian 2 ditahan.
+com.example.asu.chat.Outer30Test 1 0 0 0
+nestedCommit2 True
+nestedCommit2 101 0 0
