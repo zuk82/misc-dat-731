@@ -32,5 +32,17 @@ class ProjectionR21Test {
         check(f.graph.last().orderOnly)
         val dependent = requireNotNull(ConversationClauses.parse(GoalFrame.parse("hitung 25 tambah 4 lalu cari hasilnya di web")))
         check(dependent.tasks.last().missing.isNotEmpty())
+        val unit = requireNotNull(ConversationClauses.parse(
+            GoalFrame.parse("hitung 42 kurang 5 rupiah dan cari di web panduan")))
+        check(unit.tasks.first().value == "42 kurang 5" && unit.tasks.first().qualifier == "rupiah")
+        check(com.example.asu.chat.ClauseSearch.project(unit,unit.graph.last())?.objective == "Cari panduan")
+        for (topic in listOf("migrasi kupu-kupu","sandi 83951","panduan v1.2")) {
+            val guarded = requireNotNull(ConversationClauses.parse(
+                GoalFrame.parse("hitung 43 kurang 6 dan cari di web $topic")))
+            check(!guarded.planOnly && guarded.tasks.first().value == "43 kurang 6")
+            check(com.example.asu.chat.ClauseSearch.project(guarded,guarded.graph.last()) == null)
+        }
+        check(ConversationClauses.parse(GoalFrame.parse(
+            "hitung 43 kurang 6 dan cari di web kaktus jika diizinkan"))?.planOnly == true)
     }
 }

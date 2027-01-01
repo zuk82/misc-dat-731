@@ -63,6 +63,8 @@ class ProjectionWireR21Test {
             "Buat draf lokal ‘Aster732’", "Simpan lokal Sawo314")) {
             check(router.routeAndExecute(text).providerInvocations == 0)
         }
+        check(runCatching { brain.thinkForGoal("Jelaskan pelangi", "Layar: Aster732", "Analisis") }
+            .exceptionOrNull() is LlmException)
         check(packets.size == 6)
         println("R21-WIRE count=6 bytes=" + packets.joinToString(",") { it.toByteArray().size.toString() })
     }

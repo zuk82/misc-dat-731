@@ -25,6 +25,12 @@ class TransportBudgetR21Test {
             override var groqApiKey = "test-key-b"
         }
         requireNotNull(prefs.currentChatHistoryScope())
+        val reader = com.example.asu.web.WebPageReader
+        check(reader.sameDestination("https://example.org/path", "https://example.org/new"))
+        for (bad in listOf("https://example.org.test/", "http://example.org/", "https://example.org:8443/",
+            "https://example.org@test.invalid/", "https://user@example.org/")) {
+            check(!reader.sameDestination("https://example.org/path",bad))
+        }
         for (stage in listOf("before","revoke","aba","profile","cancel","partial","valid","rate","direct")) {
             prefs.remoteReasoning = true
             val calls = mutableListOf<String>()
