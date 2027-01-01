@@ -1,0 +1,8 @@
+audit/codex-031/r1/t1/final/v2/official/pair.tsv	warmup-worker-project	3	0	0	46896	58600	FAIL	874832	1047576	ok
+audit/codex-031/r1/t1/final/v3/equivalent/pair.tsv	warmup-worker-blocked	3	0	0	None	None	NA	76346	100093	FAIL
+audit/codex-031/r1/t1/final/v3/official/pair.tsv	warmup-worker-mix	3	0	0	107709	156971	FAIL	107709	156971	FAIL
+audit/codex-031/r1/t1/final/v4/official/pair.tsv	warmup-main-project	3	0	0	5434	54729	FAIL	177200	183885	ok
+audit/codex-031/r1/t1/final/v4/official/pair.tsv	warmup-worker-mix	3	0	0	108505	132869	FAIL	108505	132869	FAIL
+audit/codex-031/r1/t1/final/v4/official/pair.tsv	warmup-worker-project	3	0	0	39582	59718	FAIL	948868	875957	ok
+audit/codex-031/r1/t1/final/official/pair.tsv	warmup-main-project	3	0	0	7892	16653	ok	152007	226778	FAIL
+audit/codex-031/r1/t1/final/official/pair.tsv	warmup-worker-project	3	0	0	35024	57838	FAIL	931142	883239	ok
