@@ -614,7 +614,7 @@ class AsuChatOrchestrator(
                 val turn=aiBrain.authorized(originalFrame.restrictedBy(GoalFrame.parse(prompt)),::allowed)
                 if (!turn.scope.documents || !turn.current() || turn.providers.isEmpty()) ""
                 else withCancellationSafeFallback(fallback="") {
-                    val one=com.example.asu.llm.RemoteTurn(turn.providers,false,turn.scope,turn.current)
+                    val one=com.example.asu.llm.RemoteTurn(turn.providers,false,turn.scope,turn.budget,turn.current)
                     aiBrain.complete(one,prompt,"Pilih satu nomor situs per baris mulai dari 1. Hanya angka dipisahkan spasi.",
                         false,com.example.asu.llm.ProviderMeter())
                 }

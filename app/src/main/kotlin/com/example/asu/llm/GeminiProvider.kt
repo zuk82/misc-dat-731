@@ -10,7 +10,6 @@ import org.json.JSONObject
 import com.example.asu.policy.Redactor
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -32,6 +31,11 @@ class GeminiProvider(
         
         (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
+        conn.instanceFollowRedirects = false
+        if (conn.url.toExternalForm() != url.toExternalForm()) {
+            conn.disconnect()
+            throw LlmException("Tujuan penyedia berubah.")
+        }
         conn.requestMethod = "POST"
         conn.doOutput = true
         conn.setRequestProperty("Content-Type", "application/json")
@@ -43,12 +47,7 @@ class GeminiProvider(
 
         try {
             (connectionFactory as? GuardedTransport)?.check()
-            val os = conn.outputStream
-            OutputStreamWriter(os, "UTF-8").use { writer ->
-                (connectionFactory as? GuardedTransport)?.check()
-                writer.write(payload.toString())
-                writer.flush()
-            }
+            writeAuthorized(conn, payload.toString(), connectionFactory as? GuardedTransport)
 
             (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode
@@ -89,6 +88,11 @@ class GeminiProvider(
 
         (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
+        conn.instanceFollowRedirects = false
+        if (conn.url.toExternalForm() != url.toExternalForm()) {
+            conn.disconnect()
+            throw LlmException("Tujuan penyedia berubah.")
+        }
         conn.requestMethod = "POST"
         conn.doOutput = true
         conn.setRequestProperty("Content-Type", "application/json")
@@ -100,12 +104,7 @@ class GeminiProvider(
 
         try {
             (connectionFactory as? GuardedTransport)?.check()
-            val os = conn.outputStream
-            OutputStreamWriter(os, "UTF-8").use { writer ->
-                (connectionFactory as? GuardedTransport)?.check()
-                writer.write(payload.toString())
-                writer.flush()
-            }
+            writeAuthorized(conn, payload.toString(), connectionFactory as? GuardedTransport)
 
             (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode

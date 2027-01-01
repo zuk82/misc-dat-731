@@ -84,8 +84,9 @@ class AiBrain(
             TurnPolicy.allowed(frame.objective) intersect prefs.providerLimit(stamp.first)
         val payload = if (!frame.payload.memory || prefs.activeMemoryEnabled) frame.payload
             else frame.payload.copy(memory=false)
-        return RemoteTurn(names,payload.fallback,payload) {
-            current() && valid(stamp) && (stamp.first == null || prefs.remoteReasoning)
+        val authority = com.example.asu.core.DeliveryAuthority.window()
+        return RemoteTurn(names,payload.fallback,payload,frame.turn.attempts) {
+            authority?.current() == true && current() && valid(stamp) && (stamp.first == null || prefs.remoteReasoning)
         }
     }
 
@@ -143,6 +144,7 @@ class AiBrain(
                 // are never mistaken for Gemini transport failures.
                 flow {
                     checkAttempt("gemini")
+                    turn.budget.begin("gemini")
                     val provider = geminiProviderFactory(geminiKey)
                     checkAttempt("gemini")
                     val response = meter.measure {
@@ -152,12 +154,14 @@ class AiBrain(
                     response.collect { chunk -> checkAttempt("gemini"); emit(chunk) }
                 }
                     .onEach { chunk ->
-                        if (chunk.isNotEmpty()) geminiProducedOutput = true
+                        if (chunk.isNotEmpty()) { turn.budget.partial(); geminiProducedOutput = true }
                     }
                     .catch { e ->
                         if (e is CancellationException) throw e
 
-                        val safeMsg = Redactor.redact(e.message ?: "Gemini API error")
+                        val status = Regex("""^Gemini (?:Error: |HTTP )(\d{3})\b""")
+                            .find(e.message.orEmpty())?.groupValues?.get(1)
+                        val safeMsg = if (status == null) "Gemini API error" else "Gemini Error: $status"
                         if (!turn.fallback || geminiProducedOutput || groqKey.isBlank()) {
                             if (geminiProducedOutput) {
                                 throw LlmException(
@@ -178,6 +182,7 @@ class AiBrain(
             var groqProducedOutput = false
             try {
                 checkAttempt("groq")
+                turn.budget.begin("groq")
                 val provider = groqProviderFactory(groqKey)
                 checkAttempt("groq")
                 val response = meter.measure {
@@ -186,73 +191,21 @@ class AiBrain(
                 }
                 response.collect { chunk ->
                     checkAttempt("groq")
-                    if (chunk.isNotEmpty()) groqProducedOutput = true
+                    if (chunk.isNotEmpty()) { turn.budget.partial(); groqProducedOutput = true }
                     emit(chunk)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 val safeMsg = Redactor.redact(e.message ?: "Groq API error")
-                if (retryRateLimit && !groqProducedOutput && isRateLimitFailure(safeMsg) && turn.fallback && PayloadScope.of(prompt).fallback) {
-                    var groqFallbackProducedOutput = false
-                    var groqFallbackFailure: Throwable? = null
-                    flow {
-                        checkAttempt("groq")
-                        val fallback = groqRateLimitFallbackFactory(groqKey, GroqProvider.RATE_LIMIT_FALLBACK_MODEL)
-                        checkAttempt("groq")
-                        val response = meter.measure {
-                            if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
-                            else fallback.streamResponse(prompt, systemInstruction)
-                        }
-                        response.collect { checkAttempt("groq"); emit(it) }
-                    }.onEach { if (it.isNotEmpty()) groqFallbackProducedOutput = true }
-                        .catch { error ->
-                            if (error is CancellationException) throw error
-                            groqFallbackFailure = error
-                        }.collect { emit(it) }
-
-                    if (groqFallbackFailure == null) return@flow
-                    if (groqFallbackProducedOutput) {
-                        throw LlmException("Model alternatif Groq terputus setelah respons parsial; output tidak digabung.")
-                    }
-
-                    if (geminiKey.isNotBlank()) {
-                        var geminiFallbackProducedOutput = false
-                        var geminiFallbackFailure: Throwable? = null
-                        flow {
-                            checkAttempt("gemini")
-                            val fallback = geminiRateLimitFallbackFactory(geminiKey)
-                            checkAttempt("gemini")
-                            val response = meter.measure {
-                                if (forceJson) fallback.streamJsonResponse(prompt, systemInstruction)
-                                else fallback.streamResponse(prompt, systemInstruction)
-                            }
-                            response.collect { checkAttempt("gemini"); emit(it) }
-                        }.onEach { if (it.isNotEmpty()) geminiFallbackProducedOutput = true }
-                            .catch { error ->
-                                if (error is CancellationException) throw error
-                                geminiFallbackFailure = error
-                            }.collect { emit(it) }
-
-                        if (geminiFallbackFailure == null) return@flow
-                        if (geminiFallbackProducedOutput) {
-                            throw LlmException("Gemini fallback terputus setelah respons parsial; output tidak digabung.")
-                        }
-                    }
-                    // Gemini hanya disebut gagal bila benar-benar dikonfigurasi dan dicoba.
-                    throw LlmException(
-                        if (geminiKey.isNotBlank()) {
-                            "Batas penggunaan Groq tercapai. Model alternatif Groq dan Gemini yang tersedia juga gagal; tugas kompleks belum dijalankan."
-                        } else {
-                            "Batas penggunaan Groq tercapai. Model alternatif Groq juga gagal; Gemini belum dikonfigurasi sehingga tidak dicoba. Tugas kompleks belum dijalankan."
-                        }
-                    )
-                } else {
-                    throw LlmException(
-                        if (isRateLimitFailure(safeMsg)) "Batas penggunaan AI online sedang tercapai. Coba lagi setelah kuota tersedia."
-                        else "Provider AI online sedang tidak tersedia."
-                    )
+                // A different model at the same endpoint is still a retry.
+                val reason = when {
+                    groqProducedOutput -> "Groq terputus setelah respons parsial."
+                    !isRateLimitFailure(safeMsg) -> "Provider AI online sedang tidak tersedia."
+                    geminiKey.isNotBlank() -> "Batas penggunaan Groq tercapai. Gemini yang tersedia juga gagal."
+                    else -> "Batas penggunaan Groq tercapai. Gemini belum dikonfigurasi sehingga tidak dicoba."
                 }
+                throw LlmException(reason)
             }
         }.flowOn(Dispatchers.IO + turn)
     }
@@ -296,8 +249,39 @@ class AiBrain(
 
 
 // Carries the original restriction across cold flows, derived prompts and alternate models.
-internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val scope: PayloadScope, val current: () -> Boolean) :
+internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val scope: PayloadScope, val budget: ProviderBudget, val current: () -> Boolean) :
     kotlin.coroutines.AbstractCoroutineContextElement(Key) {
     fun mayRetrieveMemory() = providers.isNotEmpty() && !scope.local && scope.memory && current()
     companion object Key : kotlin.coroutines.CoroutineContext.Key<RemoteTurn>
+}
+
+
+internal class ProviderBudget {
+    private val attempted = mutableSetOf<String>()
+    private var emitted = false
+
+    @Synchronized fun begin(provider: String) {
+        if (emitted || attempted.size >= 2 || !attempted.add(provider))
+            throw LlmException("Anggaran penyedia habis.")
+    }
+
+    @Synchronized fun partial() { emitted = true }
+}
+
+internal suspend fun writeAuthorized(connection: java.net.HttpURLConnection, payload: String, guard: GuardedTransport?) {
+    val bytes = payload.toByteArray(Charsets.UTF_8)
+    connection.setFixedLengthStreamingMode(bytes.size)
+    guard?.check()
+    connection.outputStream.use { output ->
+        var offset = 0
+        while (offset < bytes.size) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            guard?.check()
+            val length = minOf(4096, bytes.size - offset)
+            output.write(bytes,offset,length)
+            offset += length
+        }
+        guard?.check()
+        output.flush()
+    }
 }

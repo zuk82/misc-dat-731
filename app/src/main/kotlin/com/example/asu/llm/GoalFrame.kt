@@ -16,6 +16,8 @@ internal data class GoalFrame(
     // Copies used to narrow authority share the same single-use effect claims.
     class Turn {
         val id by lazy { java.util.UUID.randomUUID().toString() }
+        // Shared by narrowed frames, provider wrappers, and repeated cold collections.
+        val attempts = ProviderBudget()
         private val claimed = mutableSetOf<Int>()
         private val outstanding = mutableSetOf<String>()
         @Synchronized fun claim(node: Int, resource: String): Boolean {
