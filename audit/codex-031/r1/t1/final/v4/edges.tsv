@@ -1,0 +1,9 @@
+id	expected	model	web	adapter	tasks	persisted	mainFile	mainSQL	result
+click-activity-operand	protect	0	0	0	0	0	0	0	PASS
+click-activity-tail	preview	0	0	0	0	0	0	0	PASS
+click-fragment-operand	protect	0	0	0	0	0	0	0	PASS
+click-fragment-tail	preview	0	0	0	0	0	0	0	PASS
+quotedJoin	literal	0	0	0	0	0	0	0	PASS
+newline	protect	0	0	0	0	0	0	0	PASS
+reverseAnd	execute	1	1	1	1	1	0	0	PASS
+plan	preview	0	0	0	0	0	0	0	PASS

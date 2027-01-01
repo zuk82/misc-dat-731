@@ -1,0 +1,4 @@
+18390685193 device-proof-29 26 CRC, bytes and GitHub SHA-256 OK
+18389669222 device-proof-33 12 CRC, bytes and GitHub SHA-256 OK
+18389574518 test-summary 1 CRC, bytes and GitHub SHA-256 OK
+18389418524 ch24-candidate 2 CRC, bytes and GitHub SHA-256 OK
