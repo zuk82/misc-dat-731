@@ -43,9 +43,18 @@ private class RecordingHttpURLConnection(
 
 class LlmProviderHttpTest {
     @Test
+    fun substitutedEndpointNeverReceivesBody() = runBlocking {
+        val connection = RecordingHttpURLConnection(URL("https://example.org/changed"), "")
+        val failure = runCatching { GeminiProvider("fixture") { connection }.generateResponse("private") }
+        assertTrue(failure.exceptionOrNull() is LlmException)
+        assertEquals("", connection.requestBody)
+        assertEquals(null, connection.doOutputAtWrite)
+    }
+
+    @Test
     fun geminiGenerateContentEnablesOutputBeforeWritingJson() = runBlocking {
         val connection = RecordingHttpURLConnection(
-            URL("https://generativelanguage.googleapis.com/test"),
+            URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"),
             """{"candidates":[{"content":{"parts":[{"text":"Gemini reply"}]}}]}"""
         )
         val provider = GeminiProvider("test-key", connectionFactory = { connection })
@@ -59,7 +68,7 @@ class LlmProviderHttpTest {
     @Test
     fun geminiStreamingEnablesOutputBeforeWritingJson() = runBlocking {
         val connection = RecordingHttpURLConnection(
-            URL("https://generativelanguage.googleapis.com/test"),
+            URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse"),
             """data: {"candidates":[{"content":{"parts":[{"text":"Gemini stream"}]}}]}
 
 """
@@ -127,7 +136,7 @@ data: [DONE]
     @Test
     fun geminiRejectsOversizedJsonResponseInsteadOfParsingATruncatedBody() = runBlocking {
         val connection = RecordingHttpURLConnection(
-            URL("https://generativelanguage.googleapis.com/test"),
+            URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"),
             """{"candidates":[]}""" + "x".repeat(BoundedLlmResponseReader.MAX_RESPONSE_CHARS + 1)
         )
         val provider = GeminiProvider("test-key", connectionFactory = { connection })
@@ -165,7 +174,7 @@ data: [DONE]
     @Test
     fun geminiStreamingRejectsAnOversizedSseLine() = runBlocking {
         val connection = RecordingHttpURLConnection(
-            URL("https://generativelanguage.googleapis.com/test"),
+            URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse"),
             "data: " + "x".repeat(BoundedLlmResponseReader.MAX_SSE_LINE_CHARS + 1) + "\n"
         )
         val provider = GeminiProvider("test-key", connectionFactory = { connection })

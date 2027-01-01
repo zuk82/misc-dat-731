@@ -216,8 +216,12 @@ class P4E1BRoutingFallbackTest {
             observation,
             mandate = "Tampilkan isi file tanpa mengubahnya."
         )
-        assertNotNull(response.singleActionJson)
-        assertFalse(response.content.contains("ditolak", ignoreCase = true))
+        // O5 / AC07: a local file-read mandate does not permit exporting a
+        // provider-invented search target. Keep the explicit search control.
+        assertNull(response.singleActionJson)
+        assertTrue(response.content.contains("ditolak", ignoreCase = true))
+        val authorized = router(provider).routeAndExecute("Cari file laporan")
+        assertNotNull(authorized.singleActionJson)
     }
 
     @Test fun countEachFallbackEvenIfTheLastProviderFails() = runBlocking {
@@ -234,12 +238,12 @@ class P4E1BRoutingFallbackTest {
             val brain = AiBrain(mockPrefs("g-key17","q-key17"), { attempt(1) }, { attempt(2) },
                 { _, _ -> attempt(3) }, { attempt(4) })
             val result = TwoBrainRouter(brain,local,memory).routeAndExecute("Tolong rapikan daftar belanja saya.")
-            assertEquals(listOf(1,2,3,4), observed)
+            assertEquals(listOf(1,2), observed)
             assertEquals(observed.size,result.providerInvocations)
             val usage = result.usage
-            assertEquals(3, usage.fallbacks)
-            assertEquals(if (lastSucceeds) 1 else 0, usage.succeeded)
-            assertEquals(if (lastSucceeds) 3 else 4, usage.failed)
+            assertEquals(1, usage.fallbacks)
+            assertEquals(0, usage.succeeded)
+            assertEquals(2, usage.failed)
             assertNull(usage.tokens)
             assertNull(usage.costUsd)
         }

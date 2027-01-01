@@ -30,7 +30,8 @@ class Consent19Test {
                 override fun streamResponse(prompt: String, systemInstruction: String?) = flow {
                     calls.add(label)
                     check("PRIVATE_19" !in prompt + systemInstruction)
-                    if (calls.size < 4) {
+                    // R2 retains the positive control at the last authorized attempt.
+                    if (calls.size < 2 || withdraw != 4) {
                         if (calls.size == withdraw) prefs.remoteReasoning = false
                         throw LlmException("429")
                     }
@@ -41,7 +42,7 @@ class Consent19Test {
                 { _, _ -> fixture("alternate") }, { fixture("last") })
             val reply = TwoBrainRouter(brain, LocalCapabilityAdapter()).routeAndExecute(
                 "Jelaskan es tanpa menyertakan percakapan sebelumnya",app,"PRIVATE_19")
-            check(calls == listOf("first","second","alternate","last").take(withdraw))
+            check(calls == listOf("first","second").take(withdraw))
             check(reply.providerInvocations == calls.size)
             check(("Air membeku" in reply.content) == (withdraw == 4))
         }

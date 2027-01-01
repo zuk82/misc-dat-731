@@ -46,7 +46,8 @@ class Router26Test {
             val response=router.routeAndExecute(question,app,"CH26HISTORY",if(hybrid) purpose else null)
             val calls=when(mode) { "local" -> 0; "fallback" -> 2; else -> 1 }
             check(packets.size==calls && response.providerInvocations==calls)
-            check(packets.none { "CH26HISTORY" in it } && packets.any { "CH26OBS" in it }==hybrid)
+            check(packets.none { "CH26HISTORY" in it } && packets.none { "CH26OBS" in it } &&
+                (!hybrid || packets.single().contains(purpose)))
             check(("tetesan" in response.content)==(mode in setOf("hybrid","cloud","fallback")))
             println("ROUTE26|$mode|$calls|"+packets.sumOf { it.toByteArray().size })
         }
