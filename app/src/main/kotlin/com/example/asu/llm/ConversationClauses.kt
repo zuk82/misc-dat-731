@@ -8,7 +8,8 @@ import com.example.asu.policy.QuotedContent
  * All ranges refer to the user's unnormalised UTF-16 string. */
 internal object ConversationClauses {
     private val command = Regex("""(?i)\b(?:hitung(?:kan)?|berapa|cat[ae]t(?:kan|in)?|cari(?:kan)?)\b""")
-    private val join = Regex("""(?i)(?:[,;.!\n]\s*(?:(?:dan|serta|sekalian|lalu|terus|kemudian)\b)?|\b(?:dan|serta|sekalian|lalu|terus|kemudian)\b)""")
+    private const val JOIN = """(?:[,;.!\n]\s*+(?:(?:dan|serta|sekalian|lalu|terus|kemudian)\b)?|\b(?:dan|serta|sekalian|lalu|terus|kemudian)\b)"""
+    private val join = Regex("(?i)$JOIN")
     private val prefix = Regex("""(?i)^(?:tolong|mohon|coba)\s+""")
     private val suffix = Regex("""(?i)\s+(?:ya|dong|deh)$""")
     private val web = Regex("""(?i)^(jangan\s+)?cari(?:kan)?\s+(?:di|lewat|melalui|via)\s+web\s+""")
@@ -23,10 +24,15 @@ internal object ConversationClauses {
     private val spaces = Regex("""\s+""")
 
     // Turn-level restriction. A partial or unparseable preview is still local.
-    private val salutation = Regex("""(?i)^\s*(?:(?:tolong|mohon|coba)\b[\s:;,.!]*)?""")
+    private const val LEAD = """\s*(?:(?:tolong|mohon|coba)\b[\s:;,.!]*)?"""
+    private val salutation = Regex("(?i)^$LEAD")
     private val directive = Regex("""(?i)^${PREVIEW}\b[\s:;,.!]*""")
-    private val laterDirective = Regex("""(?i)(?:[,;.!\n]|\b(?:dan|serta|lalu)\b)\s*${PREVIEW}\b""")
-    private val calculation = Regex("""(?i)\b(?:hitung\p{L}*|berapa)\s+-?\d""")
+    private val laterDirective = Regex("""(?i)$JOIN$LEAD$PREVIEW\b""")
+    // Keep the numeric guard anywhere. A non-numeric imperative must start a
+    // clause, so a search topic such as "cara hitung diskon" stays searchable.
+    private val calculation = Regex(
+        """(?i)\b(?:hitung\p{L}*|berapa)\s+-?\d|(?:^|$JOIN)$LEAD\bhitung\p{L}*\b"""
+    )
 
     private fun previewOffset(text: String): Int? {
         val offset = salutation.find(text)?.value?.length ?: 0

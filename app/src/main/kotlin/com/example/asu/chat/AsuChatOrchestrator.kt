@@ -2082,7 +2082,9 @@ class AsuChatOrchestrator(
         // A preview cannot install durable provider choices, enter a planner
         // or become eligible history, even when its body has no executable node.
         ConversationClauses.previewFrame(text)?.let {
-            hold(it, "Pratinjau saja")
+            val reason = if (GoalFrame.planningPrefix(text.trimStart()) != null)
+                "Pratinjau rencana. Belum dijalankan" else "Pratinjau saja"
+            hold(it, reason)
             return
         }
         if (StrategyBook.matches(text)) {
