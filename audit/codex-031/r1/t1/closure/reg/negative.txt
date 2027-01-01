@@ -1,0 +1,11 @@
+CH31 69 IDs 75 turns 168 spans
+REJECT omit
+REJECT duplicate
+REJECT missing result
+REJECT effect
+REJECT duplicate dispatch
+REJECT export
+REJECT offset
+REJECT literal
+audit/codex-030/r4/methods.tsv.gz 3161 7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de
+audit/codex-031/results/regression/methods.tsv.gz 3172 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
