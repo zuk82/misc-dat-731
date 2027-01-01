@@ -179,6 +179,8 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
 
     private fun addMessage(message: ChatMessage) {
         messageVersion++
+        if (!message.binding.current()) return
+        messagesList.removeAll { !it.binding.current() }
         messagesList.add(message)
         adapter.submitList(messagesList.toList()) {
             if (messagesList.isNotEmpty()) {
@@ -191,6 +193,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         if (messagesList.isNotEmpty()) {
             val lastIdx = messagesList.size - 1
             val lastMsg = messagesList[lastIdx]
+            if (!lastMsg.binding.current()) return
             messagesList[lastIdx] = lastMsg.copy(text = newText)
             adapter.submitList(messagesList.toList()) {
                 if (messagesList.isNotEmpty()) {
@@ -273,7 +276,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         try { engine?.shutdown() } catch (e: Exception) { Log.w(TAG, "TTS_SHUTDOWN_FAILED_DURING_RELEASE (${e.javaClass.simpleName})") }
     }
 
-    private fun speakSafely(text: String) {
+    private fun speakSafely(text: String, binding: MessageBinding) {
         if (!ttsReady || isFinishing || isDestroyed) return
         val engine = tts ?: return
         try {
@@ -287,6 +290,8 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
                 override fun onError(id: String?) {}
             })
 
+            if (!readyForResult() || tts !== engine || !ttsReady ||
+                engine.voice?.isNetworkConnectionRequired == true || !binding.take()) return
             engine.speak(truncated, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         } catch (e: Exception) {
             Log.w(TAG, "Gagal memutar TTS", e)
@@ -297,13 +302,14 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         val version = messageVersion
         lifecycleScope.launch(Dispatchers.IO) {
             val scope = prefs.currentChatHistoryScope()
+            val binding = MessageBinding()
             val history = scope?.let { chatDao.getRecentMessagesForScope(it.profileId, it.sessionId, 20) }.orEmpty()
             val current = scope != null && prefs.isCurrentChatHistoryScope(scope)
             withContext(Dispatchers.Main) {
-                if (!isFinishing && !isDestroyed && current && version == messageVersion) {
+                if (!isFinishing && !isDestroyed && current && binding.current() && version == messageVersion) {
                     messagesList.clear()
                     history.reversed().forEach { msg ->
-                        messagesList.add(ChatMessage(msg.content, msg.role == "user"))
+                        messagesList.add(ChatMessage(msg.content, msg.role == "user", binding = binding))
                     }
                     adapter.submitList(messagesList.toList()) {
                         if (messagesList.isNotEmpty()) {
@@ -339,23 +345,29 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     override fun onUserMessageAdded(text: String) {
+        val binding = MessageBinding()
         runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (!isFinishing && !isDestroyed) {
-                addMessage(ChatMessage(text, true))
+                addMessage(ChatMessage(text, true, binding = binding))
             }
         }
     }
 
     override fun onAiMessageAdded(text: String) {
+        val binding = MessageBinding()
         runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (!isFinishing && !isDestroyed) {
-                addMessage(ChatMessage(text, false))
+                addMessage(ChatMessage(text, false, binding = binding))
             }
         }
     }
 
     override fun onAiMessageUpdated(text: String) {
+        val binding = MessageBinding()
         runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (!isFinishing && !isDestroyed) {
                 updateLastMessage(text)
             }
@@ -363,9 +375,11 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     override fun onSpeechRequested(text: String) {
+        val binding = MessageBinding()
         runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (!isFinishing && !isDestroyed) {
-                speakSafely(text)
+                speakSafely(text, binding)
             }
         }
     }

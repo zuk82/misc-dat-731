@@ -42,7 +42,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
     private val picker = caller.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         val review = picking ?: return@registerForActivityResult
         picking = null
-        if (pending !== review) return@registerForActivityResult
+        if (pending !== review || !review.currentOwner()) return@registerForActivityResult
         if (it.resultCode != Activity.RESULT_OK) cancel()
         else {
             val uri = it.data?.data
@@ -53,7 +53,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
     private val permission = caller.registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         val review = requesting ?: return@registerForActivityResult
         requesting = null
-        if (pending !== review) return@registerForActivityResult
+        if (pending !== review || !review.currentOwner()) return@registerForActivityResult
         if (it) review.lookup() else review.manual()
     }
 
@@ -177,13 +177,16 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         private val draft get() = current.draft
         private val target get() = current.pkg
 
+        private val binding = MessageBinding()
+        fun currentOwner() = pending === this && binding.current() && !activity.isFinishing && !activity.isDestroyed
+
         private fun finish(message: String) {
             cancel()
             status(message)
         }
 
         private fun show(builder: AlertDialog.Builder) {
-            if (pending !== this || activity.isFinishing || activity.isDestroyed) return
+            if (!currentOwner()) return
             dialog = builder.setNegativeButton("Batal") { _, _ -> cancel() }
                 .setOnCancelListener { cancel() }.show()
         }
@@ -191,7 +194,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         private fun intent(url: String, pkg: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
 
         private fun allowed(start: Boolean): Boolean {
-            if (!com.example.asu.ExecutionControl.valid(activity, ticket)) {
+            if (!currentOwner() || !com.example.asu.ExecutionControl.valid(activity, ticket)) {
                 finish("Akses atau sesi berubah. Tinjau ulang draf.")
                 return false
             }
@@ -292,7 +295,9 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
 
         fun lookup(uri: Uri? = null) {
             owner.lifecycleScope.launch {
+                if (!currentOwner()) return@launch
                 val choices = withContext(Dispatchers.IO) {
+                    if (!binding.current()) return@withContext emptyList<ContactRow>()
                     runCatching {
                         val rows = mutableListOf<ContactRow>()
                         activity.contentResolver.query(uri ?: Phone.CONTENT_URI,
@@ -305,7 +310,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
                         rows
                     }.getOrNull().orEmpty()
                 }
-                if (pending !== this@Review || activity.isFinishing || activity.isDestroyed) return@launch
+                if (!currentOwner()) return@launch
                 val options = current.candidates(choices, uri != null)
                 when (options.size) {
                     0 -> manual()
@@ -347,7 +352,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
                 current.edit(body)
                 try {
                     if (!current.open(choice, body, target) { action, pkg, url ->
-                        check(com.example.asu.ExecutionControl.valid(activity, ticket))
+                        check(currentOwner() && com.example.asu.ExecutionControl.valid(activity, ticket))
                         activity.startActivity(Intent(action, Uri.parse(url)).setPackage(pkg))
                     }) return@setOnClickListener finish("Draf berubah. Tinjau ulang penerima.")
                     if (ticket.owner != null) recent.remember(current, android.os.SystemClock.elapsedRealtime(), ticket)

@@ -16,10 +16,19 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.asu.R
 
+/** Created at acceptance, never on bind. ControlWrite retires this epoch before
+ * profile/session changes, revoke, STOP and permission changes, including ABA. */
+class MessageBinding internal constructor() {
+    private val window = com.example.asu.core.DeliveryAuthority.window()
+    internal fun current() = window?.current() == true
+    internal fun take() = window?.arm()?.take() == true
+}
+
 data class ChatMessage(
     val text: String,
     val isUser: Boolean,
     val id: Long = System.nanoTime(),
+    val binding: MessageBinding = MessageBinding(),
 )
 
 /**
@@ -32,7 +41,25 @@ class ChatAdapter(
     private val onShare: (String) -> Unit = {},
 ) : ListAdapter<ChatMessage, ChatAdapter.ViewHolder>(DiffCallback) {
 
+    // AsyncListDiffer may still expose the previous row after edit or clear.
+    private var requested: List<ChatMessage>? = null
+    override fun submitList(list: List<ChatMessage>?) = submitList(list, null)
+    override fun submitList(list: List<ChatMessage>?, commitCallback: Runnable?) {
+        requested = list
+        super.submitList(list, commitCallback)
+    }
+
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        internal var bound: ChatMessage? = null
+        internal fun unbind() {
+            bound = null
+            tvMessage.text = ""
+            tvMessage.setOnClickListener(null)
+            rowActions?.visibility = View.GONE
+            btnSpeak?.setOnClickListener(null)
+            btnCopy?.setOnClickListener(null)
+            btnShare?.setOnClickListener(null)
+        }
         val tvMessage: TextView = view.findViewById(R.id.tvMessage)
         val rowActions: View? = view.findViewById(R.id.rowMsgActions)
         val btnSpeak: View? = view.findViewById(R.id.btnMsgSpeak)
@@ -50,8 +77,29 @@ class ChatAdapter(
         return ViewHolder(view)
     }
 
+    override fun onViewRecycled(holder: ViewHolder) {
+        holder.unbind()
+        super.onViewRecycled(holder)
+    }
+
+    override fun onViewAttachedToWindow(holder: ViewHolder) {
+        if (holder.bound?.binding?.current() != true) holder.unbind()
+    }
+
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.unbind()
         val item = getItem(position)
+        if (!item.binding.current()) return
+        holder.bound = item
+        fun valid(): Boolean {
+            val index = holder.bindingAdapterPosition
+            return holder.bound === item && holder.itemView.isAttachedToWindow &&
+                requested?.getOrNull(index) === item && item.binding.current()
+        }
+        fun dispatch(callback: (String) -> Unit) {
+            if (valid() && item.binding.take()) callback(item.text)
+            else if (holder.bound === item) holder.unbind()
+        }
         holder.rowActions?.visibility = View.GONE
         holder.tvMessage.setOnClickListener(null)
         holder.tvMessage.isClickable = false
@@ -71,12 +119,13 @@ class ChatAdapter(
             "Pesan aSu"
         }
         holder.tvMessage.setOnClickListener {
+            if (!valid()) return@setOnClickListener holder.unbind()
             val actions = holder.rowActions ?: return@setOnClickListener
             actions.visibility = if (actions.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
-        holder.btnSpeak?.setOnClickListener { onSpeak(item.text) }
-        holder.btnCopy?.setOnClickListener { onCopy(item.text) }
-        holder.btnShare?.setOnClickListener { onShare(item.text) }
+        holder.btnSpeak?.setOnClickListener { dispatch(onSpeak) }
+        holder.btnCopy?.setOnClickListener { dispatch(onCopy) }
+        holder.btnShare?.setOnClickListener { dispatch(onShare) }
     }
 
     companion object {
