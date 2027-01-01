@@ -1,0 +1,269 @@
+event	path	line	stripped_line_sha256	expression
+21864	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	86	21dc646ae9f7c0ca6e67e6deb38d257327ef14a96882a2dfd39bc1ed9a419ba2	runGuarded = { action, block -> runGuardedActionResult(action, block) },
+21914	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	95	21dc646ae9f7c0ca6e67e6deb38d257327ef14a96882a2dfd39bc1ed9a419ba2	runGuarded = { action, block -> runGuardedActionResult(action, block) },
+22045	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	183	a9494017cf1e70a8b9e928e5afb25289463e17ffbd9ed1ac7419a05d36cbe725	verifyTextOverride?.let { return it(expectedText, expectedPackage, timeoutMs, exact) }
+22309	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	962	f517f8f6d1b2bf5092f8ca246b6056992a95321e3b8d51c8b17313113c5f1038	block(service)
+10192	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1043	ef00bd4ca867f16b704cb03bf9b55a9da9aea206e3eb02aecdc9c633d222b505	?: followUpBrainOverride?.invoke(prompt)
+15238	app/src/main/kotlin/com/example/asu/chat/FileHistory.kt	77	b38bacb69edc79ae48a6c0402f43997d78d4e494a7732c28a6560b9a9f47d953	database.runInTransaction(Callable { block(database.openHelper.writableDatabase) })
+2734	app/src/main/kotlin/com/example/asu/ModeSelectionSheet.kt	38	80771acde2dd5c9a9deeff7f16cbdfd28b78bdfa8956f3f429d176d24b55cbfe	if (mode != selectedMode) onSelected(mode)
+36079	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	221	922a27806541616efecb8e930f9e4de28040b6dd57708453760376a3d3688235	termuxProbeOverride?.let { return it(context, command, taskId, probeStepId) }
+35855	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1865	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
+36165	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1932	72398ed1892f268e651dab97ee1a0edbf86e927e8c4bd80b85f6a03a0a3c153d	waitOverride(observationToken, timeoutMs)
+31517	app/src/main/kotlin/com/example/asu/memory/SearchWrites.kt	38	4d8e5bd7f9e6de486f79dc1f3f37c91293aa16fc5871eb12cb5531af04e09f05	operation()
+31539	app/src/main/kotlin/com/example/asu/memory/SearchWrites.kt	58	35fde7e20cedf8b7db1bf666fd2d2065485ae3c1477a7f6c632d8e10308a6027	if (sql.contains("…", ignoreCase = true)) mutate(operation)
+31544	app/src/main/kotlin/com/example/asu/memory/SearchWrites.kt	59	7ac8a36678fe1f20c289043eb3bf940e2f8f77c99ce7aa09f7885c19b981431f	else operation()
+21082	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	340	cc652b4ca6f81c244c1dcfaa15bb5acab5eb82ebf9d12880b9003f46b4dd0684	onResult?.invoke(updated)
+21086	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	348	f229fdbb4196185b2ea496d4a39e73fb1ee41838cefc19a529a4d05bfe34748a	onResult?.invoke(fallbackJob)
+41508	app/src/main/kotlin/com/example/asu/policy/ActionApprovalManager.kt	155	e0ef9aac4fbb2319074183436c4453abdbc23445f0a03e076e047b2eefb62181	requests.entries.removeIf { entry ->
+8310	app/src/main/kotlin/com/example/asu/chat/AdaptiveReads.kt	47	3dbf7c3e782407ce7f85bb08b608fc9673c6b03c4cc19170449a57bee8e1c10f	db.runInTransaction(Runnable { if (generationMatches(state)) action() })
+44464	app/src/main/kotlin/com/example/asu/specialist/AgentRegistry.kt	157	ac4a7ddfe997f92ff4976b8a0e2db6c7dde1cc8c0b02f9820aa6632992b21161	} else entries.replaceAll { _, b -> b.copy(epoch = Epoch()) }
+13152	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	99	a349139658a645cfd3116f29c6f5233835bab85487eda11cf5a68d4b780cb904	val text = take() ?: return false
+13155	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	118	a349139658a645cfd3116f29c6f5233835bab85487eda11cf5a68d4b780cb904	val text = take() ?: return false
+9795	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	180	71fdd2ea36b04b466817968acea85632940bf9c52fa9fc9c15e6ba1ed0701b9a	return withContext(historyScopeLocal.asContextElement(scope)) { block() }
+8628	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	666	729ae0f30dbeddc4d7608be4c7c48cffcd0ecf825f090936165458a2bfe5c4c3	if (!unchanged()) return@withTransaction handoff.invalidated()
+8634	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	669	9fbd3fb3241c84d387e4b44248146c9781dab4881e227ccab96ca6695690da91	if (handoff.current() && unchanged()) {
+10567	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1836	c80e4a7b0516c0538f14100d341a4dc5f81bafb479dcd1e9403422d5d60a4805	onExpiredInspectionChainSaved?.invoke(inspectionChain)
+10570	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1840	f01f182e3d04e3d94223bfd2e54089a98c697bc6a268201502f36059429a7ad1	launcher(inspectionChain)
+10582	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1877	919ea4d76c2554f02ca98ce24cfc9734b943b82fe3237d0839cba7ccfa4dfcbd	beforeExpiredInspectionPersist?.invoke()
+7847	app/src/main/kotlin/com/example/asu/awareness/Boundary.kt	47	eb7ba0a10b08e5efd68f83e8bdc44a780634e702bb8bb7e71fb9a1c3d9ce83b1	@Synchronized fun bind(scope:AccessScope?) { current=scope; generation++; activePin=null; invalidate() }
+7844	app/src/main/kotlin/com/example/asu/awareness/Boundary.kt	55	f0fa25d8a75ccb018eb17042ef8fd705cbc453fdd11659f7b14dead55cd818fc	use(pin,requested) { sink(state.name) }
+7882	app/src/main/kotlin/com/example/asu/awareness/Boundary.kt	71	05700188a7d0488f008f113dcfd92a6fca8f0b49abab97903e5186f59383b9b7	sent = session.deliver(choice) { sink(choice.value) }
+7888	app/src/main/kotlin/com/example/asu/awareness/Boundary.kt	82	04bb5caf4d3b28d72fea78b7664939bbf15e50b645f49afee299d8e1cc0e3efe	sent = session.deliver { sink(result) }
+32495	app/src/main/kotlin/com/example/asu/observe/CameraOpaqueUiPolicy.kt	38	82616bd547d5c7bbd321360762b0b80ad0d83d63b796d6220c96cb27c1361ee9	declaredHandlerPackagesOverride?.invoke(context) ?: queryDeclaredCameraHandlers(context)
+11626	app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt	399	0b18d0f6389b73b8ddc2417eb124f3a0dee8b648b6b330e8591b6aca9c27a979	callback.invoke()
+13174	app/src/main/kotlin/com/example/asu/chat/ChatStatusCommandHandler.kt	21	f0f936c9d5d0c59d161ce8b2248b8630979b28d39db5993d20235acbdc6a25bd	withContext(Dispatchers.Main) { block() }
+44754	app/src/main/kotlin/com/example/asu/specialist/ConsultationEngine.kt	187	a27b68fecb9ff0c02cabaa8876cd035f64871403edc1cdc648eeaf6c5d670ec3	task.validator?.invoke(output.toString()) == false -> Status.FAILED
+6991	app/src/main/kotlin/com/example/asu/awareness/ContextGate.kt	54	5f4b67a7661286744471b278a4d3e039d3d6c895a7fc6e143cf3ef7d094813c1	return EntryPoint.Local(LocalMemory(memory(who.profile)).command(raw, typed))
+7002	app/src/main/kotlin/com/example/asu/awareness/ContextGate.kt	76	3414239862c2b2f28791d53dc95b75b0bffaa5d179ab4cfe76cdda9b53f021cf	expires = (pairs.firstOrNull()?.at ?: now()) + 300_000
+7007	app/src/main/kotlin/com/example/asu/awareness/ContextGate.kt	84	497ef6d2dd338b4dcb9c574f698578ad5ab5bab242a1e8e9b2cc77d304f5972d	active === ticket && turns.ticket() == generation && expires - now() in 1L..300_000L
+20579	app/src/main/kotlin/com/example/asu/core/ControlWrite.kt	7	9ad9ce88d401899e0d8356c1e61f41e4011ee27ebf8789e5c2e6bc2481c1db46	DeliveryAuthority.changing { SearchPublication.changing(write) }
+20669	app/src/main/kotlin/com/example/asu/core/DeliveryAuthority.kt	25	340b0494bc23d54cd7ea4768adca63d608820238fb3c6dc504919466dffadef7	return try { block() } finally { invalidate(-1) }
+5358	app/src/main/kotlin/com/example/asu/accessibility/MediaSessionPlaybackProbe.kt	49	155d2c771c991a9ecdfd67273d87f7206bd00e927f606468e0babdc82a725e2a	val playing = sessionReaderOverride?.invoke(context)
+31936	app/src/main/kotlin/com/example/asu/monitor/ModeStore.kt	43	4b017692714b890882e1334917ffe3d4658e75e6615905238bdfac807e1f7f0e	if (key == KEY_MODE) onChange(get())
+36098	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	281	e26ac13d720d379cab70691ecc988c7bda05e2c6c92324e3ab27de1ceb457200	return persistenceReadOverride?.invoke(context, task, step)
+35416	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	960	fc5f9498ceb85157280e6f24267da4dce9d92ce9de8a6148f59d71d14e8a0607	actionDispatchOverride?.invoke(
+35422	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1146	cc63207e9ea5c28f38d8f67e3f6f1e65e9a4a8823fb64416e131490462abdb37	val retryActionResult = actionDispatchOverride?.invoke(
+7526	app/src/main/kotlin/com/example/asu/awareness/Observations.kt	32	5de243a0c4ce4424a8405e5f1312c801b33c247d071b152fde5a39131ad0c72d	val slot = Slot(key, Lease(), clock())
+7537	app/src/main/kotlin/com/example/asu/awareness/Observations.kt	46	ea10f4f36cba4437c319a1a2bdbd7fed088ba4e7f8365b67e87879c289f4738c	clock() - meta.at !in 0L until 5000L || meta.sequence < 0 ||
+7544	app/src/main/kotlin/com/example/asu/awareness/Observations.kt	56	542f9abd7d54442ec6f7301f60534cdabb7596e9c40bbe1809b751868cbb6b68	if (clock() - event.at !in 0L until 5000L) return State.STALE
+16515	app/src/main/kotlin/com/example/asu/chat/OwnerRemediationApproval.kt	166	ed1ecc492dab5a86454dfd4cd18a41dc08c0c38cd3369446805ecf209ffca5c4	issuedNonces.entries.removeIf { it.value.expiresAt <= now }
+38803	app/src/main/kotlin/com/example/asu/planner/PlannerOwnership.kt	8	57d082fcb51689c2641198a2215b478bbda39a22230ceccbc8ce27c5197ebb8e	fun enter(id: String) { owners.compute(id) { _, count -> (count ?: 0) + 1 } }
+38805	app/src/main/kotlin/com/example/asu/planner/PlannerOwnership.kt	10	f586309dbc852f565ba50e199e703f6e6bfa4132f4c4684e0e0554a49384d2ad	fun leave(id: String) { owners.computeIfPresent(id) { _, count -> if (count == 1) null else count - 1 } }
+7688	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	42	733393a756732589faab9f850e3152bcf856838bd9c79a170ea1031bf3b371d4	audit(kind)
+7675	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	48	f6c75bc96daf44a6f1640ee75146b53d8995a5f55af202cc7a3c3546d38f4764	return observations.read(lease,binding) { sink(Notice(it.kind,it.at,it.sequence)) }
+7859	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	79	05700188a7d0488f008f113dcfd92a6fca8f0b49abab97903e5186f59383b9b7	sent = session.deliver(choice) { sink(choice.value) }
+48329	discovery/src/main/kotlin/asu/sim/Registry.kt	81	e94d7559d5a1cf502d2525be3ba6cb9ae8bb97267abb4d298f73632eea874be2	Inventory(target, api, accessible, entries.filter(keep), validation, confirmLive)
+23522	app/src/main/kotlin/com/example/asu/executor/ScreenObservationExecutor.kt	25	66a225c7c1c457d89ad806b321dd62bb099f0ec61c639fd4463655fc8d5d7405	observationOverride?.let { return it() }
+17508	app/src/main/kotlin/com/example/asu/chat/SearchHandoff.kt	63	d015929ace3a57af97688e820c27757c8fbdf8a6782ad2631c5e0681d594739e	if (!unchanged()) {
+20784	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	64	f52b4b5235cf033c196ff82d309af8b5a232a5961048552095e20ecc8f6b558d	return try { write() } finally { update(-1, authority = true) }
+20790	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	69	b8d81e514a6a835a59e941d8d1224375cb317f0b131baf54d524383b9808d1ab	return try { write() } finally { update(-1) }
+4309	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt	273	ae40346a61c9533a470af2ce1a6939cc221fe6ca21198f1f74768b917701587b	setOnClickListener { onClick() }
+4312	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt	309	7cf833a5574f34fef469d4a1cf56b4bf3f535f6543e7fa6b8fb3f7558249547f	setOnCheckedChangeListener { _, value -> onChange(value) }
+7037	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	134	fe0e291d63446b6510558a0333c5f586d01ab3e175adc30e9120369e7544d501	val initial = allowed().toSet()
+7041	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	136	b0ab19a488456a555901b547d425c301d018b08da80767fe77a574e03bedab30	if (authorizationEpoch() != epoch || allowed() != initial) null
+7054	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	142	ce8f8111cf94038878e8cd700df331b8f564f977c7229669b1a53d972258e763	fun stillAuthorized() = authorizationEpoch() == epoch && allowed() == initial
+7025	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	144	5e931611f02671bca8974bbd9e00228338c7dbb86bef5a84b13f8b00a1f70804	if (stillAuthorized()) initial intersect allowed() else emptySet()
+18291	app/src/main/kotlin/com/example/asu/chat/StageChainJobRegistry.kt	33	80d809b56fbcf7c6879485c91f2b3056563e115a49994ddbf34b9dee034ba609	chains.compute(chainId) { _, existing ->
+18295	app/src/main/kotlin/com/example/asu/chat/StageChainJobRegistry.kt	90	80d809b56fbcf7c6879485c91f2b3056563e115a49994ddbf34b9dee034ba609	chains.compute(chainId) { _, existing ->
+18297	app/src/main/kotlin/com/example/asu/chat/StageChainJobRegistry.kt	107	84a8dec7c6493f00a6a03da82e8e0beabf659fea3890c872611cb55cdc7001e8	chains.computeIfPresent(chainId) { _, entry ->
+17382	app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt	26	fd1fed282e96a0bdef75aa5cff8b2956ad092f3e48504e0e74259bbb1e8b5b02	override suspend fun <T> run(block: suspend () -> T): T = db.withTransaction { block() }
+43565	app/src/main/kotlin/com/example/asu/policy/TaskGrantStore.kt	167	d3c8ef7c12320b013d8b7ed63dc9e9e476d7629055160eb00ca6939078c81bce	grants.entries.removeIf { it.value <= now }
+46671	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	711	587fe5defd38a23bc9daba6e4c596e1c4d85e421cc856d236a1e156f6574b499	onResult(tr.message)
+20999	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	483	f306f0ef5153e82979a5b0d3a251dc5eb91040732ddacb84b97de35a093674aa	if (job.isTerminal) job.also { onResult?.invoke(it) } else dispatchRecorded(context, job.jobId, command, 
+21582	app/src/main/kotlin/com/example/asu/data/TermuxJobManagerAdapter.kt	25	7bb1d0cde90d757378fe9c3e353249f5bdfd181a956408aa7744f63d8b1dc2b5	onResult?.invoke(updated.toDispatchResult())
+43671	app/src/main/kotlin/com/example/asu/prefs/UserPrefs.kt	118	8f2ec6aca69c220fea95ce99cf08b3d0d87db226d7fc0aecc9f5fc9b751f59b7	val saved = ControlWrite.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
+24074	app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt	46	07a1542857a4fcbb30b85ed4ad5a710095cfc971c189fe1fe9a3bee96223f730	val page = readPage?.invoke(safeUrl) ?: WebPageReader.read(safeUrl, admit = live)
+24056	app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt	88	f07ba02579f7046eed2859606f713c1ab4c3e5db9ed21960e5bfa156230b6e1c	val live = { ExecutionControl.valid(context, ticket) && original?.invoke() != false }
+24111	app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt	98	7a2ef1621cb0f6a7c750bec90d0930e11172b03419815a96075ea58827d2fd4e	val hits = searchWeb?.invoke(safeQuery) ?: WebSearchClient.search(safeQuery, admit = live)
+29239	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	440	8f081c001acf6ce19ba00bfef110553ea85df1cac52d54fc8f6af8f123cd8f26	if (consentSnapshot == null || !memoryEnabled() || consentState?.enabled != true ||
+29262	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	473	f970e27b2582f712270c761b28bc181a5d01be4c613dbb768b85efbed6aac9f7	val activeScope = currentHistoryScope()
+29290	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	493	27e1275bcdfd7f4d9d6b2e5d1cd6850c6a8bdbaf453119383662f92aa591c623	beforeDVerifiedExperienceWriteRecheck()
+6279	app/src/main/kotlin/com/example/asu/awareness/AdaptiveMemory.kt	361	676550cb7e88ea1869dae7b2df857f57242ac317d4b4df929eefb8ed9048bc1b	val observed = now()
+48812	discovery/src/main/kotlin/com/example/asu/discovery/AndroidObservation.kt	62	9ad25f6fb14afab7085c3b2de3b298ad88a5a6b76b2829074355131aed1aaa2b	if (!authorized()) return null
+48815	discovery/src/main/kotlin/com/example/asu/discovery/AndroidObservation.kt	65	ffd87187d461900ae5a6d453731eaba6e32a611bbe0147e0f6a0e956b1284be4	val windows = windowsNow() ?: return null
+48857	discovery/src/main/kotlin/com/example/asu/discovery/AndroidObservation.kt	74	9ca9f78c91272b143fd11a5d369dc3904ffec94a7d3aa6c11c2bfd8633b370f3	val kind = when (classifySystemWindow(active.id, pkg)) {
+48861	discovery/src/main/kotlin/com/example/asu/discovery/AndroidObservation.kt	82	9ad25f6fb14afab7085c3b2de3b298ad88a5a6b76b2829074355131aed1aaa2b	if (!authorized()) return null
+13796	app/src/main/kotlin/com/example/asu/chat/DeviceEffects.kt	46	79ed4e7acab382e7856b5589ea8a5daf7ea27a9696fb52d3176a77b19138fae1	if (!current() || ticket.owner == null || !ExecutionControl.valid(ctx,ticket)) return stale
+13857	app/src/main/kotlin/com/example/asu/chat/DeviceEffects.kt	134	0efa4f86cdc2ccd625ae68723432ea2294dcea80ae666d96f53651dc2c725d5d	return if (current()) result else if (sent) uncertain else stale
+25307	app/src/main/kotlin/com/example/asu/llm/GeminiProvider.kt	34	ab4505c70d90897da3839a8235dc82e510fd7e4cfd885d4015c268efed092833	val conn = connectionFactory(url)
+25354	app/src/main/kotlin/com/example/asu/llm/GeminiProvider.kt	91	ab4505c70d90897da3839a8235dc82e510fd7e4cfd885d4015c268efed092833	val conn = connectionFactory(url)
+41859	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	320	b53478b2def99e8f8c69c618161bc74bcb6c820ab94b9066a3f6c2e1b667e49c	val now = clock()
+41869	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	369	b53478b2def99e8f8c69c618161bc74bcb6c820ab94b9066a3f6c2e1b667e49c	val now = clock()
+41912	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	459	b53478b2def99e8f8c69c618161bc74bcb6c820ab94b9066a3f6c2e1b667e49c	val now = clock()
+41933	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	521	05797d301b1feb5e2cc083a37def710687128aa5ad7f53c4fd45bf788a775b5e	store.revokeOperation(operationId, reason, clock())
+41950	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	548	1cf41c8e454f373269c77ce40f0da56e005ee87e7fbf781dd3abe2cf7d5f6688	store.revokeOperation(operationId, "…", clock(), expectedTaskId, stillAuthorized)
+42010	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	675	b53478b2def99e8f8c69c618161bc74bcb6c820ab94b9066a3f6c2e1b667e49c	val now = clock()
+26101	app/src/main/kotlin/com/example/asu/llm/GroqProvider.kt	33	ab4505c70d90897da3839a8235dc82e510fd7e4cfd885d4015c268efed092833	val conn = connectionFactory(url)
+26146	app/src/main/kotlin/com/example/asu/llm/GroqProvider.kt	89	ab4505c70d90897da3839a8235dc82e510fd7e4cfd885d4015c268efed092833	val conn = connectionFactory(url)
+22955	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	578	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+36074	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	207	340ccc54f39c7e106e53a639f4244901e739f3d5911f916b52e26b34d1e3ea58	check?.invoke() == true
+35458	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	502	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
+35483	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	656	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35491	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	670	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35511	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	714	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35531	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	796	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
+35534	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	801	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35601	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1080	a65b2a35a417d0135c42aac889206580ab41d0a7d101299000c825c811361445	recordUncertainCoordinateTapBounds()
+35604	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1086	074be728e5b4961c31a86c7bad8aa34bd273a9321bc0714d5937ab580a482d7f	if (result.status == ActionStatus.RESULT_UNKNOWN) recordUncertainCoordinateTapBounds()
+35681	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1361	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35682	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1362	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
+35696	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1412	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35697	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1413	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
+35715	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1467	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35728	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1495	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35736	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1520	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35744	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1542	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35752	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1571	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35759	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1583	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35768	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1605	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35777	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1633	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35784	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1645	c7a86295869f9dc8f4fc9b93f6c4d8e73666571885fe3a546fd67b7cf14ae762	onStepProgress?.invoke(step, index + 1, totalSteps)
+35811	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1766	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
+35851	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1862	70730c3ae4bc1b89c07781e1ecfe923c774db2313ce02533cf8aa2470a0fff46	if (!stillValid() || unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
+35853	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1864	35d9094af1aa6407a0814de0ef7ec17b5999ce7480cb6b9234131de14ccce4d5	if (unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
+35948	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2148	0686ec1d5bdaf91a54cdf3726996512cb408d0da17eb6a1dccdf5a4b187881d4	try { real(step, current, total) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch 
+35954	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2156	8be012d63f4262d6ab1788fa3cdcb2149f0af96d851a7135a44258bdf796de37	try { real(result) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception)
+35958	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2164	9b3cdcb020587332d04e68ca9e377e6a19201e44e00e11d4c3308ae74a2c109c	try { real(event) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) 
+35938	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2773	74f0e34cf16eebf7d0f3072ff0e978b2e2a6816e23e8093142454d4c477b3136	onAsyncResult?.invoke(callbackResult)
+19443	app/src/main/kotlin/com/example/asu/chat/StrategyBook.kt	80	81797d2b1b4f49fb2e0d111fa73f1fa33e12958ea1d4c2b5c4f1ba9840186ddf	check(valid())
+46993	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	531	71efd8c330c7e3877e6b8ca84e40e0d9604ee17cab48906a736dcc48fa566bb5	onResult(duplicateResult)
+46994	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	538	027a932341682bf1d028b36653341d8ab84c315cc9f7cb2d4b43ee66c7cd46cb	.also(onResult)
+47000	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	549	31cf14e57acf2324f9ac6a76935c68006132d7f707e11d2c98494f50d436c00e	onResult(rejected)
+47012	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	595	027a932341682bf1d028b36653341d8ab84c315cc9f7cb2d4b43ee66c7cd46cb	.also(onResult)
+47065	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	733	c4831cb4a5bd506e3320fe716c51b47bbe83819b898dd0c09ae3655b5d27029a	execution.onResult(result)
+21491	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	429	76782635530ca62e0e497e3b3a190aa94e0002f4632589536d03e3f14a1268b7	.also { onResult?.invoke(it) }
+28469	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	79	71286b6300f42eb115e1e61aee4548d0268d3aa5d45aba58337382ed7d4c2d24	if (mandate == null && stillCurrent() &&
+28474	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	98	56758daddefeb166b7083a7cdc952fda27dc2018ed47090dcab55c8aa1a0787e	val handler = factory(context.applicationContext ?: context)
+28476	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	112	27272cd75684cbf80b54ba5f80acd0dd4c8f4a9777791828c1093e068523aac2	if (mandate == null && !frame.localPlan && stillCurrent() && localAdapter.canHandle(safePrompt)) {
+28485	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	131	691a80de66df4302f3b6e4a8306a1d6260c52cd363feda434d1bb088d2ac095e	val memoryScopeBefore = currentScope?.invoke()
+28489	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	135	ba4034837ecc2e587335ee8eb32270b586257b6b44b59af519fc5f964cb3685a	if (!turn.current() || currentScope?.invoke() != memoryScopeBefore) return@withContext unavailable()
+28492	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	138	8258dca737864c08228c981d0fcdd7585efac098cc2bb8d5511e437eabfe5f45	else if (currentScope.invoke() == memoryScopeBefore) retrievedMemory else "…"
+28561	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	205	3c672e3c0cb839d215b08ebfee40acb7980d02ad616cd62490d0152a60cb152d	if (!turn.current() || currentScope?.invoke() != memoryScopeBefore)
+28723	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	55	f5761c9f6268709d32febd596470ed8c2ff4c853f9ed9dcb9ba05604d9184047	if (!memoryEnabled()) return@withContext null
+29073	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	62	03d8472d27be825f18ef0e3058f8904a9d7f8ddec4ed07a354fd7c3592f25b90	if (!memoryEnabled() || attemptId.isBlank() || generation <= 0L) return@withContext false
+29172	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	71	f7766949418f192d63c5ea3d4ed9bcec3e370a87f13fa636ea945a12840faf4a	memoryEnabled() && (memoryControlDao?.isEnabled() ?: true)
+29178	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	103	5e91c18dde7dc0061f5076246bc1cf283ea24464881c2b8eb83bb015b383445e	currentHistoryScope()?.profileId?.takeIf { it.isNotBlank() }
+28738	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	204	ceb009ff8368fe7cf2bc0194a8061cb343f91f125bf183095510228f9aa73416	if (currentHistoryScope() != expectedScope) return@withContext null
+28916	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	216	ceb009ff8368fe7cf2bc0194a8061cb343f91f125bf183095510228f9aa73416	if (currentHistoryScope() != expectedScope) return@withContext null
+28763	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	249	4704a1a37796cbc0ca87e979be9822294a1582f4a12e077fe86075aa53327513	val activeScope = currentHistoryScope()?.takeIf { it.profileId.isNotBlank() }
+28814	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	296	12ae48b18aa57ca78801748d9cf328e775a606b581d572a8c9edcbcb07610074	duringContextRetrieval()
+28816	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	298	deceee41c435ba7b373b095d0772a866fccdf05aa97677edee5c747438f8ad2d	if (currentHistoryScope() != activeScope) return@withContext "…"
+28867	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	342	d7642ac64590495cf59d90794b487fbc253e176205328abf25aea6f453c0f5ad	val stillAuthorized = memoryPermitted() && currentHistoryScope() == activeScope &&
+29023	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	358	31ea1d612af15a1a71ce506238f7d9594d75312253c57a50d010702a5443ecba	val scope = currentHistoryScope()
+29058	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	561	31ea1d612af15a1a71ce506238f7d9594d75312253c57a50d010702a5443ecba	val scope = currentHistoryScope()
+28973	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	651	d5b5468fc9633cb6b1f3e62fe2a64ee347768d3c75102c9fc9db9d190a291914	val scope = currentHistoryScope() ?: return@withContext emptyList()
+28989	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	670	1d7467e2ca2205d50eb07f6a7ce2c15fb74b1861f19a243771b4a515dce4de09	beforeDVerifiedExperienceReadRecheck()
+28991	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	672	ce5d65afe243780429f4160ef62ac6b92f62ad4be6880c4d6a651d70b08f67b4	if (currentHistoryScope() != scope ||
+8284	app/src/main/kotlin/com/example/asu/chat/AdaptiveReads.kt	86	972ef2dca2f2f21d708c926da876107434edeee1410e4626854678b8bc75c5fb	val generation = if (memory && allowed()) consent() else null
+8223	app/src/main/kotlin/com/example/asu/chat/AdaptiveReads.kt	99	e07cfa1f733ce8fa56e4d2516bcf40e41e02df0fd270cce0e566f02f195909a0	book.preferred(state,goal) { allowed() && generationMatches(generation) }
+8298	app/src/main/kotlin/com/example/asu/chat/AdaptiveReads.kt	108	6e03b275f42f2f86acdd903d78c1a6049e786703124643a4c4940fd207066c69	if (state!=null && first!=null && (failedHint || learned) && allowed()) {
+8237	app/src/main/kotlin/com/example/asu/chat/AdaptiveReads.kt	112	25e9cc12e177f91f3207df8ac20751382c455d09ef89986031a0fee3e3c64979	fun valid() = allowed() && current() && prefs.activeMemoryEnabled
+24678	app/src/main/kotlin/com/example/asu/llm/AiBrain.kt	88	fd1428036a8601251f492b1c4eb7d92fb06e65246c3e9f90b3c8b75f52e8e42f	current() && valid(stamp) && (stamp.first == null || prefs.remoteReasoning)
+9913	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	470	1b1ca7943cb0a677608084c464ee51347151917cb15d245d5cd2ccf3d061f7f9	if (LaunchHistory.finish(ctx, id, "…")) verified(id)
+8528	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	565	dfa3868415220041338d68924d4937c2e7ca6d0854772eae9c04456fbed5faa1	if (listener.readyForResult() && handoff.current() && current())
+10946	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	595	c49127d8519b5d0cdb01225615714e7b495868330bb80d0fde60148e8f9cfb83	fun allowed()=handoff.current() && current() && ExecutionControl.allowedTask(context,row.taskId) &&
+9659	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1914	5511411c6c0f26681123dd90e6b0cf049c1d42b5c3d96e58d5289e3ed983e59a	if (current()) listener.onAiMessageAdded(msg)
+9661	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1915	52325ca122878cf1379296164667b314c907e09f7219658ce306a0e9f4d2b384	if (current()) listener.onSpeechRequested(safeSummary)
+10596	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1917	0cd886f3e1c7134f029b8fd4f05feeb16ec0f6d28d42c8d537120a7e6319a675	if (current()) persistConversationMessage("…", msg)
+32486	app/src/main/kotlin/com/example/asu/observe/CameraMediaStoreEvidence.kt	457	8b116f0f5677753164791a977b1e736cc2d199881d89fe97c908fe61ff6d6d2e	if (attempt < maxAttempts) sleeper(attemptIntervalMs)
+11960	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	148	0d6f6c40dbfc54c8a79da882b0bc8a75d58d5f29cfe9d545e16ca2e732e358b0	val approvalChain = latestChainStates(context).firstOrNull { it.taskId == targetReq.taskId }
+11992	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	219	7ba43915c2b0d3d52c98d09f6a99523e1f33277e732abb2033c024881e40b811	inspectExpiredTask(taskToResume, context, listener, approvalChain)
+12000	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	257	8badadf9470c2c0f96195f43633c1f183337a30a74474b344b68972ea9f9eeb4	removeActiveInitialChainReservation(approvalChain.chainId)
+12001	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	260	d8f8e062c4fe6282433162ac2bb1b3bd8083a817118a01010f61d50ac4f44448	launchChain(savedChain, resumeResult.status, context, listener, resumeResult.goalState)
+12013	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	295	23d2a8c74067b89bd411236f87b0727c3f1ceaafa5a79566d62b296cf563add5	verifiedLink?.invoke(context, targetReq) ?: com.example.asu.executor.ActionResult(
+12015	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	299	214094a89a4c48c733beb553a78fa96b9f0d2a9b2738c69357384b136f6d73f6	verifiedLaunch.invoke(context, launch, targetReq)
+12026	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	343	a5815b2ff753afe7ebf40442e14b174c43a9268faafbf1e4dd94241eaae13a79	inspectExpiredTask(task, context, listener, null)
+12033	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	356	4aa8eba747f7e7454b33c198fb48272f8271b2c465aaa3a7d7054722d08a62b1	val recoveredChain = latestChainStates(context).firstOrNull { it.taskId == task.taskId }
+12044	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	372	9ab80b961a5237544978f09d5662e005f71ead1b837ca0d8f125fabb8238bd42	if (recoveredChainReserved && recoveredChain != null) removeActiveInitialChainReservation(recoveredChain.
+12045	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	373	e7cfb91ba43fc50ee196e166e3da7b9e6dbf8852e948131a3d928dfa1ea18c16	recoveredChain?.let { saved -> launchChain(saved, probe.status, context, listener, probe.goalState) }
+12065	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	448	9ab80b961a5237544978f09d5662e005f71ead1b837ca0d8f125fabb8238bd42	if (recoveredChainReserved && recoveredChain != null) removeActiveInitialChainReservation(recoveredChain.
+12066	app/src/main/kotlin/com/example/asu/chat/ChatApprovalCommandHandler.kt	450	ee3dac482d611eca33673addab4efb4189d30bdd3c23291cf500a7300749851c	launchChain(saved, resumed.status, context, listener, resumed.goalState)
+13366	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	136	8444293c81af47604f62d6db58791db00f70c093d87273f0281da87bbd4a5c2e	if (!current() || !permitted(entry.node.task)) held("…",Hold.AUTHORITY)
+13530	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	218	00d626451327089ad61abe326debd722c232b938b429bb1ca7a1e5e695c49c3b	!current() || !permitted(task) -> held("…",Hold.AUTHORITY)
+13567	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	259	70f35e399dea9c19b58643ce09a440490e3da1505b0ba98a0817de9076de57bf	val input = expected?.let(draftAdapter)
+13571	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	267	26798874f18f864f51b638b27246cf0d5bb81c581ffc1b664bf3db1af81ad854	body.isNullOrBlank() || !fresh || !current() || !permitted(task) ||
+13395	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	275	9811c1b6da46ca9d2ef0f93c98e0d8abd07a1099a5bbf44286a8c18cd19736e9	change(owner,task,{ current() && permitted(task) },id) { admit() }
+13403	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	288	052635bc525077568f6751facb746a97fc0fd0f42a24a72f2e7f650f87cef39d	change(owner,resolved,{ current() && permitted(resolved) },id) { admit() }
+13602	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	301	3f885c7025db6619a33570f17def020f06394df8d4bbdc5d39646e4b59715146	if (current() && frame.tasks.withIndex().any { (i,task) ->
+13627	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	312	88af6fc43f805ddb1a885bf9b40820ddf3bc1978b8a5e08aaf38659e23db8bea	if (source == null || source.kind != Op.CALC || !current() || draftAdapter(source) != source || !current(
+22504	app/src/main/kotlin/com/example/asu/executor/DeveloperWorkspaceActionExecutor.kt	27	0c9c747ee9b19cce55e7bbbbe839d557055daf1a1b72f70e4866e1be2ce28cf8	val mode = try { modeProvider(context) } catch (_: Exception) { AsuMode.OFF }
+22505	app/src/main/kotlin/com/example/asu/executor/DeveloperWorkspaceActionExecutor.kt	29	a9862bf4ea6af6a938cab9af92a3c7af4ba4704a4a680ee122111a79861128dd	oneShotExecutionProvider(context) && ModeGate.isScreenInteractive(context)
+22507	app/src/main/kotlin/com/example/asu/executor/DeveloperWorkspaceActionExecutor.kt	32	61753155d226170fdc7986b0a8d27aecc926e52bdc80d3915516bd1b61928e69	val session = try { sessionProvider(context) } catch (_: Exception) { null }
+22508	app/src/main/kotlin/com/example/asu/executor/DeveloperWorkspaceActionExecutor.kt	50	6a3d4241ab5faa883ef74cba753b633826a83954f47e2a38b058f3a54f6f0010	val result = dispatchScript(context, built.script, built.description, taskId, stepId) { completed ->
+22498	app/src/main/kotlin/com/example/asu/executor/DeveloperWorkspaceActionExecutor.kt	51	c19215eba994440fa061e3d731723dc34185d4ff40efd2eefa495cd942b178e4	onAsyncResult?.invoke(completed.copy(action = action, target = target))
+13917	app/src/main/kotlin/com/example/asu/chat/DeviceEffects.kt	39	9a8bc0875d516583ae6a5980363780a595216e6e5dd81714d3058512bdf4a141	if (!current() || ticket.owner == null || !ExecutionControl.valid(ctx,ticket)) return false
+14505	app/src/main/kotlin/com/example/asu/chat/FileContinuation.kt	77	55485781fffc447eec83f339d35d94a2c2b61043b95b5bfb25df16dd5e9c3ea8	if (!fresh()) return null
+14509	app/src/main/kotlin/com/example/asu/chat/FileContinuation.kt	78	c501c535066f3a8f79f7a7a4435e4fc31f822cce34661c3596ed9696948b6854	val value = observe(path, "…") ?: return null
+14514	app/src/main/kotlin/com/example/asu/chat/FileContinuation.kt	82	bfe2758d58fcc6e0218325589ff07ad68c429f7392ff7d0e6e6f25f7b1359671	return first.takeIf { fresh() }
+14430	app/src/main/kotlin/com/example/asu/chat/FileContinuation.kt	98	a4e5e4a2cee68e4a9375e3bfe308fa0f93f6df7c86a56510388cf94b509fa071	if (!fresh()) return unknown
+14438	app/src/main/kotlin/com/example/asu/chat/FileContinuation.kt	102	0fb7835f39b132c94e2da977525ed7f2340dd7f77bb6f35e243fc4b2e79135c1	return if (fresh()) reports.joinToString("…", postfix = "…") else unknown
+14448	app/src/main/kotlin/com/example/asu/chat/FileContinuation.kt	110	a4e5e4a2cee68e4a9375e3bfe308fa0f93f6df7c86a56510388cf94b509fa071	if (!fresh()) return unknown
+14463	app/src/main/kotlin/com/example/asu/chat/FileContinuation.kt	121	90c5f1d4198306c3ec847929e06fd8e5985ce7a20ddf40920e4c9852f320c314	return if (fresh()) "…" else unknown
+15091	app/src/main/kotlin/com/example/asu/chat/FileHistory.kt	144	b9cd7ed5c4f46d04eff5754d6c821801137e62fe2828f752ef921e1a5a46b04c	check(current())
+41775	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	237	66b6d68b26443221dbf799920bcd241f73839c2d610b6c5ead0152204645df75	store.claimSpecialistOperation(operationId, proposalDigest, binding, sessionId, clock())
+41787	app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt	267	da6fb70ecc8b55130741913f75e4e05dedaade6ffcdaa531650e680c8d700be4	operationId, proposalDigest, binding, outcome, sessionId, clock()
+22914	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	541	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+22929	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	617	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+22931	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	629	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+22933	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	640	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+22936	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	655	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+22919	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	670	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+22904	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	733	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+49608	discovery/src/main/kotlin/com/example/asu/discovery/Launch.kt	132	b243655a1ac5b2eca9eb9003b60150948538ea6c17fedf736d556ae99fdc6fa8	if(inventory(target).confirmLive?.invoke()!=true) return@change uncertain(Evidence.ACCESS_LOST)
+23086	app/src/main/kotlin/com/example/asu/executor/LocalLaunch.kt	66	c2de6f0bbc4f83490dc0e248e24ee0972c0b3a6a4e38735dfe08ae3d0e829969	finalAuthorization(id, selected) && selected.isCurrentInstallation(context) &&
+23095	app/src/main/kotlin/com/example/asu/executor/LocalLaunch.kt	73	cb483d611ebf071d10f56304713a4c88f299eb92d608fff4503c08f789417edd	beforeIssue = { recheck(id) && resolve().selected?.handler?.sameInstallation(selected) == true && live() 
+23099	app/src/main/kotlin/com/example/asu/executor/LocalLaunch.kt	74	ba296665d413835ead7f195c34f50c1510addbfb2bd2ea787c5ef2e6ac0761f4	claim(selected) && selected.isCurrentInstallation(context) && finalGuard() },
+31380	app/src/main/kotlin/com/example/asu/memory/MemorySettingsActions.kt	66	4e8b486fb88809dc5fa04572b061bae1c82f40a86442462e599b3b446ed0a9ae	afterFactsRead()
+32146	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	55	e6e5e584ef1952b17e59234e2082da5de7d06de9fd445c82d218396d03b6d3da	val persisted = try { setOff() } catch (_: Exception) { false }
+32148	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	56	6c37a4a8ba8f38227ab9fb373e4eadc5347e5722413639093fd2228738260c4a	val stopped = try { stopService(); true } catch (_: Exception) { false }
+32149	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	57	2580ba4b07cc19e31e54a4b55c79e53bc5e359c87cbbed5c775484965a7895e4	val refreshed = try { refreshState(); true } catch (_: Exception) { false }
+32150	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	58	8f35d7f63a64e80fa84de34fb7d5b138a4cf2adff6e924ac40d26622e7d87733	if (!persisted) try { onPersistenceFailure() } catch (error: Exception) {
+32151	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	61	4eb6d03af40cd7489f50531065846b735cee43d70c61be05f98507f7aad924db	if (!stopped) try { onStopFailure() } catch (error: Exception) {
+32152	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	64	2ef30aed226a023d8e82f14ef04483874b34f9c3ac9abe8f133414a0d34038b1	if (!refreshed) try { onRefreshFailure() } catch (error: Exception) {
+32160	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	79	e6e5e584ef1952b17e59234e2082da5de7d06de9fd445c82d218396d03b6d3da	val persisted = try { setOff() } catch (_: Exception) { false }
+32162	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	80	4fee766a7741d4db05444d25fe1518d00c6cfd933f87344a54dfb935a30f61ef	val stopped = try { shutDown(); true } catch (_: Exception) { false }
+32163	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	81	2580ba4b07cc19e31e54a4b55c79e53bc5e359c87cbbed5c775484965a7895e4	val refreshed = try { refreshState(); true } catch (_: Exception) { false }
+32164	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	82	8f35d7f63a64e80fa84de34fb7d5b138a4cf2adff6e924ac40d26622e7d87733	if (!persisted) try { onPersistenceFailure() } catch (error: Exception) {
+32165	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	85	dfb840e99bf3a5928bead7f7f849b27569105da913edcaf91c5cb79d5b2b1740	if (!stopped) try { onShutdownFailure() } catch (error: Exception) {
+32166	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	88	2ef30aed226a023d8e82f14ef04483874b34f9c3ac9abe8f133414a0d34038b1	if (!refreshed) try { onRefreshFailure() } catch (error: Exception) {
+32167	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	91	ab8d46f394531bb4dbb9cc9f2d92a7e77945ba8f0b201a8d24e3b16cbb6c6f54	try { onPromotionFailure() } catch (error: Exception) {
+35888	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	582	2979809337b45a679de0c29e5850754df031fdbcaa04cf804b5fb1177fe90333	if (notifyProgress) onStepProgress?.invoke(step, index + 1, totalSteps)
+35889	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	583	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
+35389	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	934	ce4407cd9931307d5650f79fb322449e64611361730f4ff98404b48193a9eb8c	if (asyncResult.status == ActionStatus.RESULT_UNKNOWN) recordUncertainCoordinateTapBounds()
+35370	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1208	26baad13b185a0d7f0ea4cabdd40f98f01952283453dca87a6b607c7235dc3d6	!stale() && shouldStopBeforeNextStep?.invoke() != true
+36203	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2102	44badc26bd9b87af75292f5000b9ee4d8d290871a8da0ba6f8770217860ef960	if (!PlannerCompletionPolicy.publishableSearch(context,next,plannerDao) || !unchanged()) return false
+42901	app/src/main/kotlin/com/example/asu/policy/OpenClaim.kt	24	03f00ec7d13e3746ab764a7d8357f16d84dce9add349a5d6de144ce17f641dc2	if (revision != expected || !consume()) false
+37535	app/src/main/kotlin/com/example/asu/planner/PlannerAsyncResultCoordinator.kt	68	64f1b9c6915730c73816964aa2fa2c0a28a018e19dc08fa1f587edc7933a963c	captureOutcomeEvidence?.invoke(context, task, step, effectiveResult)
+39110	app/src/main/kotlin/com/example/asu/planner/PlannerQueueCoordinator.kt	147	a21c15de1fa8855253aa3fac24a66e0e2021dd1118bcbe0068119c6ce0ebdcfc	val terminalFailure = validator(latest, context)
+39086	app/src/main/kotlin/com/example/asu/planner/PlannerQueueCoordinator.kt	190	a512cf588704de3e8c8ae7ba1623990119499c065e8c71e451dfed1927576f1c	val result = executePlanInternal(
+39350	app/src/main/kotlin/com/example/asu/planner/PlannerTaskRecoveryCoordinator.kt	114	57fc7f071380c28425dee5040d91914691a9f0f5ddbc67560f525f3c38d11154	reader?.invoke(task,step)
+39360	app/src/main/kotlin/com/example/asu/planner/PlannerTaskRecoveryCoordinator.kt	123	4e15d537901e66758249b4a449dd431ad134ed31eac69f3b0718331b66039123	(plannerDao.searchSnapshot(committed) == null || !admitted(committed))) return null
+16821	app/src/main/kotlin/com/example/asu/chat/ReadStrategy.kt	55	3d0ebfc9920c1832bbad3b7c051e09a5f794d9f85889caadc2be4414554e8735	fun authorized() = ticket.owner != null && current() && owner.generation == AuthorizationGeneration.snaps
+16811	app/src/main/kotlin/com/example/asu/chat/ReadStrategy.kt	75	8757b0a9ebe201cfb72c1ce67715c64828bb10e0605e5e08fa11953ddedb2f90	probe(method)
+16814	app/src/main/kotlin/com/example/asu/chat/ReadStrategy.kt	87	3d348fd2258c6322e7304eec68dac6064a8aa85d19a040b948c4ef9107dd97d9	observe(method, result.status)
+17075	app/src/main/kotlin/com/example/asu/chat/RecoveryTurn.kt	96	7dfc7e1e8268223f8f04d59bea7a4a084fc7725e24a19dbeaada88f40f969cd3	if (inspect != null && ExecutionControl.allowed(context)) output.add(brief(inspect))
+48411	discovery/src/main/kotlin/asu/sim/Registry.kt	116	c24cb2faee93313b8a8cb71c5def1ffbaf3ed2fd52fc91bfe961de3aa1104de5	internal fun validInput(env: Inventory) = accepts(env) && env.confirmLive?.invoke() != false
+48526	discovery/src/main/kotlin/asu/sim/Registry.kt	215	ec9c0fc93130a5add9b6a68ad4f5e23e94ff062e9c01f8ad8538e771bdec512e	if (env.confirmLive?.invoke() == false) return null
+17335	app/src/main/kotlin/com/example/asu/chat/ReminderReceiver.kt	113	4bc69e5f76ab4effc34e5f85cb0b14a148fb73682762b548953f2a111c27a12f	fun valid() = allowed() && ExecutionControl.valid(c,ticket) && ticket.owner != null
+17767	app/src/main/kotlin/com/example/asu/chat/ShellInspection.kt	52	27b52b5684500f5a87f14bbf4903de5743795594296d5e99e6ecf0d90fce6da9	fun live() = current() && ExecutionControl.valid(ctx, ticket) && ModeStore(ctx).get() == AsuMode.ON
+17783	app/src/main/kotlin/com/example/asu/chat/ShellInspection.kt	87	7397e48cac38a002d341f6467e0f094d947f4c8234f0e4683ac9e746e425d0fe	val result = run("…", "…") ?: return null
+8022	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	76	4792b0c0f6b051b83bc9dd876252c6b75bd6c5421175703b579bafe4d63139cc	val time = now()
+7035	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	133	77e37a5f9028e59bbc8a1d0d40cbbe8117242476afca18f9bda60f831b36eeda	val epoch = authorizationEpoch()
+7039	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	136	b0ab19a488456a555901b547d425c301d018b08da80767fe77a574e03bedab30	if (authorizationEpoch() != epoch || allowed() != initial) null
+7052	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	142	ce8f8111cf94038878e8cd700df331b8f564f977c7229669b1a53d972258e763	fun stillAuthorized() = authorizationEpoch() == epoch && allowed() == initial
+19359	app/src/main/kotlin/com/example/asu/chat/StrategyBook.kt	108	c7873aff5fe9414ee1506e9064cbcfce0a33b039272236121e66ac8e9bc8838a	if (base.file!=path || base.owner!=scope || state.version!=base.version || !state.enabled || !valid() ||
+19306	app/src/main/kotlin/com/example/asu/chat/StrategyBook.kt	129	189641a0033af7fdf1f7b5e35c32f8ea30f14f348e5b3852895470f4dd58e072	if (!valid()) return@locked "…"
+8173	app/src/main/kotlin/com/example/asu/awareness/TaskState.kt	17	e268444b11b8d7ffb828091589d0969d312f61620f11b949a49c6f02de0a5108	started = now()
+8175	app/src/main/kotlin/com/example/asu/awareness/TaskState.kt	22	e783f713286281634efd4f99a9da575748fed8bac02c6d3318094e9ee1b4282c	if (closed || now() - started !in 0L until 300_000L) {
+7794	app/src/main/kotlin/com/example/asu/awareness/TaskState.kt	64	e9ee4a08f32395a05f8e6eb4b0271909656cb42121edb6c1fd2e567e4f897b44	turns.addLast(Turn(now(), Redactor.redact(request.take(300)), Redactor.redact(reply.take(700))))
+7800	app/src/main/kotlin/com/example/asu/awareness/TaskState.kt	69	4792b0c0f6b051b83bc9dd876252c6b75bd6c5421175703b579bafe4d63139cc	val time = now()
+19548	app/src/main/kotlin/com/example/asu/chat/TaskWatch.kt	12	4275c4504f3a2a826867fd3d098023a9358b2ccd77209d666d1957dc52dcb9dc	if (stop()) return@coroutineScope null
+19522	app/src/main/kotlin/com/example/asu/chat/TaskWatch.kt	21	ea70cfe2c137d1c0c734b137046cbe1ead4af3bacd0854c81890e75cf4877a88	if (stop()) return@withTimeoutOrNull null
+19554	app/src/main/kotlin/com/example/asu/chat/TaskWatch.kt	26	f4599d6eb95b334a4304aa06fc92040c5e215cc4583ef0fdfabe6eb020f7cac4	}.let { if (stop()) null else it ?: PlannerStatus.RESULT_UNKNOWN }
+23807	app/src/main/kotlin/com/example/asu/executor/TermuxActionExecutor.kt	160	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
+21017	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	440	cc652b4ca6f81c244c1dcfaa15bb5acab5eb82ebf9d12880b9003f46b4dd0684	onResult?.invoke(updated)
+21019	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	447	f229fdbb4196185b2ea496d4a39e73fb1ee41838cefc19a529a4d05bfe34748a	onResult?.invoke(fallbackJob)
+48061	app/src/main/kotlin/com/example/asu/web/WebSearchClient.kt	37	49deb23c132bb811e4df24a7524664cc8a166f9f83a43603e3ebc8011ea27c22	val primary = parseResults(fetcher(primaryUrl), maxResults)
+48070	app/src/main/kotlin/com/example/asu/web/WebSearchClient.kt	48	90c9923e712cd17fcfcb49a183957d19215d5b575c0496112eca55186c047fb8	val backup = parseBingResults(fetcher(backupUrl), maxResults)
+48707	discovery/src/main/kotlin/asu/sim/Workflow.kt	90	99e052b27c9f12228aacc22d065d99d75f9421f53f5a0fd0caa8c42be8bfe258	val env = current(v.step.target)
+48789	discovery/src/main/kotlin/asu/sim/Workflow.kt	95	77be937980b3631d4edccb94ae65c177cac730c25999dbc5ce9a8dbb30bc6003	val live = current(dep.step.target)
