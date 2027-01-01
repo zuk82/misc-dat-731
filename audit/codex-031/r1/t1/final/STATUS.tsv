@@ -1,3 +1,4 @@
 tahap	parent	perubahan	bukti_dan_hambatan	berikut
 01	4690d9d31e258899bb0ea80e9c436b7df784b00b	Verifikasi sumber dan arsip	history.txt, D10 D12 D13 terbuka, D11 cek sumber	Bekukan tes sebelum koreksi
 01	4690d9d31e258899bb0ea80e9c436b7df784b00b	Verifikasi sumber dan arsip	history.txt, D10 D12 D13 terbuka, D11 cek sumber	Bekukan tes sebelum koreksi
+02	5f1f66b8ede7ddf93873e0e331e8f5cbc326f16e	Bekukan probe dan oracle T1	FREEZE.sha256, D10 belum diuji	bash audit/codex-031/r1/t1/final/preview.sh DIR_BARU sesudah classpath
