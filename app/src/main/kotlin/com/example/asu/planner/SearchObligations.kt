@@ -5,7 +5,7 @@ import com.example.asu.core.ActionResult
 import com.example.asu.core.FailureSignal
 import com.example.asu.executor.ToolRegistry as Tool
 import com.example.asu.llm.PayloadScope
-import com.example.asu.policy.Redactor
+import com.example.asu.llm.LiteralSearch
 import com.example.asu.prefs.ChatHistoryScope
 import com.example.asu.prefs.UserPrefs
 import org.json.JSONArray
@@ -37,35 +37,11 @@ internal data class SearchItem(
 
 /** Parse only unambiguous literal search imperatives. Resolve the original goal, never a proposed plan. */
 internal object SearchObligations {
-    private val prefix = Regex("""(?i)^(?:tolong\s+)?cari(?:kan)?\s+""")
-    private val join = Regex("""(?i)\s+(dan|serta|kemudian|lalu)\s+cari(?:kan)?\s+""")
-    private val option = Regex("""(?i)\s+atau\s+(?:cari(?:kan)?\s+)?""")
-    private val qualifier = Regex("""(?i)\b(?:hanya|khusus|wajib|harus|saja|cuma|jangan|tanpa|dilarang|kecuali|via|pakai|gunakan|lewat|jika|kalau|bila|sesudah|setelah|sebelum|berdasarkan|hasilnya|sebelumnya|tadi|tersebut|itu|dari|layar|lokal|offline|lalu|kemudian|cari|carikan|atau)\b""")
-    private val literal = Regex("""[\p{L}\p{N} ]{1,100}""")
+    private val prefix = LiteralSearch.prefix
     private val digest = Regex("[a-f0-9]{64}")
     private fun hash(vararg values: Any) = MandateEvidence.sha256(JSONArray(values.toList()).toString())
     private fun session(scope: ChatHistoryScope) = hash(scope.profileId,scope.sessionId,scope.generation)
-    private data class Group(val choices: List<String>, val requires: Int)
-
-    private fun groups(goal: String): List<Group> {
-        val text = goal.trim().removeSuffix(".")
-        if (!prefix.containsMatchIn(text)) return emptyList()
-        val body = text.replaceFirst(prefix,"")
-        val parts = body.split(join)
-        if (parts.size !in 1..4) return emptyList() // existing 5–8 literal route stays in RecoveryPolicy
-        val links = join.findAll(body).map { it.groupValues[1].lowercase() }.toList()
-        val seen = mutableSetOf<String>()
-        var deps = 0
-        return parts.mapIndexed { index, part ->
-            if (index>0 && links[index-1] in setOf("lalu","kemudian")) deps=(1 shl index)-1
-            val choices = part.split(option).map(String::trim)
-            if (choices.size !in 1..4 || choices.any {
-                    !literal.matches(it) || qualifier.containsMatchIn(it) || Redactor.redact(it)!=it ||
-                        !seen.add(RecoveryPolicy.queryKey(it))
-                }) return emptyList()
-            Group(choices,deps)
-        }
-    }
+    private fun groups(goal: String) = LiteralSearch.groups(goal, RecoveryPolicy::queryKey)
 
     // Keep groups() unchanged. A historical v1 receipt must remain decodable
     // even if a new request with the same wording would require clarification.
@@ -96,14 +72,9 @@ internal object SearchObligations {
         if (ambiguous(goal)) return false
         val spec=groups(goal)
         if (spec.isEmpty()) return true
-        val selected=mutableSetOf<Int>()
-        for (step in steps) {
-            if (step.action==Tool.OBSERVE_SCREEN) continue
-            val index=spec.indexOfFirst { step.target in it.choices }
-            if (step.action!=Tool.WEB_SEARCH || index<0 || !selected.add(index)) return false
-            if (spec.indices.any { spec[index].requires and (1 shl it)!=0 && it !in selected }) return false
-        }
-        return selected.isNotEmpty()
+        val requests = steps.filterNot { it.action == Tool.OBSERVE_SCREEN }
+        return requests.all { it.action == Tool.WEB_SEARCH } &&
+            LiteralSearch.accepts(spec,requests.map { it.target })
     }
 
     fun start(goal: String, chain: String, sequence: Long, scope: ChatHistoryScope? = null): SearchProgress? {

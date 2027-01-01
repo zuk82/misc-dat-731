@@ -1,9 +1,6 @@
 package com.example.asu.llm
 
 import com.example.asu.executor.ToolRegistry
-import com.example.asu.planner.PlanStep
-import com.example.asu.planner.SearchObligations
-import com.example.asu.planner.SearchScope
 import org.json.JSONObject
 import java.util.Locale
 
@@ -52,12 +49,11 @@ internal object SemanticProposalValidator {
         // Compare the complete proposal against the original ordered query
         // groups, before any step description or provider-written goal is used.
         val searchGoal = OnlineProjection.searchGoal(prompt)
-        if (SearchObligations.scope(searchGoal) == SearchScope.MAPPED) {
-            val searches = steps.mapIndexed { i, step ->
-                PlanStep("query$i", "", step.optString("action"),step.optString("target"))
-            }
+        val groups = LiteralSearch.groups(searchGoal)
+        if (groups.isNotEmpty()) {
             if (steps.any { it.optString("action") != ToolRegistry.WEB_SEARCH ||
-                    it.optString("details").isNotBlank() } || !SearchObligations.accepts(searchGoal, searches))
+                    it.optString("details").isNotBlank() } ||
+                !LiteralSearch.accepts(groups,steps.map { it.optString("target") }))
                 return SemanticProposalValidation(false, "Tindakan atau kueri berbeda dari permintaan awal.")
         }
         val parsedMessage = SemanticMessageParser.parse(intent.objective)

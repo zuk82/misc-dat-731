@@ -3417,12 +3417,12 @@ class AsuChatOrchestrator(
                     ChatExecutionFeedback.singleAction(action, target, actionResult)
                 }
 
-                withContext(Dispatchers.Main) {
+                withContext(Dispatchers.Main) feedbackUi@{
                     listener.onAiMessageUpdated(feedback)
                     if (actionResult.modeGateDecision == ModeGateDecision.MODE_OFF &&
                         ModeGate.forTool(action) != ModeAction.UNKNOWN
                     ) {
-                        val activation = DeliveryAuthority.window() ?: return@withContext
+                        val activation = DeliveryAuthority.window() ?: return@feedbackUi
                         val activationStarted = AtomicBoolean(false)
                         val activationContext = context.applicationContext
                         val activationTaskListener = WeakChatOrchestratorListener(listener)
@@ -3497,8 +3497,8 @@ class AsuChatOrchestrator(
                                             details = details,
                                             grantId = grantId
                                         ) { asyncResult ->
-                                            processScope(activationContext).launch(historyScopeLocal.asContextElement(requestHistoryScope)) {
-                                                if (!activation.current() || !currentTurn()) return@launch
+                                            processScope(activationContext).launch(historyScopeLocal.asContextElement(requestHistoryScope)) callback@{
+                                                if (!activation.current() || !currentTurn()) return@callback
                                                 try {
                                                     val asyncPlayback = if (
                                                         MediaPlaybackVerificationPolicy.requiresPlaybackProof(effectiveRequestText) &&
