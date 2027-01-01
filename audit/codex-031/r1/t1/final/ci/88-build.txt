@@ -1,0 +1,12 @@
+BUILD SUCCESSFUL in 2m 53s
+com.example.asu.chat.Challenge21Test > productionTurns FAILED
+java.util.concurrent.ExecutionException at Challenge21Test.kt:137
+Caused by: java.lang.IllegalStateException at Challenge21Test.kt:47
+com.example.asu.chat.Outer30Test > nestedCommit2 FAILED
+java.util.concurrent.ExecutionException at Outer30Test.kt:52
+Caused by: java.lang.IllegalStateException at Outer30Test.kt:585
+2869 tests completed, 2 failed
+BUILD FAILED in 8m 9s
+CH17 negative controls detected semantic, guard, missing and duplicate failures
+JUNIT app {"errors": 0, "failures": 2, "skipped": 0, "tests": 2879}
+CH24 candidate 48 of 48
