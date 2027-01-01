@@ -1,0 +1,2 @@
+# Keputusan T1
+ZIP lama melebihi batas transfer 32 MiB. package.py build pada checkout bersih 4690d9d membandingkan 452 entri, CRC dan Git. SHA-256 rekonstruksi b6e2e2bedb42c6eeebe4646914daba48eba97cee84fbeab9d3f31525f8281c95. Tidak menyatakan kesamaan byte ZIP unggahan. anchor.sh, reverse check A-C.patch, FREEZE.sha256 (hanya roster publik dan protokol), verify.sh lulus. File R1 Android unggahan identik salinan workspace dengan checksum pendamping. Native runtime Maven 403/429, gunakan cache tervalidasi.
