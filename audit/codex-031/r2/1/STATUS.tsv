@@ -4,7 +4,7 @@ I02	PASS	oracle.tsv + CP47
 AC04	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
 AC05	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 AC06	PARTIAL	net2.log, diag2.log, transport.log. Belum seluruh jalur
-AC07	NOT_EXECUTED	CP48
+AC07	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
 AC08	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 AC09	NOT_EXECUTED	CP48
 R2-F01	PASS	rows.txt, Robolectric 35
@@ -27,8 +27,8 @@ I14	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I15	PARTIAL	net2.log, diag2.log, transport.log. Belum seluruh jalur
 I16	PARTIAL	net2.log, diag2.log, transport.log. Belum seluruh jalur
 I17	PARTIAL	net2.log, diag2.log, transport.log. Belum seluruh jalur
-I18	NOT_EXECUTED	CP48
-I19	NOT_EXECUTED	CP48
+I18	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
+I19	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
 I20	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I21	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I22	NOT_EXECUTED	CP48
