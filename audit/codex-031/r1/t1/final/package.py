@@ -27,7 +27,7 @@ def payload(ref):
         assert not re.search(rb'-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{35,}|github_pat_[A-Za-z0-9_]{50,}|AIza[0-9A-Za-z_-]{35}',raw),name
         assert b'\0' not in raw,name
         if name.startswith(l):
-            assert not re.search(rb'(?:[?&]sig=|x-amz-signature=|Authorization: Bearer [A-Za-z0-9._-]{20,})',raw,re.I),name
+            assert not re.search(rb'(?:[?&]sig=|x-amz-signature[=]|Authorization: Bearer [A-Za-z0-9._-]{20,})',raw,re.I),name
         result[name]=data
     result['CHECKPOINT.txt']=(ref+'  codex/asu-takeover-001\n'+l+'ASU-WO031-R1-T1-FINAL-Engineering.md\n'+'sha256sum -c SHA256SUMS.txt\nbash '+l+'verify.sh\n').encode()
     result['SHA256SUMS.txt']=''.join(digest(result[k])+'  '+k+'\n' for k in sorted(result)).encode()
@@ -37,7 +37,7 @@ assert mode in ('build','verify')
 if mode=='build':
     ref=git('rev-parse','HEAD').decode().strip()
     body=payload(ref)
-    assert l+'ACCEPTANCE_MATRIX.tsv' in body
+    assert l+'EVIDENCE_INDEX.tsv' in body and l+'verify.sh' in body and l+'ACCEPTANCE_MATRIX.tsv' in body
     with ZipFile(path,'x') as z:
         for k in sorted(body):
             z.writestr(ZipInfo(k),body[k],compress_type=ZIP_DEFLATED,compresslevel=6)
