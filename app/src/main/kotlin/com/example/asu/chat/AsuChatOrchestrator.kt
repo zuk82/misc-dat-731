@@ -549,7 +549,7 @@ class AsuChatOrchestrator(
         val envelope = JSONObject(original.stageChainState)
         if (envelope.has("partialOffered"))
             return envelope.optString("partialOffered") !in activePartialOffers
-        val handoff = searchHandoff(envelope)
+        val handoff = searchHandoff(envelope,original.taskId)
         val raw = withContext(Dispatchers.IO) {
             if (!handoff.current() || !current() || !ManagedPlan.admitted(context, original)) null
             else plannerDao.searchSnapshot(original, partial = true)?.takeIf { handoff.current() && current() }
@@ -574,9 +574,20 @@ class AsuChatOrchestrator(
         }
     }
 
-    private fun searchHandoff(envelope: JSONObject): SearchHandoff {
+    private fun searchHandoff(envelope: JSONObject, taskId: String): SearchHandoff {
         val savedAt = envelope.getLong("savedAt")
-        return SearchHandoff { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
+        val sources = buildSet {
+            add(taskId)
+            envelope.optJSONArray("dAttestationOperationIds")?.let { ids ->
+                for (i in 0 until ids.length()) add(ids.optString(i))
+            }
+        }
+        // elapsedRealtime includes deep sleep. The JVM clock also advances
+        // while a test looper is paused, so take the larger elapsed interval.
+        val boot = android.os.SystemClock.elapsedRealtimeNanos()
+        val monotonic = System.nanoTime()
+        val clock = { maxOf(android.os.SystemClock.elapsedRealtimeNanos() - boot, System.nanoTime() - monotonic) }
+        return SearchHandoff(clock,sources) { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
     }
 
     /** Terminal callers own the close CAS. Partial callers own the per-stage
@@ -584,7 +595,7 @@ class AsuChatOrchestrator(
     private suspend fun deliverSearch(
         context:Context, original:PlannerEntity, full:Boolean, listener:ChatOrchestratorListener,
         speak:Boolean=false, current:()->Boolean,
-        handoff: SearchHandoff = searchHandoff(JSONObject(original.stageChainState)),
+        handoff: SearchHandoff = searchHandoff(JSONObject(original.stageChainState),original.taskId),
         partialRaw: List<String>? = null, selectLink: Boolean = true
     ) {
         val progress=SearchObligations.current(original) ?: return

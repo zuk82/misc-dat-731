@@ -6,7 +6,10 @@ import java.util.concurrent.atomic.AtomicReference
 /** One process. Statement intervals also protect planner decisions. Only a
  * conflicted delivery waits for the enclosing SQLite transactions to finish. */
 internal object SearchPublication {
-    private class Interval(val writers: Int = 0, val authority: Any = Any())
+    private class Interval(
+        val writers: Int = 0, val authority: Any = Any(),
+        val unknown: Any = Any(), val priority: Map<Int, Any> = emptyMap()
+    )
     private class State(
         val interval: Interval = Interval(),
         val transactions: Int = 0,
@@ -19,6 +22,24 @@ internal object SearchPublication {
     fun observe(): () -> Boolean {
         val start = state.get().interval
         return { start.writers == 0 && state.get().interval === start }
+    }
+
+    // Bounded buckets contain opaque epochs only. A collision can cause extra
+    // validation, never a false proof of independence. All untyped SQL still
+    // invalidates every reader. Never infer success while a transaction is open.
+    private fun bucket(id: String) = id.hashCode() and 255
+
+    fun observeResult(sources: Set<String>): () -> Boolean {
+        if (sources.isEmpty()) return observe()
+        val start = state.get().interval
+        val keys = sources.map(::bucket)
+        return {
+            val snapshot = state.get()
+            val now = snapshot.interval
+            start.writers == 0 && now.writers == 0 && (now === start ||
+                snapshot.transactions == 0 && now.unknown === start.unknown &&
+                keys.all { start.priority[it] === now.priority[it] })
+        }
     }
 
     fun originalAuthority(): () -> Boolean {
@@ -39,12 +60,14 @@ internal object SearchPublication {
     fun transactionEnded(confirmed: Boolean) = update(transaction = -1, failure = !confirmed)
 
     private fun update(statement: Int = 0, authority: Boolean = false,
-                       transaction: Int = 0, failure: Boolean = false) {
+                       transaction: Int = 0, failure: Boolean = false, priorityId: String? = null) {
         while (true) {
             val old = state.get()
             val before = old.interval
             val interval = if (statement == 0) before else
-                Interval(before.writers + statement, if (authority) Any() else before.authority)
+                if (priorityId == null) Interval(before.writers + statement, if (authority) Any() else before.authority)
+                else Interval(before.writers + statement, before.authority, before.unknown,
+                    before.priority + (bucket(priorityId) to Any()))
             val transactions = old.transactions + transaction
             check(transactions >= 0 && interval.writers >= 0)
             val busy = transactions != 0 || interval.writers != 0
@@ -62,6 +85,11 @@ internal object SearchPublication {
     inline fun <T> changing(write: () -> T): T {
         update(1, authority = true)
         return try { write() } finally { update(-1, authority = true) }
+    }
+
+    inline fun <T> priorityWrite(id: String, write: () -> T): T {
+        update(1,priorityId=id)
+        return try { write() } finally { update(-1,priorityId=id) }
     }
 
     inline fun <T> plannerWrite(write: () -> T): T {

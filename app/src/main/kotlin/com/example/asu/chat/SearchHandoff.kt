@@ -1,69 +1,95 @@
 package com.example.asu.chat
 
-import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.SearchPublication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.coroutineContext
 
-/** One instance per claimed result. Only an explicitly untaken, closed offer
- * or a provably uncommitted history write may request another validation. */
-internal class SearchHandoff(private val unexpired: () -> Boolean) {
-    private companion object { const val RECOVERY_MS = 1_500L }
+/** One instance per claimed version. Chat, voice and history share the same
+ * clock. Only an explicitly untaken conflict can enter the second attempt. */
+internal class SearchHandoff(
+    private val clock: () -> Long = System::nanoTime,
+    private val sources: Set<String> = emptySet(),
+    private val unexpired: () -> Boolean
+) {
+    private companion object {
+        const val LIMIT = 1_500_000_000L
+        const val UNSET = Long.MAX_VALUE
+    }
     enum class Outcome { ACCEPTED, CONFLICT, STOP }
     private val original = SearchPublication.originalAuthority()
-
     private val confirmed = SearchPublication.originalFinality()
+    private val first = AtomicLong(UNSET)
+    private val channels = mutableSetOf<Boolean>()
+    private val arms = mutableMapOf<Boolean,Int>()
 
-    fun current() = original() && confirmed() && unexpired()
+    private fun remaining(): Long {
+        val start = first.get()
+        if (start == UNSET) return LIMIT
+        val delta = clock() - start
+        return if (delta in 0 until LIMIT) LIMIT - delta else 0L
+    }
 
-    fun invalidated() = if (current()) Outcome.CONFLICT else Outcome.STOP
+    fun current() = original() && confirmed() && unexpired() && remaining() > 0
+
+    fun invalidated(): Outcome {
+        // Publish before returning to the listener, even when its ACK or the
+        // dispatcher is delayed. Never move the start forward on another channel.
+        val now = clock()
+        if (now == UNSET) return Outcome.STOP
+        while (true) {
+            val prior = first.get()
+            if (prior != UNSET && now < prior) return Outcome.STOP
+            if (prior <= now || first.compareAndSet(prior,now)) break
+        }
+        return if (current()) Outcome.CONFLICT else Outcome.STOP
+    }
 
     suspend fun send(attempt: suspend (unchanged: () -> Boolean) -> Outcome): Boolean {
-        suspend fun once(inTime: () -> Boolean): Outcome {
+        suspend fun once(): Outcome {
             coroutineContext.ensureActive()
-            val unchanged = SearchPublication.observe()
-            return if (current() && inTime()) attempt { inTime() && unchanged() } else Outcome.STOP
+            if (!current()) return Outcome.STOP
+            val unchanged = SearchPublication.observeResult(sources)
+            return attempt { unchanged() && current() }
         }
-        when (once { true }) {
+        when (once()) {
             Outcome.ACCEPTED -> return true
             Outcome.STOP -> return false
-            Outcome.CONFLICT -> Unit
+            Outcome.CONFLICT -> if (invalidated() != Outcome.CONFLICT) return false
         }
-        // Timeout cancellation can be delayed by a native call or a blocked
-        // dispatcher. The same monotonic budget also guards the actual take.
-        val start = System.nanoTime()
-        val next = withTimeoutOrNull(RECOVERY_MS) {
-            val job = coroutineContext[Job]!!
-            if (!SearchPublication.awaitWriters()) return@withTimeoutOrNull Outcome.STOP
-            once { job.isActive && System.nanoTime() - start < RECOVERY_MS * 1_000_000L }
-        }
-        if (next == Outcome.CONFLICT || next == null) {
-            Log.d("SearchHandoff", "Search delivery unconfirmed after bounded revalidation")
-        }
-        return next == Outcome.ACCEPTED
+        // Timeout covers the waiter only. An ACK already published on Main
+        // must survive a delayed return from the dispatcher (H1).
+        val waitMs = (remaining() + 999_999L) / 1_000_000L
+        if (withTimeoutOrNull(waitMs) { SearchPublication.awaitWriters() } != true) return false
+        return once() == Outcome.ACCEPTED
     }
 
     suspend fun offer(listener: ChatOrchestratorListener, speech: Boolean, message: String,
                       unchanged: () -> Boolean): Outcome = withContext(Dispatchers.Main.immediate) {
         val job = coroutineContext[Job]
+        if (!listener.readyForResult() || !current() || speech in channels) return@withContext Outcome.STOP
+        val used = arms[speech] ?: 0
+        if (used >= 2) return@withContext Outcome.STOP
+        arms[speech] = used + 1
         val recipient = Thread.currentThread()
         var open = true
         var outcome = Outcome.STOP
         try {
             val acknowledged = listener.onSearchReady(speech) {
-                // Only this synchronous recipient may consume it. All mutable
-                // state is confined to the calling thread, including closure.
                 if (Thread.currentThread() !== recipient || !open) return@onSearchReady null
                 open = false
-                if (job?.isActive != true || !current()) return@onSearchReady null
+                if (job?.isActive != true || !listener.readyForResult() || !current()) return@onSearchReady null
                 if (!unchanged()) {
                     outcome = invalidated()
                     return@onSearchReady null
                 }
+                // A take is irreversible, even if the listener throws, returns
+                // a negative ACK or loses its coroutine immediately afterwards.
+                if (!current() || !channels.add(speech)) return@onSearchReady null
                 outcome = Outcome.ACCEPTED
                 message
             }
