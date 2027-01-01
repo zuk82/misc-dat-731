@@ -1,0 +1,45 @@
+final official measured local {'ok': 20, 'unequal': 4}
+FAIL final hot-main-project final 94334 115466 113200.8
+final official measured final {'ok': 19, 'unequal': 4, 'FAIL': 1}
+FAIL final warmup-worker-project local 35024 57838 45024
+final official warmup local {'ok': 9, 'unequal': 2, 'FAIL': 1}
+FAIL final warmup-main-project final 152007 226778 182408.4
+final official warmup final {'ok': 9, 'unequal': 2, 'FAIL': 1}
+final equivalent measured local {'NA': 4}
+final equivalent measured final {'ok': 4}
+final equivalent warmup local {'NA': 2}
+final equivalent warmup final {'ok': 2}
+v2 official measured local {'ok': 20, 'unequal': 4}
+FAIL v2 cold-worker-project final 80916 131756 97099.2
+FAIL v2 hot-main-project final 111347 135683 133616.4
+v2 official measured final {'ok': 18, 'unequal': 4, 'FAIL': 2}
+FAIL v2 warmup-worker-project local 46896 58600 56896
+v2 official warmup local {'ok': 9, 'unequal': 2, 'FAIL': 1}
+v2 official warmup final {'ok': 10, 'unequal': 2}
+v2 equivalent measured local {'NA': 4}
+v2 equivalent measured final {'ok': 4}
+v2 equivalent warmup local {'NA': 2}
+v2 equivalent warmup final {'ok': 2}
+v3 official measured local {'ok': 20, 'unequal': 4}
+v3 official measured final {'ok': 20, 'unequal': 4}
+FAIL v3 warmup-worker-mix local 107709 156971 129250.8
+v3 official warmup local {'ok': 9, 'unequal': 2, 'FAIL': 1}
+FAIL v3 warmup-worker-mix final 107709 156971 129250.8
+v3 official warmup final {'ok': 9, 'unequal': 2, 'FAIL': 1}
+v3 equivalent measured local {'NA': 4}
+v3 equivalent measured final {'ok': 4}
+v3 equivalent warmup local {'NA': 2}
+FAIL v3 warmup-worker-blocked final 76346 100093 91615.2
+v3 equivalent warmup final {'ok': 1, 'FAIL': 1}
+v4 official measured local {'ok': 20, 'unequal': 4}
+v4 official measured final {'ok': 20, 'unequal': 4}
+FAIL v4 warmup-main-project local 5434 54729 15434
+FAIL v4 warmup-worker-mix local 108505 132869 130206.0
+FAIL v4 warmup-worker-project local 39582 59718 49582
+v4 official warmup local {'ok': 7, 'unequal': 2, 'FAIL': 3}
+FAIL v4 warmup-worker-mix final 108505 132869 130206.0
+v4 official warmup final {'ok': 9, 'unequal': 2, 'FAIL': 1}
+v4 equivalent measured local {'NA': 4}
+v4 equivalent measured final {'ok': 4}
+v4 equivalent warmup local {'NA': 2}
+v4 equivalent warmup final {'ok': 2}

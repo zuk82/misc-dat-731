@@ -45,4 +45,4 @@ def verify_series(f):
             assert score.col(row['events'],'turn')==['Pratinjau saja. Hitung 64 tambah 6 dan cari di web batu']
             assert not row['history'] and not any(e[1] in ('effect','web','model','adapter') for e in row['events'])
             assert score.col(row['events'],'chat')==['Pratinjau saja. Bagian 1 ditahan. Bagian 2 ditahan.']
-for series in [home,home/'v2']:verify_series(series)
+for series in [home,home/'v2',home/'v3',home/'v4']:verify_series(series)

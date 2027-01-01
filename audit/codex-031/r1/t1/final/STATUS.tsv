@@ -20,3 +20,4 @@ tahap	parent	perubahan	bukti_dan_hambatan	berikut
 19	8b72ed76ea240097a51c537e1afcf6f94040f910	Dispatch Actions 89 attempt 1	ci/89.tsv run 53112299879 sumber 8b72ed76ea240097a51c537e1afcf6f94040f910. Regresi setelah perbaikan D10 dan #88	gh run view 53112299879 -R zuk82/misc-dat-731
 20	c4fec20fc1215e2c79065daf881ac7b70019518b	Ukur seri ketiga dan periksa kegagalan #88	v3/official/review.tsv akhir 20/20, hold berubah. v3/ch.txt dan equivalent. D01 PARTIAL	Uji kandidat 8b72ed7 dan simpan pembanding. Ikuti #89
 21	fb1e926c6d68e0a6b19470c502333068d1562276	Uji batas ekspor dan regresi Challenge21	v4 32/32, 12/12, 18/19, 8/8. reverse tetap gagal D06. ch.txt 2/2	Jalankan seri resmi dan setara, lalu off.sh pada HEAD yang tepat. CI 89
+22	ad3b9558de246d890dd30f2865c772f647065a50	Catat seri resmi dan setara pada aplikasi 8b72ed7	v4/costs.tsv latency.txt p95 akhir 20/20. reverse D06 HOLD	Uji target.sh dan off.sh "$(git rev-parse HEAD)" DIR_BARU. Simpan jejak.
