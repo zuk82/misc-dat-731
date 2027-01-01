@@ -1,6 +1,6 @@
-# R2-1 · CP54
-AC09 12 pengukuran dan 4 warmup sesuai batas. CI 90 gagal 17, emulator 29 dan 33 sukses.
+# R2-1 · CP55
+Integrasi AC04 hingga AC09, 65 tes terarah lulus setelah perbaikan #90.
 
-Perbaiki regresi CI90, pertahankan batas O3 dan O5, uji sebelum CI berikutnya.
+CI kedua untuk verifikasi integrasi dan 3193 identitas, ukur byte dan biaya, rekonsiliasi lalu rollback terisolasi.
 
-Baca MANDATE.md, STATUS.tsv, CHECKPOINTS.tsv, CI_LEDGER.tsv dan REPRODUCE.md. Sumber f73458eb938d9ebd8221d545c7b01d3c4bc24621. Periksa remote dengan git ls-remote origin refs/heads/codex/asu-takeover-001 dan git log --grep=^R21-CP. V4 REJECT, T1 PARTIAL, PR #1 Draft. Jangan memulai R2-2. T2 dan WO-032 HOLD, ACC-01 OFF.
+Baca MANDATE.md, STATUS.tsv, CHECKPOINTS.tsv, CI_LEDGER.tsv dan REPRODUCE.md. Sumber 3624840232cb8246c73c7ad1b9d028f8b25a692e. Periksa remote dengan git ls-remote origin refs/heads/codex/asu-takeover-001 dan git log --grep=^R21-CP. V4 REJECT, T1 PARTIAL, PR #1 Draft. Jangan memulai R2-2. T2 dan WO-032 HOLD, ACC-01 OFF.

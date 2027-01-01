@@ -1,0 +1,7 @@
+MISS21 A12 [Kemampuan Lokal (Berbasis Aturan Android)] Usulan daring ditolak. Pemroses
+MISS21 A13 [Kemampuan Lokal (Berbasis Aturan Android)] Usulan daring ditolak. Pemroses
+MISS21 E10 [Kemampuan Lokal (Berbasis Aturan Android)] Usulan daring ditolak. Pemroses
+MISS21 E12 [Kemampuan Lokal (Berbasis Aturan Android)] Usulan daring ditolak. Pemroses
+There was 1 failure:
+1) productionTurns(com.example.asu.chat.Challenge21Test)
+Tests run: 65,  Failures: 1

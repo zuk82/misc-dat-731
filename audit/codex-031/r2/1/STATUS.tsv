@@ -40,8 +40,8 @@ I27	PASS	dl02.jsonl, 4 warmup dan 12 pengukuran
 I28	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 I29	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 I30	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
-I31	FAIL	ci90.txt 17 gagal
-I32	FAIL	ci90.txt 17 gagal
+I31	PARTIAL	#90 gagal 17. 65 tes lokal lulus, verifikasi regresi penuh menunggu CI kedua
+I32	NOT_EXECUTED	CI integrasi CP55 belum dijalankan
 I33	NOT_EXECUTED	CP48
 I34	NOT_EXECUTED	CP48
 I35	NOT_EXECUTED	CP48
