@@ -1,0 +1,1384 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 404b8ff..a0ba82b 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -49,6 +49,10 @@
+         android:icon="@mipmap/ic_launcher"
+         android:roundIcon="@mipmap/ic_launcher_round"
+         android:theme="@style/Theme.Asu">
++        <provider
++            android:name=".ChatControlProvider"
++            android:authorities="${applicationId}.chat.control"
++            android:exported="false" />
+         <activity
+             android:name=".MainActivity"
+             android:exported="true"
+diff --git a/app/src/main/kotlin/com/example/asu/AsuApplication.kt b/app/src/main/kotlin/com/example/asu/AsuApplication.kt
+index f154dfc..427e585 100644
+--- a/app/src/main/kotlin/com/example/asu/AsuApplication.kt
++++ b/app/src/main/kotlin/com/example/asu/AsuApplication.kt
+@@ -37,6 +37,7 @@ class AsuApplication : Application() {
+ 
+     override fun onCreate() {
+         super.onCreate()
++        if (!ChatOwner.primary(this)) return
+         CrashLogger.install(this)
+         com.example.asu.policy.AttestationAuthority.initialize(this)
+         AccessibilityAwarenessRegistry.register(AndroidAwarenessBridge)
+@@ -56,10 +57,11 @@ class AsuApplication : Application() {
+                 false
+             }
+         }
+-        if (Application.getProcessName() == packageName) applicationScope.launch {
++        applicationScope.launch {
++            if (!ChatOwner.acquire(applicationContext)) return@launch
++            PendingWorkResumer.runOnce(applicationContext)
+             runCatching { com.example.asu.chat.Reminders.reconcile(applicationContext) }
+         }
+-        PendingWorkResumer.runOnce(applicationContext)
+     }
+ 
+     override fun onTerminate() {
+diff --git a/app/src/main/kotlin/com/example/asu/ChatControlProvider.kt b/app/src/main/kotlin/com/example/asu/ChatControlProvider.kt
+new file mode 100644
+index 0000000..1ff156c
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/ChatControlProvider.kt
+@@ -0,0 +1,45 @@
++package com.example.asu
++
++import android.content.ContentProvider
++import android.content.ContentValues
++import android.content.Context
++import android.database.Cursor
++import android.net.Uri
++import android.os.Binder
++import android.os.Bundle
++import android.os.Looper
++import android.os.Process
++
++/** Private control inbox. Other processes may request a pause or stop, never
++ * resume, set preferences or receive Chat data. The owner performs the write. */
++class ChatControlProvider : ContentProvider() {
++    override fun onCreate() = true
++
++    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
++        if (Binder.getCallingUid() != Process.myUid() || Looper.myLooper() == Looper.getMainLooper()) return null
++        val app = context ?: return null
++        val next = ExecutionControl.State.values().firstOrNull { it.name == method } ?: return null
++        val expected = ExecutionControl.State.values().firstOrNull { it.name == arg } ?: return null
++        if (next == ExecutionControl.State.ACTIVE || !ChatOwner.acquire(app)) return null
++        val result = ExecutionControl.change(app, expected, next)
++        return Bundle().apply { putString("result", result) }
++    }
++
++    override fun query(uri: Uri, projection: Array<out String>?, selection: String?,
++                       selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
++    override fun getType(uri: Uri): String? = null
++    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
++    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
++    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
++
++    internal companion object {
++        fun request(app: Context, expected: ExecutionControl.State, next: ExecutionControl.State): String {
++            val unavailable = "Kontrol belum dikonfirmasi. Periksa Aktivitas."
++            if (next == ExecutionControl.State.ACTIVE || Looper.myLooper() == Looper.getMainLooper()) return unavailable
++            return runCatching {
++                app.contentResolver.call(Uri.parse("content://${app.packageName}.chat.control"),
++                    next.name, expected.name, null)?.getString("result")
++            }.getOrNull() ?: unavailable
++        }
++    }
++}
+diff --git a/app/src/main/kotlin/com/example/asu/ChatOwner.kt b/app/src/main/kotlin/com/example/asu/ChatOwner.kt
+new file mode 100644
+index 0000000..02bfe94
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/ChatOwner.kt
+@@ -0,0 +1,19 @@
++package com.example.asu
++
++import android.app.Application
++import android.content.Context
++import com.example.asu.core.ProcessLease
++
++/** Android starts one default process per package and user. In particular
++ * the secondary debug lease service must never start a second Chat owner. */
++internal object ChatOwner {
++    fun primary(context: Context): Boolean {
++        val app = context.applicationContext
++        return app !is Application || Application.getProcessName() == app.packageName
++    }
++
++    // Worker only. Never release or steal the OS lease after a timeout.
++    fun acquire(context: Context): Boolean = primary(context) && runCatching {
++        context.applicationContext !is Application || ProcessLease.acquire(context.noBackupFilesDir)
++    }.getOrDefault(false)
++}
+diff --git a/app/src/main/kotlin/com/example/asu/ExecutionControl.kt b/app/src/main/kotlin/com/example/asu/ExecutionControl.kt
+index 1bd60a4..79183a8 100644
+--- a/app/src/main/kotlin/com/example/asu/ExecutionControl.kt
++++ b/app/src/main/kotlin/com/example/asu/ExecutionControl.kt
+@@ -1,6 +1,7 @@
+ package com.example.asu
+ 
+-import com.example.asu.core.SearchPublication
++import com.example.asu.core.ControlWrite
++import com.example.asu.core.DeliveryAuthority
+ import android.content.Context
+ import com.example.asu.monitor.ModeStore
+ import com.example.asu.monitor.AsuMode
+@@ -24,6 +25,16 @@ internal object ExecutionControl {
+     // The stamp authorizes nothing. Missing (after migration), unreadable, or
+     // different revisions require explicit recovery, never a replay.
+     private fun stamp(c: Context) = java.io.File(requireNotNull(c.noBackupFilesDir), "dispatch-revision")
++    // A revision is a 36-byte UUID. Read it afresh without a general-purpose
++    // text reader. Check EOF too, in case the stamp changed after length().
++    private fun readRevision(file: java.io.File): String =
++        java.io.DataInputStream(file.inputStream()).use { input ->
++            val bytes = ByteArray(36)
++            input.readFully(bytes)
++            check(input.read() == -1)
++            bytes.decodeToString(throwOnInvalidSequence = true)
++        }
++
+     private fun needsRecovery(c: Context): Boolean {
+         if (recovery(c).getBoolean("hold", false)) return true
+         if (!real(c)) return false
+@@ -31,7 +42,7 @@ internal object ExecutionControl {
+         val file = stamp(c)
+         if (marker(c).exists()) return true
+         if (!file.exists()) return saved.getBoolean("stamped", false)
+-        return file.length() != 36L || file.readText() != saved.getString("revision", null) ||
++        return file.length() != 36L || readRevision(file) != saved.getString("revision", null) ||
+             marker(c).exists()
+     }
+     private fun markChanging(c: Context) = runCatching {
+@@ -50,7 +61,7 @@ internal object ExecutionControl {
+             it.write(revision.toByteArray())
+             it.fd.sync()
+         }
+-        return file.readText() == revision && marker(c).delete()
++        return readRevision(file) == revision && marker(c).delete()
+     }
+     private val consultations = mutableSetOf<Job>()
+     private fun scope(c: Context) = UserPrefs(c).recoveryScope()?.let {
+@@ -59,9 +70,12 @@ internal object ExecutionControl {
+ 
+     // A failed commit may have changed the preferences in RAM, including on resume.
+     @Volatile private var storageFence = false
+-    fun state(c: Context): State = if (storageFence) State.STOPPED else try {
+-        if (needsRecovery(c)) State.STOPPED else State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
+-    } catch (_: Exception) { State.STOPPED }
++    fun state(c: Context): State = if (storageFence || !ChatOwner.primary(c)) State.STOPPED else try {
++        if (needsRecovery(c)) {
++            DeliveryAuthority.revoke()
++            State.STOPPED
++        } else State.valueOf(store(c).getString("state", "ACTIVE") ?: "STOPPED")
++    } catch (_: Exception) { DeliveryAuthority.revoke(); State.STOPPED }
+ 
+     // A pause invalidates outstanding work tickets. A stop also retires the
+     // durable task namespace. Neither decision depends on the device clock.
+@@ -114,8 +128,10 @@ internal object ExecutionControl {
+ 
+     @Synchronized fun detach(job: Job) { consultations.remove(job) }
+ 
+-    @Synchronized fun change(c: Context, expected: State, next: State): String =
+-        SearchPublication.changing { changeState(c, expected, next) }
++    fun change(c: Context, expected: State, next: State): String {
++        if (!ChatOwner.primary(c)) return ChatControlProvider.request(c, expected, next)
++        return synchronized(this) { ControlWrite.changing { changeState(c, expected, next) } }
++    }
+ 
+     private fun changeState(c: Context, expected: State, next: State): String {
+         if (state(c) != expected || next == expected || next == State.PAUSED && expected != State.ACTIVE)
+diff --git a/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt b/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
+index 2c073e1..abf6f18 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
+@@ -4,6 +4,8 @@ import androidx.room.withTransaction
+ import com.example.asu.chat.SearchHandoff.Outcome
+ import com.example.asu.planner.SearchObligations
+ import android.content.Context
++import com.example.asu.ChatOwner
++import com.example.asu.core.DeliveryAuthority
+ import com.example.asu.awareness.DeviceObservation.Use
+ import kotlinx.coroutines.async
+ import android.util.Log
+@@ -90,6 +92,20 @@ import java.util.concurrent.atomic.AtomicLong
+ import java.util.concurrent.atomic.AtomicReference
+ 
+ interface ChatOrchestratorListener {
++    /** Snapshot only. Concrete views also guard the synchronous take on Main. */
++    fun readyForResult(): Boolean = true
++    fun onLocalReady(channel: LocalChannel, take: () -> String?): Boolean {
++        if (!readyForResult()) return false
++        val text = take() ?: return false
++        when (channel) {
++            LocalChannel.USER -> onUserMessageAdded(text)
++            LocalChannel.CHAT -> onAiMessageAdded(text)
++            LocalChannel.UPDATE -> onAiMessageUpdated(text)
++            LocalChannel.SPEECH -> onSpeechRequested(text)
++        }
++        return true
++    }
++
+     fun onUserMessageAdded(text: String)
+     fun onAiMessageAdded(text: String)
+     fun onAiMessageUpdated(text: String)
+@@ -98,6 +114,7 @@ interface ChatOrchestratorListener {
+     /** No text crosses the dispatcher boundary as an accepted result. The actual
+      * recipient takes a one-use offer synchronously, then renders the accepted text. */
+     fun onSearchReady(speech: Boolean, take: () -> String?): Boolean {
++        if (!readyForResult()) return false
+         val text = take() ?: return false
+         if (speech) onSpeechRequested(text) else onAiMessageAdded(text)
+         return true
+@@ -110,6 +127,9 @@ interface ChatOrchestratorListener {
+ /** A process-owned task chain must never keep a Fragment or Activity alive. */
+ private class WeakChatOrchestratorListener(delegate: ChatOrchestratorListener) : ChatOrchestratorListener {
+     private val delegateRef = WeakReference(delegate)
++    override fun readyForResult() = delegateRef.get()?.readyForResult() == true
++    override fun onLocalReady(channel: LocalChannel, take: () -> String?) =
++        delegateRef.get()?.onLocalReady(channel, take) == true
+ 
+     override fun onUserMessageAdded(text: String) { delegateRef.get()?.onUserMessageAdded(text) }
+     override fun onAiMessageAdded(text: String) { delegateRef.get()?.onAiMessageAdded(text) }
+@@ -535,11 +555,16 @@ class AsuChatOrchestrator(
+         // A rival may have claimed the row since the caller last read it.
+         // A stale follower cannot clean up that newer version either.
+         if (raw == null) return withContext(Dispatchers.IO) { plannerDao.getTask(original.taskId) == original }
++        // Do not consume the durable opportunity for a missing view.
++        if (!listener.readyForResult()) return false
+         val claim = java.util.UUID.randomUUID().toString()
+         val row = original.copy(stageChainState = envelope.put("partialOffered", claim).toString())
+         check(activePartialOffers.add(claim))
+         return try {
+-            if (withContext(Dispatchers.IO) { plannerDao.compareAndSet(original, row) } != 1) return false
++            if (withContext(Dispatchers.IO) {
++                    if (listener.readyForResult() && handoff.current() && current())
++                        plannerDao.compareAndSet(original, row) else 0
++                } != 1) return false
+             deliverSearch(context, row, false, listener, current = current, handoff = handoff, partialRaw = raw)
+             true
+         } finally {
+@@ -558,7 +583,7 @@ class AsuChatOrchestrator(
+         context:Context, original:PlannerEntity, full:Boolean, listener:ChatOrchestratorListener,
+         speak:Boolean=false, current:()->Boolean,
+         handoff: SearchHandoff = searchHandoff(JSONObject(original.stageChainState)),
+-        partialRaw: List<String>? = null
++        partialRaw: List<String>? = null, selectLink: Boolean = true
+     ) {
+         val progress=SearchObligations.current(original) ?: return
+         val clause = ClauseSearch.projected(JSONObject(original.stageChainState).getString("chainId"))
+@@ -577,7 +602,7 @@ class AsuChatOrchestrator(
+             val results=done.mapIndexedNotNull { index,id -> SearchDelivery.extract(labels[id],raw[index]) }
+             val missing=labels.filter { label -> results.none { it.label==label } }
+             val complete=full && missing.isEmpty() && results.isNotEmpty()
+-            val selected=if (!clause && complete && results.any { it.links.size>1 }) {
++            val selected=if (selectLink && !clause && complete && results.any { it.links.size>1 }) {
+                 // At most one authorized selection. No observation, snippets, URLs
+                 // with paths, or results from an unverified operation leave Chat.
+                 val prompt="HASIL PENCARIAN\n"+results.joinToString("\n") { item ->
+@@ -657,13 +682,13 @@ class AsuChatOrchestrator(
+ 
+     private suspend fun postAi(listener: ChatOrchestratorListener, msg: String, speak: Boolean = false,
+                                current: () -> Boolean = { true }) {
+-        val sent = withContext(Dispatchers.Main) {
+-            if (!current()) return@withContext false
+-            listener.onAiMessageAdded(msg)
+-            if (speak && current()) listener.onSpeechRequested(msg)
+-            true
++        val window = DeliveryAuthority.window() ?: return
++        val delivery = LocalDelivery(window, listener, current)
++        if (!delivery.send(LocalChannel.CHAT, msg)) return
++        if (speak && !delivery.send(LocalChannel.SPEECH, msg)) return
++        withContext(Dispatchers.IO) {
++            if (window.current() && current()) persistConversationMessage("ai", msg)
+         }
+-        if (sent && current()) persistConversationMessage("ai", msg)
+     }
+ 
+     /**
+@@ -684,9 +709,12 @@ class AsuChatOrchestrator(
+         context: Context,
+         listener: ChatOrchestratorListener,
+         initialGoalState: GoalExecutionState? = null,
+-        dAttestationOperationIds: Set<String> = setOf(chainId)
++        dAttestationOperationIds: Set<String> = setOf(chainId),
++        publicationOnly: Boolean = false
+     ) {
+         try {
++            if (publicationOnly && (!listener.readyForResult() || stageChainJobs.isStopRequested(chainId) ||
++                    initialStatus !in setOf(PlannerStatus.SUCCEEDED, PlannerStatus.FAILED, PlannerStatus.BLOCKED))) return
+             if (stageChainJobs.isStopRequested(chainId)) {
+                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
+                 return
+@@ -708,6 +736,8 @@ class AsuChatOrchestrator(
+             fun stageCurrent() = !stageChainJobs.isStopRequested(chainId) &&
+                 ExecutionControl.valid(context,stageTicket) && aiBrain.valid(stagePermit)
+             var taskSnapshot = plannerDao.getTask(taskId)
++            if (publicationOnly && (taskSnapshot?.status != initialStatus ||
++                SearchObligations.current(taskSnapshot)?.owner.isNullOrEmpty())) return
+             if (taskSnapshot != null && !ManagedPlan.admitted(context, taskSnapshot)) return
+             var effectiveGoalState = if (status == initialStatus) initialGoalState else null
+ 
+@@ -717,6 +747,7 @@ class AsuChatOrchestrator(
+             if (status == PlannerStatus.SUCCEEDED && taskSnapshot != null) {
+                 val terminalFailure = multiStepPlanner.validateTerminalSuccess(taskSnapshot, context)
+                 if (terminalFailure != null) {
++                    if (publicationOnly) return
+                     val reconciled = plannerDao.getTask(taskId)
+                     val reconciledSteps = reconciled?.parseStepsStrict().orEmpty()
+                     val allStepsResumable = reconciledSteps.isNotEmpty() &&
+@@ -787,10 +818,21 @@ class AsuChatOrchestrator(
+                 !stageChainJobs.isStopRequested(chainId) && ManagedPlan.admitted(context,publicationRow) &&
+                 (!goalVerified || !PlannerCompletionPolicy.pending(context,publicationRow,steps))
+             val consumeTerminal = saved != null && goalVerified
++            if (consumeTerminal && saved?.obligations != null && !listener.readyForResult()) return
+             if (consumeTerminal && (!mayPublish() ||
+                 !stageChainCheckpoints.clear(context,chainId,publicationRow))) return
+             if (consumeTerminal && saved?.obligations!=null) {
+-                deliverSearch(context,publicationRow,true,listener,current=::mayPublish)
++                deliverSearch(context,publicationRow,true,listener,current=::mayPublish,selectLink=!publicationOnly)
++                return
++            }
++            if (publicationOnly) {
++                // Only a terminal, unclaimed search with no repair/check budget
++                // can have an offline partial result. Never enter the work queue.
++                if (saved?.obligations?.complete == false && !saved.recovery.reserved &&
++                    !saved.recovery.pending && repairBudget == 0 && checkBudget == 0 &&
++                    status in setOf(PlannerStatus.FAILED, PlannerStatus.BLOCKED)) {
++                    deliverPartial(context, publicationRow, listener, ::mayPublish)
++                }
+                 return
+             }
+             if (awaited) {
+@@ -1473,11 +1515,40 @@ class AsuChatOrchestrator(
+         launchChain(chain, task.status, context, listener, PlannerResultSemantics.stateForPersistedTask(task))
+     }
+ 
++    /** A returning view may request publication, never recovery of execution.
++     * No extra history grant. Only original, scoped Room evidence may be used. */
++    internal suspend fun publishWaitingResults(context: Context, listener: ChatOrchestratorListener) =
++        withContext(Dispatchers.IO) {
++            if (!ChatOwner.acquire(context) || !listener.readyForResult()) return@withContext
++            PendingWorkResumer.awaitCurrentScan()
++            val ticket = ExecutionControl.ticket(context)
++            if (!ExecutionControl.valid(context, ticket)) return@withContext
++            val owner = prefs.recoveryScope() ?: return@withContext
++            if (stageChainCheckpoints.pendingRevocations().blocked) return@withContext
++            for (chain in stageChainCheckpoints.latest(context)) {
++                if (chain.obligations?.owner.isNullOrEmpty() || chain.wantsContinue ||
++                    chain.recovery.reserved || chain.recovery.pending) continue
++                val task = plannerDao.getTask(chain.taskId) ?: continue
++                if (task.status !in setOf(PlannerStatus.SUCCEEDED, PlannerStatus.FAILED, PlannerStatus.BLOCKED) ||
++                    task.parseStepsStrict()?.all { it.action == ToolRegistry.WEB_SEARCH } != true ||
++                    !ManagedPlan.admitted(context, task) || JSONObject(task.stageChainState).has("partialOffered")) continue
++                if (!listener.readyForResult() || prefs.recoveryScope() != owner ||
++                    !ExecutionControl.valid(context, ticket)) return@withContext
++                withContext(ExecutionControl.element(ticket) + historyScopeLocal.asContextElement(null)) {
++                    runStageFollowUp(chain.chainId, chain.requestSequence, chain.taskId, task.status,
++                        chain.goal, false, chain.stage, chain.repairsLeft, chain.checksLeft, chain.notes,
++                        context, listener, PlannerResultSemantics.stateForPersistedTask(task),
++                        chain.dAttestationOperationIds, publicationOnly = true)
++                }
++            }
++        }
++
+     /**
+      * Setelah proses aSu mati/dibuka ulang: melanjutkan tugas READY yang sudah berprogres dan rantai tahap otonom
+      * tanpa menunggu tombol Resume. Pemulihan planner harus sudah dijalankan lebih dulu.
+      */
+     suspend fun resumePendingWork(context: Context, listener: ChatOrchestratorListener) {
++        if (!ChatOwner.acquire(context)) return
+         // Retry Room-backed pending revocations before considering any automatic recovery.
+         val pendingScan = stageChainCheckpoints.pendingRevocations()
+         for (pending in pendingScan.chains) {
+@@ -1976,7 +2047,15 @@ class AsuChatOrchestrator(
+         context: Context,
+         listener: ChatOrchestratorListener
+     ) {
++        val admission = DeliveryAuthority.window() ?: return
++        withContext(Dispatchers.IO) {
++            if (ChatOwner.acquire(context) && admission.current()) handleOnWorker(text, context, listener)
++        }
++    }
++
++    private suspend fun handleOnWorker(text: String, context: Context, listener: ChatOrchestratorListener) {
+         val scope = prefs.currentChatHistoryScope()
++        val window = DeliveryAuthority.window() ?: return
+         val identity = scope ?: prefs.recoveryScope()
+         val entryTicket = ExecutionControl.ticket(context)
+         val entryGeneration = AuthorizationGeneration.snapshot()
+@@ -1984,12 +2063,9 @@ class AsuChatOrchestrator(
+         if (choice.reply) {
+             fun validChoice() = draftChoice.current(choice) && scope == prefs.currentChatHistoryScope() &&
+                 ExecutionControl.valid(context,entryTicket) && entryGeneration == AuthorizationGeneration.snapshot()
+-            val draft = withContext(Dispatchers.IO) { countdown.resumeDraft(choice.selected,::validChoice) }
+-            withContext(Dispatchers.Main) {
+-                if (scope != prefs.currentChatHistoryScope()) return@withContext
+-                listener.onUserMessageAdded(text)
+-                listener.onAiMessageAdded(if (validChoice()) draft.text else "Kontrol berubah. Draf ditahan.")
+-            }
++            val draft = countdown.resumeDraft(choice.selected, ::validChoice)
++            val delivery = LocalDelivery(window, listener, ::validChoice)
++            if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, draft.text)
+             return
+         }
+         if (StrategyBook.matches(text)) {
+@@ -2015,16 +2091,13 @@ class AsuChatOrchestrator(
+         }
+         countdown.observer?.frame(frame)
+         if (conversation != null && frame.planOnly) {
+-            withContext(Dispatchers.Main) {
+-                if (identity == prefs.recoveryScope() && ExecutionControl.valid(context,entryTicket)) {
+-                    listener.onUserMessageAdded(text)
+-                    val reason = if (Regex("""(?i)^(?:pratinjau|rencana)""").containsMatchIn(text.trim()))
+-                        "Pratinjau saja" else "Syarat, aturan atau metode belum jelas"
+-                    listener.onAiMessageAdded("$reason. " + frame.graph.joinToString(" ") {
+-                        "Bagian ${it.id} ditahan."
+-                    })
+-                }
++            val delivery = LocalDelivery(window, listener) {
++                identity == prefs.recoveryScope() && ExecutionControl.valid(context, entryTicket)
+             }
++            val reason = if (Regex("""(?i)^(?:pratinjau|rencana)""").containsMatchIn(text.trim()))
++                "Pratinjau saja" else "Syarat, aturan atau metode belum jelas"
++            val message = "$reason. " + frame.graph.joinToString(" ") { "Bagian ${it.id} ditahan." }
++            if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, message)
+             return
+         }
+         // Preserve the existing read-only advice surface when execution is off.
+@@ -2134,18 +2207,14 @@ class AsuChatOrchestrator(
+                 else -> null
+             }
+             val reply = (outcomes.map { it.text }.filter(String::isNotEmpty) + listOfNotNull(hold)).joinToString("\n")
+-            withContext(Dispatchers.Main) {
+-                if (current()) {
+-                    listener.onUserMessageAdded(text)
+-                    if (!current()) return@withContext
+-                    listener.onAiMessageAdded(reply)
+-                    if (conversation != null && current())
+-                        draftChoice.offered(choice,scope,entryTicket,generation,frame,outcomes)
+-                    job.ensureActive()
+-                    if (!privateReport && !powerReport && current()) listener.onSpeechRequested(reply)
+-                } else listener.onAiMessageAdded("Sesi atau kontrol berubah. Periksa status sebelum mengulang.")
++            val delivery = LocalDelivery(window, listener, ::current)
++            if (!delivery.send(LocalChannel.USER, text) || !delivery.send(LocalChannel.CHAT, reply)) return
++            if (conversation != null && window.current() && current()) {
++                job.ensureActive()
++                draftChoice.offered(choice, scope, entryTicket, generation, frame, outcomes, window)
+             }
+-            if (projected != null && hold == null && current() && aiBrain.valid(permit) &&
++            if (!privateReport && !powerReport && !delivery.send(LocalChannel.SPEECH, reply)) return
++            if (projected != null && hold == null && window.current() && current() && aiBrain.valid(permit) &&
+                 prefs.remoteReasoning && ModeStore(context).get() == AsuMode.ON) {
+                 withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
+                     exportAllowed.asContextElement(false)) {
+@@ -2908,7 +2977,7 @@ class AsuChatOrchestrator(
+                         (completedRow != null && ManagedPlan.admitted(context,completedRow) &&
+                             !PlannerCompletionPolicy.pending(context,completedRow,doneSteps)))
+                     val claimSearch = goalVerified && firstChain.obligations!=null
+-                    val ownsPublication = !claimSearch || (publishable() && completedRow!=null &&
++                    val ownsPublication = !claimSearch || (listener.readyForResult() && publishable() && completedRow!=null &&
+                         stageChainCheckpoints.clear(context,firstChain.chainId,completedRow))
+                     if (ownsPublication && claimSearch && completedRow!=null)
+                         deliverSearch(context,completedRow,true,listener,speak=true,current=::publishable)
+@@ -3622,23 +3691,24 @@ class AsuChatOrchestrator(
+             } else ""
+ 
+             val fullText = attribution + brainResponse.content
+-            withContext(Dispatchers.Main) {
+-                if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))) {
+-                    listener.onAiMessageUpdated(fullText)
+-                    listener.onSpeechRequested(fullText)
+-                }
+-            }
+-            if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit)))
++            val responseWindow = DeliveryAuthority.window() ?: return@withContext
++            fun stillAllowed() = currentTurn() &&
++                (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))
++            val response = LocalDelivery(responseWindow, listener, ::stillAllowed)
++            if (!response.send(LocalChannel.UPDATE, fullText)) return@withContext
++            if (!response.send(LocalChannel.SPEECH, fullText)) return@withContext
++            if (responseWindow.current() && stillAllowed())
+                 persistConversationMessage("ai", fullText,outbound.exportable)
+ 
+         } catch (cancelled: CancellationException) {
+             throw cancelled
+         } catch (e: Exception) {
+             val safeErr = Redactor.redact("Error: ${e.message}")
+-            withContext(Dispatchers.Main) {
+-                if (!clause) listener.onAiMessageUpdated(safeErr)
+-                else if (ExecutionControl.valid(context,ticketAtEntry) && aiBrain.valid(initialPermit))
+-                    listener.onAiMessageAdded("Hasil pencarian belum pasti. Periksa status tanpa mengulang.")
++            if (!clause) withContext(Dispatchers.Main) { listener.onAiMessageUpdated(safeErr) }
++            else DeliveryAuthority.window()?.let { window ->
++                LocalDelivery(window, listener) {
++                    ExecutionControl.valid(context,ticketAtEntry) && aiBrain.valid(initialPermit)
++                }.send(LocalChannel.CHAT, "Hasil pencarian belum pasti. Periksa status tanpa mengulang.")
+             }
+         } finally {
+             withContext(Dispatchers.Main) {
+diff --git a/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt b/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt
+index 28bbf67..1186a6b 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt
+@@ -56,6 +56,9 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+ 
+     @Volatile private var isAiProcessing = false
+     private var activeAiJob: Job? = null
++    @Volatile private var acceptingResults = false
++    override fun readyForResult() = acceptingResults
++    private var messageVersion = 0L
+     private var activationTimeout: Runnable? = null
+     private var pendingActivationCallback: (() -> Unit)? = null
+ 
+@@ -109,6 +112,8 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+         adapter = ChatAdapter()
+         recyclerView.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
+         recyclerView.adapter = adapter
++        // Replace the loading row in place so an empty holder cannot overlap the reply.
++        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+ 
+         loadHistory()
+ 
+@@ -173,6 +178,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+     }
+ 
+     private fun addMessage(message: ChatMessage) {
++        messageVersion++
+         messagesList.add(message)
+         adapter.submitList(messagesList.toList()) {
+             if (messagesList.isNotEmpty()) {
+@@ -199,6 +205,19 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+         adapter.submitList(emptyList())
+     }
+ 
++    override fun onResume() {
++        super.onResume()
++        acceptingResults = true
++        lifecycleScope.launch {
++            orchestrator.publishWaitingResults(applicationContext, this@ChatActivity)
++        }
++    }
++
++    override fun onPause() {
++        acceptingResults = false
++        super.onPause()
++    }
++
+     override fun onStart() {
+         super.onStart()
+         setupTts()
+@@ -275,12 +294,13 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+     }
+ 
+     private fun loadHistory() {
++        val version = messageVersion
+         lifecycleScope.launch(Dispatchers.IO) {
+             val scope = prefs.currentChatHistoryScope()
+             val history = scope?.let { chatDao.getRecentMessagesForScope(it.profileId, it.sessionId, 20) }.orEmpty()
+             val current = scope != null && prefs.isCurrentChatHistoryScope(scope)
+             withContext(Dispatchers.Main) {
+-                if (!isFinishing && !isDestroyed && current) {
++                if (!isFinishing && !isDestroyed && current && version == messageVersion) {
+                     messagesList.clear()
+                     history.reversed().forEach { msg ->
+                         messagesList.add(ChatMessage(msg.content, msg.role == "user"))
+@@ -296,14 +316,15 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+     }
+ 
+     private fun sendMessage(text: String) {
+-        if (isAiProcessing) {
++        if (isAiProcessing || activeAiJob?.isActive == true) {
+             Toast.makeText(this, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
+             return
+         }
+         dismissModeActivation()
+         findViewById<EditText>(R.id.etMessage).setText("")
+-        if (RecoveryTurn.parse(text) == null && draftController.handle(text, this, this)) return
+         activeAiJob = lifecycleScope.launch {
++            if (RecoveryTurn.parse(text) == null &&
++                draftController.handle(text, this@ChatActivity, this@ChatActivity)) return@launch
+             orchestrator.handleMessage(text, applicationContext, this@ChatActivity)
+         }
+     }
+diff --git a/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt b/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt
+index be256ac..bbfbeef 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt
+@@ -81,6 +81,9 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+ 
+     @Volatile private var isAiProcessing = false
+     private var activeAiJob: Job? = null
++    @Volatile private var acceptingResults = false
++    override fun readyForResult() = acceptingResults
++    private var messageVersion = 0L
+     private var consultingLocally = false
+ 
+     private lateinit var recyclerView: RecyclerView
+@@ -223,6 +226,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+         adapter = ChatAdapter(onSpeak = { toggleSpeak(it) }, onCopy = { copyMessage(it) }, onShare = { shareMessage(it) })
+         recyclerView.layoutManager = LinearLayoutManager(ctx).apply { stackFromEnd = true }
+         recyclerView.adapter = adapter
++        // Replace the loading row in place so an empty holder cannot overlap the reply.
++        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+ 
+         loadHistory()
+         updateModeUi()
+@@ -306,14 +311,28 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+ 
+     override fun onResume() {
+         super.onResume()
++        acceptingResults = true
++        val app = requireContext().applicationContext
++        viewLifecycleOwner.lifecycleScope.launch {
++            orchestrator.publishWaitingResults(app, this@ChatFragment)
++        }
+         updateModeUi()
+     }
+ 
+     fun updateModeUi() {
+         if (!isAdded || view == null || !::chatModeLabel.isInitialized || !::chatModeDot.isInitialized) return
+         val ctx = context ?: return
+-        val mode = modeStore.get()
+-        val admission = ExecutionControl.state(ctx)
++        val app = ctx.applicationContext
++        viewLifecycleOwner.lifecycleScope.launch {
++            val (mode, admission) = withContext(Dispatchers.IO) {
++                modeStore.get() to ExecutionControl.state(app)
++            }
++            if (isAdded && view != null) renderMode(mode, admission)
++        }
++    }
++
++    private fun renderMode(mode: AsuMode, admission: ExecutionControl.State) {
++        val ctx = context ?: return
+         chatModeLabel.text = when (admission) {
+             ExecutionControl.State.ACTIVE -> mode.name
+             ExecutionControl.State.PAUSED -> getString(R.string.chat_paused)
+@@ -432,6 +451,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+ 
+     private fun addMessage(message: ChatMessage) {
+         if (!isAdded || view == null || !::adapter.isInitialized || !::recyclerView.isInitialized) return
++        messageVersion++
+         messagesList.add(message)
+         adapter.submitList(messagesList.toList()) {
+             if (messagesList.isNotEmpty() && isAdded && view != null) {
+@@ -478,6 +498,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+     }
+ 
+     override fun onPause() {
++        acceptingResults = false
+         dismissModeDialog()
+         super.onPause()
+     }
+@@ -628,12 +649,13 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+     }
+ 
+     private fun loadHistory() {
++        val version = messageVersion
+         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+             val scope = prefs.currentChatHistoryScope()
+             val history = scope?.let { chatDao.getRecentMessagesForScope(it.profileId, it.sessionId, 30) }.orEmpty()
+             val current = scope != null && prefs.isCurrentChatHistoryScope(scope)
+             withContext(Dispatchers.Main) {
+-                if (isAdded && current) {
++                if (isAdded && current && version == messageVersion) {
+                     messagesList.clear()
+                     history.reversed().forEach { msg ->
+                         messagesList.add(ChatMessage(msg.content, msg.role == "user"))
+@@ -650,7 +672,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+ 
+     private fun sendMessage(text: String, typed: Boolean = false) {
+         if (!isAdded || view == null || !isResumed) return
+-        if (isAiProcessing || consultingLocally) {
++        if (isAiProcessing || consultingLocally || activeAiJob?.isActive == true) {
+             Toast.makeText(context, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
+             return
+         }
+@@ -675,13 +697,15 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+             }
+             return
+         }
+-        consultingLocally = orchestrator.isLocalConsultation(text)
+-        if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return
+-        setVoiceState("Berpikir...")
+-        updateSendButtonState(true)
+-
++        consultingLocally = true
+         activeAiJob = viewLifecycleOwner.lifecycleScope.launch {
+             try {
++                consultingLocally = !draftController.isPreview(text) &&
++                    withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
++                if (!readyForResult() || !isAdded || view == null) return@launch
++                if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return@launch
++                setVoiceState("Berpikir...")
++                updateSendButtonState(true)
+                 orchestrator.handleMessage(text, appCtx, this@ChatFragment)
+             } finally {
+                 if (consultingLocally) {
+diff --git a/app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt b/app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
+index d4abdd6..2070f2b 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
+@@ -41,7 +41,7 @@ internal object ClauseSearch {
+         val turn = brain.authorized(frame,current)
+         if (turn.providers.isEmpty() || !turn.current()) return null
+         val answer = try {
+-            brain.complete(turn,frame.objective,SYSTEM,true,ProviderMeter())
++            brain.complete(turn,frame.objective,SYSTEM,true,ProviderMeter(),retryRateLimit=false)
+         } catch (cancel: CancellationException) {
+             throw cancel
+         } catch (_: Exception) {
+diff --git a/app/src/main/kotlin/com/example/asu/chat/DraftChoice.kt b/app/src/main/kotlin/com/example/asu/chat/DraftChoice.kt
+index 0e04ce0..f9995c2 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/DraftChoice.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/DraftChoice.kt
+@@ -1,6 +1,7 @@
+ package com.example.asu.chat
+ 
+ import android.os.SystemClock
++import com.example.asu.core.DeliveryAuthority
+ import com.example.asu.ExecutionControl
+ import com.example.asu.llm.GoalFrame
+ import com.example.asu.llm.GoalFrame.Op
+@@ -11,7 +12,7 @@ import com.example.asu.prefs.ChatHistoryScope
+ internal class DraftChoice {
+     private data class Pending(
+         val turn: Long, val scope: ChatHistoryScope, val ticket: ExecutionControl.Ticket,
+-        val generation: Long, val created: Long, val values: Map<Int,Input>
++        val generation: Long, val created: Long, val values: Map<Int,Input>, val window: DeliveryAuthority.Window
+     )
+     private var latest = 0L
+     private var pending: Pending? = null
+@@ -32,7 +33,7 @@ internal class DraftChoice {
+         val recent = lastQuestion?.let { id-it in 1L..2L } == true
+         if (answer == null || !recent) return Turn(id,false,null)
+         val candidates = question?.takeIf {
+-            it.turn+1 == id && it.scope == scope && it.ticket == ticket && it.generation == generation &&
++            it.window.current() && it.turn+1 == id && it.scope == scope && it.ticket == ticket && it.generation == generation &&
+                 SystemClock.elapsedRealtime()-it.created in 0L..120_000L
+         }?.values
+         val source = when (answer.lowercase()) {
+@@ -46,7 +47,8 @@ internal class DraftChoice {
+     @Synchronized fun current(turn: Turn) = turn.id == latest
+ 
+     @Synchronized fun offered(turn: Turn, scope: ChatHistoryScope?, ticket: ExecutionControl.Ticket,
+-                              generation: Long, frame: GoalFrame, outcomes: List<Countdown.Outcome>) {
++                              generation: Long, frame: GoalFrame, outcomes: List<Countdown.Outcome>,
++                              window: DeliveryAuthority.Window) {
+         if (!current(turn) || scope == null || frame.planOnly ||
+             frame.tasks.size != 3 || frame.tasks.last().op != Op.NOTE ||
+             frame.tasks.take(2).any { it.op != Op.CALC && it.op != Op.WEB } ||
+@@ -64,6 +66,6 @@ internal class DraftChoice {
+                 proof.operation != key || proof.identity.goal != frame.turn.id || proof.identity.node != key) return
+             sources[index+1] = Input(proof.identity,key,Op.CALC,proof.observation,time,outcome.value ?: return)
+         }
+-        pending = Pending(turn.id,scope,ticket,generation,time,sources)
++        if (window.current()) pending = Pending(turn.id,scope,ticket,generation,time,sources,window)
+     }
+ }
+diff --git a/app/src/main/kotlin/com/example/asu/chat/LocalDelivery.kt b/app/src/main/kotlin/com/example/asu/chat/LocalDelivery.kt
+new file mode 100644
+index 0000000..2e298a9
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/chat/LocalDelivery.kt
+@@ -0,0 +1,48 @@
++package com.example.asu.chat
++
++import com.example.asu.core.DeliveryAuthority
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.currentCoroutineContext
++import kotlinx.coroutines.ensureActive
++import kotlinx.coroutines.withContext
++import java.util.concurrent.atomic.AtomicReference
++
++enum class LocalChannel { USER, CHAT, UPDATE, SPEECH }
++
++/** A result is held by the sender until the synchronous Main recipient consumes it.
++ * Each channel has a distinct validation and a distinct one-use capability. */
++internal class LocalDelivery(
++    private val window: DeliveryAuthority.Window,
++    private val listener: ChatOrchestratorListener,
++    private val current: () -> Boolean
++) {
++    @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
++    suspend fun send(channel: LocalChannel, text: String): Boolean {
++        val job = currentCoroutineContext()[Job]!!
++        job.ensureActive()
++        // Resume the caller before entering Main.immediate. Only persistent validation needs IO.
++        if (!withContext(Dispatchers.IO) { window.current() && current() }) return false
++        val offer = window.arm() ?: return false
++        val payload = AtomicReference(text)
++        val cancel = job.invokeOnCompletion(onCancelling = true, invokeImmediately = true) {
++            offer.close()
++            payload.set(null)
++        }
++        return try {
++            withContext(Dispatchers.Main.immediate) {
++                val thread = Thread.currentThread()
++                var received = false
++                val acknowledged = listener.onLocalReady(channel) {
++                    if (Thread.currentThread() !== thread || !job.isActive || !offer.take()) null
++                    else payload.getAndSet(null)?.also { received = true }
++                }
++                received && acknowledged
++            }
++        } finally {
++            offer.close()
++            payload.set(null)
++            cancel.dispose()
++        }
++    }
++}
+diff --git a/app/src/main/kotlin/com/example/asu/chat/PendingWorkResumer.kt b/app/src/main/kotlin/com/example/asu/chat/PendingWorkResumer.kt
+index bbd6533..07cc42b 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/PendingWorkResumer.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/PendingWorkResumer.kt
+@@ -14,8 +14,10 @@ import kotlinx.coroutines.joinAll
+ import kotlinx.coroutines.launch
+ import java.util.concurrent.atomic.AtomicBoolean
+ 
+-/** Listener kosong untuk pekerjaan latar belakang tanpa UI (pesan tetap tersimpan di database chat). */
++/** Startup has no visible recipient and cannot grant permission to write history. */
+ object NoopChatListener : ChatOrchestratorListener {
++    override fun readyForResult() = false
++    override fun onSearchReady(speech: Boolean, take: () -> String?) = false
+     override fun onUserMessageAdded(text: String) {}
+     override fun onAiMessageAdded(text: String) {}
+     override fun onAiMessageUpdated(text: String) {}
+diff --git a/app/src/main/kotlin/com/example/asu/chat/StageChainJobRegistry.kt b/app/src/main/kotlin/com/example/asu/chat/StageChainJobRegistry.kt
+index e6d4a2b..30cac83 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/StageChainJobRegistry.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/StageChainJobRegistry.kt
+@@ -1,6 +1,6 @@
+ package com.example.asu.chat
+ 
+-import com.example.asu.core.SearchPublication
++import com.example.asu.core.ControlWrite
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.CoroutineStart
+ import kotlinx.coroutines.Job
+@@ -90,7 +90,7 @@ internal class StageChainJobRegistry {
+         chains.compute(chainId) { _, existing ->
+             val entry = existing ?: ActiveChain()
+             requested = com.example.asu.policy.OpenClaim.change {
+-                SearchPublication.changing { entry.stopRequested.compareAndSet(false, true) }
++                ControlWrite.changing { entry.stopRequested.compareAndSet(false, true) }
+             }
+             entry
+         }
+@@ -106,7 +106,7 @@ internal class StageChainJobRegistry {
+         var requested = false
+         chains.computeIfPresent(chainId) { _, entry ->
+             requested = com.example.asu.policy.OpenClaim.change {
+-                SearchPublication.changing { entry.stopRequested.compareAndSet(false, true) }
++                ControlWrite.changing { entry.stopRequested.compareAndSet(false, true) }
+             }
+             entry
+         }
+@@ -120,7 +120,7 @@ internal class StageChainJobRegistry {
+     fun cancel(chainId: String): Boolean {
+         val job = chains[chainId]?.job ?: return false
+         if (job.isCompleted || job.isCancelled) return false
+-        com.example.asu.policy.OpenClaim.change { SearchPublication.changing { job.cancel() } }
++        com.example.asu.policy.OpenClaim.change { ControlWrite.changing { job.cancel() } }
+         return true
+     }
+ 
+diff --git a/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt b/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt
+index 781c862..c7ffad3 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt
+@@ -72,18 +72,34 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
+         forget.run()
+     }
+ 
+-    fun handle(input: String, activity: Activity, owner: LifecycleOwner): Boolean {
++    private val preview = Regex("""(?i)jangan kirim(?: dulu)?[,]?\s+(?:tunjukkan|tampilkan) draf(?:nya)?[.!]?""")
++    fun isPreview(input: String) = preview.matches(input.trim())
++
++    suspend fun handle(input: String, activity: Activity, owner: LifecycleOwner): Boolean {
+         if (pending != null) {
+             if (input.trim().equals("batal", true)) cancel()
+             else status("Selesaikan atau batalkan draf sebelumnya dahulu.")
+             return true
+         }
+-        val preview = Regex("""(?i)jangan kirim(?: dulu)?[,]?\s+(?:tunjukkan|tampilkan) draf(?:nya)?[.!]?""")
+-        val ticket = com.example.asu.ExecutionControl.ticket(activity)
++        val edit = RecentDraft.localEdit(input)
++        val inspecting = isPreview(input)
++        val incomplete = if (edit || inspecting) null else WhatsAppDraft.incompleteSend(input)
++        val parsed = if (edit || inspecting) null else LocalCapabilityAdapter.localDraft(input) ?: incomplete
++        if (!edit && !inspecting && parsed == null) {
++            recent.clear()
++            return false
++        }
++        val window = com.example.asu.core.DeliveryAuthority.window() ?: return true
++        val (ticket, authorized) = withContext(Dispatchers.IO) {
++            val initial = com.example.asu.ExecutionControl.ticket(activity)
++            initial to com.example.asu.ExecutionControl.valid(activity, initial)
++        }
++        if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
++            activity.isFinishing || pending != null || window.arm()?.take() != true) return true
+         fun valid() = ticket.owner != null && com.example.asu.ExecutionControl.valid(activity, ticket)
+-        val last = if (valid()) recent.get(android.os.SystemClock.elapsedRealtime(), ticket)
++        val last = if (authorized && ticket.owner != null) recent.get(android.os.SystemClock.elapsedRealtime(), ticket)
+             else { forget.run(); null }
+-        if (RecentDraft.localEdit(input)) {
++        if (edit) {
+             if (last == null) status("Tidak ada draf terbaru dalam sesi ini. aSu tidak mengirim apa pun.")
+             else {
+                 val editor = EditText(activity).apply {
+@@ -109,28 +125,42 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
+             }
+             return true
+         }
+-        if (preview.matches(input.trim())) {
++        if (inspecting) {
+             if (last == null) status("Belum ada draf lokal terbaru. Sebutkan penerima dan isinya.")
+             else previewDialog = AlertDialog.Builder(activity).setTitle("Draf terakhir untuk " + last.draft.recipient)
+                 .setMessage(last.draft.payload).setPositiveButton("Tutup", null).show()
+             return true
+         }
+-        val incomplete = WhatsAppDraft.incompleteSend(input)
+-        val draft = LocalCapabilityAdapter.localDraft(input) ?: incomplete ?: run {
+-            recent.clear()
+-            return false
+-        }
++        val draft = requireNotNull(parsed)
+         val previous = if (draft.recipient.equals("kontak yang tadi saya pilih", true)) last else null
+         recent.clear()
+         // A first draft may precede the first ordinary chat message. Create only
+         // the enabled context's identity, never enable history or persist the body.
+-        if (ticket.owner == null && com.example.asu.ExecutionControl.valid(activity, ticket)) {
+-            runCatching { com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope() }
+-        } else if (!valid()) {
++        if (!authorized) {
+             status("Sesi atau kontrol berubah. Tinjau ulang draf.")
+             return true
+         }
+-        val review = Review(activity, owner, draft, previous, incomplete != null)
++        val reviewTicket = if (ticket.owner != null) ticket else {
++            // Creating the first identity retires the old epoch. There is no
++            // earlier draft to inherit. Bind only the identity just created,
++            // keeping the original control revision and checking it on IO.
++            val admission = withContext(Dispatchers.IO) {
++                if (!window.current()) return@withContext null
++                val scope = runCatching {
++                    com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope()
++                }.getOrElse { return@withContext null }
++                val expected = ticket.copy(owner = scope?.let {
++                    listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
++                })
++                val fresh = com.example.asu.core.DeliveryAuthority.window() ?: return@withContext null
++                if (!com.example.asu.ExecutionControl.valid(activity, expected)) return@withContext null
++                fresh to expected
++            } ?: return true
++            if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
++                activity.isFinishing || pending != null || admission.first.arm()?.take() != true) return true
++            admission.second
++        }
++        val review = Review(activity, owner, draft, previous, incomplete != null, reviewTicket)
+         pending = review
+         review.begin()
+         return true
+@@ -138,9 +168,9 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
+ 
+     private inner class Review(
+         val activity: Activity, val owner: LifecycleOwner, val initial: WhatsAppDraft,
+-        val previous: DraftMandate?, val incompleteSend: Boolean
++        val previous: DraftMandate?, val incompleteSend: Boolean,
++        private val ticket: com.example.asu.ExecutionControl.Ticket
+     ) {
+-        private val ticket = com.example.asu.ExecutionControl.ticket(activity)
+         private val unavailable = "WhatsApp atau WhatsApp Business tidak tersedia untuk membuka draf."
+         var mandate: DraftMandate? = null
+         private val current get() = requireNotNull(mandate)
+diff --git a/app/src/main/kotlin/com/example/asu/core/ControlWrite.kt b/app/src/main/kotlin/com/example/asu/core/ControlWrite.kt
+new file mode 100644
+index 0000000..4472112
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/core/ControlWrite.kt
+@@ -0,0 +1,8 @@
++package com.example.asu.core
++
++/** Keep the existing search invalidation interval. Local receivers also
++ * have to abandon any still-unconsumed offer before a control can change. */
++internal object ControlWrite {
++    inline fun <T> changing(write: () -> T): T =
++        DeliveryAuthority.changing { SearchPublication.changing(write) }
++}
+diff --git a/app/src/main/kotlin/com/example/asu/core/DeliveryAuthority.kt b/app/src/main/kotlin/com/example/asu/core/DeliveryAuthority.kt
+new file mode 100644
+index 0000000..5ac4866
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/core/DeliveryAuthority.kt
+@@ -0,0 +1,54 @@
++package com.example.asu.core
++
++import java.util.concurrent.atomic.AtomicReference
++
++/**
++ * The process owns one authority epoch. A writer retires every outstanding
++ * offer before mutating storage. Consuming an offer competes on the same CAS.
++ * No text, owner identifiers or Jobs are stored here.
++ */
++internal object DeliveryAuthority {
++    private class State(val epoch: Any = Any(), val writers: Int = 0, val offers: Set<Any> = emptySet())
++    private val state = AtomicReference(State())
++
++    private fun invalidate(delta: Int) {
++        while (true) {
++            val old = state.get()
++            if (state.compareAndSet(old, State(writers = old.writers + delta))) return
++        }
++    }
++
++    fun revoke() = invalidate(0)
++
++    inline fun <T> changing(block: () -> T): T {
++        invalidate(1)
++        return try { block() } finally { invalidate(-1) }
++    }
++
++    fun window(): Window? = state.get().takeIf { it.writers == 0 }?.let { Window(it.epoch) }
++
++    class Window internal constructor(private val epoch: Any) {
++        fun current() = state.get().epoch === epoch
++
++        /** Call after reading the durable ticket, in the same epoch. */
++        fun arm(): Offer? {
++            val key = Any()
++            while (true) {
++                val old = state.get()
++                if (old.epoch !== epoch || old.writers != 0) return null
++                if (state.compareAndSet(old, State(epoch, 0, old.offers + key))) return Offer(key)
++            }
++        }
++    }
++
++    class Offer internal constructor(private val key: Any) {
++        fun take(): Boolean {
++            while (true) {
++                val old = state.get()
++                if (key !in old.offers) return false
++                if (state.compareAndSet(old, State(old.epoch, 0, old.offers - key))) return true
++            }
++        }
++        fun close() { take() }
++    }
++}
+diff --git a/app/src/main/kotlin/com/example/asu/core/ProcessLease.kt b/app/src/main/kotlin/com/example/asu/core/ProcessLease.kt
+new file mode 100644
+index 0000000..39c6e3e
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/core/ProcessLease.kt
+@@ -0,0 +1,24 @@
++package com.example.asu.core
++
++import java.io.File
++import java.io.RandomAccessFile
++import java.nio.channels.FileLock
++
++/** Single process lifetime, no timeout takeover. The lock retains its channel.
++ * Never open another descriptor for this inode in a live owner. */
++internal object ProcessLease {
++    @Volatile private var lease: FileLock? = null
++
++    @Synchronized fun acquire(directory: File): Boolean {
++        lease?.let { return it.isValid }
++        return try {
++            val channel = RandomAccessFile(File(directory, "chat-owner.lock"), "rw").channel
++            try {
++                lease = channel.tryLock()
++                lease != null
++            } finally {
++                if (lease == null) channel.close()
++            }
++        } catch (_: Exception) { false }
++    }
++}
+diff --git a/app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt b/app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt
+index 9203a04..eb8d780 100644
+--- a/app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt
++++ b/app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt
+@@ -21,6 +21,17 @@ internal class WebActionExecutor(
+         WebSearchClient.format(query, hits)
+     }
+ ) {
++    companion object {
++        // The adapter is synchronous. Never inherit the authority of another
++        // dispatch, even on the same worker, and never persist the callback.
++        private val consent = ThreadLocal<(() -> Boolean)?>()
++        fun <T> bound(check: () -> Boolean, action: () -> T): T {
++            val previous = consent.get()
++            consent.set(check)
++            return try { action() } finally { consent.set(previous) }
++        }
++    }
++
+     /** Membaca halaman HTTPS publik; formulir, login, unduhan dan metode tulis tidak tersedia. */
+     fun executeWebOpen(url: String, context: Context): ActionResult {
+         val safeUrl = url.trim().take(2_048)
+@@ -73,7 +84,8 @@ internal class WebActionExecutor(
+         }
+         val ticket = ExecutionControl.ticket(context)
+         modeGateResult(context, ToolRegistry.WEB_SEARCH, safeQuery, false)?.let { return it.copy(failureSignal = FailureSignal.EXPORT_DENIED) }
+-        val live = { ExecutionControl.valid(context, ticket) }
++        val original = consent.get()
++        val live = { ExecutionControl.valid(context, ticket) && original?.invoke() != false }
+         // An expired ticket proves nothing about an invocation already in flight.
+         // Suppress both results and exception details on every revocation path.
+         var revoked = FailureSignal.EXPORT_DENIED
+diff --git a/app/src/main/kotlin/com/example/asu/llm/AiBrain.kt b/app/src/main/kotlin/com/example/asu/llm/AiBrain.kt
+index 330e4e5..e0f8b74 100644
+--- a/app/src/main/kotlin/com/example/asu/llm/AiBrain.kt
++++ b/app/src/main/kotlin/com/example/asu/llm/AiBrain.kt
+@@ -99,7 +99,7 @@ class AiBrain(
+         authorized(GoalFrame.parse(prompt)))
+ 
+     private fun stream(prompt: String, systemInstruction: String?, forceJson: Boolean, meter: ProviderMeter,
+-                       requiredProvider: String?, turn: RemoteTurn): Flow<String> {
++                       requiredProvider: String?, turn: RemoteTurn, retryRateLimit: Boolean = true): Flow<String> {
+         if (turn.providers.isEmpty() || !turn.current()) return flow { throw LlmException("Pengiriman dibatasi.") }
+         val owner = prefs.recoveryScope()
+         val revision = prefs.remoteRevision
+@@ -193,7 +193,7 @@ class AiBrain(
+                 throw cancelled
+             } catch (e: Exception) {
+                 val safeMsg = Redactor.redact(e.message ?: "Groq API error")
+-                if (!groqProducedOutput && isRateLimitFailure(safeMsg) && turn.fallback && PayloadScope.of(prompt).fallback) {
++                if (retryRateLimit && !groqProducedOutput && isRateLimitFailure(safeMsg) && turn.fallback && PayloadScope.of(prompt).fallback) {
+                     var groqFallbackProducedOutput = false
+                     var groqFallbackFailure: Throwable? = null
+                     flow {
+@@ -272,9 +272,9 @@ class AiBrain(
+     }
+ 
+     internal suspend fun complete(turn: RemoteTurn, prompt: String, system: String?, json: Boolean,
+-                                  meter: ProviderMeter): String {
++                                  meter: ProviderMeter, retryRateLimit: Boolean = true): String {
+         val answer = StringBuilder()
+-        stream(prompt,system,json,meter,null,turn).collect { answer.append(it) }
++        stream(prompt,system,json,meter,null,turn,retryRateLimit).collect { answer.append(it) }
+         if (!turn.current()) throw LlmException("Izin atau sesi berubah.")
+         return answer.toString()
+     }
+diff --git a/app/src/main/kotlin/com/example/asu/monitor/ModeStore.kt b/app/src/main/kotlin/com/example/asu/monitor/ModeStore.kt
+index cb2bd6c..5919d45 100644
+--- a/app/src/main/kotlin/com/example/asu/monitor/ModeStore.kt
++++ b/app/src/main/kotlin/com/example/asu/monitor/ModeStore.kt
+@@ -7,11 +7,17 @@ import android.content.SharedPreferences
+ typealias AsuMode = com.example.asu.core.AsuMode
+ 
+ class ModeStore(context: Context) {
++    private val ownerProcess = com.example.asu.ChatOwner.primary(context)
+     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+ 
+     fun get(): AsuMode = synchronized(LOCK) { readUnlocked() }
+ 
+     private fun writeWithAuthorizationBoundary(mode: AsuMode): Boolean {
++        if (!ownerProcess) return false
++        return com.example.asu.core.ControlWrite.changing { changeMode(mode) }
++    }
++
++    private fun changeMode(mode: AsuMode): Boolean {
+         OneShotGrantStore.revokeLiveLocked()
+         val modeChanged = readUnlocked() != mode
+         val oneShotPresent = try { prefs.contains(OneShotGrantStore.KEY_ID) } catch (_: Exception) { true }
+diff --git a/app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt b/app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt
+index ac8f5ed..3c5ff6e 100644
+--- a/app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt
++++ b/app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt
+@@ -956,9 +956,7 @@ class MultiStepPlanner(
+                     val missingSource = finalAction==ToolRegistry.WEB_SEARCH &&
+                         search?.items?.any { it.state==SearchState.VERIFIED }==true &&
+                         plannerDao.searchSnapshot(currentTask,partial=true)==null
+-                    val actionResult = screenBlock ?: if (missingSource || !eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
+-                        ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
+-                    else (
++                    fun dispatch() =
+                         actionDispatchOverride?.invoke(
+                             finalAction,
+                             finalTarget,
+@@ -978,7 +976,19 @@ class MultiStepPlanner(
+                             riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step),
+                             onAsyncResult = asyncResultCallback
+                         )
+-                    )
++                    val actionResult = screenBlock ?: if (missingSource || !eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
++                        ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
++                    else if (finalAction == ToolRegistry.WEB_SEARCH && search != null &&
++                        com.example.asu.chat.ClauseSearch.projected(searchChainId(currentTask))) {
++                        val chain = searchChainId(currentTask)
++                        val prefs = UserPrefs(context)
++                        val job = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
++                        com.example.asu.executor.WebActionExecutor.bound({
++                            job?.isActive == true && !stale() && !stopRequested(shouldStopBeforeNextStep) &&
++                                prefs.remoteReasoning && com.example.asu.chat.ClauseSearch.matches(chain, prefs.remoteRevision) &&
++                                com.example.asu.monitor.ModeStore(context).get() == com.example.asu.core.AsuMode.ON
++                        }, ::dispatch)
++                    } else dispatch()
+                     val postActionDigest = observationToken?.takeUnless {
+                         finalAction == ToolRegistry.OPEN_APP && actionResult.status == ActionStatus.FAILED &&
+                             actionResult.missingBeforeLaunch
+@@ -2797,6 +2807,9 @@ class MultiStepPlanner(
+     suspend fun cancelQueuedTask(taskId: String): Boolean =
+         queueCoordinator.cancelQueuedTask(taskId)
+ 
++    private fun searchChainId(task: PlannerEntity) =
++        org.json.JSONObject(task.stageChainState).getString("chainId")
++
+     suspend fun getQueuedTasks(): List<PlannerEntity> = queueCoordinator.getQueuedTasks()
+ 
+     suspend fun setTaskPriority(taskId: String, priority: Int): PlannerEntity? =
+diff --git a/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt b/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt
+index 24fc63a..efacb5c 100644
+--- a/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt
++++ b/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt
+@@ -62,16 +62,20 @@ internal object AuthorizationGeneration {
+     private var value = 1L
+     @Synchronized fun snapshot(): Long = value
+     @Synchronized fun advance(): Long {
++        com.example.asu.core.DeliveryAuthority.revoke()
+         check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
+         value += 1L
+         return value
+     }
+-    @Synchronized fun <T> change(block: () -> T): T = try {
+-        block()
+-    } finally {
+-        check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
+-        value += 1L
+-    }
++    @Synchronized fun <T> change(block: () -> T): T =
++        com.example.asu.core.DeliveryAuthority.changing {
++            try {
++                block()
++            } finally {
++                check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
++                value += 1L
++            }
++        }
+     @Synchronized fun <T> withSnapshot(block: (Long) -> T): T = block(value)
+     @Synchronized internal fun resetForTest() { value = 1L }
+ }
+diff --git a/app/src/main/kotlin/com/example/asu/prefs/UserPrefs.kt b/app/src/main/kotlin/com/example/asu/prefs/UserPrefs.kt
+index 75a5998..76bd029 100644
+--- a/app/src/main/kotlin/com/example/asu/prefs/UserPrefs.kt
++++ b/app/src/main/kotlin/com/example/asu/prefs/UserPrefs.kt
+@@ -1,6 +1,6 @@
+ package com.example.asu.prefs
+ 
+-import com.example.asu.core.SearchPublication
++import com.example.asu.core.ControlWrite
+ import android.content.Context
+ import android.util.Log
+ 
+@@ -14,6 +14,7 @@ open class UserPrefs(
+     context: Context,
+     customCryptoEngine: SecureCredentialStore.CryptoEngine? = null
+ ) {
++    private val ownerProcess = com.example.asu.ChatOwner.primary(context)
+     private val prefs = context.applicationContext
+         .getSharedPreferences("asu_user_prefs", Context.MODE_PRIVATE)
+ 
+@@ -21,13 +22,15 @@ open class UserPrefs(
+ 
+     var remoteReasoning: Boolean
+         get() = prefs.getBoolean("remote.consent.${recoveryScope()?.profileId}", false)
+-        set(value) = SearchPublication.changing {
++        set(value) = ControlWrite.changing {
++            if (!ownerProcess) return
+             val profile = recoveryScope()?.profileId ?: return
+             prefs.edit().putBoolean("remote.consent.$profile", value)
+                 .putString("remote.revision", UUID.randomUUID().toString()).apply()
+         }
+ 
+-    fun clearProviderLimits() = SearchPublication.changing {
++    fun clearProviderLimits() = ControlWrite.changing {
++        if (!ownerProcess) return
+         synchronized(CHAT_HISTORY_LOCK) {
+             val owner = recoveryScope()
+             prefs.edit().remove("remote.profile.${owner?.profileId}")
+@@ -45,9 +48,9 @@ open class UserPrefs(
+ 
+     internal fun storeLimit(owner: ChatHistoryScope?, session: Boolean, limit: Set<String>) =
+         synchronized(CHAT_HISTORY_LOCK) {
+-            if (owner != recoveryScope()) return@synchronized false
++            if (!ownerProcess || owner != recoveryScope()) return@synchronized false
+             val key = if (session) "remote.session.${owner?.sessionId}" else "remote.profile.${owner?.profileId}"
+-            SearchPublication.changing {
++            ControlWrite.changing {
+                 prefs.edit().putString(key, limit.joinToString(","))
+                     .putString("remote.revision", UUID.randomUUID().toString()).commit()
+             }
+@@ -111,7 +114,8 @@ open class UserPrefs(
+     }
+ 
+     private inline fun changeScope(write: () -> Boolean): Boolean {
+-        val saved = SearchPublication.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
++        if (!ownerProcess) return false
++        val saved = ControlWrite.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
+         // SharedPreferences may already have changed in RAM even if disk commit failed.
+         com.example.asu.policy.ActionApprovalManager.clearAll()
+         return saved
+@@ -147,8 +151,9 @@ open class UserPrefs(
+     private fun readOrCreateHistoryUuidLocked(key: String): String? {
+         val current = try { prefs.getString(key, null) } catch (_: Exception) { return null }
+         if (current != null) return try { UUID.fromString(current).toString() } catch (_: Exception) { null }
++        if (!ownerProcess) return null
+         val created = UUID.randomUUID().toString()
+-        return if (prefs.edit().putString(key, created).commit()) created else null
++        return ControlWrite.changing { if (prefs.edit().putString(key, created).commit()) created else null }
+     }
+ 
+     /**
+@@ -157,7 +162,8 @@ open class UserPrefs(
+      */
+     var activeMemoryEnabled: Boolean
+         get() = prefs.getBoolean("active_memory_enabled", true)
+-        set(value) = SearchPublication.changing {
++        set(value) = ControlWrite.changing {
++            if (!ownerProcess) return
+             if (activeMemoryEnabled == value) return
+             // Invalidate already assembled payloads, including fallback after off/on.
+             prefs.edit().putBoolean("active_memory_enabled",value)
+@@ -173,7 +179,8 @@ open class UserPrefs(
+             if (key.isNotBlank()) Redactor.registerSecret(key)
+             return key
+         }
+-        set(value) = SearchPublication.changing {
++        set(value) = ControlWrite.changing {
++            if (!ownerProcess) return
+             val trimmed = value.trim()
+             if (trimmed.isNotBlank()) {
+                 Redactor.registerSecret(trimmed)
+@@ -198,7 +205,8 @@ open class UserPrefs(
+             if (key.isNotBlank()) Redactor.registerSecret(key)
+             return key
+         }
+-        set(value) = SearchPublication.changing {
++        set(value) = ControlWrite.changing {
++            if (!ownerProcess) return
+             val trimmed = value.trim()
+             if (trimmed.isNotBlank()) {
+                 Redactor.registerSecret(trimmed)
+diff --git a/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt b/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt
+index da9df22..8959314 100644
+--- a/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt
++++ b/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt
+@@ -32,7 +32,7 @@ class Review005Test {
+             val pkg = "com.whatsapp"
+             val command = "Siapkan pesan WhatsApp untuk +12025550101, isinya sudah & 😀"
+             val host = shadowOf(activity)
+-            fun handle(text:String) = assertTrue(controller.handle(text,activity,activity))
++            fun handle(text:String) = assertTrue(kotlinx.coroutines.runBlocking { controller.handle(text,activity,activity) })
+             fun button(which:Int) = ShadowAlertDialog.getLatestAlertDialog().getButton(which).performClick()
+             handle(command)
+             assertTrue(messages.last().contains("tidak tersedia"))

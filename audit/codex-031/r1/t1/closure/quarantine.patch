@@ -9,7 +9,7 @@
 +        val restricted = Regex("""(?i)\b(?:pratinjau|rencana\s+saja)\b""")
 +        if (restricted.containsMatchIn(visible) ||
 +            (local.containsMatchIn(visible) && remote.containsMatchIn(visible))) {
-+            return original.copy(planOnly = true)
++            return original.copy(planOnly = true, tasks = listOf(Task(Op.OTHER, raw)), spans = listOf(raw.indices))
 +        }
          if (!command.containsMatchIn(visible)) return null
          val spans = mutableListOf<IntRange>()
