@@ -24,8 +24,19 @@ def emit(k,i,source,dest,check,time,risk,p,s,line):
 for k,r in src.items():
  n=int(k[1:])
  i=next(i for i,ns in enumerate([[1,2,3,4,6,10,20],[33,34,36,37,41,42,43,44,55,56,57],[38,50,51],[60,61],[],[5,12,13,14,16,17,27,40,52,53,54,64,65],[7,8,9,11,18,19,21,22,23,24,25,26,28,29,45,47,48,49,58,59,62,63],list(range(1,66))]) if n in ns)
- emit(k,i,Path(r[3]).stem,r[5],r[6],['take','avant envoi','dispatch','ouverture','écriture','commit','CAS/dispatch','parse'][i].replace('avant envoi','sebelum kirim').replace('ouverture','sebelum buka'),rules[i][-1],r[3],r[5],r[4])
+ emit(k,i,Path(r[3]).stem,r[5],r[6],['take','sebelum kirim','dispatch','sebelum buka','sebelum tulis','commit','CAS/dispatch','parse'][i],rules[i][-1],r[3],r[5],r[4])
 extra=[
+('specialist/ConsultationEngine.kt',177,1,'runStep','provider spesialis','permit, registry.start dan job','excerpt privat tanpa izin tujuan'),
+('termux/TermuxBridge.kt',643,9,'executeGuarded','Termux RunCommandService','admittedNow','argumen sensitif atau hasil ambigu'),
+('chat/ReminderReceiver.kt',229,0,'reconcileOne','notifikasi sistem','eligible dan ATTEMPTED','owner berganti'),
+('monitor/AsuStatusNotifier.kt',96,0,'publish','status sistem','progress','layar terkunci'),
+('policy/ActionApprovalNotifier.kt',83,0,'notifyApprovalNeeded','permintaan persetujuan','safeTarget','target terlihat di luar sesi'),
+('planner/PlannerDao.kt',89,5,'getHistoryTasks','HistoryActivity','status terminal tanpa filter owner','lintas profil'),
+('HistoryActivity.kt',273,0,'applyFiltersAndSearch','historyAdapter','periode, status dan kata kunci','tidak tampak pemeriksaan DISPLAY per row'),
+('chat/LocalReceipt.kt',110,6,'run','loopback','ticket dan ModeStore','token lama'),
+('chat/LocalReceipt.kt',65,5,'serve','ledger file','current','bukti usang'),
+('chat/AsuChatOrchestrator.kt',979,4,'UI_RECOVERY_INSPECT_FAILED','Log.w','taskId dan exception','identifier terungkap'),
+
 ('llm/LocalAppCommandParser.kt',76,7,'parseTarget','shortcut buka aplikasi','target sederhana','klausa ganda'),
 ('executor/ToolRegistry.kt',75,6,'find','ActionExecutor','definisi alat','dukungan disalahartikan sebagai izin'),
 ('chat/DraftMandate.kt',46,3,'open','WhatsApp','review kandidat','kontak berubah'),
@@ -51,6 +62,14 @@ for p in sorted(base.rglob('*.kt')):
   for i,pat in patterns:
    m=re.search(pat,t)
    if not m:continue
+   if m[0]=='.complete(' and not re.search(r'(aiBrain|brain)\.complete',t):continue
    if i==2 and 'llm' in p.parts:i=1
    j+=1
-   emit('C%04d'%j,i,p.stem,m[0],'kandidat statis, validasi akhir belum terbukti','sebelum panggilan',rules[i][-1],p,sym,l)
+   dest,gate={
+    4:('Logcat / diagnostik','tanpa bukti filter isi menyeluruh'),
+    8:('engine TTS' if 'speak(' in t else 'layanan pengenal suara','kesiapan perangkat tidak membuktikan hak engine'),
+    9:('clipboard' if 'Clip' in t else 'Android Intent','cek komponen dan extras per penerima belum terbukti'),
+    1:('provider via '+p.stem,'S42 checkAttempt atau registry.start, cek ulang tujuan dinamis'),
+    2:('HTTPS '+p.stem,'S51 admit atau requireLive')
+   }[i]
+   emit('C%04d'%j,i,p.stem,dest,gate,'sebelum '+m[0],rules[i][-1],p,sym,l)

@@ -1,0 +1,12 @@
+case	channel	offers	takes	send	A	B	C	events_us
+clean	A/CHAT	1	1	true	1	1	1	return=52237,offer1=136318,take=145907,acktrue=146175,outcomeACCEPTED=147962,end=148986
+fast	A/CHAT	2	1	true	1	2	1	return=145,offer1=13506,writerB=15582,release=15602,txEnd=15627,ackfalse=15644,dispatcher=35865,outcomeCONFLICT=35920,return=40453,offer2=42106,take=42134,acktrue=42140,outcomeACCEPTED=42294,end=42653
+slow	A/CHAT	2	1	true	1	2	1	return=135,offer1=10356,writerB=10398,release=10404,txEnd=10415,ackfalse=10427,dispatcher=1675778,outcomeCONFLICT=1677943,return=1678595,offer2=1679319,take=1679579,acktrue=1679605,outcomeACCEPTED=1679808,end=1680347
+relevant	A/CHAT	1	0	false	2	1	1	return=175,offer1=319,writerA=484,release=497,txEnd=536,ackfalse=550,outcomeCONFLICT=649,return=742,end=849
+lost	A/CHAT	1	0	false	1	1	1	return=74,offer1=338,outcomeSTOP=450,end=526
+after	A/CHAT	1	1	false	1	1	1	return=160,offer1=287,take=303,ackfalse=309,outcomeSTOP=378,end=431
+H1	A/CHAT	2	1	false	1	2	1	return=88,offer1=203,writerB=229,release=235,txEnd=244,ackfalse=253,outcomeCONFLICT=381,return=466,offer2=10804,take=10870,acktrue=10877,dispatcher=1661123,end=1665389
+twice	A/CHAT	2	0	false	1	2	2	return=315,offer1=691,writerB=773,release=779,txEnd=817,ackfalse=831,outcomeCONFLICT=938,return=1074,offer2=1265,writerC=1286,release=1291,txEnd=1299,ackfalse=1325,outcomeCONFLICT=1417,end=1535
+second	A/CHAT	2	0	false	3	1	1	return=93,offer1=204,writerA=226,release=231,txEnd=239,ackfalse=248,outcomeCONFLICT=312,return=387,offer2=477,writerA=492,release=497,txEnd=556,ackfalse=567,outcomeCONFLICT=643,end=735
+unknown	A/CHAT	2	0	false	1	2	2	return=87,offer1=226,writerB=248,release=254,txEnd=263,ackfalse=272,outcomeCONFLICT=341,return=417,offer2=536,writerC=550,release=555,txEnd=562,ackfalse=570,outcomeCONFLICT=623,end=712
+failed	A/CHAT	1	0	false	1	2	1	return=80,offer1=178,writerB=210,release=216,txEnd=224,ackfalse=230,outcomeSTOP=284,end=348

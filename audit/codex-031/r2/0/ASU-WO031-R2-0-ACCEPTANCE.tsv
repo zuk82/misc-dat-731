@@ -1,0 +1,24 @@
+ID	status	bukti dan batas
+B01	PASS	remote.txt dan BASELINE
+B02	PASS	tree main 5dc38a3 dan diff seluruh non-audit kosong
+B03	PASS	lock.txt CP32, manifest SHA256 dan Git final
+B04	PASS	identity.py dan ci-id.txt, 3172 unik
+B05	PASS	legacy.tsv 28+18+16 dan gates.tsv 24
+B06	PASS	FAILURE-MATRIX K01–K32 rujukan 014-E
+B07	PASS	REPRODUCTION lima saksi dengan batas platform
+B08	PASS	clean, fast, active, noop-return, preclaim, R02, R08, R10, urlcontrol
+B09	PASS	H.tsv dan 84 observasi pembanding
+B10	PASS	perubahan A, B/C, prioritas Room dan unknown, batas komponen
+B11	PASS	ORACLE-DELTA dan race.jsonl
+B12	PASS	DELIVERY-CONTRACT, t0 sebelum dispatch
+B13	PASS	L, K dan enam status
+B14	PARTIAL	435 entri, target dinamis dan rantai tak langsung belum lengkap
+B15	PASS	verify.py 10 mutasi dengan manifest yang dikunci
+B16	PASS	bank.tsv 28 episode, 34 subtujuan
+B17	PASS	OWNER dan ENGINEERING, D14.tsv dan measure.py
+B18	PASS	MIGRATION-ROLLBACK desain saja
+B19	PASS	OWNER 20 jawaban
+B20	PASS	CP31–37 lihat REMOTE.tsv eksternal dan REPRODUCE.md
+AC01	PASS	identitas dan pembanding dibekukan
+AC02	PASS	lima keluarga dan dua hipotesis, bukan kelulusan V4
+AC03	PARTIAL	B14 terbuka, larang penutupan

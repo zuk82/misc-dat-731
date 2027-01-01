@@ -18,7 +18,7 @@ assert len(rows('bank.tsv'))==len(set(ids('bank.tsv')))==28
 assert sum(len(rows(x+'.tsv')) for x in ('events','ordered-events','reference','ordered'))==84
 if prefix+'ACCEPTANCE.tsv' in data:assert ids(prefix+'ACCEPTANCE.tsv')==series('B',20)+series('AC',3)
 matrix=prefix+'AUTHORITY-MATRIX.tsv'
-assert len(set(ids(matrix)))==len(rows(matrix))==430 and all(len(r)==17 for r in rows(matrix))
+assert len(set(ids(matrix)))==len(rows(matrix))==435 and all(len(r)==17 for r in rows(matrix))
 mutations=[]
 for n,b in [(prefix+'BASELINE.tsv',b'8b72'),('Boundary20.kt',b'1665'),('methods.tsv.gz',data['methods.tsv.gz'][:6]),(prefix+'ORACLE-DELTA.tsv',b'1665'),('suites.json',b'"tests": 11')]:
  assert b in data[n]
