@@ -1,4 +1,4 @@
-# CP32 · WO-031-R2-0
-Uji SearchHandoff dan antarmuka
+# CP33 · WO-031-R2-0
+Rekonsiliasi transport dan klik B
 
-Risiko terbuka — 3172 ID unik sesuai 324 suite, XML CI individual tidak diterbitkan, Maven API33 429. AC01/02/03 PARTIAL/OPEN/OPEN. Tetap di R2-0.
+Risiko terbuka — JVM +1675 ms, UI 4 kasus, dua pasangan JVM, partial tidak valid, detail attempts.md. AC01/02/03 PARTIAL/PARTIAL/OPEN. Tetap di R2-0.
