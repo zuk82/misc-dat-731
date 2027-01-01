@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import com.example.asu.llm.TurnModality
+
 import androidx.room.withTransaction
 import com.example.asu.chat.SearchHandoff.Outcome
 import com.example.asu.planner.SearchObligations
@@ -2059,6 +2061,14 @@ class AsuChatOrchestrator(
         val identity = scope ?: prefs.recoveryScope()
         val entryTicket = ExecutionControl.ticket(context)
         val entryGeneration = AuthorizationGeneration.snapshot()
+        TurnModality.localReply(text)?.let { answer ->
+            val delivery = LocalDelivery(window, listener) {
+                identity == prefs.recoveryScope() && ExecutionControl.valid(context, entryTicket) &&
+                    entryGeneration == AuthorizationGeneration.snapshot()
+            }
+            if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, answer)
+            return
+        }
         val choice = draftChoice.begin(text,scope,entryTicket,entryGeneration)
         if (choice.reply) {
             fun validChoice() = draftChoice.current(choice) && scope == prefs.currentChatHistoryScope() &&
@@ -2078,14 +2088,6 @@ class AsuChatOrchestrator(
             val parts = frame.graph.joinToString(" ") { "Bagian ${it.id} ditahan." }
             val message = "$reason. " + parts.ifEmpty { "Permintaan ditahan." }
             if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, message)
-        }
-        // A preview cannot install durable provider choices, enter a planner
-        // or become eligible history, even when its body has no executable node.
-        ConversationClauses.previewFrame(text)?.let {
-            val reason = if (GoalFrame.planningPrefix(text.trimStart()) != null)
-                "Pratinjau rencana. Belum dijalankan" else "Pratinjau saja"
-            hold(it, reason)
-            return
         }
         if (StrategyBook.matches(text)) {
             val ticket = ExecutionControl.ticket(context)

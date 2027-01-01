@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import com.example.asu.llm.TurnModality
+
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
@@ -689,7 +691,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         val admission = MessageBinding()
         val appCtx = context?.applicationContext ?: requireContext().applicationContext
         etMessage.setText("")
-        if (text.trimStart().startsWith("/memori", true) || text.trim().equals("/baterai", true)) {
+        val readOnly = TurnModality.localReply(text) != null
+        if (!readOnly && (text.trimStart().startsWith("/memori", true) || text.trim().equals("/baterai", true))) {
             localJob?.cancel()
             localDialog?.dismiss()
             localJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -710,7 +713,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         consultingLocally = true
         activeAiJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
-                consultingLocally = !draftController.isPreview(text) &&
+                consultingLocally = readOnly || !draftController.isPreview(text) &&
                     withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
                 if (!admission.current() || !readyForResult() || !isAdded || view == null) return@launch
                 if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return@launch

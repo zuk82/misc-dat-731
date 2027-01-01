@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import com.example.asu.llm.TurnModality
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -329,7 +331,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         dismissModeActivation()
         findViewById<EditText>(R.id.etMessage).setText("")
         activeAiJob = lifecycleScope.launch {
-            if (RecoveryTurn.parse(text) == null &&
+            if (TurnModality.localReply(text) == null && RecoveryTurn.parse(text) == null &&
                 draftController.handle(text, this@ChatActivity, this@ChatActivity)) return@launch
             orchestrator.handleMessage(text, applicationContext, this@ChatActivity)
         }
