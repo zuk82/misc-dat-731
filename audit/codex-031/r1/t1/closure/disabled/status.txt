@@ -1,0 +1,16 @@
+a3a258fb83dd4a7ba41ac7978d7461d8499a1924f257c76015be88fbe5c027e3  app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
+0a596d7814774af74ec69bd749f6612fcabef3925201f17210502b0fc48ce806  app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt
+STATUS 1 0 0
+DISABLED31 extra=4 held=4 history=0 afterResume=6
+DISABLED31 mixed=held ambiguous=held planner=0 model=0 web=0
+R4 recheck, original 55/56 kept in attempt/
+STATUS 56 0 0
+56 traces, 56 complete
+rollback 56 channel mismatches 0
+STATUS 3 0 0
+FENCE30|beforeAwait|attempts=1|leaks=0
+FENCE30|twoHelpers|nested,commit,rollback,autocommit|cancelled=1|notified=1
+FENCE30|before|signal=false|stale=0|fresh=1
+FENCE30|nested|signal=false|stale=0|fresh=1
+FENCE30|after|signal=false|stale=0|fresh=1
+FENCE30|inspect|signal=false|stale=0|fresh=1

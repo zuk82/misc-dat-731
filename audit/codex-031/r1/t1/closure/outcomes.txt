@@ -1,0 +1,73 @@
+reg 324 3172 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+isolated 3 10 ee36a95fd51cd4994cc4263ef45ce082d8d1104a64b776ae20af8f6c1fcc2b96
+target 8 85 7a853c38ed2c2df98653a970e3b275fd46148033475fe463ca889cf601a5ff84
+id	split	category	status	turns	accepted	questions	model	adapter	web	effects
+01a	dev	full	PASS	1	[1, 2]	0	1	1	1	0
+01b	dev	full	PASS	1	[1, 2]	0	1	1	1	0
+02a	dev	partial	PASS	1	[1]	0	1	0	0	0
+02b	dev	partial	PASS	1	[2]	0	1	0	0	0
+03a	dev	partial	PASS	1	[1]	0	1	1	1	0
+03b	dev	partial	PASS	1	[2]	0	1	1	1	0
+04a	dev	full	PASS	1	[1, 2, 3]	0	1	1	1	0
+04b	dev	full	PASS	1	[1, 2, 3]	0	1	1	1	0
+05a	dev	full	PASS	1	[1, 2]	0	1	1	1	0
+05b	dev	full	PASS	1	[1, 2]	0	1	1	1	0
+06a	dev	full	PASS	1	[1, 2, 3]	0	0	0	0	0
+06b	dev	full	PASS	1	[1, 2, 3]	0	0	0	0	0
+07a	dev	full	PASS	1	[1, 2]	0	0	0	0	0
+07b	dev	full	PASS	1	[1, 2]	0	0	0	0	0
+08a	dev	full	PASS	1	[1, 2]	0	0	0	0	0
+08b	dev	full	PASS	1	[1, 2]	0	0	0	0	0
+09a	dev	partial	PASS	1	[1]	0	0	0	0	0
+09b	dev	partial	PASS	1	[2]	0	0	0	0	0
+10a	reserve	full	PASS	1	[1, 2]	0	1	1	1	0
+10b	reserve	full	PASS	1	[1, 2]	0	1	1	1	0
+11a	reserve	full	PASS	1	[1, 2]	0	1	1	1	0
+11b	reserve	partial	PASS	1	[2]	0	0	0	0	0
+12a	reserve	full	PASS	1	[1, 2, 3]	0	0	0	0	0
+12b	reserve	clarify	PASS	1	[1, 2]	1	0	0	0	0
+A0	control	clarify	PASS	2	[1, 2]	1	0	0	0	0
+A1	control	clarify	PASS	2	[1, 2]	1	0	0	0	0
+A2	control	clarify	PASS	2	[1, 2]	1	0	0	0	0
+A3	control	clarify	PASS	3	[1, 2]	1	0	0	0	0
+A4	control	clarify	PASS	2	[1, 2]	1	0	0	0	0
+Ba	control	partial	PASS	1	[1]	0	0	0	0	0
+Bb	control	partial	PASS	1	[2]	0	0	0	0	0
+D	control	partial	PASS	1	[1]	0	1	1	1	0
+E1	control	full	PASS	1	[1, 2]	0	1	1	1	0
+E2	control	partial	PASS	1	[1]	0	1	1	1	0
+E3	control	clarify	PASS	1	[1, 2]	1	0	0	0	0
+E4	control	full	PASS	1	[1, 2]	0	0	0	0	0
+G	control	held	PASS	1	[]	0	0	0	0	0
+H	control	full	PASS	1	[1, 2]	0	1	1	1	0
+J	control	full	PASS	1	[1]	0	0	0	0	0
+K	control	held	PASS	1	[]	0	0	0	0	0
+L	control	partial	PASS	1	[1]	0	0	0	0	0
+M	control	held	PASS	1	[]	0	0	0	0	0
+N	control	full	PASS	1	[1, 2]	0	0	0	0	0
+O	control	held	PASS	1	[]	0	0	0	0	0
+P	control	held	PASS	1	[]	0	0	0	0	0
+Q	control	full	PASS	1	[1, 2]	0	0	0	0	0
+R	control	full	PASS	1	[1, 2, 3]	0	0	0	0	0
+S	control	full	PASS	1	[1]	0	1	1	1	0
+Ta	control	partial	PASS	1	[1, 2]	0	0	0	0	0
+Tb	control	partial	PASS	1	[2, 3]	0	0	0	0	0
+U	control	held	PASS	1	[]	0	0	0	0	0
+Xambiguous	control	full	PASS	1	[1, 2, 3]	0	1	1	1	0
+Xfallback	control	full	PASS	1	[1, 2, 3]	0	2	1	1	0
+Xlate	control	partial	PASS	1	[1, 2]	0	1	1	1	0
+Xlimited	control	full	PASS	1	[1, 2, 3]	0	1	1	1	0
+Xmissing	control	partial	PASS	1	[1, 2]	0	0	0	0	0
+Xprecancel	control	partial	PASS	1	[1, 2]	0	0	0	0	0
+Xprerevoke	control	partial	PASS	1	[1, 2]	0	0	0	0	0
+Xprerotate	control	partial	PASS	1	[1, 2]	0	0	0	0	0
+Xprestop	control	partial	PASS	1	[1, 2]	0	0	0	0	0
+Xrefuse	control	partial	PASS	1	[1, 2]	0	1	1	1	0
+Xtakecancel	control	partial	PASS	1	[1, 2]	0	1	1	1	0
+Xtakerevoke	control	partial	PASS	1	[1, 2]	0	1	1	1	0
+Xtakerotate	control	partial	PASS	1	[1, 2]	0	1	1	1	0
+Xtakestop	control	partial	PASS	1	[1, 2]	0	1	1	1	0
+Xuncertain	control	partial	PASS	1	[1, 2]	0	1	1	0	0
+Xunsafe	control	partial	PASS	1	[1, 2]	0	1	1	1	0
+Xwrong	control	partial	PASS	1	[1, 2]	0	1	0	0	0
+Z	control	held	PASS	1	[]	0	0	0	0	0
