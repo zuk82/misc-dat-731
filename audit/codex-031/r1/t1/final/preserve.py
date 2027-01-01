@@ -6,7 +6,7 @@ import check
 assert __debug__
 f=Path(__file__).resolve().parent
 old=check.collect([f.parent/'closure/reg/CH31.jsonl.gz'])
-new=check.collect([f/'target/CH31.jsonl.gz'])
+new=check.collect([f/'v4/target/CH31.jsonl.gz'])
 assert old.keys()==new.keys()==check.oracle.keys() and len(new)==69
 fields='id split category status turns accepted questions model adapter web effects'.split()
 print(*fields,'delta',sep='\t')
