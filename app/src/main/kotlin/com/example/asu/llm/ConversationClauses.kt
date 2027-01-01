@@ -127,9 +127,14 @@ internal object ConversationClauses {
                 search != null -> {
                     val value = part.drop(search.value.length)
                     val denied = search.groupValues[1].isNotEmpty()
-                    if (!denied && (guard.containsMatchIn(value) || unsafeQuery.containsMatchIn(value) ||
-                        !query.matches(value))) hold = true
-                    Task(Op.WEB,value,denied=denied)
+                    // Conditions can govern the whole instruction. A malformed
+                    // query alone cannot veto an independent, literal calculation.
+                    val guarded = guard.containsMatchIn(value)
+                    if (!denied && guarded) hold = true
+                    val isolated = !denied && !guarded && (!query.matches(value) ||
+                        unsafeQuery.containsMatchIn(value) || !OnlineProjection.publicTurn("Cari $value"))
+                    if (isolated) Task(Op.WEB,missing="kueri publik")
+                    else Task(Op.WEB,value,denied=denied)
                 }
                 label != null -> {
                     val value = part.drop(label.value.length)
@@ -189,6 +194,8 @@ internal object ConversationClauses {
         if (!hasWeb && (original.tasks.any { it.op !in setOf(Op.CALC, Op.NOTE, Op.OTHER) } ||
             original.methods.any { it.choice == MethodScope.Choice.PRIVACY })) return null
         if (tasks.any { it.op == Op.OTHER } && !hold && !hasWeb) return null
+        if (tasks.any { it.op == Op.WEB && it.missing=="kueri publik" } &&
+            (tasks.size != 2 || tasks.count { it.op == Op.CALC } != 1)) hold = true
         if (tasks.count { it.op == Op.WEB } > 1 || tasks.any { it.op == Op.OTHER }) hold = true
         return original.copy(tasks=tasks,spans=spans,planOnly=hold || plan)
     }
@@ -206,13 +213,15 @@ internal object ArithmeticClause {
 
     fun parse(line: String, conversational: Boolean = false, elided: Boolean = false): Task? {
         if (!conversational && ('.' in line || ',' in line)) return null
+        val amount = conversational && line.endsWith(" rupiah")
+        val body = if (amount) line.removeSuffix(" rupiah") else line
         val text = if (elided && line.firstOrNull()?.let { it.isDigit() || it == '-' } == true)
-            "hitung $line" else line
+            "hitung $body" else body
         val values = sum.matchEntire(text)?.let { listOf(it.groupValues[1],"+",it.groupValues[2]) }
             ?: expression.matchEntire(text)?.groupValues?.drop(1) ?: return null
         val a = numeric(values[0]) ?: return null
         val op = values[1]
         val b = numeric(values[2]) ?: return null
-        return Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b".replace(',','.'))
+        return Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b".replace(',','.'),qualifier=if (amount) "rupiah" else "")
     }
 }

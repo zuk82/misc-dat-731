@@ -244,6 +244,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 // all local prerequisites for the managed search are satisfied.
                 task.op == Op.WEB && task.missing == "izin ekspor" ->
                     held("Boleh mengirim hasil hitungan ke mesin pencari?",Hold.CONSTRAINT)
+                task.op == Op.WEB && task.missing.isNotEmpty() ->
+                    held("Kueri web ditahan. Topik publik apa yang boleh dicari?",Hold.MISSING)
                 task.op == Op.WEB -> Outcome(State.HELD,"",searchReady=true)
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")
@@ -253,7 +255,9 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                     held("Efek sebelumnya belum aman diulang. Periksa hasilnya.",Hold.DUPLICATE)
                 task.op == Op.CALC -> {
                     trace(entry,id,Phase.ADAPTER)
-                    calculate(task.value)
+                    val result = calculate(task.value)
+                    if (task.qualifier == "rupiah" && result.state == State.VERIFIED)
+                        result.copy(text=result.text + " rupiah") else result
                 }
                 task.op == Op.NOTE -> {
                     trace(entry,id,Phase.ADAPTER)

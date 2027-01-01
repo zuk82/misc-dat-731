@@ -100,7 +100,7 @@ class AiBrain(
         authorized(GoalFrame.parse(prompt)))
 
     private fun stream(prompt: String, systemInstruction: String?, forceJson: Boolean, meter: ProviderMeter,
-                       requiredProvider: String?, turn: RemoteTurn, retryRateLimit: Boolean = true): Flow<String> {
+                       requiredProvider: String?, turn: RemoteTurn): Flow<String> {
         if (turn.providers.isEmpty() || !turn.current()) return flow { throw LlmException("Pengiriman dibatasi.") }
         val owner = prefs.recoveryScope()
         val revision = prefs.remoteRevision
@@ -216,18 +216,18 @@ class AiBrain(
     /** Observations and search snippets cannot revise the user's original selection. */
     internal suspend fun thinkForGoal(goal: String, prompt: String, systemInstruction: String,
                                       current: () -> Boolean = { true }): String {
-        if (!PayloadScope.of(goal).documents && prompt != goal)
-            throw LlmException("Dokumen dibatasi. Tidak mengirim konteks tambahan.")
         val original = GoalFrame.parse(goal)
+        if (prompt != goal || !OnlineProjection.active(original))
+            throw LlmException("Konteks tambahan tidak memiliki izin ekspor.")
         val turn = authorized(original.restrictedBy(GoalFrame.parse(prompt)),current)
         if (turn.providers.isEmpty() || !turn.current()) throw LlmException("Tujuan ini dibatasi ke perangkat.")
         return complete(turn,prompt,systemInstruction,false,ProviderMeter())
     }
 
     internal suspend fun complete(turn: RemoteTurn, prompt: String, system: String?, json: Boolean,
-                                  meter: ProviderMeter, retryRateLimit: Boolean = true): String {
+                                  meter: ProviderMeter): String {
         val answer = StringBuilder()
-        stream(prompt,system,json,meter,null,turn,retryRateLimit).collect { answer.append(it) }
+        stream(prompt,system,json,meter,null,turn).collect { answer.append(it) }
         if (!turn.current()) throw LlmException("Izin atau sesi berubah.")
         return answer.toString()
     }

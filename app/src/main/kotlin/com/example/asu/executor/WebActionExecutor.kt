@@ -41,7 +41,9 @@ internal class WebActionExecutor(
         val ticket = ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.WEB_OPEN, safeUrl, true)?.let { return it }
         return try {
-            val live = { ExecutionControl.valid(context, ticket) }
+            val window = com.example.asu.core.DeliveryAuthority.window()
+            val original = consent.get()
+            val live = { window?.current() == true && ExecutionControl.valid(context, ticket) && original?.invoke() != false }
             check(live()) { "Permintaan web ditahan." }
             val page = readPage?.invoke(safeUrl) ?: WebPageReader.read(safeUrl, admit = live)
             check(live()) { "Hasil web dibuang karena sesi berubah." }
@@ -85,7 +87,8 @@ internal class WebActionExecutor(
         val ticket = ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.WEB_SEARCH, safeQuery, false)?.let { return it.copy(failureSignal = FailureSignal.EXPORT_DENIED) }
         val original = consent.get()
-        val live = { ExecutionControl.valid(context, ticket) && original?.invoke() != false }
+        val window = com.example.asu.core.DeliveryAuthority.window()
+        val live = { window?.current() == true && ExecutionControl.valid(context, ticket) && original?.invoke() != false }
         // An expired ticket proves nothing about an invocation already in flight.
         // Suppress both results and exception details on every revocation path.
         var revoked = FailureSignal.EXPORT_DENIED

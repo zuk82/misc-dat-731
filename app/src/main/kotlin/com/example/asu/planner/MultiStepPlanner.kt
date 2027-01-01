@@ -30,7 +30,6 @@ import com.example.asu.observe.MusicPlaybackBaselineStore
 import com.example.asu.observe.MusicPlaybackTargetStore
 import com.example.asu.executor.MusicPlayerTargetResolver
 import com.example.asu.termux.TermuxJobEntity
-import com.example.asu.llm.AiBrain
 import com.example.asu.core.ActiveMemoryContext
 import com.example.asu.core.DVerifiedExperienceRequest
 import com.example.asu.policy.AttestationAuthority
@@ -504,7 +503,6 @@ class MultiStepPlanner(
             completedSteps = 0, totalSteps = currentTask.parseSteps().size, checkpoint = currentTask.checkpoint
         ))
 
-        val aiBrain = AiBrain(UserPrefs(context))
 
         val steps = validatedSteps.toMutableList()
         val totalSteps = steps.size
@@ -1189,34 +1187,9 @@ class MultiStepPlanner(
                 result.failureSignal==FailureSignal.MISSING_LABEL && !safety.pending) {
                 val visibleTexts = actionExecutor.getCurrentScreenTexts()
                 if (visibleTexts.isNotEmpty()) {
-                    val replanPrompt = DynamicReplanner.buildPrompt(
-                        goal = currentTask.userGoal,
-                        step = step,
-                        failureMessage = result.message,
-                        visibleTexts = visibleTexts
-                    )
-                    val local = DynamicReplanner.localAlternativeTarget(step.target,visibleTexts)
-                    // Reserve before a dynamic model call too. A new label must still
-                    // pass the screen, intent, owner and attempt guards.
-                    val debit = if (local==null) RecoveryPolicy.debitNavigation(currentTask,
-                        step.copy(failureSignal=result.failureSignal)) else null
-                    val modelAlternativeTarget = if (debit==null) null else try {
-                        currentTask = debit
-                        checkpoint(currentTask)
-                        verifyOwner()
-                        val suggestion = aiBrain.thinkForGoal(currentTask.userGoal, replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION) {
-                            !stale() && shouldStopBeforeNextStep?.invoke() != true
-                        }
-                        DynamicReplanner.parseAlternativeTarget(suggestion, step.target, visibleTexts)
-                    } catch (lost: LostCheckpoint) {
-                        throw lost
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Dynamic replanning AI tidak tersedia; mencoba pemetaan label lokal yang konservatif", e)
-                        null
-                    }
-                    val alternativeTarget = local ?: modelAlternativeTarget
+                    // The foreground labels and failure text have no export grant.
+                    // Preserve the verified, bounded local navigation alternative.
+                    val alternativeTarget = DynamicReplanner.localAlternativeTarget(step.target,visibleTexts)
 
                     if (alternativeTarget != null && !GoalCoveragePolicy.isSendControl(alternativeTarget) &&
                         eligible() && !stale() && !stopRequested(shouldStopBeforeNextStep) &&

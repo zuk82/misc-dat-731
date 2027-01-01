@@ -22,7 +22,16 @@ data class WebPageContent(val title: String, val url: String, val text: String)
  */
 object WebPageReader {
     private const val MAX_BYTES = 512 * 1024
-    private const val MAX_REDIRECTS = 3
+    private const val MAX_REDIRECTS = 1
+
+    // Compare the destination before validation can perform a DNS lookup.
+    internal fun sameDestination(original: String, target: String) = runCatching {
+        val first = URI(original)
+        val next = URI(target)
+        first.scheme.equals("https",true) && next.scheme.equals("https",true) &&
+            first.host != null && first.host.equals(next.host,true) && first.port == next.port &&
+            first.rawUserInfo == null && next.rawUserInfo == null
+    }.getOrDefault(false)
     private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
     private val privateSuffixes = listOf(".localhost", ".local", ".internal")
     private val titleRegex = Regex("""(?is)<title\b[^>]*>(.*?)</title\s*>""")
@@ -68,6 +77,7 @@ object WebPageReader {
                     val target = try { URI(current).resolve(location).toString() }
                         catch (_: Exception) { throw IllegalArgumentException("Alamat redirect tidak valid.") }
                     requireLive()
+                    check(sameDestination(current, target)) { "Tujuan baru memerlukan izin tersendiri." }
                     current = validatePublicHttpsUrl(target)
                         ?: throw IllegalArgumentException("Redirect ke URL non-HTTPS atau host nonpublik ditolak.")
                     return@use
