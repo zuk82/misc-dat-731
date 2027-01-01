@@ -233,7 +233,19 @@ new31.update("app\tcom.example.asu.chat.Conversation31Test\t"+m for m in (
     "oneQueryTwoLinksAndResume","profileCannotInheritChoice","singleUseChoice",
     "revokeBetweenRecipients","unsolicitedPlanIsNotAuthority","ambiguousMethodAndOrder",
     "webAndCalculationChoice","orderedSourceAndUnmappedMethod"))
-prior86 = [entry for entry in identities if entry not in new31]
+# R2-1 adds an independent identity gate. All earlier digests remain fixed.
+r21 = Path("audit/codex-031/r2/1/R21-tests.tsv").read_bytes()
+if hashlib.sha256(r21).hexdigest() != "61e51920f20205518eb5bda8716f9b12a8f710d70a03c5954cfaaf6a4e02c717":
+    raise SystemExit("R2-1 plan changed")
+new_r21 = set(r21.decode().splitlines())
+prior89 = [entry for entry in identities if entry not in new_r21]
+digest89 = hashlib.sha256("\n".join(sorted(prior89)).encode()).hexdigest()
+if len(new_r21) != 21 or any(identities.count(case) != 1 for case in new_r21):
+    raise SystemExit("Missing or duplicated R2-1 tests")
+if len(prior89) != 3172 or digest89 != "72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e":
+    raise SystemExit("CI89 identities changed " + digest89)
+print("JUNIT CI89",len(prior89),digest89,"R21",len(new_r21))
+prior86 = [entry for entry in prior89 if entry not in new31]
 digest86 = hashlib.sha256("\n".join(sorted(prior86)).encode()).hexdigest()
 if any(identities.count(case)!=1 for case in new31) or len(prior86)!=3161 or digest86!="7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de":
     raise SystemExit("WO31 controls or CI86 identities changed "+digest86)
