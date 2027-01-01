@@ -1,0 +1,9 @@
+PASS boot API 34 and package manager
+PASS private network namespace
+PASS clean install pair
+PASS live instrumentation
+PASS restart instrumentation
+PASS 3 distinct PIDs, UID 10141
+PASS IPC31 live codes and PIDs
+PASS force-stop order and same boot
+PASS stale ticket rejected in new process

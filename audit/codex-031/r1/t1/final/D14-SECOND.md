@@ -1,0 +1,5 @@
+# Dua kegagalan seri 909887b
+
+Dibanding 2831849, p95 akhir cold-worker-project 131756 µs melebihi 97099,2 dan hot-main-project 135683 melebihi 133616,4. Awal 20/20, akhir 18/20, hold lama 4 kelompok berbeda keluaran. Kontrol setara 4/4. Simpan pula warmup-worker-project awal 58600 di atas 56896. Pengurangan 1800 operasi berkas dan 360 validasi dari putaran pertama belum menyelesaikan latensi.
+
+Hipotesis yang dapat diuji pada jalur project adalah alokasi berulang saat memformat 32 byte identitas MandateEvidence dalam pemeriksaan bukti pencarian. Profil scratch 12 kasus pertama project, CPU dan alokasi thread, urutan selang-seling, hasil lama yang dipakai. Uji semua nilai byte, deret kosong dan seluruh hasil yang dilalui. Bila biaya terbukti tinggi dan identik, hanya gunakan representasi heksadesimal pustaka standar Kotlin. Input UTF-8, SHA-256, jumlah pemeriksaan dan pemeriksaan otorisasi tetap. Setelah itu satu seri resmi dan satu kontrol setara, aturan PROTOCOL.md tetap, hitung ulang semua biaya dan kesetaraan hasil dengan 909887b. Simpan semua kegagalan.

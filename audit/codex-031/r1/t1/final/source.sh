@@ -1,17 +1,22 @@
 #!/bin/bash
 set -euo pipefail
 f=$(cd "$(dirname "$0")" && pwd)
-c=$(head -1 "$f/CANDIDATE.txt")
+first=$(head -1 "$f/CANDIDATE.txt")
+c=$(head -1 "$f/CANDIDATE2.txt")
 pre=4690d9d31e258899bb0ea80e9c436b7df784b00b
 old=5deb91bc71b66ff6056097655e0f70b7eaa7f4f3
 test "$(git branch --show-current)" = codex/asu-takeover-001 || test "$(git rev-parse --abbrev-ref HEAD)" = HEAD
 for src in edcd4fc 2831849 "$old" "$pre" 5f1f66b c1c9bf4 878b3b9 ba44968 "$c"; do
     git merge-base --is-ancestor "$src" HEAD
 done
-git rev-parse "$c" "$c:app/src/main" "$c:app/src/test" "$c:.github/workflows" "$c:discovery"|cmp - "$f/CANDIDATE.txt"
+for name in CANDIDATE CANDIDATE2; do
+  id=$(head -1 "$f/$name.txt")
+  git rev-parse "$id" "$id:app/src/main" "$id:app/src/test" "$id:.github/workflows" "$id:discovery"|cmp - "$f/$name.txt"
+done
 git diff --exit-code "$old" "$pre" -- app discovery tools gradle .github '*.gradle.kts'
 git diff --exit-code "$c" -- app discovery tools gradle .github '*.gradle.kts' gradlew gradle.properties testboard secondboard thirdboard
-git diff --exit-code ba44968 "$c" -- app/src/main
+git diff --exit-code ba44968 "$first" -- app/src/main
+git diff --exit-code "$first" "$c" -- app/src/test
 (cd audit/codex-031/r1; sha256sum --quiet -c FREEZE.sha256; python3 -B bank.py roster |cmp - blind/roster.tsv)
 sha256sum --quiet -c "$f/R4-corrected.sha256"
 while read -r digest file;do

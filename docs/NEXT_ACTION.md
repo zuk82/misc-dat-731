@@ -1,6 +1,8 @@
 # NEXT_ACTION — aSu INT005A public snapshot
 
-[WO-031-R1 · Estafet dan gerbang T1](../audit/codex-031/r1/NEXT_ACTION.md) · CI HOLD · Draft #1
+[WO-031-R1-T1-FINAL · Estafet aktif](../audit/codex-031/r1/t1/final/NEXT_ACTION.md) · CI manual sesuai mandat FINAL · PR #1 Draft · T2 dan WO-032 HOLD · ACC-01 OFF
+
+[WO-031-R1 · Riwayat sebelum FINAL](../audit/codex-031/r1/NEXT_ACTION.md) · CI HOLD · Draft #1
 
 [WO-031 · Titik lanjut](../audit/codex-031/NEXT_ACTION.md) · [Laporan dan 18 kriteria](../audit/codex-031/ASU-WO031-Engineering.md) · READY_FOR_INDEPENDENT_AUDIT_LOCAL · CI NOT_EXECUTED
 

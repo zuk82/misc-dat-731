@@ -2,12 +2,13 @@
 from pathlib import Path
 import sys,collections,gzip,json
 assert __debug__
-f=Path(__file__).resolve().parent
-sys.path.insert(0,str(f.parents[1]))
+root=Path(__file__).resolve().parent
+f=root/sys.argv[1] if len(sys.argv)>1 else root
+sys.path.insert(0,str(root.parents[1]))
 import score,pair
 names=['entry','mainFiles','fileOps','mainSql','reads','writes','validation','model','modelBytes','adapter','web','tts','effect','historyRows','eligible','chatBytes','strict']
 print('arm','set','N',*names,sep='\t')
-for side,path in [('C',f.parent/'d14/official/t1.jsonl.gz'),('A',f/'official/base.jsonl.gz'),('F',f/'official/t1.jsonl.gz')]:
+for side,path in [('C',root.parent/'d14/official/t1.jsonl.gz'),('A',f/'official/base.jsonl.gz'),('F',f/'official/t1.jsonl.gz')]:
     rows=score.load(path,score.cost)
     groups=collections.defaultdict(list)
     for r in rows:
