@@ -4,3 +4,5 @@ ZIP lama melebihi batas transfer 32 MiB. package.py build pada checkout bersih 4
 ba44968228b75bbb0903f3753a133f9d5075991f mengisolasi permintaan pratinjau sebelum mandat, tidak menjalankan graph, mengikat dua take lokal ke sesi, tiket dan generasi, serta menahan hitungan tanpa rute. Pembekuan c1c9bf4 mendahului edit.
 
 Fixture R4 historis tetap terikat FIXTURE.sha256 pada 4690d9d. Hash fixture baru di R4-corrected.sha256. Worker pemilik diperiksa saat restore, dengan CoroutineName untuk kedua penerus. Pemasangan sebelum penolakan kini dapat melepas writer saat suspensi. Tidak ada perubahan tenggat, hasil harapan, metode, WriterFence atau score.py. schedule-fixed.sh menerapkan pengamat jadwal sama pada predikat baru.
+
+Batas lanjutan di 9a4c478 memberi 4/12, termasuk dua ekspor pada tanda baca setelah permohonan dan rencana untuk pencarian. Hasil awal di after/bounds.tsv. Kandidat kedua memakai arahan di awal klausa di luar kutipan, pola rencana lama hanya di depan perintah pilot, dan prasyarat MISSING untuk pembentukan pilihan draf. Tidak ada penambahan kemampuan eksekusi. Syarat baru tidak menghapus satu pun pemeriksaan bagi pilihan yang mungkin diterbitkan.

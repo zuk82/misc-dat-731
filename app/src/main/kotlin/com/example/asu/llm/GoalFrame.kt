@@ -124,10 +124,11 @@ internal data class GoalFrame(
     val exportable get() = providers == TurnPolicy.providers && payload.history &&
         payload.memory && payload.documents && !payload.local && payload.fallback
     val localPlan get() = tasks.isNotEmpty()
-    val explicitPlan get() = planOnly && GoalClauses.planning.containsMatchIn(objective.trimStart())
     companion object {
         private val physical = Regex("""(?:cuci|bersihkan|lipat|jemur|setrika|susun|sapu|pel|siram|rapikan|potong|angkat) (?:baju|pakaian|celana|handuk|kain|selimut|seprai|sprei|piring|gelas|sendok|meja|kursi|lantai|halaman|tanaman|bunga|rumput|sayur|buah|buku)(?: (?:bersih|kotor|kering|basah|dapur|taman))?""")
         private val independentReads = setOf(Op.CALC, Op.POWER, Op.STORAGE, Op.MEDIA_LEVEL)
+        fun planningPrefix(text: String) = GoalClauses.planning.find(text)?.value?.length
+
         fun parse(text: String): GoalFrame {
             val scope = PayloadScope.of(text)
             val spans = mutableListOf<IntRange>()

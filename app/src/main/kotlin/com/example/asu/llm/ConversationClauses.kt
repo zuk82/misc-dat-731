@@ -14,22 +14,41 @@ internal object ConversationClauses {
     private val web = Regex("""(?i)^(jangan\s+)?cari(?:kan)?\s+(?:di|lewat|melalui|via)\s+web\s+""")
     private val note = Regex("""(?i)^cat[ae]t(?:kan|in)?\s+""")
     private val privacy = Regex("""(?i)(?:lokal (?:saja|aja)|hanya lokal|tanpa (?:riwayat|memori|konteks|internet|akses daring)|jangan (?:pakai|gunakan) internet)""")
-    private val preview = Regex("""(?i)^(?:pratinjau(?: saja)?|rencana saja)$""")
+    private const val PREVIEW = """(?:pratinjau(?:\s+saja)?|rencana\s+saja)"""
+    private val preview = Regex("""(?i)^$PREVIEW$""")
     private val guard = Regex("""(?i)\b(?:wajib|jika|bila|kalau|kalo|hanya|sesuai|kecuali|asal(?:kan)?|sebelum|sesudah|setelah|lewat|via|aturan|pakai|gunakan|harus|tanpa|jangan|dilarang|bergantung|syarat|selama|ketika|dengan|koreksi|ralat|bukan|janganlah|tidak|atau|tapi|sambil|namun)\b""")
     private val unsafeQuery = Regex("""(?i)\b(?:hitung\w*|cat[ae]t\w*|buka|cari\w*|kirim\w*|hapus\w*|salin|tulis|simpan|terbitkan|jalankan|pasang|unduh|nyalakan|telepon|setel|ubah|atur|cek|baca|terus|sekalian|hasil\w*|riwayat|kontak|sandi|rahasia|memori|draf|data saya|ini|tadi|itu|saja|berdasarkan|jika|tergantung|apabila)\b""")
     private val price = Regex("""(?i)hitung(?:kan)?\s+(?:\d{1,9}|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+kali\s+harga (?:itu|tersebut)""")
     private val query = Regex("""[\p{L}\p{N} ]{1,100}""")
     private val spaces = Regex("""\s+""")
 
-    // An explicit direction to preview applies to the turn even if its body is
-    // incomplete or outside the executable grammar. Never scan inside literals.
-    private val previewStart = Regex("""(?i)^\s*(?:(?:tolong|mohon|coba)\s+)?(?:pratinjau(?:\s+saja)?|rencana\s+saja)\b[\s:;,.!]*""")
+    // Turn-level restriction. A partial or unparseable preview is still local.
+    private val salutation = Regex("""(?i)^\s*(?:(?:tolong|mohon|coba)\b[\s:;,.!]*)?""")
+    private val directive = Regex("""(?i)^${PREVIEW}\b[\s:;,.!]*""")
+    private val laterDirective = Regex("""(?i)(?:[,;.!\n]|\b(?:dan|serta|lalu)\b)\s*${PREVIEW}\b""")
     private val calculation = Regex("""(?i)\b(?:hitung\p{L}*|berapa)\s+-?\d""")
 
-    fun requestsPreview(text: String) = previewStart.containsMatchIn(text)
+    private fun previewOffset(text: String): Int? {
+        val offset = salutation.find(text)?.value?.length ?: 0
+        val instruction = text.substring(offset)
+        directive.find(instruction)?.let { return offset + it.value.length }
+        // Reuse the existing planning grammar only for a command in this pilot.
+        GoalFrame.planningPrefix(instruction)?.let { n ->
+            if (command.matchAt(instruction, n) != null) return offset + n
+        }
+        if (!laterDirective.containsMatchIn(text)) return null
+        val quotes = QuotedContent.segments(text)
+        return 0.takeIf {
+            laterDirective.findAll(text).any { match ->
+                quotes.none { match.range.first in it.start..it.end }
+            }
+        }
+    }
+
+    fun requestsPreview(text: String) = previewOffset(text) != null
 
     fun previewFrame(text: String): GoalFrame? {
-        val start = previewStart.find(text)?.range?.last?.plus(1) ?: return null
+        val start = previewOffset(text) ?: return null
         val body = text.substring(start)
         val original = GoalFrame.parse(body)
         val frame = parse(original) ?: original

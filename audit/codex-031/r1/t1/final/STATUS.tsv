@@ -8,3 +8,4 @@ tahap	parent	perubahan	bukti_dan_hambatan	berikut
 06	eb6d44372d69a3e044dd0e87d46b55eeef85b8b3	Dispatch Actions 87 attempt 1	ci/87.tsv, kandidat eb6d443, hasil belum tersedia	gh run view 53107724082 -R zuk82/misc-dat-731
 07	42e15b84102cb2552b53c877a020e22c8f297951	Uji pratinjau 32, UI 36, jadwal dan enam pencabutan	after/ 32/32, 34/36 asli 36/36 koreksi, race.tsv, D01 PARTIAL	Jalankan series.sh official dan equivalent.sh, ikuti run 53107724082
 08	c1e4dae344b0721f215514da6a298722c5f36dc4	Simpan seri pertama 19 dari 20 dan bekukan pemeriksaan lanjutan	official/review.tsv, hot-main-project FAIL, setara 4/4	Periksa bounds.sh dan biaya DraftChoice. Tunggu CI 87
+09	9a4c47870bf843a33039fe44025e7780356a3679	Tutup batas arahan tersisa dan hindari validasi pilihan tanpa pertanyaan	after/bounds.tsv 4/12 awal, D14-FIRST.md, CI 87 masih aktif	Kelas baru, uji 32+12 dan ulangi bank baru. Dispatch bila 87 telah selesai

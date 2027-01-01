@@ -2100,10 +2100,6 @@ class AsuChatOrchestrator(
         val original = GoalFrame.parse(text)
         val conversation = ConversationClauses.parse(original)
         val parsed = conversation ?: original
-        if (original.explicitPlan && original.tasks.any { it.op == GoalFrame.Op.CALC }) {
-            hold(original.copy(providers = emptySet()), "Pratinjau saja")
-            return
-        }
         if (!parsed.localPlan && ConversationClauses.containsCalculation(text)) {
             hold(parsed.copy(providers = emptySet(), planOnly = true),
                 "Pisahkan hitungan lokal dari permintaan lain")
@@ -2229,7 +2225,10 @@ class AsuChatOrchestrator(
             val reply = (outcomes.map { it.text }.filter(String::isNotEmpty) + listOfNotNull(hold)).joinToString("\n")
             val delivery = LocalDelivery(window, listener, ::current)
             if (!delivery.send(LocalChannel.USER, text) || !delivery.send(LocalChannel.CHAT, reply)) return
-            if (conversation != null && window.current() && current()) {
+            // Only a missing draft source can create a pending choice. The
+            // delivery checks for CHAT, SPEECH and WEB remain independent.
+            if (conversation != null && outcomes.lastOrNull()?.hold == GoalEvent.Hold.MISSING &&
+                window.current() && current()) {
                 job.ensureActive()
                 draftChoice.offered(choice, scope, entryTicket, generation, frame, outcomes, window)
             }
