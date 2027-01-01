@@ -1,7 +1,7 @@
-# CP41 · ASU-031-R2-0-RELAY-CP38
+# CP42 · ASU-031-R2-0-CLOSURE-CP41
 
-268 event FunctionN memiliki asal terbuka, 76 tanpa kandidat. 12 uji tambahan, 69 penghilangan setelah rehash ditolak. AC01 dan AC02 PASS. B14 dan AC03 PARTIAL. V4 REJECT.
+B01–13,16–20 PASS sesuai lingkup CP41, B14/15 PARTIAL. CL01/02/08/16 PASS, CL03–07/09–15/17–20 OPEN. Pemeriksa menerima ACK hilang. Risiko callback dan jadwal parsial.
 
-Mulai pada b14/open.tsv dan bindings.tsv.gz. Prioritaskan event 21864, 21914, 22309 (blok node/gesture), 8628/8634 (unchanged) dan 24056 (consent). Bedakan hook default dan penerima nyata. Ikat slot melalui argumen erased, interface dan resume coroutine. Bukti CP38 tidak menyimpan opcode invoke atau aliran field lengkap. Bila diperlukan ambil hanya metadata tambahan dari kelas release identik di worktree terisolasi. Rekonsiliasi tujuan akhir per profil untuk voice/recognizer, arsip History, notif, callback Binder dan log. Lengkapi kontrol sah serta revoke per jalur. Baca b14/paths.md, receivers.tsv dan tools.tsv. Jangan ubah putusan sebelum semua alternatif dapat dipertanggungjawabkan.
+Petakan 268 asal dan 435 jalur. Jalankan closure/dl01.py pada salinan. Ikuti desain closure/plan.md.
 
-Dari direktori ini jalankan sha256sum --quiet -c SHA256SUMS.txt dan python3 -B verify.py. Lihat b14/protocol.md dan b14/graph.md. Pertahankan bukti CP31–38. Jangan dispatch CI atau membuka sisihan. PR #1 tetap Draft. Tidak ada izin memulai R2-1.
+Lihat closure/plan.md, STATUS.tsv dan REPRODUCE.md. Verifikasi dari sini dengan `sha256sum --quiet -c SHA256SUMS.txt` dan `python3 -B verify.py`. Bukti CP31–41 termasuk kegagalan tetap berlaku dalam batasnya. V4 REJECT, T1 PARTIAL, T2 dan WO-032 HOLD, ACC-01 OFF. Jangan mulai R2-1.

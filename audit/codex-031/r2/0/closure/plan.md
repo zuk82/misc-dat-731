@@ -1,0 +1,11 @@
+# ASU-031-R2-0-CLOSURE-CP41 · CP42
+
+GitHub repository 1511421398 zuk82/misc-dat-731 publik. ls-remote HEAD 16182d3eb13f8f624b888010059ce021ef139f11, codex/asu-takeover-001 dan refs/pull/1/head cb566810228d1132eaaba6a4a7683187b9ee0fbd. PR 1 open Draft ke development/executor2-stage-e ff72f5430b54ae04cef0d6751fea69ad28ed83d6. Compare CP30 526883c0a3ce4442e86a57b46a0292055b7c8d53 → CP41 ahead 11 behind 0, 122 berkas di direktori mandat. V4 8b72ed76ea240097a51c537e1afcf6f94040f910 ancestor, diff non-audit kosong. Tree app/src/main ketiganya 5dc38a3b4383e0d7db6fd7edb16ffca7dad4fbce. GitHub Actions Android debug build hanya workflow_dispatch. Run V4 53112299879 sukses, nol run dispatch pada CP30 dan CP41, nol push/pull_request pada ketiga SHA. Gunakan bukti #89 dan 7 lock, 121 digest CP41, 3.172 identitas/324 suite dan graf sesuai dl01.txt. ZIP historis di luar Git mengikuti audit Dev Lead, tanpa verifikasi ulang berkas yang absen.
+
+## Desain sebelum eksperimen
+
+DL-01 diuji di salinan privat memakai script CP41 asli. Reproduksi dari sini dengan python3 -B closure/dl01.py. Salinan cp41 hanya menyimpan berkas yang perlu dipulihkan. Kode keluar 0 kedua kali membatalkan keyakinan B15. Tambahkan lapisan semantik sesudah validasi hash. Uji seluruh keluarga 1–20 sesuai urutan mandat dengan rehash nyata, periksa alasan penolakan sebelum pembanding Git. Identitas sintetis K eksplisit untuk uji baru, proksi identitas lama sebatas bukti yang terekam. Relasi kausal per percobaan, bukan urutan total antar-worker.
+
+DL-02 memakai Outer30Test dan OuterSql30 pada salinan uji privat, Room dan Robolectric 35. Faktor FULL/PARTIAL × 0/1665 ms, satu pemanasan dan tiga ulangan masing-masing. Catat semuanya termasuk kegagalan. Barrier awal dan sebelum CAS dua penerus, observer cabang konflik pada JVM uji, jam nanoTime. Lepas writer dari ACK negatif, pisahkan dari penundaan worker pemilik. Cek finality luar, offer kedua, satu take positif, ACK, return dan hasil setelah reopen. Tenggat O3 sejak t0 bersama, tolak delta >= 1500000000 ns. Pertahankan twice dan second 000. Jejak historis tidak mengukur t0 di dalam take. Jangan imputasi t0 dari ACK.
+
+CP43 menilai asal callback bersama dampak transitif dan kontrol per tujuan. Kontrak O1–O6 CP41 tetap berlaku. R2-1 belum diotorisasi.
