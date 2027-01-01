@@ -1,6 +1,6 @@
-# R2-1 · CP48
-Sumber dan pembanding CP47 terverifikasi. Lima risiko V4 terbuka.
+# R2-1 · CP49
+Isolasi row dan callback draf. Audio dan IPC belum terbukti menyeluruh.
 
-Uji row aktif, switch dan pencabutan sebelum memperbaiki F01/F02.
+AC04 sebelum pintu draf dan shortcut.
 
-Baca MANDATE.md, STATUS.tsv, CHECKPOINTS.tsv, CI_LEDGER.tsv dan REPRODUCE.md. Sumber a5a945de8c9d88d0a9bc6b06c655b85309128d1a. Periksa remote dengan git ls-remote origin refs/heads/codex/asu-takeover-001 dan git log --grep=^R21-CP. V4 REJECT, T1 PARTIAL, PR #1 Draft. Jangan memulai R2-2. T2 dan WO-032 HOLD, ACC-01 OFF.
+Baca MANDATE.md, STATUS.tsv, CHECKPOINTS.tsv, CI_LEDGER.tsv dan REPRODUCE.md. Sumber 8b78832d58bc71a1f35d31694ec477954b8e397a. Periksa remote dengan git ls-remote origin refs/heads/codex/asu-takeover-001 dan git log --grep=^R21-CP. V4 REJECT, T1 PARTIAL, PR #1 Draft. Jangan memulai R2-2. T2 dan WO-032 HOLD, ACC-01 OFF.
