@@ -6,7 +6,7 @@ AC05	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 AC06	PARTIAL	net2.log, diag2.log, transport.log. Belum seluruh jalur
 AC07	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
 AC08	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
-AC09	NOT_EXECUTED	CP48
+AC09	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 R2-F01	PASS	rows.txt, Robolectric 35
 R2-F02	PASS	rows.txt, Robolectric 35
 R2-F03	PARTIAL	net2.log, diag2.log, transport.log. Belum seluruh jalur
@@ -32,16 +32,16 @@ I19	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
 I20	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I21	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I22	NOT_EXECUTED	CP48
-I23	NOT_EXECUTED	CP48
-I24	NOT_EXECUTED	CP48
-I25	NOT_EXECUTED	CP48
-I26	NOT_EXECUTED	CP48
-I27	NOT_EXECUTED	CP48
-I28	NOT_EXECUTED	CP48
-I29	NOT_EXECUTED	CP48
-I30	NOT_EXECUTED	CP48
-I31	NOT_EXECUTED	CP48
-I32	NOT_EXECUTED	CP48
+I23	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
+I24	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
+I25	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
+I26	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
+I27	PASS	dl02.jsonl, 4 warmup dan 12 pengukuran
+I28	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
+I29	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
+I30	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
+I31	FAIL	ci90.txt 17 gagal
+I32	FAIL	ci90.txt 17 gagal
 I33	NOT_EXECUTED	CP48
 I34	NOT_EXECUTED	CP48
 I35	NOT_EXECUTED	CP48

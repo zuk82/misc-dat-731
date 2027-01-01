@@ -1,0 +1,20 @@
+com.example.asu.Phase4CoreFunctionalityTest > test10_fallbackToLocalAiTransparentlyWhenOnlineAiFails FAILED
+com.example.asu.Phase4CoreFunctionalityTest > test11_doubleFailureDoesNotClaimFalseSuccess FAILED
+com.example.asu.chat.Challenge21Test > originalAuthoritySurvivesDerivedPrompts FAILED
+com.example.asu.chat.Challenge24Test > contracts FAILED
+com.example.asu.chat.Consent19Test > revokeAtEachAttemptAndPositiveControl FAILED
+com.example.asu.chat.Router26Test > measuredRoutes FAILED
+com.example.asu.diagnostics.P4E1BRoutingFallbackTest > namedProviderNeverFallsThroughToOtherCredentials FAILED
+com.example.asu.diagnostics.P4E1BRoutingFallbackTest > followUpObservationCannotAuthorizeMutationUnderReadOnlyMandate FAILED
+com.example.asu.diagnostics.P4E1BRoutingFallbackTest > informationalRequestHasNoConsequentialDispatch FAILED
+com.example.asu.diagnostics.P4E1BRoutingFallbackTest > followUpObservationCannotTurnOpenOnlyMandateIntoSend FAILED
+com.example.asu.diagnostics.P4E1BRoutingFallbackTest > followUpObservationKeepsSearchAllowedUnderReadOnlyMandate FAILED
+com.example.asu.diagnostics.P4E1BRoutingFallbackTest > countEachFallbackEvenIfTheLastProviderFails FAILED
+com.example.asu.diagnostics.P4E1BRoutingFallbackTest > restrictedHistoryAndFallbackAreIsolated FAILED
+com.example.asu.llm.LlmProviderHttpTest > geminiStreamingEnablesOutputBeforeWritingJson FAILED
+com.example.asu.llm.LlmProviderHttpTest > geminiRejectsOversizedJsonResponseInsteadOfParsingATruncatedBody FAILED
+com.example.asu.llm.LlmProviderHttpTest > geminiGenerateContentEnablesOutputBeforeWritingJson FAILED
+com.example.asu.llm.LlmProviderHttpTest > geminiStreamingRejectsAnOversizedSseLine FAILED
+2883 tests completed, 17 failed
+> Task :app:testDebugUnitTest FAILED
+Miss CH24 D10
