@@ -3,7 +3,7 @@ import csv, gzip, hashlib, re, sys
 from pathlib import Path
 from collections import Counter,defaultdict
 D=Path(__file__).resolve().parents[1]
-R=D.parents[3]
+R=(D/"../../../..").resolve()  # Used only for --repo, portable even when extracted near root.
 P='ASU-WO031-R2-0-'
 def rows(name):
  p=D/name

@@ -57,3 +57,5 @@ PY
 ```
 
 Simpan kegagalan asli beserta putaran pemanasan. Jangan unggah log mentah. Bila jadwal tidak tercapai, laporkan hasil aktual. Identitas pemenang, durasi, thread dan hash row dapat berubah. Bandingkan hukum urutan parsial dan keputusan O3 pada ns. Lihat closure/dl02/results.md.
+
+CP47 memperbaiki import pemeriksa untuk direktori ekstraksi dangkal. Gunakan serahan CP47 atau lebih baru yang lolos DELIVERY.tsv, jangan gunakan ekspor percobaan CP46.

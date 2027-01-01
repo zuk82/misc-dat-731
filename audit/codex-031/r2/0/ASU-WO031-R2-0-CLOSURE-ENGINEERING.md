@@ -26,3 +26,7 @@ DL-02 berada di closure/dl02/results.md dan PARTIAL-RACE. Raw nanoTime pada 16 u
 ## Serahan
 
 CL17, CL18 dan CL20 memerlukan checkout terpisah, kecocokan GitHub dan uji ekstraksi sesudah commit. Di snapshot berstatus EXTERNAL. Di samping kedua ZIP, CLOSURE-ACCEPTANCE.tsv memuat hasil ketiganya sesudah deliver.py berhasil. Bandingkan SHA dengan REMOTE.tsv. Jangan memakai laporan historis atau hash lokal sebagai autentikasi independen. Tidak ada rollback produksi yang diperlukan. Untuk membandingkan versi gunakan worktree terpisah pada CP41. Jangan menghapus riwayat audit. F01–F05 dan batas penerimaan berada di PRODUCT-FINDINGS. Mandat berikut hanya setelah keputusan Owner.
+
+## CP47 · portabilitas paket
+
+Percobaan ekspor CP46 dari checkout bersih berhasil memeriksa sumber, tetapi verify.py berhenti saat impor resolve.py pada ekstraksi EVIDENCE di dekat akar. Akses D.parents[3] mengasumsikan kedalaman checkout meskipun mode --repo tidak dipakai. CP47 menormalkan jalur induk tanpa mengindeks ancestor yang belum tentu ada. Ulang seluruh ekspor dan ekstraksi. Tidak ada perubahan jejak, klasifikasi atau persyaratan. Paket percobaan CP46 tidak dipakai sebagai serahan.
