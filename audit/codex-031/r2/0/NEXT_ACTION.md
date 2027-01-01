@@ -1,7 +1,7 @@
-# CP43 · ASU-031-R2-0-CLOSURE-CP41
+# CP44 · ASU-031-R2-0-CLOSURE-CP41
 
-B01–13,16–20 PASS sesuai lingkup CP41, B14 review 268/268 menunggu rekonsiliasi, B15 PARTIAL. CL01–08/16 PASS pada cakupan statis. CL09–15/17–20 OPEN. Risiko binding dan cacat aktual lihat closure/review.md.
+B01–13,15–20 PASS dalam lingkup bukti. B14 review statis selesai, tunggu rekonsiliasi. CL01–11,16 PASS, CL12–15/17–20 OPEN. 35/35 ditolak, urutan independen diterima. Clock dan versi historis terbatas.
 
-Ulangi python3 -B closure/resolve.py --repo dan python3 -B closure/matrix.py --repo. Perkuat B15 lalu validasi jejak DL-02.
+Pakai jejak sintetis DL02 yang sudah direkam untuk mutasi. Rangkum waktu dan bekukan F01–05. Uji python3 -B closure/mutate.py.
 
 Lihat closure/plan.md, STATUS.tsv dan REPRODUCE.md. Verifikasi dari sini dengan `sha256sum --quiet -c SHA256SUMS.txt` dan `python3 -B verify.py`. Bukti CP31–41 termasuk kegagalan tetap berlaku dalam batasnya. V4 REJECT, T1 PARTIAL, T2 dan WO-032 HOLD, ACC-01 OFF. Jangan mulai R2-1.

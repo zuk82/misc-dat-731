@@ -9,6 +9,10 @@ def check(files):
  assert set(files)==set(hashes)
  for n,b in files.items():assert hashlib.sha256(b).hexdigest()==hashes[n],n
 check(data)
+sys.path.insert(0,str(d/'closure'))
+from semantic import validate
+validate(d)
+print("Causal order, ACK, claim, return, transport and cross-checks OK",flush=True)
 def rows(name):return list(csv.reader(data[name].decode().splitlines(),delimiter='\t'))[1:]
 def ids(name):return [r[0] for r in rows(name)]
 def series(c,n):return [f'{c}{i:02}' for i in range(1,n+1)]
@@ -72,5 +76,17 @@ for n,size,h,_ in index:assert int(size)==len(data[n]) and h==hashes[n],n
 cp=rows("CHECKPOINTS.tsv")
 assert [r[0] for r in cp]==[f"CP{i}" for i in range(31,31+len(cp))]
 assert cp[-1]==data["STATUS.tsv"].decode().strip().split("\t") and cp[-1][0] in data["NEXT_ACTION.md"].decode().splitlines()[0]
-assert {r[0]:r[1] for r in rows(prefix+"ACCEPTANCE.tsv")}=={i:("PARTIAL" if i in ("B14","AC03") else "PASS") for i in series("B",20)+series("AC",3)}
-print('Integritas, matriks dan saksi konsisten. Mutasi ditolak',len(mutations))
+
+import resolve,matrix
+resolve.reconcile()
+matrix.verify()
+# The frozen report and immutable data are checked separately, only after semantic validation.
+for l in data['closure/cp41/SHA256SUMS.txt'].decode().splitlines():
+ h,n=l.split('  ./')
+ p='closure/cp41/'+n if 'closure/cp41/'+n in data else n
+ assert hashlib.sha256(data[p]).hexdigest()==h,p
+for ln in data['lock.txt'].decode().splitlines():
+ h,n=ln.split('  audit/codex-031/r2/0/')
+ assert hashes[n]==h
+subprocess.run([sys.executable,'-B',str(d/'closure/mutate.py')],check=True)
+print('Snapshot CP41 dan audit Closure konsisten. Mutasi hash ditolak',len(mutations))
