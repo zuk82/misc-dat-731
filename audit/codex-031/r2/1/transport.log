@@ -1,0 +1,7 @@
+B14 gemini valid open=1 payload=1
+B14 gemini before open=0 payload=0
+B14 gemini write open=1 payload=0
+B14 groq valid open=1 payload=1
+B14 groq before open=0 payload=0
+B14 groq write open=1 payload=0
+STATUS transport 1 0 0
