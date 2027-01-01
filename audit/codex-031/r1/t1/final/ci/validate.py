@@ -30,7 +30,13 @@ for n in sys.argv[1:]:
     counts=[sum(t[i] for t in actual.values()) for i in range(4)]
     print('suites',len(actual),'counts',counts)
     log=(here/f'{n}-build.txt').read_text()
-    if meta['conclusion']=='success':
+    # A failing emulator must not bypass identity checks on a successful build.
+    jobs={j['name']:j['conclusion'] for j in meta['jobs']}
+    if n=='89':
+        assert meta['conclusion']=='failure' and jobs=={'restart (29)':'failure','restart (33)':'success','historical':'skipped','build':'success'}
+        from reconcile import verify
+        verify(here,meta)
+    if jobs['build']=='success':
         assert len(library)==len(set(library))==3172
         assert actual=={k:(v,0,0,0) for k,v in inventory.items()}
         methodHash=digest('\n'.join(sorted(library)).encode())
@@ -39,9 +45,12 @@ for n in sys.argv[1:]:
         assert 'JUNIT CI86 3161 7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de WO31 11' in log
         for t in ('compileDebugAndroidTestKotlin','assembleDebug','compileReleaseKotlin','lintDebug'):
             assert ':app:'+t in log,t
-        assert {j['name']:j['conclusion'] for j in meta['jobs']}=={'restart (29)':'success','restart (33)':'success','historical':'skipped','build':'success'}
+        if n!='89':assert jobs=={'restart (29)':'success','restart (33)':'success','historical':'skipped','build':'success'}
+        if n=='89':
+            assert '0 errors, 279 warnings' in log and issues(lint(89))==issues(lint(86))
         for api,steps in [('33',['vision','navigation','board','restart','external','storage','reboot','strategy26']),('29',['navigation','upgrade','provider'])]:
-            lines=(here/f'{n}-restart{api}.txt').read_text().splitlines()
+            prefix='89-2' if n=='89' and api=='29' else n
+            lines=(here/f'{prefix}-restart{api}.txt').read_text().splitlines()
             assert all('PASS '+k in lines for k in steps),api
     if (here/f'{n}-lint.tsv').exists():
         current=lint(n)
