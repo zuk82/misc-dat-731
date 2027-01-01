@@ -293,7 +293,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
             })
 
             if (!readyForResult() || tts !== engine || !ttsReady ||
-                engine.voice?.isNetworkConnectionRequired == true || !binding.take()) return
+                engine.voice?.isNetworkConnectionRequired != false || !binding.take()) return
             engine.speak(truncated, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         } catch (e: Exception) {
             Log.w(TAG, "Gagal memutar TTS", e)

@@ -36,9 +36,9 @@ data class ChatMessage(
  * Suara, Salin, dan Bagikan di bawah tiap pesan, seperti aplikasi chat AI pada umumnya.
  */
 class ChatAdapter(
-    private val onSpeak: (String) -> Unit = {},
-    private val onCopy: (String) -> Unit = {},
-    private val onShare: (String) -> Unit = {},
+    private val onSpeak: (String, MessageBinding) -> Unit = { _, _ -> },
+    private val onCopy: (String, MessageBinding) -> Unit = { _, _ -> },
+    private val onShare: (String, MessageBinding) -> Unit = { _, _ -> },
 ) : ListAdapter<ChatMessage, ChatAdapter.ViewHolder>(DiffCallback) {
 
     // AsyncListDiffer may still expose the previous row after edit or clear.
@@ -96,8 +96,8 @@ class ChatAdapter(
             return holder.bound === item && holder.itemView.isAttachedToWindow &&
                 requested?.getOrNull(index) === item && item.binding.current()
         }
-        fun dispatch(callback: (String) -> Unit) {
-            if (valid() && item.binding.take()) callback(item.text)
+        fun dispatch(callback: (String, MessageBinding) -> Unit) {
+            if (valid()) callback(item.text, item.binding)
             else if (holder.bound === item) holder.unbind()
         }
         holder.rowActions?.visibility = View.GONE

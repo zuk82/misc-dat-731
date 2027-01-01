@@ -225,9 +225,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         tvVoiceState = view.findViewById(R.id.tvVoiceState)
         ivWaveformVoice = view.findViewById(R.id.ivWaveformVoice)
 
-        adapter = ChatAdapter(onSpeak = { if (readyForResult()) toggleSpeak(it) },
-            onCopy = { if (readyForResult()) copyMessage(it) },
-            onShare = { if (readyForResult()) shareMessage(it) })
+        adapter = ChatAdapter(onSpeak = ::toggleSpeak,
+            onCopy = ::copyMessage, onShare = ::shareMessage)
         recyclerView.layoutManager = LinearLayoutManager(ctx).apply { stackFromEnd = true }
         recyclerView.adapter = adapter
         // Replace the loading row in place so an empty holder cannot overlap the reply.
@@ -579,8 +578,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         try { engine?.shutdown() } catch (e: Exception) { Log.w(TAG, "TTS_SHUTDOWN_FAILED_DURING_FRAGMENT_RELEASE (${e.javaClass.simpleName})") }
     }
 
-    private fun toggleSpeak(text: String) {
-        val binding = MessageBinding()
+    private fun toggleSpeak(text: String, binding: MessageBinding) {
+        if (!readyForResult() || !binding.current()) return
         val engine = tts
         if (engine != null && engine.isSpeaking) {
             try { engine.stop() } catch (e: Exception) { Log.w(TAG, "TTS_STOP_FAILED_WHILE_TOGGLING (${e.javaClass.simpleName})") }
@@ -595,19 +594,23 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (plain.isNotBlank()) speakSafely(plain, binding)
     }
 
-    private fun copyMessage(text: String) {
+    private fun copyMessage(text: String, binding: MessageBinding) {
         val ctx = context ?: return
         val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Pesan aSu", text))
+        val clip = android.content.ClipData.newPlainText("Pesan aSu", text)
+        if (!readyForResult() || !binding.take()) return
+        clipboard.setPrimaryClip(clip)
         Toast.makeText(ctx, "Disalin", Toast.LENGTH_SHORT).show()
     }
 
-    private fun shareMessage(text: String) {
+    private fun shareMessage(text: String, binding: MessageBinding) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        startActivity(Intent.createChooser(send, "Bagikan pesan"))
+        val chooser = Intent.createChooser(send, "Bagikan pesan")
+        if (!readyForResult() || !binding.take()) return
+        startActivity(chooser)
     }
 
     private fun speakSafely(text: String, binding: MessageBinding) {
@@ -650,7 +653,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             })
 
             if (!readyForResult() || tts !== engine || !ttsReady ||
-                engine.voice?.isNetworkConnectionRequired == true || !binding.take()) return
+                engine.voice?.isNetworkConnectionRequired != false || !binding.take()) return
             engine.speak(truncated, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         } catch (e: Exception) {
             Log.w(TAG, "Gagal memutar TTS", e)
