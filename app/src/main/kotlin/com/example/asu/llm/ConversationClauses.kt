@@ -7,7 +7,7 @@ import com.example.asu.policy.QuotedContent
 /** A closed grammar for a single Chat turn. It cannot introduce device actions.
  * All ranges refer to the user's unnormalised UTF-16 string. */
 internal object ConversationClauses {
-    private val command = Regex("""(?i)\b(?:hitung(?:kan)?|berapa|cat[ae]t(?:kan|in)?|cari(?:kan)?)\b""")
+    private val command = Regex("""(?i)\b(?:hitung(?:kan)?|berapa|jumlahkan|cat[ae]t(?:kan|in)?|cari(?:kan)?)\b""")
     private const val JOIN = """(?:[,;.!\n]\s*+(?:(?:dan|serta|sekalian|lalu|terus|kemudian)\b)?|\b(?:dan|serta|sekalian|lalu|terus|kemudian)\b)"""
     private val join = Regex("(?i)$JOIN")
     private val prefix = Regex("""(?i)^(?:tolong|mohon|coba)\s+""")
@@ -16,6 +16,7 @@ internal object ConversationClauses {
     private val note = Regex("""(?i)^cat[ae]t(?:kan|in)?\s+""")
     private val privacy = Regex("""(?i)(?:lokal (?:saja|aja)|hanya lokal|tanpa (?:riwayat|memori|konteks|internet|akses daring)|jangan (?:pakai|gunakan) internet)""")
     private const val PREVIEW = """(?:pratinjau(?:\s+saja)?|rencana\s+saja)"""
+    private val localPreamble = Regex("""(?i)^(?:(?:(?:ini|data ini|pesan ini)\s+)?(?:privat|rahasia|lokal)|(?:jangan|jgn|tidak usah)\s+(?:di)?(?:kirim|bagikan|unggah)(?:kan)?(?:\s+(?:ke luar|ke internet|ke server))?)[,.!;]\s*""")
     private val preview = Regex("""(?i)^$PREVIEW$""")
     private val guard = Regex("""(?i)\b(?:wajib|jika|bila|kalau|kalo|hanya|sesuai|kecuali|asal(?:kan)?|sebelum|sesudah|setelah|lewat|via|aturan|pakai|gunakan|harus|tanpa|jangan|dilarang|bergantung|syarat|selama|ketika|dengan|koreksi|ralat|bukan|janganlah|tidak|atau|tapi|sambil|namun)\b""")
     private val unsafeQuery = Regex("""(?i)\b(?:hitung\w*|cat[ae]t\w*|buka|cari\w*|kirim\w*|hapus\w*|salin|tulis|simpan|terbitkan|jalankan|pasang|unduh|nyalakan|telepon|setel|ubah|atur|cek|baca|terus|sekalian|hasil\w*|riwayat|kontak|sandi|rahasia|memori|draf|data saya|ini|tadi|itu|saja|berdasarkan|jika|tergantung|apabila)\b""")
@@ -31,7 +32,7 @@ internal object ConversationClauses {
     // Keep the numeric guard anywhere. A non-numeric imperative must start a
     // clause, so a search topic such as "cara hitung diskon" stays searchable.
     private val calculation = Regex(
-        """(?i)\b(?:hitung\p{L}*|berapa)\s+-?\d|(?:^|$JOIN)$LEAD\bhitung\p{L}*\b"""
+        """(?i)\b(?:hitung\p{L}*|berapa(?: hasil(?:nya)?)?|jumlahkan)\s+-?\d|(?:^|$JOIN)$LEAD\b(?:hitung\p{L}*|jumlahkan|berapa hasil(?:nya)?)\b"""
     )
 
     private fun previewOffset(text: String): Int? {
@@ -76,6 +77,12 @@ internal object ConversationClauses {
         val raw = original.objective
         if (raw.length !in 3..1600 || raw.trimStart().startsWith('/')) return null
         val quotes = QuotedContent.segments(raw)
+        val body = if (original.payload.local) raw.replaceFirst(localPreamble, "").replaceFirst(localPreamble, "") else raw
+        val single = body.trim().trimEnd('?', '.', '!').replaceFirst(prefix,"").replace(suffix,"")
+        ArithmeticClause.parse(single.lowercase(), conversational=true)?.let {
+            val start = raw.indexOf(single)
+            return original.copy(tasks=listOf(it), spans=listOf(start until start+single.length))
+        }
         val visible = raw.toCharArray().apply {
             for (quote in quotes) fill('_',quote.start,quote.end+1)
         }.concatToString()
@@ -113,6 +120,9 @@ internal object ConversationClauses {
             val label = note.find(part)
             val calc = ArithmeticClause.parse(normal,conversational=true,elided=tasks.lastOrNull()?.op == Op.CALC)
             val task = when {
+                normal.matches(Regex("""cari(?:kan)? (?:hasilnya|hasil itu) di web""")) &&
+                    tasks.lastOrNull()?.op == Op.CALC ->
+                    Task(Op.WEB,dependency=tasks.size,reference="result",missing="izin ekspor")
                 calc != null -> calc
                 search != null -> {
                     val value = part.drop(search.value.length)
@@ -162,6 +172,8 @@ internal object ConversationClauses {
                 // A conjunction in a web object stays inside that object unless a new instruction starts.
                 val left = visible.substring(start,i).trim().replaceFirst(prefix,"")
                 val right = visible.substring(end).trimStart().replaceFirst(prefix,"")
+                if (word == "dan" && left.startsWith("jumlahkan ", true) &&
+                    !left.contains(" dan ", true) && !command.containsMatchIn(right.substringBefore(' '))) continue
                 if (web.containsMatchIn(left) && command.find(right)?.range?.first != 0 &&
                     !guard.containsMatchIn(right.substringBefore(' '))) continue
             }
@@ -187,13 +199,20 @@ internal object ArithmeticClause {
     private val arithmetic = mapOf("dibagi" to "bagi", "dikali" to "kali",
         "plus" to "+", "minus" to "-", "ditambah" to "tambah", "dikurangi" to "kurang")
     private const val number = """-?\d{1,9}(?:[.,]\d{1,9})?"""
-    private val expression = Regex("""(?:hitung(?:kan)?|berapa) ($number) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *($number)""")
+    private const val operand = """(?:$number|[a-z]+(?: belas| puluh(?: [a-z]+)?)?)"""
+    private val sum = Regex("""jumlahkan ($operand) dan ($operand)""")
+    private fun numeric(value: String) = value.takeIf { it.matches(Regex(number)) } ?: LocalGoal.number(value)?.toString()
+    private val expression = Regex("""(?:hitung(?:kan)?|berapa(?: hasil(?:nya)?)?) ($operand) *([+*/-]|kali|bagi|tambah|kurang|${arithmetic.keys.joinToString("|")}) *($operand)""")
 
     fun parse(line: String, conversational: Boolean = false, elided: Boolean = false): Task? {
         if (!conversational && ('.' in line || ',' in line)) return null
         val text = if (elided && line.firstOrNull()?.let { it.isDigit() || it == '-' } == true)
             "hitung $line" else line
-        val (a,op,b) = expression.matchEntire(text)?.destructured ?: return null
+        val values = sum.matchEntire(text)?.let { listOf(it.groupValues[1],"+",it.groupValues[2]) }
+            ?: expression.matchEntire(text)?.groupValues?.drop(1) ?: return null
+        val a = numeric(values[0]) ?: return null
+        val op = values[1]
+        val b = numeric(values[2]) ?: return null
         return Task(Op.CALC,"$a ${arithmetic[op] ?: op} $b".replace(',','.'))
     }
 }

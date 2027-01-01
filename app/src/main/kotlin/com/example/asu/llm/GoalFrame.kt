@@ -114,7 +114,7 @@ internal data class GoalFrame(
             // Keep all evidence edges for consumers and chains leading to effects.
             val pureTail = task.op==Op.CALC && prior!=null && !prior.denied && !prior.exception &&
                 prior.condition.isEmpty() && task.condition.isEmpty() && task.reference.isEmpty() &&
-                prior.op in setOf(Op.NOTE,Op.START,Op.EXTEND,Op.REPLACE,Op.VOLUME,Op.POWER,Op.STORAGE,Op.MEDIA_LEVEL,Op.CALC) &&
+                prior.op in setOf(Op.WEB,Op.NOTE,Op.START,Op.EXTEND,Op.REPLACE,Op.VOLUME,Op.POWER,Op.STORAGE,Op.MEDIA_LEVEL,Op.CALC) &&
                 tasks.none { it.after==index+1 || it.dependency==index+1 }
             Node(index+1,task,methods.filter { it.blocks(task) && !(task.op==Op.CALC && separateArithmetic) },spans[index],orderOnly || pureTail)
         }

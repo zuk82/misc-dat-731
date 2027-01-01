@@ -242,6 +242,8 @@ internal class Countdown(private val now: () -> Long = { SystemClock.elapsedReal
                 }
                 // A local receipt can never verify a web result. Only signal that
                 // all local prerequisites for the managed search are satisfied.
+                task.op == Op.WEB && task.missing == "izin ekspor" ->
+                    held("Boleh mengirim hasil hitungan ke mesin pencari?",Hold.CONSTRAINT)
                 task.op == Op.WEB -> Outcome(State.HELD,"",searchReady=true)
                 task.op == Op.SEND && task.missing.isNotEmpty() ->
                     held("Pesan belum dikirim. Bisa sebutkan ${task.missing}?")

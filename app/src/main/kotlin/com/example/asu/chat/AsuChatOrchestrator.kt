@@ -1921,21 +1921,9 @@ class AsuChatOrchestrator(
 
     private suspend fun buildConversationContext(original: GoalFrame, prompt: String,
                                                  current: () -> Boolean): Pair<String, String> {
-        val currentText = original.objective
-        val frame = if (prompt == currentText) original else original.restrictedBy(GoalFrame.parse(prompt))
-        val permit = aiBrain.authorized(frame,current)
-        if (frame.localPlan || permit.providers.isEmpty() || !permit.scope.history ||
-            prompt != currentText && !permit.scope.documents || !permit.current()) return currentText to ""
-        val scope = historyScopeLocal.get() ?: return currentText to ""
-        if (!prefs.isCurrentChatHistoryScope(scope)) return currentText to ""
-        return withCancellationSafeFallback(fallback = currentText to "") {
-            countdown.observer?.history()
-            val recent = chatDao.getPromptContextMessagesForScope(scope.profileId, scope.sessionId, 10)
-            if (!permit.current() || !prefs.isCurrentChatHistoryScope(scope)) return@withCancellationSafeFallback currentText to ""
-            val resolvedRequest = ChatHistoryContextBuilder.resolveFollowUp(recent, currentText)
-            val history = ChatHistoryContextBuilder.build(recent, currentText)
-            if (prefs.isCurrentChatHistoryScope(scope)) resolvedRequest to history else currentText to ""
-        }
+        // Room 18 cannot attest source permissions. Cross-turn topics are
+        // projected in RAM by the router, bound to their original epoch.
+        return original.objective to ""
     }
 
     private val review = WorkReview()
@@ -2067,6 +2055,17 @@ class AsuChatOrchestrator(
                     entryGeneration == AuthorizationGeneration.snapshot()
             }
             if (delivery.send(LocalChannel.USER, text)) delivery.send(LocalChannel.CHAT, answer)
+            return
+        }
+        val localDraft = Regex("""(?i)^(?:buat(?:kan)?|tulis(?:kan)?)\s+draf[t]?\s+lokal\s+(.+)$""")
+            .matchEntire(text.trim())
+        if (localDraft != null) {
+            val delivery = LocalDelivery(window, listener) {
+                identity == prefs.recoveryScope() && ExecutionControl.valid(context,entryTicket)
+            }
+            val body = localDraft.groupValues[1]
+            if (delivery.send(LocalChannel.USER,text)) delivery.send(LocalChannel.CHAT,
+                "Draf lokal • $body\nBelum dikirim atau disimpan ke aplikasi lain.")
             return
         }
         val choice = draftChoice.begin(text,scope,entryTicket,entryGeneration)

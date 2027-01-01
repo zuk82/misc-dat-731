@@ -31,7 +31,7 @@ internal data class LocalGoal(val capability: String, val value: String, val exc
         private const val N = """(\d{1,2}|sebelas|sepuluh|[a-z]+(?: belas| puluh(?: [a-z]+)?)?)"""
         private val forbidden = Regex("""(?i)\b(?:jangan|tanpa|kecuali|dan|atau|serta|sama|lalu|kalau|jika|nanti|tapi|hanya|batal\w*|kirim|hapus|kemudian|terus|bukan|kecuali|tidak|sambil|setelah|sebelum)\b""")
         private val digits = "nol satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas".split(" ")
-        private fun number(raw: String): Int? {
+        internal fun number(raw: String): Int? {
             val text = raw.lowercase()
             text.toIntOrNull()?.let { return it }
             val unit = digits.indexOf(text.substringBefore(' '))
