@@ -12,8 +12,8 @@
 8. **1.500 ms.** Gunakan deteksi konflik pertama yang benar-benar relevan, sebelum dispatcher kembali. Pada fullRace selisih take 1.686,524 ms. t0 satu per versi lintas kanal.
 9. **Oracle.** Pertahankan twice dan second 000. Tambah pasangan terpisah untuk independensi terbukti versus perubahan sumber bersama. Tidak ada arm ketiga.
 10. **Pemulihan.** Simpan bukti hanya bila sah. Bedakan reservasi dari kemungkinan paparan. Rekonsiliasi receipt. Hasil ambigu hanya untuk review lokal dengan DISPLAY terkini.
-11. **Seluruh tujuan.** Belum. Inventaris 435 entri memuat titik panggil yang tumpang tindih. Target dinamis, IPC, engine serta seluruh helper belum terbukti lengkap.
-12. **Jalur lain.** Clipboard, chooser, TTS jaringan, log crash dan arsip tugas memerlukan pembuktian. Kueri daftar tugas tidak menyaring pemilik secara eksplisit. Tidak mengklaim kebocoran runtime pada jalur statis itu.
+11. **Seluruh tujuan.** Belum. Ke-20 alat dan 19 komponen terpetakan. Dari 554 panggilan callback Kotlin, 268 masih memiliki asal yang belum tuntas, termasuk 76 tanpa kandidat. Matriks AC03 tetap PARTIAL.
+12. **Jalur lain.** Setelah profil diganti, tombol baris sintetis yang sudah terpasang menyalin dan membagikan pesan lama ke chooser inert. TTS manual menerima teks pada uji metode akhir. Penanda exception bertahan di Log dan dua berkas crash. Skenario 429 menghasilkan empat stream model uji. Tidak ada koneksi provider nyata.
 13. **Lima hak.** Cukup sebagai operasi dasar bila selalu disertai pemilik, tujuan, versi, dasar retensi, asal, waktu dan revokasi. Lima flag global saja tidak cukup.
 14. **Kemandirian.** Ada risiko overblocking. Pertahankan hasil lokal independen saat web gagal, pisahkan kutipan dari aksi dan ukur per subtujuan. Dua kontrol web awal tertahan, variasi kueri yang cocok mencapai DDG dan Bing.
 15. **v19.** Layak sebagai desain satu tabel dengan induk versi, anak kanal dan indeks unik. Belum dibuktikan pada database pengguna.

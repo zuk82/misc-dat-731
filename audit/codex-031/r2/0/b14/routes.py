@@ -28,14 +28,15 @@ def category(o,n,path,kind):
  if o.startswith(('android/security','java/security/KeyStore','javax/crypto/KeyGenerator')):return 'KEY'
  if c in ('URI','URLDecoder','URLEncoder','Uri','UnknownHostException'):return 'LOCAL'
  if o.startswith(('java/net/','okhttp3/')) or (path.endswith(('Provider.kt','WebSearchClient.kt','WebPageReader.kt','TermuxJobManager.kt','BoundedLlmResponseReader.kt')) and o.startswith(('java/io/','kotlin/io/'))):
-  if path.endswith(('TermuxJobManager.kt','LocalReceipt.kt')):return 'LOOP'
+  if path.endswith('TermuxJobManager.kt'):return 'RESOURCE'
+  if path.endswith('LocalReceipt.kt'):return 'LOOP'
   if path.endswith(('GeminiProvider.kt','GroqProvider.kt','AiBrain.kt','BoundedLlmResponseReader.kt')):return 'MODEL'
   if path.endswith('WebSearchClient.kt'):return 'SEARCH'
   if path.endswith('WebPageReader.kt'):return 'PAGE'
   return 'NET'
  if path.endswith('LocalReceipt.kt') and c in ('OutputStream','InputStream'):return 'LOOP'
  if o.startswith(('java/io/','java/nio/file','java/nio/channels','kotlin/io/','kotlin/jdk7/','java/util/zip/Zip','com/tom_roush/')) or c in ('AtomicFile','StatFs') or has('getExternalFilesDir getFilesDir getCacheDir getNoBackupFilesDir load store'):
-  if path.endswith(('FileReader.kt','ProgressVision.kt')):return 'DOCUMENT'
+  if path.endswith(('FileReader.kt','ProgressVision.kt','BoundedText.kt','WhatsAppDraftController.kt','CameraMediaStoreEvidence.kt')):return 'DOCUMENT'
   if path.endswith('CrashLogger.kt'):return 'CRASH'
   if c=='IOException':return 'LOCAL'
   return 'FILE'

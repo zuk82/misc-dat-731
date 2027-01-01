@@ -64,4 +64,13 @@ assert h['twice'][2:8]==['2','0','false','1','2','2']
 subprocess.run([sys.executable,str(d/'identity.py')],check=True)
 subprocess.run([sys.executable,"-B",str(d/"b14/routes.py")],check=True)
 subprocess.run([sys.executable,"-B",str(d/"b14/trace.py")],check=True)
+for script in ("link","queue","integrity"):
+ subprocess.run([sys.executable,"-B",str(d/("b14/"+script+".py"))],check=True)
+index=rows("EVIDENCE_INDEX.tsv")
+assert len(index)==len(data)-1 and {r[0] for r in index}==set(data)-{"EVIDENCE_INDEX.tsv"}
+for n,size,h,_ in index:assert int(size)==len(data[n]) and h==hashes[n],n
+cp=rows("CHECKPOINTS.tsv")
+assert [r[0] for r in cp]==[f"CP{i}" for i in range(31,31+len(cp))]
+assert cp[-1]==data["STATUS.tsv"].decode().strip().split("\t") and cp[-1][0] in data["NEXT_ACTION.md"].decode().splitlines()[0]
+assert {r[0]:r[1] for r in rows(prefix+"ACCEPTANCE.tsv")}=={i:("PARTIAL" if i in ("B14","AC03") else "PASS") for i in series("B",20)+series("AC",3)}
 print('Integritas, matriks dan saksi konsisten. Mutasi ditolak',len(mutations))

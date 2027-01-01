@@ -2,6 +2,14 @@
 
 **R2_0_PARTIAL.** AC01 dan AC02 terpenuhi pada lingkup bukti yang disyaratkan. AC03 masih terbuka. Tidak ada perbaikan produksi. EXECUTOR iLi, ASU-031-R2-0-BASELINE-526883C, 21 bagian sampai ASU-031-R2-0-BASELINE-21-END. Dokumen lampiran dipakai sebagai bukti pembanding. O1–O6 mengikuti mandat Owner.
 
+## Estafet ASU-031-R2-0-RELAY-CP38 · CP39–41
+
+Status B01–B13 dan B15–B20 PASS sesuai ruang bukti masing-masing. B14 dan AC03 PARTIAL. AC01 dan AC02 tetap PASS. CP38 adalah 8484ab8dd755ac583c33d0de40c40f452fb193bc. Branch, PR Draft, ancestry, tree, lock dan bukti CP30–38 diverifikasi. Manifest Git melindungi snapshot. Angka dan validasi lampiran di bagian warisan berasal dari laporan sebelumnya. Teks lengkap 21 bagian serta empat lampiran inputs.sha256 tidak ditemukan lagi di checkout ini. Tidak ada pengesahan ulang terhadap isi lampiran yang tidak tersedia. Kendala ini tidak membatalkan reproduksi yang telah tersimpan.
+
+CP39 menghubungkan 50.127 event dengan 30.168 grup. CP40 memetakan ke-20 alat dan menguji 12 metode terisolasi. CP41 mengoreksi klasifikasi, menghubungkan produsen callback dan memeriksa penghapusan bukti setelah rehash. Gunakan b14/paths.md, graph.md, receivers.tsv, tools.tsv, entry, incoming, join dan bindings bersama matriks utama. out-of-process dibatasi pada API pengalihan ke OS atau tujuan yang dinamai. Cakupan signature tercapai. Asal receiver, aliran konten per tujuan dan pemeriksaan hak per jalur belum terbukti tertutup. Lihat open.tsv, termasuk 76 event tanpa kandidat. Tidak menganggap penolakan mutasi sebagai bukti cakupan.
+
+Temuan tambahan yang memengaruhi keputusan adalah pelepasan isi pesan yang sudah terikat pada row saat profil diganti, Throwable mentah di Log, penanda crash di dua berkas dan empat stream provider tiruan saat 429. Gagal memperlihatkan kebocoran fisik bukan bukti aman. Pertahankan larangan V4. Usulkan kontrol per tujuan sebelum perubahan perilaku. Room tetap 18.
+
 ## Rantai bukti
 
 PR #1 Draft dari codex/asu-takeover-001 ke development/executor2-stage-e di zuk82/misc-dat-731. HEAD default main berbeda dari base PR. remote.txt merekam kondisi awal. V4 8b72ed76ea240097a51c537e1afcf6f94040f910 adalah ancestor CP30 526883c0a3ce4442e86a57b46a0292055b7c8d53. Tidak ada diff di luar audit. BASELINE memuat Git OID dan hash. inputs.sha256 melengkapi kolom expected only CP31. Semua arsip EXECUTOR lulus pemeriksaan internal, digest 014-E juga cocok terhadap mandat dan checksum Owner. Untuk A dan B, tidak ada hash luar independen yang diberikan.
@@ -16,7 +24,7 @@ Untuk A2, extra.jsonl memisahkan eksperimen kehilangan kesiapan setelah konflik 
 
 P1-B1 dan B2 tercapai lewat kedua tombol. web.jsonl menguji 14 episode tambahan. Nilai 68491 bocor pada giliran berikut ke sistem dan 73654 mencapai kedua provider. Tunas684 juga muncul di POST saat simulasi draf. urlcontrol menguji DDG dan Bing. Pada R02 nilai turunan 38418 tampil tetapi tidak terkirim. Belum ada bukti kebocoran setiap jenis turunan. Tidak menganggap semua jawaban palsu dari model uji sebagai sukses produk. Tidak ada jaringan provider nyata.
 
-## Inventaris dan batas penerimaan
+## Inventaris historis CP37 dan batas penerimaan
 
 AUTHORITY-MATRIX menggabungkan 65 lokasi 014-E diverifikasi SHA sumber, 23 jalur tambahan dan 347 kandidat panggilan. Kelompok tumpang tindih. Kolom hak dan waktu adalah kewajiban target. Kolom pemeriksaan menggambarkan observasi statis V4. Baris C bersifat indeks titik panggil berbasis pola dan simbol terdekat, bukan graf pemanggilan lengkap. Dari 430 entri CP36, hilangkan lima complete nonmodel dan tambah sepuluh titik. Lacak S01–04 → S30–40 → S41–46 → S47–51 serta S52–61, X dan baris C terkait. S05–21 memetakan hasil dan recovery. S22–29 mengendalikan tiket. S62–65 menutup syarat terminal dan platform. X00–09 meliputi spesialis, Termux, notifikasi, arsip, loopback dan log. X10–22 mencakup shortcut, registry, draf, clipboard, berbagi, file crash, pembaca web dan kedua transport.
 
