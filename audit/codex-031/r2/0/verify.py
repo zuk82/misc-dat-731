@@ -62,4 +62,5 @@ h={r[0]:r for r in rows('H.tsv')}
 assert h['H1'][2:5]==['2','1','false'] and 'acktrue=' in h['H1'][-1]
 assert h['twice'][2:8]==['2','0','false','1','2','2']
 subprocess.run([sys.executable,str(d/'identity.py')],check=True)
+subprocess.run([sys.executable,"-B",str(d/"b14/routes.py")],check=True)
 print('Integritas, matriks dan saksi konsisten. Mutasi ditolak',len(mutations))
