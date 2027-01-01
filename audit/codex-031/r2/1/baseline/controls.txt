@@ -1,0 +1,31 @@
+STATUS 5 0 0
+B14 IPC main=deny worker_pause=allow worker_resume=deny old_ticket=deny
+B14 UI same clip=1 chooser=1 auto=0 manual=1
+B14 UI switched clip=1 chooser=1 auto=0 manual=1
+B14 crash before=0 after=2
+B14 gemini before open=0 payload=0
+B14 gemini valid open=1 payload=1
+B14 gemini write open=1 payload=0
+B14 groq before open=0 payload=0
+B14 groq valid open=1 payload=1
+B14 groq write open=1 payload=0
+B14 tool appendFile ON=ALLOW OFF=MODE_OFF
+B14 tool clickText ON=ALLOW OFF=MODE_OFF
+B14 tool git ON=ALLOW OFF=MODE_OFF
+B14 tool globalBack ON=ALLOW OFF=MODE_OFF
+B14 tool listDir ON=ALLOW OFF=MODE_OFF
+B14 tool observeNotifications ON=ALLOW OFF=MODE_OFF
+B14 tool observeScreen ON=ALLOW OFF=MODE_OFF
+B14 tool openApp ON=ALLOW OFF=MODE_OFF
+B14 tool openUri ON=ALLOW OFF=MODE_OFF
+B14 tool readFile ON=ALLOW OFF=MODE_OFF
+B14 tool runTermux ON=ALLOW OFF=MODE_OFF
+B14 tool runTermuxScript ON=ALLOW OFF=MODE_OFF
+B14 tool runTests ON=ALLOW OFF=MODE_OFF
+B14 tool scroll ON=ALLOW OFF=MODE_OFF
+B14 tool swipe ON=ALLOW OFF=MODE_OFF
+B14 tool tapAt ON=ALLOW OFF=MODE_OFF
+B14 tool typeText ON=ALLOW OFF=MODE_OFF
+B14 tool webOpen ON=ALLOW OFF=MODE_OFF
+B14 tool webSearch ON=ALLOW OFF=MODE_OFF
+B14 tool writeFile ON=ALLOW OFF=MODE_OFF

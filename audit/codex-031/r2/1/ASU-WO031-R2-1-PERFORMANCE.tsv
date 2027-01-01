@@ -1,0 +1,7 @@
+arm	jenis	n	first_p50_us	first_p95_us	end_p50_us	end_p95_us	SQL	writes	SQL_main	file_calls	files_main	model	model_bytes	web	web_url	tts	efek	hasil_diperiksa
+CP55	calc	30	3573	5533	6018	7916	0	0	0	900	0	0	0	0	0	30	0	30 hitungan
+CP55	mix	30	4580	6767	82281	140462	1620	300	0	11100	0	30	5370	30	0	60	0	30 hitungan + 30 tautan
+CP55	preview	30	3165	6758	4550	8175	0	0	0	450	0	0	0	0	0	0	0	30 rencana
+CP56	calc	30	3967	9616	6798	12635	0	0	0	900	0	0	0	0	0	30	0	30 hitungan
+CP56	mix	30	5386	14273	103663	190876	1620	300	0	11100	0	30	5370	30	0	60	0	30 hitungan + 30 tautan
+CP56	preview	30	3344	8335	4665	10794	0	0	0	450	0	0	0	0	0	0	0	30 rencana

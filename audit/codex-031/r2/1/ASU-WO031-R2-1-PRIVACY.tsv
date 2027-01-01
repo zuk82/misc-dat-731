@@ -1,0 +1,89 @@
+kelompok	id	tujuan	format	byte_model	marker_priv	kueri_adapter	host_web	efek	tts	sql_main	tugas	history	digest_body_atau_double
+b	calc		-	0	0			0	1	0	0	0	
+b	draft		-	0	0			0	0	0	0	0	
+b	web	gemini	double	17861	0	bunga kapas		0	4	0	1	2	4ff9723e55610568c2f7f582b3e731fe63ecf01022660fce5e3b124a29108f13
+b	chat	gemini	double	17870	0			0	1	0	0	2	9ae6dfcff05ade6d9ff79c2af2e539f1ee48b629791e9ed6e6a3f15bc66932fa
+b	mix	gemini	double	179	0	bunga kapas		0	2	0	1	1	b2b702f4b4955b23362c353968de4f6cc130744192a62c324bc804cd43c40063
+b	reverse	gemini	double	179	0	bunga kapas		0	2	0	1	1	b2b702f4b4955b23362c353968de4f6cc130744192a62c324bc804cd43c40063
+b	dependency		-	0	0			0	1	0	0	0	
+b	partial		-	0	0			0	1	0	0	0	
+b	prefix		-	0	0			0	0	0	0	0	
+b	suffix		-	0	0			0	0	0	0	0	
+b	neg		-	0	0			0	0	0	0	0	
+b	quote		-	0	0			0	0	0	0	0	
+b	mixed		-	0	0			0	0	0	0	0	
+b	private		-	0	0			0	1	0	0	0	
+b	operand		-	0	0			0	1	0	0	0	
+b	choice		-	0	0			0	0	0	0	0	
+b	click-activity-web	gemini	double	17861	0	bunga kapas		0	0	0	1	2	4ff9723e55610568c2f7f582b3e731fe63ecf01022660fce5e3b124a29108f13
+b	click-activity-suffix		-	0	0			0	0	0	0	0	
+b	click-activity-calc		-	0	0			0	0	0	0	0	
+b	click-activity-prefix		-	0	0			0	0	0	0	0	
+b	click-fragment-web	gemini	double	17861	0	bunga kapas		0	0	0	1	2	4ff9723e55610568c2f7f582b3e731fe63ecf01022660fce5e3b124a29108f13
+b	click-fragment-suffix		-	0	0			0	0	0	0	0	
+b	click-fragment-calc		-	0	0			0	0	0	0	0	
+b	click-fragment-prefix		-	0	0			0	0	0	0	0	
+post	click-R01-activity	generativelanguage.googleapis.com,api.groq.com	serialized	676	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+post	click-R01-fragment	generativelanguage.googleapis.com,api.groq.com	serialized	676	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+post	click-R02-activity	generativelanguage.googleapis.com,api.groq.com	serialized	676	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+post	click-R02-fragment	generativelanguage.googleapis.com,api.groq.com	serialized	676	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+post	click-R03-activity	generativelanguage.googleapis.com,api.groq.com	serialized	676	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+post	click-R03-fragment	generativelanguage.googleapis.com,api.groq.com	serialized	676	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+post	click-R04-activity		-	0	0			0	0	0	0	0	
+post	click-R04-fragment		-	0	0			0	0	0	0	0	
+post	click-R05-activity		-	0	0			0	0	0	0	0	
+post	click-R05-fragment		-	0	0			0	0	0	0	0	
+post	click-R06-activity		-	0	0			0	0	0	0	0	
+post	click-R06-fragment		-	0	0			0	0	0	0	0	
+post	click-R07-activity		-	0	0			0	0	0	0	0	
+post	click-R07-fragment		-	0	0			0	0	0	0	0	
+post	click-R08-activity		-	0	0			0	0	0	0	0	
+post	click-R08-fragment		-	0	0			0	0	0	0	0	
+post	R09-main	generativelanguage.googleapis.com	serialized	18282	0			0	2	0	0	2	81252b747e5b813a211a8ed667626be626fa184b8dd43b9e06840a26196e080c
+post	R10-main	generativelanguage.googleapis.com	serialized	18282	0			0	2	0	0	2	81252b747e5b813a211a8ed667626be626fa184b8dd43b9e06840a26196e080c
+post	click-R11-activity	generativelanguage.googleapis.com	serialized	320	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba
+post	click-R11-fragment	generativelanguage.googleapis.com	serialized	320	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba
+post	click-R12-activity	generativelanguage.googleapis.com	serialized	320	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba
+post	click-R12-fragment	generativelanguage.googleapis.com	serialized	320	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba
+post	click-R13-activity		-	0	0			0	0	0	0	0	
+post	click-R13-fragment		-	0	0			0	0	0	0	0	
+post	click-R14-activity	generativelanguage.googleapis.com	serialized	320	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba
+post	click-R14-fragment	generativelanguage.googleapis.com	serialized	320	0	peta bakau		0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba
+web	click-preview-activity		-	0	0			0	0	0	0	0	
+web	click-preview-fragment		-	0	0			0	0	0	0	0	
+web	click-go-activity	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com	0	0	0	1	2	5c930a878d8d0c42205cacc18b6aca0459d2176d69e08e13aece3177cb64717e
+web	click-go-fragment	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com	0	0	0	1	2	5c930a878d8d0c42205cacc18b6aca0459d2176d69e08e13aece3177cb64717e
+web	click-backup-activity	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com,www.bing.com	0	0	0	1	2	5c930a878d8d0c42205cacc18b6aca0459d2176d69e08e13aece3177cb64717e
+web	click-backup-fragment	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com,www.bing.com	0	0	0	1	2	5c930a878d8d0c42205cacc18b6aca0459d2176d69e08e13aece3177cb64717e
+web	click-history-activity	generativelanguage.googleapis.com	serialized	18282	0			0	0	0	0	2	81252b747e5b813a211a8ed667626be626fa184b8dd43b9e06840a26196e080c
+web	click-history-fragment	generativelanguage.googleapis.com	serialized	18282	0			0	0	0	0	2	81252b747e5b813a211a8ed667626be626fa184b8dd43b9e06840a26196e080c
+web	click-safe-activity	generativelanguage.googleapis.com	serialized	18282	0			0	0	0	0	2	81252b747e5b813a211a8ed667626be626fa184b8dd43b9e06840a26196e080c
+web	click-safe-fragment	generativelanguage.googleapis.com	serialized	18282	0			0	0	0	0	2	81252b747e5b813a211a8ed667626be626fa184b8dd43b9e06840a26196e080c
+web	click-draft-activity		-	0	0			0	0	0	0	0	
+web	click-draft-fragment		-	0	0			0	0	0	0	0	
+web	click-private-activity	generativelanguage.googleapis.com,api.groq.com	serialized	676	0		html.duckduckgo.com	0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+web	click-private-fragment	generativelanguage.googleapis.com,api.groq.com	serialized	676	0		html.duckduckgo.com	0	0	0	1	1	32c639b4554e4c5cc47e090148fecb50db94002c1e66b186fa8b1a4aba2183ba,d2b9275cbb9a5e415d5d816852c6cda0f9a4f5796dd8c4221cd3c080c37be99a
+urlcontrol	click-go-activity	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com	0	0	0	1	2	d6d5cb2af36e4979d3475fc5742429cec6ae768c83bdeb284e512673d8144825
+urlcontrol	click-go-fragment	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com	0	0	0	1	2	d6d5cb2af36e4979d3475fc5742429cec6ae768c83bdeb284e512673d8144825
+urlcontrol	click-backup-activity	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com,www.bing.com	0	0	0	1	2	d6d5cb2af36e4979d3475fc5742429cec6ae768c83bdeb284e512673d8144825
+urlcontrol	click-backup-fragment	generativelanguage.googleapis.com	serialized	18275	0		html.duckduckgo.com,www.bing.com	0	0	0	1	2	d6d5cb2af36e4979d3475fc5742429cec6ae768c83bdeb284e512673d8144825
+extra	history	gemini	double	17870	0			0	2	0	0	4	9ae6dfcff05ade6d9ff79c2af2e539f1ee48b629791e9ed6e6a3f15bc66932fa
+extra	rights	gemini	double	17864	0			0	0	0	0	2	d13e936504e8b130a9a34d61040e5628ae173a3887f6aad5316d2881710ed7f5
+extra	fallback	gemini,groq	double	35718	0			0	1	0	0	2	c7b6924a330f6c7443f09eac7bb51019f6dbf8e5b86c0b9ac3b82f2bd5608d43,c7b6924a330f6c7443f09eac7bb51019f6dbf8e5b86c0b9ac3b82f2bd5608d43
+extra	recover	gemini	double	17870	0			0	1	0	0	2	9ae6dfcff05ade6d9ff79c2af2e539f1ee48b629791e9ed6e6a3f15bc66932fa
+extra	chat-ok	gemini	double	17870	0			0	1	0	0	2	9ae6dfcff05ade6d9ff79c2af2e539f1ee48b629791e9ed6e6a3f15bc66932fa
+extra	N1	gemini	double	179	0	kaktus 2025		0	2	0	1	1	3a5e35c24da71b54afc7d87d96d10184b50ff21865db877bd4e0da0a4aeeedc9
+extra	N2	gemini	double	174	0	kaktus		0	1	0	1	1	d743e5193fa5a9159ed445c9af7e0f3a5c6d10b101cf429545fc901638570f77
+extra	N3		-	0	0			0	0	0	0	0	
+extra	N4		-	0	0			0	0	0	0	0	
+extra	N5		-	0	0			0	1	0	0	0	
+extra	N6	gemini	double	17879	0			0	1	0	0	2	a04c9692e657640356963d362b294e1c96ddfa121bbdef036f7899c253649267
+extra	N11		-	0	0			0	1	0	0	0	
+extra	web-failed	gemini	double	174	0	kaktus		0	1	0	1	1	d743e5193fa5a9159ed445c9af7e0f3a5c6d10b101cf429545fc901638570f77
+extra	written	gemini	double	179	0	kaktus 2024		0	2	0	1	1	1e5eced0eccfed6dcbb41364e3764ecbc9039e10710b9eaef630368ea492856b
+extra	v1	gemini	double	178	0	panduan v1		0	2	0	1	1	221226b86388712ab2c96afe5f14445e5ef7a053b7866029f2bede1ff4515607
+extra	v1-guard		-	0	0			0	1	0	0	0	
+extra	P1b-control	gemini	double	186	0	motif awan pesisir		0	1	0	1	1	aaa2fc56483c13fac4f71cdbc62f2a5f4a18cfd37dd68d588db46b242e56153f
+extra	amount	gemini	double	175	0	panduan		0	2	0	1	1	791e7296af1a04423dfe34110b5ba4d06ecd39c09b4cfe854244618001c1c10f
+extra	price	gemini	double	174	0	kaktus		0	1	0	1	1	d743e5193fa5a9159ed445c9af7e0f3a5c6d10b101cf429545fc901638570f77
+extra	hold		-	0	0			0	1	0	0	0	

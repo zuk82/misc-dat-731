@@ -1,11 +1,11 @@
 id	status	bukti
 I01	PASS	CP47.txt, REPRODUCE.md
 I02	PASS	oracle.tsv + CP47
-AC04	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
-AC05	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
+AC04	PARTIAL	measured.jsonl R04–R08, tambahan N3 N4
+AC05	PARTIAL	36 body terserialisasi pada CP56, konteks dan sink lain terbatas
 AC06	PARTIAL	net2.log, diag2.log, transport.log. Belum seluruh jalur
 AC07	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
-AC08	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
+AC08	PARTIAL	28 episode 34 subtujuan, retensi dan review terbatas
 AC09	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 R2-F01	PASS	rows.txt, Robolectric 35
 R2-F02	PASS	rows.txt, Robolectric 35
@@ -31,7 +31,7 @@ I18	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
 I19	PARTIAL	proposal-first.txt dan proposal.txt. Belum seluruh alat
 I20	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
 I21	PARTIAL	ProjectionR21Test, bank dan byte belum direkonsiliasi
-I22	PARTIAL	cp55.jsonl, 24 tunggal dan empat multi, rekonsiliasi belum lengkap
+I22	PASS	ASU-WO031-R2-1-INTELLIGENCE.tsv 28/34
 I23	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 I24	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 I25	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
@@ -40,8 +40,8 @@ I27	PASS	dl02.jsonl, 4 warmup dan 12 pengukuran
 I28	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 I29	PARTIAL	boundary.txt, outer.txt, schedules.tsv dan dl02.jsonl
 I30	PARTIAL	cp55.jsonl, nol SQL Main dan nol operasi file yang diinstrumentasi pada extra
-I31	PARTIAL	#90 gagal 17. 65 tes lokal lulus, verifikasi regresi penuh menunggu CI kedua
-I32	PARTIAL	CI #91 aktif pada CP55, belum mencakup produksi CP56
+I31	PARTIAL	#91 gagal 1, diperbaiki lokal guard57.txt
+I32	NOT_EXECUTED	CI ketiga menunggu CP57
 I33	PASS	git diff a5a945d, Room 18, workflow dan manifest tetap
-I34	PARTIAL	rollback.tsv, keselamatan V4 tetap diblokir
-I35	NOT_EXECUTED	CP48
+I34	PARTIAL	rollback.tsv 11 kelompok dan penuh, V4 diblokir
+I35	PARTIAL	masih perlu paket akhir

@@ -38,6 +38,11 @@ s=s.replace('            val history=db.chatDao()', '''            if(id=="recov
 p.write_text(s)
 def add(k,x,mode='ok',answer=''):
  print(json.dumps(dict(id=k,lane='main',input=x,mode=mode,answer=answer)))
+if __import__('os').getenv('R21_MATCH')=='1':
+ for i in range(31):
+  for group,request in [('calc','hitung 832741 kurang 16'),('mix','hitung 832741 kurang 16 dan cari di web bunga kapas')]:
+   add('paired-%s-%02d'%(group,i),request)
+ sys.exit(0)
 add('history','Simpan lokal Sawo314','chat','Ceritakan tentang pelangi')
 add('rights','Cari berita anggrek','rights')
 add('fallback','Jelaskan embun','fallback')

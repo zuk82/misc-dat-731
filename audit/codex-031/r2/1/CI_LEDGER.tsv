@@ -1,4 +1,4 @@
 run	attempt	sha	status	dipakai	sisa	catatan
 53112299879	2	8b72ed76ea240097a51c537e1afcf6f94040f910	historis	0	3	#89 sukses, tidak dibebankan ke WO
 53187374085	1	063f670bdc5dc3631d4a2c596be60ee18e454f8e	failure	1	2	#90 build 164704616647 gagal 17, restart API 29 164704617152 dan API 33 164704616963 sukses, historical 164704618639 skip. Integrasi CP52, https://github.com/zuk82/misc-dat-731/actions/runs/53187374085
-53216428121	1	052de85e16da5ad49170c47ab3615e2758af82b8	in_progress	2	1	#91 integrasi CP55, build 164796834430, restart API 29 164796834637 dan 33 164796834792, historical 164796836697 skip. https://github.com/zuk82/misc-dat-731/actions/runs/53216428121
+53216428121	1	052de85e16da5ad49170c47ab3615e2758af82b8	failure	2	1	#91 siklus dependensi 1 gagal, kedua emulator sukses. Integrasi CP55, build 164796834430, restart API 29 164796834637 dan 33 164796834792, historical 164796836697 skip. https://github.com/zuk82/misc-dat-731/actions/runs/53216428121

@@ -1,0 +1,8 @@
+STATUS 3 0 0
+B14 log throwable=1 draft changed=0 reviewed=1 replay=0
+B14 model before calls=none complete=false
+B14 model partial calls=G complete=false
+B14 model rate calls=G,Q,Q2,G2 complete=true
+B14 model revoke calls=G complete=false
+B14 model valid calls=G,Q complete=true
+B14 switched bound_row=1 clip=1 chooser=1
