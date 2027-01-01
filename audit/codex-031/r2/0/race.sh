@@ -11,8 +11,8 @@ sed -i 's/sdk=\[33\]/sdk=[35]/' "$w/Outer30Test.kt"
 python3 - "$w/OuterSql30.kt" <<'PY'
 import sys,pathlib
 p=pathlib.Path(sys.argv[1])
-s=p.read_text().replace('val turn = object:', 'val delayed=AtomicBoolean(); val turn = object:').replace('            Looper.myLooper()!=Looper.getMainLooper()','''            (Looper.myLooper()!=Looper.getMainLooper()).also { worker ->
-                if(worker && empty.get() && case=="fullRace" && conflictOwner.get()!=null && conflictOwner.get()==context[kotlinx.coroutines.CoroutineName]?.name && delayed.compareAndSet(false,true)){
+s=p.read_text().replace('val turn = object:', 'val held20=AtomicBoolean(); val turn = object:').replace('            Looper.myLooper()!=Looper.getMainLooper()','''            (Looper.myLooper()!=Looper.getMainLooper()).also { worker ->
+                if(worker && empty.get() && case=="fullRace" && conflictOwner.get()!=null && conflictOwner.get()==context[kotlinx.coroutines.CoroutineName]?.name && held20.compareAndSet(false,true)){
                     log("blocked")
                     Thread.sleep(1665)
                     log("dispatcher")
