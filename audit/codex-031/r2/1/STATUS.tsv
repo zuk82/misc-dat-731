@@ -1,7 +1,7 @@
 id	status	bukti
 I01	PASS	CP47.txt, REPRODUCE.md
 I02	PASS	oracle.tsv + CP47
-AC04	NOT_EXECUTED	CP48
+AC04	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
 AC05	NOT_EXECUTED	CP48
 AC06	NOT_EXECUTED	CP48
 AC07	NOT_EXECUTED	CP48
@@ -17,9 +17,9 @@ I04	PASS	rows.txt, Robolectric 35
 I05	NOT_EXECUTED	CP48
 I06	NOT_EXECUTED	CP48
 I07	PARTIAL	rows.txt, audio dan IPC belum lengkap
-I08	NOT_EXECUTED	CP48
-I09	NOT_EXECUTED	CP48
-I10	NOT_EXECUTED	CP48
+I08	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
+I09	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
+I10	PARTIAL	TurnModalityTest 2 lulus, integrasi masih diperlukan
 I11	NOT_EXECUTED	CP48
 I12	NOT_EXECUTED	CP48
 I13	NOT_EXECUTED	CP48
