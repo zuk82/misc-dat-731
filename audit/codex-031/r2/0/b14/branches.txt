@@ -1,0 +1,12 @@
+STATUS 4 0 0
+B14 listDir invalid=0 valid=1
+B14 observeScreen absent=deny digest=allow observeNotifications denied=0 granted=1
+B14 openApp openUri tapAt swipe clickText typeText scroll validators=paired globalBack missing_service=deny
+B14 readFile invalid=0 valid=1
+B14 runTermux denied=0 admitted=1
+B14 runTermuxScript denied=0 admitted=1
+B14 webOpen empty=0 fixture=1
+B14 webSearch before requests=0
+B14 webSearch fallback requests=1
+B14 webSearch valid requests=2
+B14 writeFile git runTests invalid=0 valid=3 appendFile registry=reject direct_helper=1
