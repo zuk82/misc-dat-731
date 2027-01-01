@@ -16,3 +16,13 @@ Profil 9a4c914 pada pohon produksi 909887b mencatat 10500 representasi pada 12 e
 ## Estafet 01 · sesudah d45f952
 
 Tiga bank publik, bank tambahan dua tombol dan dua jadwal nested dibekukan sebelum edit. Perintah hitung tanpa angka dikenali hanya di awal klausa di luar kutipan, setelah penghubung dan sapaan yang sudah dikenal. Pola angka lama tetap berlaku. Penghubung dipakai bersama oleh pengenal arahan akhir, penjaga ekspor dan parser. Spasi pemisah dikonsumsi tanpa penelusuran ulang. Tidak ada tambahan grammar pekerjaan, izin, sumber nilai atau transisi. Pada v3/edges kasus plan, pesan “Pratinjau saja. Bagian 1 ditahan. Bagian 2 ditahan.” memenuhi larangan eksekusi tetapi kehilangan penjelasan rencana belum dijalankan yang diperiksa G15 oleh Challenge21Test. Beri keterangan tersebut untuk awalan rencana lama. Pertahankan oracle dan jalur pratinjau biasa. Sesudah CI 88 gagal, uji seluruh kandidat baru dengan workflow standar sekali. D13 tidak berubah karena nilai kanal dan jadwal CI tidak terekam.
+
+## Bukti D14 pada dua sumber
+
+V3 di d45f952 dan v4 di ad3b955 masing-masing memakai sumber aplikasi identik dengan 73e53b8 dan 8b72ed7. Seri resmi dijalankan tanpa beban kompilasi atau regresi lokal lain. Keduanya lulus p95 awal dan akhir 20/20 serta kontrol setara 4/4. Perubahan format heksadesimal identik pada 10.500 sampel. Variasi satu SELECT yang teramati di kelas failed pada v3 (239, v2 dan v4 masing-masing 240) tidak cukup untuk menyatakan optimasi SQL. Bukti per seri, pemanasan dan p50/p95 ada dalam official/, equivalent/ dan latency.txt. Tidak membandingkan kecepatan empat hold yang berubah makna.
+
+## CI dan klasifikasi kegagalan
+
+G15 adalah satu-satunya ketidakcocokan pada replay lokal Challenge21 sumber #88. Lihat v3/ch.txt dan v4/ch.txt. Tes nestedCommit2 dari #88 gagal memeriksa kanal di baris 585. Replay lokal normal dan dua penjadwalan terarah berhasil. Tidak ada jejak internal CI memadai untuk menetapkan akar historis. Empat arsip #88 cocok ukuran, digest dan CRC.
+
+Pada #89 attempt 1, API 29 sudah lulus upgrade dan navigasi. Bootstrap Termux tidak siap sebelum masukan terminal setelah satu peluncuran ulang. Laporan am_proc_died=2, am_crash=0 dan am_anr=0 tidak menetapkan penyebab. tools/terminal-bootstrap.sh dan tools/check-provider.sh tidak berubah di antara sumber #87 dan #89. Pemeriksaan provider belum dilalui. Pertahankan log percobaan pertama dan lakukan ulang hanya job gagal pada runner standar dengan SHA sama setelah run selesai.

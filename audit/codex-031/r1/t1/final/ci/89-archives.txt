@@ -1,0 +1,6 @@
+18391570445 device-proof-29 18 CRC, bytes and GitHub SHA-256 OK
+18391566794 misc-dat-731-debug-apk 1 CRC, bytes and GitHub SHA-256 OK
+18391480171 device-proof-33 12 CRC, bytes and GitHub SHA-256 OK
+18391186668 test-summary 1 CRC, bytes and GitHub SHA-256 OK
+18390824535 lint-index 1 CRC, bytes and GitHub SHA-256 OK
+18390243734 ch24-candidate 2 CRC, bytes and GitHub SHA-256 OK
