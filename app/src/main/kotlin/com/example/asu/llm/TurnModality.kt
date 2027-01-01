@@ -43,7 +43,7 @@ internal object TurnModality {
             if (note) add("Susun draf lokal dari isi yang dipilih. Untuk mengirim perlu penerima dan persetujuan terpisah.")
             if (isEmpty()) add("Pastikan sasaran dan rincian, periksa izin tindakan, lalu verifikasi hasil.")
         }
-        return "Pratinjau rencana untuk “${text.take(320)}”.\n" +
+        return "Pratinjau • Rencana untuk “${text.take(320)}”.\n" +
             steps.mapIndexed { i, step -> "${i + 1}. $step" }.joinToString("\n") +
             "\nBelum dijalankan. Perlu perintah langsung untuk melanjutkan."
     }

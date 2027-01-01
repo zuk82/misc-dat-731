@@ -73,7 +73,7 @@ class TwoBrainRouter(
         val turn = aiBrain.authorized(frame,stillCurrent)
         val required = turn.providers
         fun unavailable() = BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
-            "Pemrosesan daring dibatasi. Saya belum bisa menjawabnya dengan kemampuan lokal.")
+            "Usulan daring ditolak. Pemrosesan daring dibatasi. Saya belum bisa menjawabnya dengan kemampuan lokal.")
 
         // Explicit specialist command uses the primary router, local-only providers and
         // the D-backed runtime. It is never sent to Gemini/Groq or added to chat history.
@@ -126,13 +126,16 @@ class TwoBrainRouter(
 
         // The raw history argument has no per-source export labels. Keep legacy
         // rows, unlabelled memory and derived tool prompts out of this request.
-        if (userPrompt != original.objective || !OnlineProjection.active(original) ||
+        if (userPrompt != original.objective && (mandate == null || original.intent.requiresExecutablePlan))
+            return@withContext BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
+                "Usulan ditolak. Pengamatan lokal tidak memberi izin ekspor atau tindakan tambahan.")
+        if (!OnlineProjection.active(original) ||
             required.isEmpty() || !turn.current()) return@withContext unavailable()
         val memoryScopeBefore = currentScope?.invoke()
         val permit = aiBrain.capture()
         val window = com.example.asu.core.DeliveryAuthority.window()
         val projected = if (memoryScopeBefore != null && memoryScopeBefore == permit.first)
-            topics.project(frame,permit,required) else userPrompt
+            topics.project(original.restrictedBy(frame),permit,required) else original.objective
         val outbound = Redactor.redact(projected.trim())
         val systemInstruction = buildString {
             append("Kamu adalah aSu, asisten AI otonom untuk perangkat Android.\n")
@@ -201,7 +204,7 @@ class TwoBrainRouter(
             val onlineResponse = aiBrain.complete(turn,outbound,systemInstruction,true,meter)
             if (turn.current() && memoryScopeBefore != null && currentScope?.invoke() == memoryScopeBefore &&
                 memoryScopeBefore == permit.first && aiBrain.valid(permit))
-                topics.remember(frame,permit,required,window)
+                topics.remember(original.restrictedBy(frame),permit,required,window)
             val clean = extractJson(onlineResponse)
             if (clean.none { it in "{}[]" } && frame.intent.allowsProviderMessage) {
                 return@withContext BrainResponse(BrainSource.ONLINE, "Otak Online", TurnPolicy.display(clean, safeMandate),

@@ -2061,6 +2061,7 @@ class AsuChatOrchestrator(
         val entryTicket = ExecutionControl.ticket(context)
         val entryGeneration = AuthorizationGeneration.snapshot()
         TurnModality.localReply(text)?.let { answer ->
+            countdown.observer?.frame(GoalFrame.parse(text).copy(planOnly=true, providers=emptySet()))
             val delivery = LocalDelivery(window, listener) {
                 identity == prefs.recoveryScope() && ExecutionControl.valid(context, entryTicket) &&
                     entryGeneration == AuthorizationGeneration.snapshot()
