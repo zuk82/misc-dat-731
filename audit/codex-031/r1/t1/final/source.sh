@@ -77,3 +77,16 @@ for p in [*f.glob('v[34]/*.jsonl.gz'),*f.glob('v4/gates/*.jsonl.gz')]:
     seen.add((sha,ref))
 print(len(seen),'embedded revisions with identical application and tests for each candidate')
 PY
+# Reconcile parentage, the D11 dependency subset and the pre-correction web controls.
+test "$(git rev-parse 4690d9d^)" = 645b6a91bb28db85e15303db6c1cb873cb33a43f
+test "$(git rev-parse 3e2205e^)" = fbb2d0bcda8953bbf6309798d427779a740da774
+git diff --exit-code 72da285 5deb91b -- app discovery tools .github
+git diff --exit-code 5deb91b "$tip" -- '*/Countdown.kt' '*/ClauseSearch.kt' '*/ExecutionControl.kt' '*/ProcessLease.kt' '*/DeliveryAuthority.kt' '*/UserPrefs.kt'
+git diff --exit-code "$tip" HEAD -- . ':(exclude)audit/codex-031/r1/t1/final/**'
+# Match each pre-edit bank against its frozen copy, not just the latest manifest.
+for pair in c1c9bf4:ba44968:FREEZE 9a4c478:909887b:SECOND 9a4c914:73e53b8:THIRD d70de71:8b72ed7:FOURTH d45f952:8b72ed7:EDGES; do
+    IFS=: read -r frozen edit manifest <<<"$pair"
+    git merge-base --is-ancestor "$frozen" "$edit^"
+    (cd "$f"; git show "$frozen:./$manifest.sha256" | sha256sum --quiet -c -)
+done
+echo 'Pre-edit banks, D11 dependencies, pre-correction controls and audit-only delta OK'

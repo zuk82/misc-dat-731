@@ -64,3 +64,6 @@ python3 -B "$r/legacy.py" "$v/target/CH31.jsonl.gz" |cmp - "$v/target/negative.t
 python3 -B "$f/preserve.py" |cmp - "$v/preserve.tsv"
 python3 -B "$f/latency.py" |cmp - "$f/latency.txt"
 python3 -B "$f/relay.py" |cmp - "$f/relay.txt"
+python3 -B "$f/reverse.py" |cmp - "$f/reverse.tsv"
+echo 'Reverse held, parallel execution and preview controls matched. Fallback still 18/19.'
+python3 -B "$f/crosscheck.py"
