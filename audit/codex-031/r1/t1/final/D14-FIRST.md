@@ -1,0 +1,7 @@
+# D14 · primer eb6d443
+
+Seri A dan kandidat pertama (c1e4dae identik eb6d443) selesai 756+756. Empat kelompok hold berbeda sesuai tujuan perubahan dan tidak layak diklaim lebih cepat. Kontrol tertahan setara 4/4, 126/126 tiap sisi. Di luar hold, latensi lokal 20/20, akhir 19/20. Gagal pada hot-main-project, 115466 µs > 113200,8 (A 94334). Pemanasan juga melampaui di main-project akhir dan worker-project lokal. Lihat official/review.tsv dan equivalent/pair.tsv. Pembaca berkas menghabiskan 2972 µs pada episode peringkat 29, jeda terbesar 12020 µs antara recovery dan mode. Belum cukup untuk mengatribusikan selisih ke parser atau I/O.
+
+Inspeksi AsuChatOrchestrator sesudah penyampaian CHAT menemukan validasi penuh current() untuk semua percakapan sebelum DraftChoice.offered. Pada percakapan tanpa catatan ambigu, offered langsung kembali. Pindahkan syarat perlu berupa hold MISSING ke depan validasi tersebut. Jangan mengubah validasi pada pintu USER, CHAT, SPEECH, model, web, history atau saat benar-benar membentuk pilihan. Prediksi pengurangan satu validasi dan lima operasi per episode mix, project dan failed, tanpa perubahan pada reply. Periksa keluaran, keseluruhan biaya dan ambang ulang hanya pada sumber baru. Pertahankan seri pertama dan semua pemanasan.
+
+Bekukan juga bounds.py atas varian batas tanda baca pada arahan pratinjau, posisi akhir yang sudah dikenal dan arahan rencana, dengan dua pembanding positif. Jika terkonfirmasi, batasi ke arahan di luar kutipan dan awal klausa. Tanpa meluaskan apa yang dapat dieksekusi.
