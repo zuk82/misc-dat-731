@@ -1,0 +1,16 @@
+5dc38a3b4383e0d7db6fd7edb16ffca7dad4fbce
+CP37 {'outside': 414, 'source_only': 6, 'local': 15} components 19 callback classes incl. candidates 1701
+Callback {'RESOLVED_BOUNDED': 85, 'PROVEN_UNREACHABLE': 54, 'RESOLVED_EXACT': 107, 'PROVEN_LOCAL_NO_EFFECT': 22}
+Authority 651 rows
+Causal order, ACK, claim, return, transport and cross-checks OK
+3172 metode historis unik, 324 suite cocok
+Digest identitas JUnit #89 cocok 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+routes 30168 groups 0 unknown API families
+CP37 {'outside': 414, 'source_only': 6, 'local': 15} components 19 callback classes incl. candidates 1701
+FunctionN 554 with candidates 478 with open origin 268
+Unclosed receiver origins 268 including no candidate 76
+Independent anchor, deletions rejected after local rehash: 69
+Negative rejected 35 independent order accepted 1
+Callback {'RESOLVED_BOUNDED': 85, 'PROVEN_UNREACHABLE': 54, 'RESOLVED_EXACT': 107, 'PROVEN_LOCAL_NO_EFFECT': 22}
+Authority 651 rows
+Snapshot CP41 dan audit Closure konsisten. Mutasi hash ditolak 10

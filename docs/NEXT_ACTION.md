@@ -1,4 +1,5 @@
 # NEXT_ACTION — aSu INT005A public snapshot
+[WO-031 R2-1 · estafet](../audit/codex-031/r2/1/NEXT_ACTION.md)
 
 [WO-031-R1-T1-FINAL · Estafet aktif](../audit/codex-031/r1/t1/final/NEXT_ACTION.md) · CI manual sesuai mandat FINAL · PR #1 Draft · T2 dan WO-032 HOLD · ACC-01 OFF
 
