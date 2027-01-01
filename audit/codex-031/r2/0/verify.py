@@ -3,7 +3,7 @@ import csv,json,hashlib,subprocess,sys
 if not __debug__: raise SystemExit('Jangan gunakan -O')
 d=Path(__file__).resolve().parent
 prefix='ASU-WO031-R2-0-'
-data={p.name:p.read_bytes() for p in d.iterdir() if p.is_file() and p.name!='SHA256SUMS.txt'}
+data={str(p.relative_to(d)):p.read_bytes() for p in d.rglob('*') if p.is_file() and p!=d/'SHA256SUMS.txt' and '__pycache__' not in p.parts}
 hashes={i[2:]:h for h,i in (l.split('  ',1) for l in (d/'SHA256SUMS.txt').read_text().splitlines())}
 def check(files):
  assert set(files)==set(hashes)
