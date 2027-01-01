@@ -69,7 +69,7 @@ event	path	line	stripped_line_sha256	expression
 17382	app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt	26	fd1fed282e96a0bdef75aa5cff8b2956ad092f3e48504e0e74259bbb1e8b5b02	override suspend fun <T> run(block: suspend () -> T): T = db.withTransaction { block() }
 43565	app/src/main/kotlin/com/example/asu/policy/TaskGrantStore.kt	167	d3c8ef7c12320b013d8b7ed63dc9e9e476d7629055160eb00ca6939078c81bce	grants.entries.removeIf { it.value <= now }
 46671	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	711	587fe5defd38a23bc9daba6e4c596e1c4d85e421cc856d236a1e156f6574b499	onResult(tr.message)
-20999	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	483	f306f0ef5153e82979a5b0d3a251dc5eb91040732ddacb84b97de35a093674aa	if (job.isTerminal) job.also { onResult?.invoke(it) } else dispatchRecorded(context, job.jobId, command, 
+20999	app/src/main/kotlin/com/example/asu/data/TermuxJobManager.kt	483	f306f0ef5153e82979a5b0d3a251dc5eb91040732ddacb84b97de35a093674aa	if (job.isTerminal) job.also { onResult?.invoke(it) } else dispatchRecorded(context, job.jobId, command,
 21582	app/src/main/kotlin/com/example/asu/data/TermuxJobManagerAdapter.kt	25	7bb1d0cde90d757378fe9c3e353249f5bdfd181a956408aa7744f63d8b1dc2b5	onResult?.invoke(updated.toDispatchResult())
 43671	app/src/main/kotlin/com/example/asu/prefs/UserPrefs.kt	118	8f2ec6aca69c220fea95ce99cf08b3d0d87db226d7fc0aecc9f5fc9b751f59b7	val saved = ControlWrite.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
 24074	app/src/main/kotlin/com/example/asu/executor/WebActionExecutor.kt	46	07a1542857a4fcbb30b85ed4ad5a710095cfc971c189fe1fe9a3bee96223f730	val page = readPage?.invoke(safeUrl) ?: WebPageReader.read(safeUrl, admit = live)
@@ -121,9 +121,9 @@ event	path	line	stripped_line_sha256	expression
 35811	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1766	0e40738ff0ec26dd2f5deab6fdae0f55b1d12ebe706b3a91f21212afc9c24e5f	onExecutionEvent?.invoke(PlannerExecutionEvent(
 35851	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1862	70730c3ae4bc1b89c07781e1ecfe923c774db2313ce02533cf8aa2470a0fff46	if (!stillValid() || unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
 35853	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	1864	35d9094af1aa6407a0814de0ef7ec17b5999ce7480cb6b9234131de14ccce4d5	if (unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
-35948	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2148	0686ec1d5bdaf91a54cdf3726996512cb408d0da17eb6a1dccdf5a4b187881d4	try { real(step, current, total) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch 
+35948	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2148	0686ec1d5bdaf91a54cdf3726996512cb408d0da17eb6a1dccdf5a4b187881d4	try { real(step, current, total) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch
 35954	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2156	8be012d63f4262d6ab1788fa3cdcb2149f0af96d851a7135a44258bdf796de37	try { real(result) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception)
-35958	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2164	9b3cdcb020587332d04e68ca9e377e6a19201e44e00e11d4c3308ae74a2c109c	try { real(event) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) 
+35958	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2164	9b3cdcb020587332d04e68ca9e377e6a19201e44e00e11d4c3308ae74a2c109c	try { real(event) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception)
 35938	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	2773	74f0e34cf16eebf7d0f3072ff0e978b2e2a6816e23e8093142454d4c477b3136	onAsyncResult?.invoke(callbackResult)
 19443	app/src/main/kotlin/com/example/asu/chat/StrategyBook.kt	80	81797d2b1b4f49fb2e0d111fa73f1fa33e12958ea1d4c2b5c4f1ba9840186ddf	check(valid())
 46993	app/src/main/kotlin/com/example/asu/termux/TermuxBridge.kt	531	71efd8c330c7e3877e6b8ca84e40e0d9604ee17cab48906a736dcc48fa566bb5	onResult(duplicateResult)
@@ -211,7 +211,7 @@ event	path	line	stripped_line_sha256	expression
 22904	app/src/main/kotlin/com/example/asu/executor/IntentGestureActionExecutor.kt	733	d929ab84050389c2b4e6175280ab3ded73590a3c6fd4911f257fcb46e14c3e6e	onAsyncResult?.invoke(
 49608	discovery/src/main/kotlin/com/example/asu/discovery/Launch.kt	132	b243655a1ac5b2eca9eb9003b60150948538ea6c17fedf736d556ae99fdc6fa8	if(inventory(target).confirmLive?.invoke()!=true) return@change uncertain(Evidence.ACCESS_LOST)
 23086	app/src/main/kotlin/com/example/asu/executor/LocalLaunch.kt	66	c2de6f0bbc4f83490dc0e248e24ee0972c0b3a6a4e38735dfe08ae3d0e829969	finalAuthorization(id, selected) && selected.isCurrentInstallation(context) &&
-23095	app/src/main/kotlin/com/example/asu/executor/LocalLaunch.kt	73	cb483d611ebf071d10f56304713a4c88f299eb92d608fff4503c08f789417edd	beforeIssue = { recheck(id) && resolve().selected?.handler?.sameInstallation(selected) == true && live() 
+23095	app/src/main/kotlin/com/example/asu/executor/LocalLaunch.kt	73	cb483d611ebf071d10f56304713a4c88f299eb92d608fff4503c08f789417edd	beforeIssue = { recheck(id) && resolve().selected?.handler?.sameInstallation(selected) == true && live()
 23099	app/src/main/kotlin/com/example/asu/executor/LocalLaunch.kt	74	ba296665d413835ead7f195c34f50c1510addbfb2bd2ea787c5ef2e6ac0761f4	claim(selected) && selected.isCurrentInstallation(context) && finalGuard() },
 31380	app/src/main/kotlin/com/example/asu/memory/MemorySettingsActions.kt	66	4e8b486fb88809dc5fa04572b061bae1c82f40a86442462e599b3b446ed0a9ae	afterFactsRead()
 32146	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	55	e6e5e584ef1952b17e59234e2082da5de7d06de9fd445c82d218396d03b6d3da	val persisted = try { setOff() } catch (_: Exception) { false }

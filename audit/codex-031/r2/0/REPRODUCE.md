@@ -1,65 +1,59 @@
-# Reproduksi R2-0
+# Verifikasi R2-0 Closure
 
-Paket berdiri sendiri untuk verifikasi bukti. Dari folder paket, periksa hash eksternal memakai SHA256SUMS.txt di samping kedua ZIP yang diterima terpisah. Ekstrak ke direktori kosong. Di akar ekstraksi jalankan:
+Di direktori penyerahan jalankan perintah berikut. Bandingkan SHA Git dengan cabang dan PR. Hash lokal sendiri tidak menentukan autentisitas.
 
-```sh
-sha256sum -c SHA256SUMS.txt --quiet
-python3 verify.py
+```bash
+sha256sum --quiet -c ASU-WO031-R2-0-CLOSURE-SHA256SUMS.txt
+unzip -q ASU-WO031-R2-0-CLOSURE-EVIDENCE.zip -d evidence
+unzip -q ASU-WO031-R2-0-CLOSURE-EXECUTOR.zip -d executor
+(cd executor && sha256sum --quiet -c EXECUTOR-CONTENTS.txt)
+for p in evidence executor/audit/codex-031/r2/0; do
+  (cd "$p" && sha256sum --quiet -c SHA256SUMS.txt && python3 -B verify.py)
+done
 ```
 
-SHA256SUMS melindungi isi hanya bila manifest itu sendiri autentik. Bandingkan hash ZIP terpisah dan Git remote. Untuk mengulang dari checkout Git bersih gunakan SHA dalam REMOTE.tsv di samping paket atau commit R20-CP41 branch codex/asu-takeover-001, repository zuk82/misc-dat-731. Perintah berikut dari akar repository.
+Kedua snapshot berdiri sendiri untuk verifikasi Python 3.12 dan coreutils. verify.py menjalankan kembali validasi semantik, 35 mutasi negatif dengan rehash dan satu jadwal ekuivalen. Untuk eksperimen pemeriksa lama jalankan `python3 -B closure/dl01.py` di akar evidence. Gunakan salinan yang induknya dapat ditulis. Hasil lama disimpan dalam closure/dl01.txt. Direktori closure/cp41 menyimpan salinan berkas administratif lama yang diganti. Jangan menjalankan verify.py di subdirektori salinan itu. Seluruh 121 anggota CP41 direkonstruksi oleh dl01.py berdasarkan manifest.
+
+## Checkout Git bersih
+
+Gunakan commit di baris terakhir REMOTE.tsv. Clone biasa dengan riwayat, lalu worktree detached baru. Dari akar checkout jalankan skrip berikut. Direktori lain dari audit tidak diperlukan di ZIP.
 
 ```bash
 set -euo pipefail
 d=audit/codex-031/r2/0
-v=8b72ed76ea240097a51c537e1afcf6f94040f910
-git diff --exit-code "$v" HEAD -- . ':(exclude)audit'
-sha256sum --quiet -c "$d/lock.txt"
-python3 "$d/verify.py"
-python3 "$d/baseline.py" | cmp - "$d/ASU-WO031-R2-0-BASELINE.tsv"
-python3 "$d/map.py" | cmp - "$d/ASU-WO031-R2-0-AUTHORITY-MATRIX.tsv"
-git log --format='%H %s' --grep='^R20-CP'
-```
-
-Untuk runtime, JDK Temurin 17, SDK 34, wrapper Gradle 8.7 dan cache dependensi Android debug dari lingkungan iLi. Gunakan JAVA_HOME=/workspace/temurin-17.0.19, ANDROID_HOME=/workspace/android-sdk, GRADLE_USER_HOME=/workspace/.gradle dan PATH yang memuat bin JDK 17. RUNNER_TEMP adalah path absolut privat baru. Siapkan salinan dua dependensi Maven Central sesuai prepare.sh. Versi org.json 20240303 dan org.robolectric android-all-instrumented 15-robolectric-12650502-i7. Di sesi pengukuran /tmp/r20test memuat kedua dependensi, tanpa jaminan lintas sesi. Gunakan cache terverifikasi atau unduh dari Maven Central sesuai izin. Jangan pakai akun, data atau kunci nyata.
-
-```bash
-export JAVA_HOME=/workspace/temurin-17.0.19 ANDROID_HOME=/workspace/android-sdk GRADLE_USER_HOME=/workspace/.gradle
-export PATH="$JAVA_HOME/bin:$PATH"
-export RUNNER_TEMP=$(mktemp -d)
-# Tempatkan kedua dependensi dalam RUNNER_TEMP sesuai panduan di bawah.
-bash "$d/prepare.sh"
-bash "$d/jvm.sh" clean fast slow relevant lost after H1 twice second unknown failed
-for s in race extra ui crash room b post web urlcontrol; do bash "$d/$s.sh"; done
-```
-
-Setiap skrip selain jvm mencetak direktori baru. Ambil results lewat python3 "$d/sanitize.py" DIREKTORI. Untuk race dan extra ambil JSON sesudah tab pada baris OUTER30 di trial.log. Simpan seluruh galat termasuk pool closed pada room, jangan hitung bagian partial seri itu. crash menghentikan hanya JVM anak dengan exit 73, lalu JVM baru membuka DB sintetis yang sama. Jangan bagikan snapshot sementara. Uji dengan fixture sintetis, tidak ada kebutuhan API produksi. Jangan menyamakan keberhasilan JUnit dengan kelulusan produk. Cocokkan kategori dan urutan pada REPRODUCTION, bukan PID, waktu atau byte run yang berubah. Bila delay fullRace tidak teramati, jadwal belum tercapai.
-
-Rujukan CP30 ada di audit/codex-031/r1/t1/final. Jalankan sha256sum -c inputs.sha256 dari folder berisi empat lampiran Owner dengan path manifest absolut. Baca hanya paket EXECUTOR. Uji ZIP tidak membutuhkan lampiran atau jaringan.
-
-## CP41
-
-Jalankan perintah paket dari akar EVIDENCE atau dari audit/codex-031/r2/0 dalam EXECUTOR. Kedua direktori identik. REMOTE.tsv di luar snapshot menghindari hash commit yang merujuk dirinya sendiri. Cocokkan isinya dengan Git. Jalankan verifikasi ZIP luar dari direktori serahan. SHA256SUMS di dalam snapshot mencakup semua anggota termasuk indeks kecuali dirinya sendiri. Pemeriksa dipercaya hanya bila dibandingkan dengan salinan dari Git tepercaya. integrity.py mengunci referensi terpisah untuk 69 penghilangan, termasuk setiap keluarga, alat dan jenis matriks. Walaupun manifest lokal baru bisa sesuai sesudah perubahan, pemeriksa tepercaya menolaknya. Perubahan bersama pada pemeriksa dan semua acuan lokal memerlukan pembanding eksternal.
-
-Untuk cek ulang tanpa build, dari checkout bersih pada CP41 lakukan juga
-
-```bash
-python3 -B "$d/b14/trace.py" --repo
+git merge-base --is-ancestor 8b72ed76ea240097a51c537e1afcf6f94040f910 526883c0a3ce4442e86a57b46a0292055b7c8d53
+git merge-base --is-ancestor cb566810228d1132eaaba6a4a7683187b9ee0fbd HEAD
 git diff --exit-code 526883c0a3ce4442e86a57b46a0292055b7c8d53 HEAD -- . ':(exclude)audit/codex-031/r2/0'
+git rev-parse HEAD:app/src/main
+sha256sum --quiet -c "$d/lock.txt"
+python3 -B "$d/baseline.py" | cmp - "$d/ASU-WO031-R2-0-BASELINE.tsv"
+python3 -B "$d/map.py" | cmp - "$d/ASU-WO031-R2-0-AUTHORITY-MATRIX.tsv"
+python3 -B "$d/b14/trace.py" --repo
+python3 -B "$d/closure/resolve.py" --repo
+python3 -B "$d/closure/matrix.py" --repo
+(cd "$d" && sha256sum --quiet -c SHA256SUMS.txt && python3 -B verify.py)
+git status --short
 ```
 
-Uji baru bersifat opsional bila bukti masih sah. Gunakan RUNNER_TEMP privat baru, JDK, SDK dan Gradle seperti di atas. Sediakan dari cache tepercaya atau Maven Central artefak berikut di bawah RUNNER_TEMP. prepare.sh memeriksa kedua SHA sebelum Gradle offline.
+Untuk ekspor ulang saat HEAD masih sama, ambil metadata GitHub PR 1 sebagai JSON minimal dengan head_sha, head, head_repo_full_name, state, draft, number, merged dan base. Simpan di luar Git. Jalankan dari checkout bersih `python3 -B "$d/closure/deliver.py" DIREKTORI_BARU PR.json`. Script membaca ref Git, tidak melakukan push. Bukti CL17, CL18 dan CL20 dihasilkan di luar ZIP untuk menghindari self-reference. Gunakan CLOSURE-ACCEPTANCE di samping ZIP untuk hasil akhir. Jangan gunakan package.py warisan sebagai paket Closure.
 
-- asu-test-repo/org/json/json/20240303/json-20240303.jar
-- sdk/android-all-instrumented-15-robolectric-12650502-i7.jar
+## Ulangan runtime opsional DL-02
+
+Hanya pada checkout uji tanpa data pengguna. Ikuti closure/cp41/REPRODUCE.md untuk variabel JDK/SDK/Gradle, RUNNER_TEMP privat baru dan dua JAR yang dipin prepare.sh. Gunakan cache valid. Jika classpath belum tersedia, jalankan prepare.sh seperti di bawah. Harness hanya mengukur kedua race dan dua perlakuan waktu. Jangan mengganti jejak CP41 maupun runs.jsonl saat mengevaluasi hasil baru.
 
 ```bash
 bash "$d/prepare.sh" > "$RUNNER_TEMP/build.log" 2>&1
-for s in controls branches relay; do
-  bash "$d/b14/$s.sh" > "$RUNNER_TEMP/$s.txt"
-  cmp "$RUNNER_TEMP/$s.txt" "$d/b14/$s.txt"
-done
-bash "$d/b14/origin.sh"
+bash "$d/closure/dl02/test.sh" | tee "$RUNNER_TEMP/series.txt"
+trial=$(head -1 "$RUNNER_TEMP/series.txt")
+python3 -B "$d/closure/dl02/capture.py" "$trial/trial.log" > "$RUNNER_TEMP/replay.jsonl"
+python3 -B - "$d" "$RUNNER_TEMP/replay.jsonl" <<'PY'
+import sys,json
+sys.path.insert(0,sys.argv[1]+'/closure')
+from semantic import race
+trial=list(map(json.loads,open(sys.argv[2])))
+assert len(trial)==16
+for row in trial:print(*race(row,True),sep='\t')
+PY
 ```
 
-origin.sh memeriksa, tanpa menulis ulang snapshot. Bila perlu membangun ulang sensus release setelah perubahan sumber, lakukan di worktree terisolasi. release.sh lalu extract.sh release menghasilkan event mentah ke stdout yang diterima census.py check. Tidak diperlukan untuk memeriksa CP41. Untuk ekspor setelah push terverifikasi, jalankan python3 -B "$d/package.py" DIREKTORI_BARU. Verifikasi kedua ekstraksi dan jalankan verify.py pada masing-masing.
+Simpan kegagalan asli beserta putaran pemanasan. Jangan unggah log mentah. Bila jadwal tidak tercapai, laporkan hasil aktual. Identitas pemenang, durasi, thread dan hash row dapat berubah. Bandingkan hukum urutan parsial dan keputusan O3 pada ns. Lihat closure/dl02/results.md.

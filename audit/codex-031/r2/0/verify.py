@@ -80,6 +80,12 @@ assert cp[-1]==data["STATUS.tsv"].decode().strip().split("\t") and cp[-1][0] in 
 import resolve,matrix
 resolve.reconcile()
 matrix.verify()
+import reach
+reach.verify()
+if (d/"closure/gates.py").exists():
+ from gates import AC,evaluate
+ assert (d/AC).read_text()==evaluate(d)
+ assert not any("\tPARTIAL\t" in l for l in evaluate(d).splitlines()), "Partial gates"
 # The frozen report and immutable data are checked separately, only after semantic validation.
 for l in data['closure/cp41/SHA256SUMS.txt'].decode().splitlines():
  h,n=l.split('  ./')

@@ -39,7 +39,7 @@ def sources():
  r=[]
  for e,a,f,n,l,*_ in rows('b14/open.tsv'):
   path=files[f];line=s[path][int(l)-1].strip()
-  r.append([e,path,l,hashlib.sha256(line.encode()).hexdigest(),re.sub(r'"[^"]*"','"…"',line)[:105].replace('\t',' ')])
+  r.append([e,path,l,hashlib.sha256(line.encode()).hexdigest(),re.sub(r'"[^"]*"','"…"',line)[:105].rstrip().replace('\t',' ')])
  return table('event path line stripped_line_sha256 expression',r)
 def exclusions():
  edges=[r for r in graph('edges') if len(r)==10 and r[0] in ('C','W','H')]

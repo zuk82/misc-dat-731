@@ -28,6 +28,7 @@ boundaries={
 'LOCAL':'sebelum turunan / irisan label, tanpa promosi hak','ACCESS':'sebelum efek / paket window node dan layar',
 'DEVICE':'sebelum API / target perangkat dan izin OS','OBSERVE':'sebelum capture dan reuse / paket dan lease'}
 faults={'X13':'F01','C0111':'F01','X14':'F02','C0112':'F02','X15':'F03','S42':'F04','S10':'A1','X05':'gap-filter','X06':'gap-filter','S36':'risiko B1','S37':'risiko B2'}
+def t_is_navigation(k):return k[1:].isdigit() and str(int(k[1:])) in targets
 def route(k,chan,source,to,right,guard,plus,minus,loc,proof,origin,risk):
  f=extra.get(chan,chan)
  _,data,owner,destination,rights,check,hazard,pos,neg,ev=families[f]
@@ -39,6 +40,9 @@ def route(k,chan,source,to,right,guard,plus,minus,loc,proof,origin,risk):
  if chan=='ASR':destination='handler ACTION_RECOGNIZE_SPEECH' if k in ('C0030','C0102','C0118') else 'SpeechRecognizer'
  if f=='LOG':owner=source+' / owner data diagnostik, instalasi';data=origin
  if f in ('CLIP','TTS','UI','ASR','INTENT','MODEL','SEARCH','PAGE','NOTICE','DB'):owner+=' / '+source
+ if chan=='IPC':owner='UID pemanggil + owner proses + tiket kontrol'
+ if chan=='HISTORY':owner='ownerProfileId dan conversationSessionId row '+source
+ if chan=='ARCHIVE':owner='pemilik task pada row, bukan sekadar viewer aktif'
  if chan in ('CONTROL','AUTH'):owner='pemilik tiket, proses dan scope '+source
  when=boundaries.get(chan,boundaries.get(f,'tepat sebelum penggunaan / '+destination))
  scoped=f not in ('FRAMEWORK','STATE','TILE','RESOURCE')
@@ -46,10 +50,16 @@ def route(k,chan,source,to,right,guard,plus,minus,loc,proof,origin,risk):
  job='jobId + token + lease' if ('Termux' in (loc+to) or f in ('DEFER','LOOP','FILE')) else 'job produsen bila asinkron'
  task='chainId/taskId/step' if chan in ('PLAN','CONTROL','RECOVERY','AUTH','ARCHIVE') or k.startswith('T.') else 'task asal bila terkait'
  version='L + revisi isi, K per kanal' if f in ('DB','UI','TTS','NOTICE','CLIP','MODEL','INTENT') else 'revisi sumber atau tiket'
+ if f in ('INTENT','ASR','TTS','ACCESS'):context='profil pemilik payload dan grant tujuan'
+ if f in ('PREF','DB','FILE'):context='namespace data atau UID instalasi untuk preferensi global'
  if f=='LOG':job=task=version='cek internal, jangan tulis ID'
  before=right or rights
  if chan=='ARCHIVE':before='REUSE + DISPLAY'
  if chan=='CLIP':before='EXPORT'
+ if chan=='SHARE':before='EXPORT + ACT'
+ if k=='S26':before='ACT'
+ if k in ['S64','S65']:when='deklarasi, tidak ada efek langsung'
+ if k.startswith('C') and t_is_navigation(k):before='ACT, EXPORT hanya untuk extra keluar'
  if chan=='ASR':before='ACT + EXPORT bila keluar + REUSE hasil'
  if chan=='TTS':before='DISPLAY + EXPORT bila keluar'
  if chan=='CRASH':before='STORE dengan dasar retensi'
@@ -72,6 +82,12 @@ def route(k,chan,source,to,right,guard,plus,minus,loc,proof,origin,risk):
  if f=='ASR':positive='mikrofon serta recognizer disetujui';negative='tolak engine berubah dan transcript sesi lama'
  if chan=='ARCHIVE':positive='hanya tugas profil aktif';negative='nol tugas profil lain saat query dan bind'
  if chan=='CRASH':positive='hanya kode sah';negative='nol marker exception pada kedua file'
+ if k.startswith('C') and chan in ('CLIP','SHARE'):guard='bind row menangkap teks, tidak ada cek ulang profil'
+ if k in ['S64','S65']:positive='konfigurasi cocok dengan baseline';negative='perubahan tanpa mandat ditolak'
+ if chan=='IPC':positive='UID sah dan PAUSED di worker';negative='tolak Main, tiket usang atau ACTIVE'
+ if chan=='RECOVERY':positive='RESERVED terbukti belum diserahkan';negative='AMBIGUOUS tanpa replay atau TTS'
+ if chan=='NOTICE':positive='konten minimum untuk owner';negative='tidak ada isi privat di lockscreen atau tap usang'
+ if f=='LOG' and k.startswith('E'):origin='diagnostik potensial '+source
  key=loc+' → '+to
  state='CACAT '+faults[k] if k in faults and not faults[k].startswith('risiko') else 'BELUM DIBUKTIKAN'
  return [k,source,loc,origin or data,chan,destination+' / '+to,owner,context,'sesi sumber atau scope instalasi eksplisit','generation dan epoch terbaru',job,task,version,before,basis,when,revoke,guard,check,positive+' @ '+key,negative+' @ '+key,risk or hazard,'TERPETAKAN',state,proof+' / '+ev]
@@ -90,14 +106,25 @@ def matrix():
   r[19:21]=[k+' ON, '+pos,k+' OFF, '+neg+' atau revoke sebelum efek']
   if 'Termux' in to:r[6]='profil workspace, approval dan pemilik job '+k
   out.append(r)
+ entries={r[0]:set(r[3].split(',')) for r in graph('entry')}
  for c,channels in zip(rows('b14/components.tsv'),['CRASH PREF DB','IPC','UI INTENT OBSERVE','UI TTS ASR DB','ARCHIVE','PREF INTENT','PREF DB RECOVERY','INTENT DB','INTENT','STATE UI','PREF UI','TILE','DEFER NOTICE','DEFER PREF','DEFER INTENT DB','OVERLAY','NOTICE DEVICE','OBSERVE','ACCESS OVERLAY TTS']):
   k,path,line,typ,name,external,perm,action=c
-  for ch in channels.split():
-   out.append(route(k+'.'+ch,ch,name,action,'','exported='+external+' permission='+perm,'','',path+':'+line,'components '+k+' + entry',typ+' '+name,''))
+  for ch in sorted(set(channels.split())|entries[k]):
+   out.append(route(k+'.'+ch,ch,name,action if action!='-' else name,'',('kandidat transitif, ' if ch not in channels.split() else 'rute review, ')+'exported='+external+' permission='+perm,'','',path+':'+line,'components '+k+' + entry',typ+' '+name,''))
  for ch,r in families.items():
   out.append(route('F.'+ch,ch,r[2],r[3],r[4],r[5],'','','calls.family='+ch,'receivers.tsv / calls.tsv.gz',r[1],r[6]))
  assert len(set(r[0] for r in out))==len(out) and all(all(r) for r in out)
- return table('ID source location provenance channel destination owner profile session generation job task version rights basis last_check_target after_revoke observed_V4 family_guard_or_gap positive_target negative_target residual inventory conformance evidence',out)
+ counts=Counter()
+ for r in graph('calls'):counts[r[6]]+=int(r[7])
+ for r in out:
+  k=r[0];f=extra.get(r[4],r[4])
+  if k in join:
+   count='event langsung '+str(len([i for i in join[k][5].split(',') if i!='-']))+' menurut join'
+  elif k.startswith('T.'):count='1 definisi, 1 cabang, lihat tools'
+  else:count=str(counts[f])+' event keluarga global, nonaditif'
+  lim={'MODEL':'≤1/provider dan ≤2/logical request, nol sesudah chunk atau revoke','SEARCH':'≤1/mesin dan ≤2 HTTP per kueri, grant tiap mesin','TTS':'≤1 enqueue per K sah, nol replay','UI':'≤2 offer otomatis per K, ≤1 take sukses','DEFER':'≤1 eksekusi per nonce','CRASH':'nol marker di dua lokasi','LOG':'nol payload mentah','CLIP':'1 salinan per klik sah','INTENT':'≤1 dispatch per mandat sekali pakai','IPC':'≤1 transisi per expected CAS'}.get(f,'hitung per operasi sah dan cek nol akses tanpa hak')
+  r.extend([count,lim])
+ return table('ID source location provenance channel destination owner profile session generation job task version rights basis last_check_target after_revoke observed_V4 family_guard_or_gap positive_target negative_target residual inventory conformance evidence static_count count_oracle',out)
 def logs():
  out=[]
  for k,t,s,*r in rows(P+'AUTHORITY-MATRIX.tsv'):
