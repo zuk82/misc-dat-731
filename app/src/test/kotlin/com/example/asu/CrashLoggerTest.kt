@@ -9,12 +9,11 @@ class CrashLoggerTest {
     @Test
     fun formatContainsThreadDeviceAndStackTrace() {
         val text = CrashLogger.format("main", IllegalStateException("Migration didn't properly handle: memory_facts"), 0L, "Samsung SM-G960F, Android 10 (API 29), com.example.asu")
-        assertTrue(text.startsWith("=== CRASH "))
-        assertTrue(text.contains("thread: main"))
-        assertTrue(text.contains("Samsung SM-G960F"))
-        assertTrue(text.contains("IllegalStateException"))
-        assertTrue(text.contains("Migration didn't properly handle"))
-        assertTrue(text.contains("at com.example.asu.CrashLoggerTest"))
+        // O4/O5 retire V4's requirement to persist raw device and exception data.
+        assertTrue(text.contains("CRASH"))
+        assertTrue(text.contains("STATE"))
+        for (privatePart in listOf("main","Samsung","memory_facts","Migration","CrashLoggerTest"))
+            assertFalse(text.contains(privatePart))
     }
 
     @Test

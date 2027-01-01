@@ -296,11 +296,14 @@ class TwoBrainAdaptiveTest {
                 successfulLlmProvider()
             }
         )
-        assertEquals("fallback", brain.think("analyze this task", forceJson = true))
+        // R2-F04. Keep the historic fixture and identity. Both destinations
+        // have been attempted, so the apparent success on call four is illegal.
+        val failure = runCatching { brain.think("analyze this task", forceJson = true) }.exceptionOrNull()
+        assertTrue(failure is LlmException && failure.message.orEmpty().contains("Batas"))
         assertEquals(1, initialGeminiCalls)
         assertEquals(1, groqCalls)
-        assertEquals(1, groqAlternateCalls)
-        assertEquals(1, geminiRetryCalls)
+        assertEquals(0, groqAlternateCalls)
+        assertEquals(0, geminiRetryCalls)
     }
 
     @Test
