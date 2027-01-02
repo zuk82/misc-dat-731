@@ -1,0 +1,45 @@
+INTELLIGENCE within-episode, missing, reordered and split goals PASS
+r3.jsonl 8 PASS
+closure/r3.jsonl 8 PASS
+closure/exact-r3.jsonl 8 PASS
+A1chat	CP59_ACCEPTED
+D0chat	CP59_ACCEPTED
+B1chat	CP59_ACCEPTED
+A1speech	CP59_ACCEPTED
+A1chat D0chat B1chat	CP59_ACCEPTED
+A1chat D0chat B1chat	REJECT
+independent cases reversed	PASS
+D1 alternate winner f0	PASS
+D1 split recipient	REJECT
+A1 chat before offerChat	REJECT
+D0 chat before offerChat	REJECT
+B1 chat before offerChat	REJECT
+A1 speech before offerSpeech	REJECT
+A1 chat before take	REJECT
+A1 speech before take	REJECT
+A1 offerChat drop	REJECT
+B1 chat before returned	REJECT
+A1 chat before speech	REJECT
+A1 chat channel	REJECT
+A1 take double	REJECT
+A1 chat double	REJECT
+A1 speech double	REJECT
+A1 returned drop	REJECT
+A1 returned false	REJECT
+A1 returned before take	REJECT
+A1 result before offerChat	REJECT
+A1 history fake	REJECT
+A1 take fake	REJECT
+A1 result wrongOwner	REJECT
+D0 chat extra	REJECT
+A1 observed drop	REJECT
+D0 take status	REJECT
+A1 late before returned	REJECT
+A1 history before returned	REJECT
+D1 offerChat fake	REJECT
+B1 result before returned	REJECT
+C1 returned true	REJECT
+D0 take worker	REJECT
+D0 web fake	REJECT
+Ditolak sesudah hash dihitung ulang 32
+SQL, I/O, aksi, TTS, marker, tujuan, ketiga, sistem, kueri, duplikat, body, clip, revoke, STOP, alat, take terlambat, tiga arm, ACK, DL02, A1returned, C0priority, D1take, D0history, C1take, B1take, model ganda, identitas, skip, kuota, status, hasil, rollback

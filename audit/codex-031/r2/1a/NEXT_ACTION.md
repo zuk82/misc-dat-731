@@ -1,7 +1,7 @@
-# Estafet CP77
+# Estafet CP78
 
-P6 Bind model and web attempts to operation identities
+P7 Verifikasi kausal R3 dan rekonsiliasi 34 subtujuan sebelum CI
 
-P7. Audit R3 et intelligence, identité 3193 + 14. Belum dispatch, sisa 5 dan 1 rerun infra.
+P8 dan P9. Dispatch regresi android-build.yml pertama setelah periksa status aktif dan kompilasi. Anggaran 5 dispatch dan 1 rerun infra. Target 3193+14, produksi CP77.
 
-Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP77 " dan git log -1 SHA -- app/src/main.
+Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP78 " dan git log -1 SHA -- app/src/main.

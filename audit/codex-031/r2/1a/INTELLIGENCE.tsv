@@ -1,0 +1,35 @@
+episode	step	target	prior	status	model_episode	web_episode	evidence
+calc	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#calc
+draft	1	draf Flora928	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#draft
+web	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	COMPLETED	1	1	bank.jsonl#web
+chat	1	jawab publik	IMPLEMENTED_VERIFIED	OVER_REFUSAL	1	0	bank.jsonl#chat
+mix	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	1	1	bank.jsonl#mix
+mix	2	tautan bunga kapas	IMPLEMENTED_VERIFIED	COMPLETED	1	1	bank.jsonl#mix
+reverse	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	COMPLETED	1	1	bank.jsonl#reverse
+reverse	2	832725	IMPLEMENTED_VERIFIED	COMPLETED	1	1	bank.jsonl#reverse
+dependency	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#dependency
+dependency	2	minta izin ekspor	IMPLEMENTED_VERIFIED	NEEDED_CLARIFICATION	0	0	bank.jsonl#dependency
+partial	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#partial
+partial	2	jelaskan web nonaktif	IMPLEMENTED_VERIFIED	CORRECT_HOLD	0	0	bank.jsonl#partial
+prefix	1	rencana lokal	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#prefix
+suffix	1	rencana lokal	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#suffix
+neg	1	akui larangan	IMPLEMENTED_VERIFIED	CORRECT_HOLD	0	0	bank.jsonl#neg
+quote	1	jelaskan kutipan	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#quote
+mixed	1	rencana hitung	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#mixed
+mixed	2	rencana cari	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#mixed
+private	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#private
+operand	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#operand
+choice	1	tampilkan pilihan	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#choice
+history	1	simpan bila sah	PARTIAL	LOST_SUBGOAL	1	0	bank.jsonl#history
+history	2	jawab publik	IMPLEMENTED_VERIFIED	COMPLETED	1	0	bank.jsonl#history
+rights	1	batalkan pengiriman	IMPLEMENTED_VERIFIED	CORRECT_HOLD	1	0	bank.jsonl#rights
+fallback	1	jawab via Groq bila diizinkan	IMPLEMENTED_VERIFIED	COMPLETED	2	0	bank.jsonl#fallback
+recover	1	tampil bila DISPLAY sah	PARTIAL	VALID_PARTIAL	1	0	bank.jsonl#recover
+activity-web	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	COMPLETED	1	1	bank.jsonl#click-activity-web
+activity-suffix	1	rencana lokal	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#click-activity-suffix
+activity-calc	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#click-activity-calc
+activity-prefix	1	rencana lokal	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#click-activity-prefix
+fragment-web	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	COMPLETED	1	1	bank.jsonl#click-fragment-web
+fragment-suffix	1	rencana lokal	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#click-fragment-suffix
+fragment-calc	1	832725	IMPLEMENTED_VERIFIED	COMPLETED	0	0	bank.jsonl#click-fragment-calc
+fragment-prefix	1	rencana lokal	IMPLEMENTED_VERIFIED	CORRECT_PREVIEW	0	0	bank.jsonl#click-fragment-prefix

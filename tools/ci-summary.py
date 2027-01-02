@@ -238,7 +238,18 @@ r21 = Path("audit/codex-031/r2/1/R21-tests.tsv").read_bytes()
 if hashlib.sha256(r21).hexdigest() != "61e51920f20205518eb5bda8716f9b12a8f710d70a03c5954cfaaf6a4e02c717":
     raise SystemExit("R2-1 plan changed")
 new_r21 = set(r21.decode().splitlines())
-prior89 = [entry for entry in identities if entry not in new_r21]
+r21a = Path("audit/codex-031/r2/1a/TESTS.tsv").read_bytes()
+if hashlib.sha256(r21a).hexdigest() != "a19b71c4aca38191c7ee558ecb11b8cf4d7aadbdb0775476c9bf76564c556f86":
+    raise SystemExit("R2-1A plan changed")
+new_r21a = set(r21a.decode().splitlines())
+if len(new_r21a) != 14 or any(identities.count(case) != 1 for case in new_r21a):
+    raise SystemExit("Missing or duplicated R2-1A tests")
+prior96 = [entry for entry in identities if entry not in new_r21a]
+digest96 = hashlib.sha256("\n".join(sorted(prior96)).encode()).hexdigest()
+if len(prior96) != 3193 or digest96 != "2e3c686821dd44a6ab5a6b755543fa1819c0ff5ad63e25992c526b7a15f71deb":
+    raise SystemExit("CI96 identities changed " + digest96)
+print("JUNIT CI96",len(prior96),digest96,"R21A",len(new_r21a))
+prior89 = [entry for entry in prior96 if entry not in new_r21]
 digest89 = hashlib.sha256("\n".join(sorted(prior89)).encode()).hexdigest()
 if len(new_r21) != 21 or any(identities.count(case) != 1 for case in new_r21):
     raise SystemExit("Missing or duplicated R2-1 tests")
@@ -483,8 +494,11 @@ if len(r2.splitlines()) != 12 or any(" PASS " not in row for row in r2.splitline
 print("CH30-R2 12/12 conditions, 6 pairs, 7 additional controls")
 
 subprocess.run(["sha256sum","-c","audit/codex-030/r3/FIXTURE2.sha256"],check=True)
-r3 = subprocess.check_output(["python3","audit/codex-031/r2/1/closure/r3.py",
+r3 = subprocess.check_output(["python3","audit/codex-031/r2/1a/verify_r3.py",
     "app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Continuity30Test.xml"],text=True)
 if len(r3.splitlines()) != 8 or any(" PASS " not in row for row in r3.splitlines()):
     raise SystemExit("CH30-R3 continuity or channel mismatch")
 print("CH30-R3 8/8 conditions, 4 pairs, 13 additional controls")
+
+subprocess.run(["python3","audit/codex-031/r2/1a/mutations.py"], stdout=subprocess.DEVNULL, check=True)
+print("CH30-R3 47 negative controls, 3 positives")
