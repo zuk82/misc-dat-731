@@ -17,7 +17,31 @@ internal class SearchHandoff(
     private val sources: Set<String> = emptySet(),
     private val unexpired: () -> Boolean
 ) {
-    private companion object {
+    // The owner and mandate fields are existing digests. A stage has a single
+    // immutable published snapshot of each kind in Room 18. Re-rendering,
+    // regrant, transient priority and partialOffered are not versions.
+    data class Identity(val owner: String, val mandate: String, val chain: String,
+                        val task: String, val stage: Int, val partial: Boolean)
+
+    companion object {
+        private val owners = mutableMapOf<Identity,SearchHandoff>()
+
+        /** Called on the worker. Entries hold no UI, payload, DB or Context.
+         * Reclaim only beyond the original retention limit. Room's claim must
+         * still succeed, even when no in-process owner remains. */
+        @Synchronized fun claimed(id: Identity, sources: Set<String>, savedAt: Long,
+                                  clock: () -> Long = SystemClock::elapsedRealtimeNanos): SearchHandoff {
+            owners[id]?.let { return it }
+            val now = System.currentTimeMillis()
+            owners.entries.removeAll { (_, old) -> now - old.savedAt > StageChainStore.MAX_AGE_MS }
+            val owner = SearchHandoff(clock,sources.toSet()) {
+                System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS
+            }
+            owner.savedAt = savedAt
+            owners[id] = owner
+            return owner
+        }
+
         const val LIMIT = 1_500_000_000L
         const val UNSET = -1L
     }
@@ -25,6 +49,10 @@ internal class SearchHandoff(
     enum class Receipt { NOT_OFFERED, OFFERED, CONFLICT, TAKEN, ACCEPTED, ENQUEUED, REJECTED, AMBIGUOUS, CANCELLED }
     private val receipts = java.util.concurrent.ConcurrentHashMap<Boolean,Receipt>()
     fun receipt(speech: Boolean) = receipts[speech] ?: Receipt.NOT_OFFERED
+
+    private var savedAt = 0L
+    private val dispatch = java.util.concurrent.atomic.AtomicBoolean()
+    fun beginDelivery() = current() && dispatch.compareAndSet(false, true)
 
     private val authority = DeliveryAuthority.window()
     private val original = SearchPublication.originalAuthority()
@@ -80,6 +108,10 @@ internal class SearchHandoff(
                       unchanged: () -> Boolean): Outcome = withContext(Dispatchers.Main.immediate) {
         val job = coroutineContext[Job]
         if (!listener.readyForResult() || !current() || speech in channels) return@withContext Outcome.STOP
+        // No new arm after a take, a cancelled/uncertain offer or a nested
+        // callback. Only an explicitly untaken conflict can be retried.
+        val state = receipt(speech)
+        if (state != Receipt.NOT_OFFERED && state != Receipt.CONFLICT) return@withContext Outcome.STOP
         val used = arms[speech] ?: 0
         if (used >= 2) return@withContext Outcome.STOP
         arms[speech] = used + 1

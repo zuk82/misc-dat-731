@@ -556,7 +556,7 @@ class AsuChatOrchestrator(
         val envelope = JSONObject(original.stageChainState)
         if (envelope.has("partialOffered"))
             return envelope.optString("partialOffered") !in activePartialOffers
-        val handoff = searchHandoff(envelope,original.taskId)
+        val handoff = claimedHandoff(envelope,original.taskId,partial = true)
         val raw = withContext(Dispatchers.IO) {
             if (!handoff.current() || !current() || !ManagedPlan.admitted(context, original)) null
             else plannerDao.searchSnapshot(original, partial = true)?.takeIf { handoff.current() && current() }
@@ -581,7 +581,10 @@ class AsuChatOrchestrator(
         }
     }
 
-    private fun searchHandoff(envelope: JSONObject, taskId: String): SearchHandoff {
+    private fun searchHandoff(envelope: JSONObject, taskId: String): SearchHandoff =
+        claimedHandoff(envelope,taskId,partial = false)
+
+    private fun claimedHandoff(envelope: JSONObject, taskId: String, partial: Boolean): SearchHandoff {
         val savedAt = envelope.getLong("savedAt")
         val sources = buildSet {
             add(taskId)
@@ -589,6 +592,13 @@ class AsuChatOrchestrator(
                 for (i in 0 until ids.length()) add(ids.optString(i))
             }
         }
+        val evidence = envelope.optJSONObject("obligations")
+        if (evidence != null) {
+            val id = SearchHandoff.Identity(evidence.getString("owner"), evidence.getString("mandate"),
+                envelope.getString("chainId"), taskId, envelope.getInt("stage"), partial)
+            return SearchHandoff.claimed(id, sources, savedAt)
+        }
+        // No durable identity here. Only a typed SearchProgress can enter deliverSearch.
         // Retention uses the existing saved-at policy. Only elapsed time governs O3.
         return SearchHandoff(sources = sources) { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
     }
@@ -602,6 +612,7 @@ class AsuChatOrchestrator(
         partialRaw: List<String>? = null, selectLink: Boolean = true
     ) {
         val progress=SearchObligations.current(original) ?: return
+        if (!handoff.beginDelivery()) return
         val clause = ClauseSearch.projected(JSONObject(original.stageChainState).getString("chainId"))
         val row=if (full) original.copy(stageChainState=JSONObject(original.stageChainState)
             .put("closed",true).also { it.remove("revocationPending") }.toString()) else original
