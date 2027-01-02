@@ -45,3 +45,5 @@ I32	FAIL	CI #92 gagal CH30-R3. build-local.txt dan lint57.tsv sukses lokal
 I33	PASS	git diff a5a945d, Room 18, workflow dan manifest tetap
 I34	PARTIAL	rollback.tsv 11 kelompok dan penuh, V4 diblokir
 I35	PASS	Bukti luar DELIVERY.txt, mutasi dan dua arsip setelah CP59
+DL01	PARTIAL	30 mutasi ditolak lokal
+DL02	PARTIAL	R3-DELTA

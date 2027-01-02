@@ -1,2 +1,3 @@
 CP	source	main_tree	hasil
 60	f94537d98ae9576179e13a30823fe5e86241fb06	93e19f6b0a49f2d0dff2afeec3f77595f460d90d	CP59 checksum, verify dan 32 mutasi lulus. DL01 5/5 diterima keliru. DL02 terbuka. Status warisan, nol dispatch baru.
+61	17966b2725598e0cac8869cdd37cc38d7dfa3e69	93e19f6b0a49f2d0dff2afeec3f77595f460d90d	DL01 30 ditolak. DL02 parsial. Integrasi sebelum CI, produksi tetap.

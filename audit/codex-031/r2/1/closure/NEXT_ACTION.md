@@ -1,1 +1,1 @@
-CP60. Perbaiki kausalitas R3 lalu evaluasi oracle dan CI. Tahan promosi. STATUS.tsv adalah baseline CP59.
+CP61. Uji integrasi awal CI. Evaluasi delta V4 dan cakupan token D selama penawaran kedua. Tahan promosi.

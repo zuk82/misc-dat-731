@@ -36,3 +36,73 @@ with tempfile.TemporaryDirectory() as tmp:
         check(rows)
         verify.evidence()
         print(case,'CP59_ACCEPTED',sep='\t')
+    if '--closure' in sys.argv:
+        import r3
+        def reject(name):
+            check(rows)
+            try:
+                r3.verify(verify.read('r3.jsonl'))
+            except (AssertionError,KeyError,IndexError):
+                print(name,'REJECT',sep='\t')
+            else:
+                raise RuntimeError(name)
+        r3.verify(original[::-1])
+        print('independent cases reversed\tPASS')
+        for spec in """A1 chat before offerChat
+D0 chat before offerChat
+B1 chat before offerChat
+A1 speech before offerSpeech
+A1 chat before take
+A1 speech before take
+A1 offerChat drop
+B1 chat before returned
+A1 chat before speech
+A1 chat channel
+A1 take double
+A1 chat double
+A1 speech double
+A1 returned drop
+A1 returned false
+A1 returned before take
+A1 result before offerChat
+A1 history fake
+A1 take fake
+A1 result wrongOwner
+D0 chat extra
+A1 observed drop
+D0 take status
+A1 late before returned
+A1 history before returned
+D1 offerChat fake
+B1 result before returned
+C1 returned true
+D0 take worker
+D0 web fake""".splitlines():
+            rows=deepcopy(original)
+            key,k,op,*arg=spec.split()
+            d=next(d for d in rows if d['id']==key)
+            t=d['trace']
+            e=event(t,k)
+            if op=='before':
+                dst=event(t,arg[0])
+                if k=='speech' and arg[0]=='take':
+                    dst=[a for a in t if a['k']=='take'][-1]
+                move(t,e,dst)
+            elif op=='drop':
+                t.remove(e)
+            elif op=='double':
+                t.insert(t.index(e),e.copy())
+            elif op=='extra':
+                t.insert(t.index(e),dict(e,v='tambahan'))
+            elif op=='channel':
+                e['k']='speech'
+            elif op=='worker':
+                e['main']=False
+            elif op=='status':
+                d['status']='PASS'
+                t.remove(e)
+            else:
+                e['v']=op
+            for n,item in enumerate(t,1):
+                item['n']=n
+            reject(spec)
