@@ -12,7 +12,9 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
+import com.example.asu.chat.SpeechQueue
+import com.example.asu.chat.SpeechSink
+import com.example.asu.chat.MessageBinding
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -37,7 +39,7 @@ class VoiceInteractionController(
     private val tvHint: TextView,
     private val tvReply: TextView,
     private val onFinished: () -> Unit
-) : ChatOrchestratorListener {
+) : ChatOrchestratorListener, SpeechSink {
 
     private enum class Outcome { SUCCESS, FAILED, WAITING, NONE }
 
@@ -51,7 +53,8 @@ class VoiceInteractionController(
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
-    private var pendingSpeech: String? = null
+    private val audio = SpeechQueue()
+    private var pendingSpeech: Pair<String,MessageBinding>? = null
 
     private var listening = false
     private var speaking = false
@@ -96,6 +99,8 @@ class VoiceInteractionController(
 
     fun release() {
         released = true
+        audio.cancel()
+        pendingSpeech = null
         capture.cancel()
         job?.cancel()
         handler.removeCallbacksAndMessages(null)
@@ -288,6 +293,7 @@ class VoiceInteractionController(
 
     private fun runCommand(text: String, request: VoiceCapture.Request) {
         processing = true
+        if (prefs.voiceOn) initVoice()
         outcome = Outcome.NONE
         lastAiText = ""
         showReply("“$text”")
@@ -326,57 +332,49 @@ class VoiceInteractionController(
 
     // ---------- Menjawab ----------
 
-    private fun speak(raw: String) {
-        if (released || !prefs.voiceOn) return
-        val clean = raw
-            .replace(Regex("[\\p{So}\\p{Cs}\\uFE0F]"), "")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-        if (clean.isBlank()) return
-        val text = if (clean.length > 600) clean.substring(0, 600) else clean
-
-        if (tts == null) {
-            pendingSpeech = text
-            tts = TextToSpeech(ctx) { status ->
+    private fun initVoice() {
+        if (tts != null || released) return
+        tts = try {
+            TextToSpeech(ctx) { status ->
                 handler.post {
+                    val engine = tts ?: return@post
                     if (released) return@post
-                    val engine = tts
-                    if (status == TextToSpeech.SUCCESS && engine != null) {
-                        val result = engine.setLanguage(Locale.forLanguageTag("id-ID"))
-                        ttsReady = result != TextToSpeech.LANG_MISSING_DATA &&
-                            result != TextToSpeech.LANG_NOT_SUPPORTED
-                        if (ttsReady) {
-                            engine.setOnUtteranceProgressListener(utteranceListener)
-                            pendingSpeech?.let {
-                                pendingSpeech = null
-                                speakNow(it)
-                            }
-                        }
+                    ttsReady = status == TextToSpeech.SUCCESS && runCatching {
+                        engine.setLanguage(Locale.forLanguageTag("id-ID")) >= TextToSpeech.LANG_AVAILABLE
+                    }.getOrDefault(false)
+                    val pending = pendingSpeech
+                    pendingSpeech = null
+                    if (ttsReady && pending != null && pending.second.current()) enqueue(pending.first,pending.second)
+                    if (!ttsReady) {
+                        tts = null
+                        runCatching { engine.shutdown() }
                     }
                 }
             }
-            return
-        }
-        if (ttsReady) speakNow(text) else pendingSpeech = text
+        } catch (_: Exception) { null }
     }
 
-    private fun speakNow(text: String) {
-        val engine = tts ?: return
-        try {
-            speaking = true
+    override fun uncertainEnqueue() = audio.state == SpeechQueue.State.AMBIGUOUS
+    override fun enqueue(text: String, binding: MessageBinding): Boolean {
+        pendingSpeech = null
+        val engine = tts
+        val clean = text.replace(Regex("[\\p{So}\\p{Cs}\\uFE0F]"), "")
+            .replace(Regex("\\s+"), " ").trim().take(600)
+        val accepted = audio.speak(engine,clean,binding,{
+            tts === engine && ttsReady && readyForResult() && prefs.voiceOn
+        }) { active ->
+            speaking = active
             render()
-            val code = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "voice_${System.currentTimeMillis()}")
-            if (code != TextToSpeech.SUCCESS) {
-                speaking = false
-                render()
-            }
-        } catch (_: Exception) {
-            speaking = false
-            render()
+            if (!active && !processing && outcome == Outcome.NONE) onFinished()
         }
+        speaking = accepted
+        if (!released) render()
+        return accepted
     }
 
     private fun stopSpeaking() {
+        audio.cancel()
+        pendingSpeech = null
         try {
             tts?.stop()
         } catch (error: Exception) {
@@ -385,34 +383,14 @@ class VoiceInteractionController(
         speaking = false
     }
 
-    private val utteranceListener = object : UtteranceProgressListener() {
-        override fun onStart(utteranceId: String?) {}
-
-        override fun onDone(utteranceId: String?) {
-            handler.post {
-                speaking = false
-                render()
-                if (!processing && outcome == Outcome.NONE) onFinished()
-            }
-        }
-
-        @Deprecated("Deprecated in Java")
-        override fun onError(utteranceId: String?) {
-            handler.post {
-                speaking = false
-                render()
-            }
-        }
-    }
-
-    // ---------- Pendengar dari orkestrator (sama dengan Chat) ----------
-
     override fun readyForResult() = !released && fragment.isResumed && fragment.view != null
 
     override fun onUserMessageAdded(text: String) {}
 
     override fun onAiMessageAdded(text: String) {
+        val binding = MessageBinding()
         handler.post {
+            if (!binding.current() || !readyForResult()) return@post
             if (text.isNotBlank() && !text.startsWith("Langkah ")) {
                 lastAiText = text
                 showReply(text)
@@ -421,7 +399,9 @@ class VoiceInteractionController(
     }
 
     override fun onAiMessageUpdated(text: String) {
+        val binding = MessageBinding()
         handler.post {
+            if (!binding.current() || !readyForResult()) return@post
             if (text.isNotBlank()) {
                 lastAiText = text
                 showReply(text)
@@ -430,7 +410,12 @@ class VoiceInteractionController(
     }
 
     override fun onSpeechRequested(text: String) {
-        handler.post { speak(text) }
+        val binding = MessageBinding()
+        handler.post {
+            if (!readyForResult() || !binding.current() || !prefs.voiceOn) return@post
+            initVoice()
+            if (ttsReady) enqueue(text, binding) else if (tts != null) pendingSpeech = text to binding
+        }
     }
 
     override fun onProcessingStateChanged(isProcessing: Boolean) {

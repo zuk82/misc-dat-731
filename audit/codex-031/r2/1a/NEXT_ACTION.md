@@ -1,7 +1,7 @@
-# Estafet CP74
+# Estafet CP75
 
-P3 Pagar penerima Main serta peluncuran dan callback suara
+P4 Pisahkan receipt Main, antrean TTS dan penyimpanan history
 
-P2/P3 overlay 9 lulus, nol take terlambat, kontrol 1499 dan masukan sah lulus. Pembungkus cancel defensif dan format diregresi saat CI. Lanjut P4–P9. Sisa 5.
+Overlay LabSinks dan tiga uji Receipt lulus. Tambahan timeout dan propagasi status ambigu akan diperiksa CI. P5 identitas, P6 anggaran, P7 pemeriksa. Sisa 5.
 
-Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP74 " dan git log -1 SHA -- app/src/main.
+Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP75 " dan git log -1 SHA -- app/src/main.

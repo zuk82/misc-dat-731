@@ -1,0 +1,5 @@
+BINDING before=true old=false new=true
+ACTIVITY ready=true chat=true delta=1 ttsReady=false audioAck=false
+ACTIVITY pausedReady=false ack=false takes=0
+ACTIVITY replacement=true old=false sameBudgetRetry=false
+OK (7 tests)

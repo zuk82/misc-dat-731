@@ -608,6 +608,8 @@ class Outer30Test {
         try {
             timer.schedule({ Unit },due-s.time(),TimeUnit.MICROSECONDS).get()
             check(s.time()>=due)
+            // PAUSED does not advance Android elapsed time during the real wait.
+            org.robolectric.shadows.ShadowSystemClock.simulateDeepSleep(java.time.Duration.ofMillis(1600))
             s.log("nativeReturn")
         } finally { timer.shutdownNow() }
     }
@@ -648,7 +650,7 @@ class Outer30Test {
     @Test fun absent()=runCase("absent","000")
     @Test fun hollow()=runCase("hollow","000")
     @Test fun retained()=runCase("retained","101")
-    @Test fun speechUnknown()=runCase("speechUnknown","110")
+    @Test fun speechUnknown()=runCase("speechUnknown","111")
     @Test fun commitUnknown()=runCase("commitUnknown","101")
     @Test fun fullRace()=runCase("fullRace","101")
     @Test fun partialRace()=runCase("partialRace","101")

@@ -22,6 +22,10 @@ internal class SearchHandoff(
         const val UNSET = -1L
     }
     enum class Outcome { ACCEPTED, CONFLICT, STOP }
+    enum class Receipt { NOT_OFFERED, OFFERED, CONFLICT, TAKEN, ACCEPTED, ENQUEUED, REJECTED, AMBIGUOUS, CANCELLED }
+    private val receipts = java.util.concurrent.ConcurrentHashMap<Boolean,Receipt>()
+    fun receipt(speech: Boolean) = receipts[speech] ?: Receipt.NOT_OFFERED
+
     private val authority = DeliveryAuthority.window()
     private val original = SearchPublication.originalAuthority()
     private val confirmed = SearchPublication.originalFinality()
@@ -81,6 +85,7 @@ internal class SearchHandoff(
         arms[speech] = used + 1
         val permit = authority?.arm() ?: return@withContext Outcome.STOP
         val recipient = Thread.currentThread()
+        receipts[speech] = Receipt.OFFERED
         var open = true
         var outcome = Outcome.STOP
         try {
@@ -95,8 +100,19 @@ internal class SearchHandoff(
                 // A take is irreversible, even if the listener throws, returns
                 // a negative ACK or loses its coroutine immediately afterwards.
                 if (!current() || !permit.take() || !current() || !channels.add(speech)) return@onSearchReady null
+                receipts[speech] = Receipt.TAKEN
                 outcome = Outcome.ACCEPTED
                 message
+            }
+            // Publish independently of withContext's cancellable return.
+            val audio = speech && listener.confirmsAudioQueue()
+            receipts[speech] = when {
+                outcome == Outcome.CONFLICT && !acknowledged -> Receipt.CONFLICT
+                outcome != Outcome.ACCEPTED -> Receipt.CANCELLED
+                audio && !acknowledged && listener.audioUncertain() -> Receipt.AMBIGUOUS
+                audio -> if (acknowledged) Receipt.ENQUEUED else Receipt.REJECTED
+                acknowledged -> Receipt.ACCEPTED
+                else -> Receipt.AMBIGUOUS
             }
             when {
                 acknowledged && outcome == Outcome.ACCEPTED -> Outcome.ACCEPTED
@@ -105,6 +121,8 @@ internal class SearchHandoff(
             }
         } finally {
             open = false
+            if (receipts[speech] == Receipt.TAKEN) receipts[speech] = Receipt.AMBIGUOUS
+            if (receipts[speech] == Receipt.OFFERED) receipts[speech] = Receipt.CANCELLED
             permit.close()
         }
     }

@@ -18,7 +18,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import com.example.asu.core.DiagnosticLog as Log
 import android.view.LayoutInflater
 import android.view.View
@@ -58,7 +57,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-class ChatFragment : Fragment(), ChatOrchestratorListener {
+class ChatFragment : Fragment(), ChatOrchestratorListener, SpeechSink {
 
     private lateinit var adapter: ChatAdapter
     private val messagesList = mutableListOf<ChatMessage>()
@@ -72,6 +71,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     private val localCommands = kotlinx.coroutines.sync.Mutex()
     private var modeListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
 
+    private val audio = SpeechQueue()
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
     private var ttsGeneration = 0
@@ -549,6 +549,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     private fun releaseTts() {
+        audio.cancel()
         ttsGeneration++
         ttsReady = false
         val engine = tts
@@ -561,6 +562,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (!readyForResult() || !binding.current()) return
         val engine = tts
         if (engine != null && engine.isSpeaking) {
+            audio.cancel()
             try { engine.stop() } catch (e: Exception) { Log.w(TAG, "TTS_STOP_FAILED_WHILE_TOGGLING (${e.javaClass.simpleName})") }
             stopWaveformAnimation()
             return
@@ -592,51 +594,22 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         startActivity(chooser)
     }
 
+    // Fragment speech requires the explicit message button.
+    override fun uncertainEnqueue() = audio.state == SpeechQueue.State.AMBIGUOUS
+    override fun enqueue(text: String, binding: MessageBinding) = false
+
     private fun speakSafely(text: String, binding: MessageBinding) {
-        if (!ttsReady || !isAdded) return
-        val engine = tts ?: return
-        try {
-            val truncated = if (text.length > 2000) text.substring(0, 2000) else text
-            val utteranceId = "chat_${System.currentTimeMillis()}"
-
-            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) {
-                    activity?.runOnUiThread {
-                        if (isAdded) {
-                            setVoiceState("Berbicara...")
-                            startWaveformAnimation()
-                        }
-                    }
-                }
-                override fun onDone(id: String?) {
-                    activity?.runOnUiThread {
-                        if (isAdded) {
-                            stopWaveformAnimation()
-                            if (!isAiProcessing) {
-                                setVoiceState("Siap. Ketik pesan atau gunakan suara.")
-                            }
-                        }
-                    }
-                }
-                @Deprecated("Deprecated in Java")
-                override fun onError(id: String?) {
-                    activity?.runOnUiThread {
-                        if (isAdded) {
-                            stopWaveformAnimation()
-                            if (!isAiProcessing) {
-                                setVoiceState("Siap. Ketik pesan atau gunakan suara.")
-                            }
-                        }
-                    }
-                }
-            })
-
-            if (!readyForResult() || tts !== engine || !ttsReady ||
-                engine.voice?.isNetworkConnectionRequired != false || !binding.take()) return
-            engine.speak(truncated, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-        } catch (e: Exception) {
-            Log.w(TAG, "Gagal memutar TTS", e)
-            stopWaveformAnimation()
+        val engine = tts
+        audio.speak(engine, text.take(2000), binding, {
+            tts === engine && ttsReady && isAdded && readyForResult()
+        }) { active ->
+            if (active) {
+                setVoiceState("Berbicara...")
+                startWaveformAnimation()
+            } else {
+                stopWaveformAnimation()
+                if (!isAiProcessing) setVoiceState("Siap. Ketik pesan atau gunakan suara.")
+            }
         }
     }
 

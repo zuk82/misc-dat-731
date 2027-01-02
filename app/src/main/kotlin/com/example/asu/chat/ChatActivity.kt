@@ -13,7 +13,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import com.example.asu.core.DiagnosticLog as Log
 import android.widget.EditText
 import android.widget.ImageButton
@@ -40,7 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+class ChatActivity : AppCompatActivity(), ChatOrchestratorListener, SpeechSink {
 
     private lateinit var adapter: ChatAdapter
     private val messagesList = mutableListOf<ChatMessage>()
@@ -48,6 +47,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     private lateinit var chatDao: ChatDao
     private lateinit var prefs: UserPrefs
 
+    private val audio = SpeechQueue()
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
     private var ttsGeneration = 0
@@ -253,6 +253,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     private fun releaseTts() {
+        audio.cancel()
         ttsGeneration++
         ttsReady = false
         val engine = tts
@@ -261,26 +262,12 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         try { engine?.shutdown() } catch (e: Exception) { Log.w(TAG, "TTS_SHUTDOWN_FAILED_DURING_RELEASE (${e.javaClass.simpleName})") }
     }
 
-    private fun speakSafely(text: String, binding: MessageBinding) {
-        if (!ttsReady || isFinishing || isDestroyed) return
-        val engine = tts ?: return
-        try {
-            val truncated = if (text.length > 2000) text.substring(0, 2000) else text
-            val utteranceId = "chat_${System.currentTimeMillis()}"
-
-            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) {}
-                override fun onDone(id: String?) {}
-                @Deprecated("Deprecated in Java")
-                override fun onError(id: String?) {}
-            })
-
-            if (!readyForResult() || tts !== engine || !ttsReady ||
-                engine.voice?.isNetworkConnectionRequired != false || !binding.take()) return
-            engine.speak(truncated, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-        } catch (e: Exception) {
-            Log.w(TAG, "Gagal memutar TTS", e)
-        }
+    override fun uncertainEnqueue() = audio.state == SpeechQueue.State.AMBIGUOUS
+    override fun enqueue(text: String, binding: MessageBinding): Boolean {
+        val engine = tts
+        return audio.speak(engine, text.take(2000), binding, {
+            tts === engine && ttsReady && readyForResult() && !isFinishing && !isDestroyed && prefs.voiceOn
+        })
     }
 
     private fun loadHistory() {
@@ -367,7 +354,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         runOnUiThread {
             if (!binding.current()) return@runOnUiThread
             if (!isFinishing && !isDestroyed) {
-                speakSafely(text, binding)
+                enqueue(text, binding)
             }
         }
     }

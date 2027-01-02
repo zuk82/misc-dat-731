@@ -96,14 +96,17 @@ import java.util.concurrent.atomic.AtomicReference
 interface ChatOrchestratorListener {
     /** Snapshot only. Concrete views also guard the synchronous take on Main. */
     fun readyForResult(): Boolean = true
+    fun audioUncertain(): Boolean = (this as? SpeechSink)?.uncertainEnqueue() == true
+    fun confirmsAudioQueue(): Boolean = this is SpeechSink
     fun onLocalReady(channel: LocalChannel, take: () -> String?): Boolean {
         if (!readyForResult()) return false
+        val binding = if (channel == LocalChannel.SPEECH) MessageBinding() else null
         val text = take() ?: return false
         when (channel) {
             LocalChannel.USER -> onUserMessageAdded(text)
             LocalChannel.CHAT -> onAiMessageAdded(text)
             LocalChannel.UPDATE -> onAiMessageUpdated(text)
-            LocalChannel.SPEECH -> onSpeechRequested(text)
+            LocalChannel.SPEECH -> if (this is SpeechSink) return enqueue(text, binding!!) else onSpeechRequested(text)
         }
         return true
     }
@@ -117,7 +120,9 @@ interface ChatOrchestratorListener {
      * recipient takes a one-use offer synchronously, then renders the accepted text. */
     fun onSearchReady(speech: Boolean, take: () -> String?): Boolean {
         if (!readyForResult()) return false
+        val binding = if (speech) MessageBinding() else null
         val text = take() ?: return false
+        if (speech && this is SpeechSink) return enqueue(text, binding!!)
         if (speech) onSpeechRequested(text) else onAiMessageAdded(text)
         return true
     }
@@ -129,6 +134,8 @@ interface ChatOrchestratorListener {
 /** A process-owned task chain must never keep a Fragment or Activity alive. */
 private class WeakChatOrchestratorListener(delegate: ChatOrchestratorListener) : ChatOrchestratorListener {
     private val delegateRef = WeakReference(delegate)
+    override fun audioUncertain() = delegateRef.get()?.audioUncertain() != false
+    override fun confirmsAudioQueue() = delegateRef.get()?.confirmsAudioQueue() == true
     override fun readyForResult() = delegateRef.get()?.readyForResult() == true
     override fun onLocalReady(channel: LocalChannel, take: () -> String?) =
         delegateRef.get()?.onLocalReady(channel, take) == true
@@ -659,7 +666,7 @@ class AsuChatOrchestrator(
         }
 
         if (!deliver(speech = false)) return
-        if (speak && !deliver(speech = true)) return
+        if (speak) deliver(speech = true)
 
         val scope = historyScopeLocal.get() ?: return
         withContext(Dispatchers.IO) {
@@ -694,7 +701,7 @@ class AsuChatOrchestrator(
         val window = DeliveryAuthority.window() ?: return
         val delivery = LocalDelivery(window, listener, current)
         if (!delivery.send(LocalChannel.CHAT, msg)) return
-        if (speak && !delivery.send(LocalChannel.SPEECH, msg)) return
+        if (speak) delivery.send(LocalChannel.SPEECH, msg)
         withContext(Dispatchers.IO) {
             if (window.current() && current()) persistConversationMessage("ai", msg)
         }
@@ -2268,7 +2275,7 @@ class AsuChatOrchestrator(
                 job.ensureActive()
                 draftChoice.offered(choice, scope, entryTicket, generation, frame, outcomes, window)
             }
-            if (!privateReport && !powerReport && !delivery.send(LocalChannel.SPEECH, reply)) return
+            if (!privateReport && !powerReport) delivery.send(LocalChannel.SPEECH, reply)
             if (!webFirst) publishSearch()
             return
         }
@@ -3751,7 +3758,7 @@ class AsuChatOrchestrator(
                 (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))
             val response = LocalDelivery(responseWindow, listener, ::stillAllowed)
             if (!response.send(LocalChannel.UPDATE, fullText)) return@withContext
-            if (!response.send(LocalChannel.SPEECH, fullText)) return@withContext
+            response.send(LocalChannel.SPEECH, fullText)
             if (responseWindow.current() && stillAllowed())
                 persistConversationMessage("ai", fullText,outbound.exportable)
 
