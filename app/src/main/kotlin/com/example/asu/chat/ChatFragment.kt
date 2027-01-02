@@ -104,34 +104,15 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private val draftController = WhatsAppDraftController(this) { onAiMessageAdded(it) }
 
-    private val speechRecognizerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (!isAdded || view == null) return@registerForActivityResult
-        stopWaveformAnimation()
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-            if (!spokenText.isNullOrBlank()) {
-                setVoiceState("Memahami perintah suara.")
-                etMessage.setText(spokenText)
-                sendMessage(spokenText)
-            } else {
-                setVoiceState("Siap. Ketik pesan atau gunakan suara.")
-            }
-        } else {
-            setVoiceState("Pengenalan suara dibatalkan.")
-            mainHandler.postDelayed({
-                if (isAdded && view != null && !isAiProcessing) setVoiceState("Siap. Ketik pesan atau gunakan suara.")
-            }, 2000)
-        }
-    }
+    private val capture = VoiceCapture()
 
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (!isAdded || view == null) return@registerForActivityResult
-        if (isGranted) startSpeechToText()
-        else Toast.makeText(requireContext(), "Izin mikrofon diperlukan", Toast.LENGTH_SHORT).show()
+    private fun acceptVoice(spokenText: String?, request: VoiceCapture.Request) {
+        if (!readyForResult() || !request.window.current()) return
+        if (!isAdded || view == null) return
+        isListening = false
+        stopWaveformAnimation()
+        setVoiceState(if (spokenText.isNullOrBlank()) "Pengenalan suara dibatalkan." else "Memahami perintah suara.")
+        if (!spokenText.isNullOrBlank()) sendMessage(spokenText, voice = request.window)
     }
 
     private data class CropRequest(val owner: ExecutionControl.Ticket, val at: Long)
@@ -303,11 +284,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             if (isListening) {
                 stopSpeechRecognition()
             } else {
-                if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                    startSpeechToText()
-                } else {
-                    requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
+                startSpeechToText()
             }
         }
     }
@@ -520,7 +497,9 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         dismissModeDialog()
         modeListener?.let(modeStore::removeListener)
         modeListener = null
-        stopSpeechRecognition()
+        capture.stopDirect()
+        runCatching { speechRecognizer?.cancel() }
+        isListening = false
         releaseTts()
         stopWaveformAnimation()
         context?.getSharedPreferences("dispatch_control", 0)?.unregisterOnSharedPreferenceChangeListener(controlListener)
@@ -684,7 +663,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         }
     }
 
-    private fun sendMessage(text: String, typed: Boolean = false) {
+    private fun sendMessage(text: String, typed: Boolean = false, voice: com.example.asu.core.DeliveryAuthority.Window? = null) {
+        if (voice?.current() == false) return
         if (!isAdded || view == null || !isResumed) return
         if (isAiProcessing || consultingLocally || activeAiJob?.isActive == true) {
             Toast.makeText(context, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
@@ -718,11 +698,12 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             try {
                 consultingLocally = readOnly || !draftController.isPreview(text) &&
                     withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
-                if (!admission.current() || !readyForResult() || !isAdded || view == null) return@launch
+                if (voice?.current() == false || !admission.current() || !readyForResult() || !isAdded || view == null) return@launch
                 if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return@launch
                 setVoiceState("Berpikir...")
                 updateSendButtonState(true)
-                orchestrator.handleMessage(text, appCtx, this@ChatFragment)
+                if (voice == null) orchestrator.handleMessage(text, appCtx, this@ChatFragment)
+                else orchestrator.handleVoice(text, appCtx, this@ChatFragment, voice)
             } finally {
                 if (consultingLocally) {
                     consultingLocally = false
@@ -807,6 +788,11 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     fun startSpeechToText() {
+        if (!isAdded || view == null) return
+        capture.begin(requireContext(), viewLifecycleOwner, requireActivity().activityResultRegistry, ::listen)
+    }
+
+    private fun listen(request: VoiceCapture.Request) {
         val ctx = context ?: return
         if (tts?.isSpeaking == true) {
             tts?.stop()
@@ -820,6 +806,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                     setRecognitionListener(object : RecognitionListener {
                         override fun onReadyForSpeech(params: Bundle?) {
                             activity?.runOnUiThread {
+                                if (!request.live()) return@runOnUiThread
                                 isListening = true
                                 setVoiceState("Mendengarkan...")
                                 startWaveformAnimation()
@@ -827,6 +814,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                         }
                         override fun onBeginningOfSpeech() {
                             activity?.runOnUiThread {
+                                if (!request.live()) return@runOnUiThread
                                 setVoiceState("Mendengarkan...")
                             }
                         }
@@ -834,6 +822,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                         override fun onBufferReceived(buffer: ByteArray?) {}
                         override fun onEndOfSpeech() {
                             activity?.runOnUiThread {
+                                if (!request.live()) return@runOnUiThread
                                 isListening = false
                                 setVoiceState("Memahami perintah...")
                                 stopWaveformAnimation()
@@ -841,8 +830,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                         }
                         override fun onError(error: Int) {
                             activity?.runOnUiThread {
+                                if (!request.live()) return@runOnUiThread
                                 isListening = false
                                 stopWaveformAnimation()
+                                capture.cancel()
                                 val msg = when (error) {
                                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
                                         "Tidak ada suara terdeteksi."
@@ -857,30 +848,23 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                                 }
                                 setVoiceState(msg)
                                 mainHandler.postDelayed({
-                                    if (isAdded && !isAiProcessing) setVoiceState("Siap. Ketik pesan atau gunakan suara.")
+                                    if (request.window.current() && isAdded && !isListening && !isAiProcessing) setVoiceState("Siap. Ketik pesan atau gunakan suara.")
                                 }, 2500)
                             }
                         }
                         override fun onResults(results: Bundle?) {
-                            activity?.runOnUiThread {
-                                isListening = false
-                                stopWaveformAnimation()
-                                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                val spokenText = matches?.firstOrNull()?.trim()
-                                if (!spokenText.isNullOrBlank()) {
-                                    setVoiceState("Memahami perintah suara.")
-                                    etMessage.setText(spokenText)
-                                    sendMessage(spokenText)
-                                } else {
-                                    setVoiceState("Siap. Ketik pesan atau gunakan suara.")
-                                }
-                            }
+                            if (!request.live()) return
+                            isListening = false
+                            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                ?.firstOrNull()?.trim()
+                            request.result(text) { acceptVoice(it, request) }
                         }
                         override fun onPartialResults(partialResults: Bundle?) {
                             val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             val partial = matches?.firstOrNull()?.trim()
                             if (!partial.isNullOrBlank()) {
                                 activity?.runOnUiThread {
+                                    if (!request.live()) return@runOnUiThread
                                     if (isAdded && view != null) setVoiceState("Mendengar: \"$partial\"...")
                                 }
                             }
@@ -911,7 +895,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         try {
             setVoiceState("Mendengarkan...")
             startWaveformAnimation()
-            speechRecognizerLauncher.launch(fallbackIntent)
+            request.dialog(fallbackIntent) { acceptVoice(it, request) }
         } catch (e: Exception) {
             stopWaveformAnimation()
             setVoiceState("Siap. Ketik pesan atau gunakan suara.")
@@ -920,6 +904,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     fun stopSpeechRecognition() {
+        capture.cancel()
         try {
             speechRecognizer?.stopListening()
             speechRecognizer?.cancel()

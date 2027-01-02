@@ -2043,12 +2043,24 @@ class AsuChatOrchestrator(
         }
     }
 
-    private suspend fun handleOnWorker(text: String, context: Context, listener: ChatOrchestratorListener) {
+    internal suspend fun handleVoice(text: String, context: Context, listener: ChatOrchestratorListener,
+                                     admission: DeliveryAuthority.Window) {
+        withContext(Dispatchers.IO) {
+            if (!admission.current() || !ChatOwner.acquire(context)) return@withContext
+            val ticket = ExecutionControl.ticket(context)
+            if (admission.current() && ExecutionControl.valid(context, ticket))
+                withContext(ExecutionControl.element(ticket)) { handleOnWorker(text, context, listener, admission) }
+        }
+    }
+
+    private suspend fun handleOnWorker(text: String, context: Context, listener: ChatOrchestratorListener,
+                                       voice: DeliveryAuthority.Window? = null) {
         val scope = prefs.currentChatHistoryScope()
         val window = DeliveryAuthority.window() ?: return
         val identity = scope ?: prefs.recoveryScope()
         val entryTicket = ExecutionControl.ticket(context)
         val entryGeneration = AuthorizationGeneration.snapshot()
+        if (voice?.current() == false) return
         TurnModality.localReply(text)?.let { answer ->
             countdown.observer?.frame(GoalFrame.parse(text).copy(planOnly=true, providers=emptySet()))
             val delivery = LocalDelivery(window, listener) {

@@ -1,6 +1,7 @@
 package com.example.asu.chat
 
 import com.example.asu.core.SearchPublication
+import com.example.asu.core.DeliveryAuthority
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -21,6 +22,7 @@ internal class SearchHandoff(
         const val UNSET = -1L
     }
     enum class Outcome { ACCEPTED, CONFLICT, STOP }
+    private val authority = DeliveryAuthority.window()
     private val original = SearchPublication.originalAuthority()
     private val confirmed = SearchPublication.originalFinality()
     private var first = UNSET
@@ -46,7 +48,7 @@ internal class SearchHandoff(
         return if (expired) 0 else LIMIT - delta
     }
 
-    fun current() = original() && confirmed() && unexpired() && remaining() > 0
+    fun current() = authority?.current() == true && original() && confirmed() && unexpired() && remaining() > 0
 
     fun invalidated(): Outcome =
         if (remaining(conflict = true) > 0 && current()) Outcome.CONFLICT else Outcome.STOP
@@ -77,6 +79,7 @@ internal class SearchHandoff(
         val used = arms[speech] ?: 0
         if (used >= 2) return@withContext Outcome.STOP
         arms[speech] = used + 1
+        val permit = authority?.arm() ?: return@withContext Outcome.STOP
         val recipient = Thread.currentThread()
         var open = true
         var outcome = Outcome.STOP
@@ -91,7 +94,7 @@ internal class SearchHandoff(
                 }
                 // A take is irreversible, even if the listener throws, returns
                 // a negative ACK or loses its coroutine immediately afterwards.
-                if (!current() || !channels.add(speech)) return@onSearchReady null
+                if (!current() || !permit.take() || !current() || !channels.add(speech)) return@onSearchReady null
                 outcome = Outcome.ACCEPTED
                 message
             }
@@ -102,6 +105,7 @@ internal class SearchHandoff(
             }
         } finally {
             open = false
+            permit.close()
         }
     }
 }

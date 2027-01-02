@@ -66,23 +66,11 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
 
     private val draftController = WhatsAppDraftController(this) { onAiMessageAdded(it) }
 
-    private val speechRecognizerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-            if (!spokenText.isNullOrBlank()) {
-                findViewById<EditText>(R.id.etMessage).setText(spokenText)
-                sendMessage(spokenText)
-            }
-        }
-    }
+    private val capture = VoiceCapture()
 
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) startSpeechToText()
-        else Toast.makeText(this, "Izin mikrofon diperlukan", Toast.LENGTH_SHORT).show()
+    private fun acceptVoice(spokenText: String?, request: VoiceCapture.Request) {
+        if (!readyForResult() || !request.window.current()) return
+        if (!spokenText.isNullOrBlank()) sendMessage(spokenText, voice = request.window)
     }
 
     private val filePickerLauncher = registerForActivityResult(
@@ -146,11 +134,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
             if (isListening) {
                 stopSpeechRecognition()
             } else {
-                if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                    startSpeechToText()
-                } else {
-                    requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
+                startSpeechToText()
             }
         }
 
@@ -172,11 +156,8 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     private fun handleVoiceTrigger() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            startSpeechToText()
-        } else {
-            requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        intent.removeExtra(EXTRA_START_VOICE)
+        startSpeechToText()
     }
 
     private fun addMessage(message: ChatMessage) {
@@ -229,7 +210,9 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     override fun onStop() {
-        stopSpeechRecognition()
+        capture.stopDirect()
+        runCatching { speechRecognizer?.cancel() }
+        isListening = false
         releaseTts()
         super.onStop()
     }
@@ -323,7 +306,8 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         }
     }
 
-    private fun sendMessage(text: String) {
+    private fun sendMessage(text: String, voice: com.example.asu.core.DeliveryAuthority.Window? = null) {
+        if (voice?.current() == false) return
         if (isAiProcessing || activeAiJob?.isActive == true) {
             Toast.makeText(this, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
             return
@@ -331,9 +315,11 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
         dismissModeActivation()
         findViewById<EditText>(R.id.etMessage).setText("")
         activeAiJob = lifecycleScope.launch {
+            if (voice?.current() == false) return@launch
             if (TurnModality.localReply(text) == null && RecoveryTurn.parse(text) == null &&
                 draftController.handle(text, this@ChatActivity, this@ChatActivity)) return@launch
-            orchestrator.handleMessage(text, applicationContext, this@ChatActivity)
+            if (voice == null) orchestrator.handleMessage(text, applicationContext, this@ChatActivity)
+            else orchestrator.handleVoice(text, applicationContext, this@ChatActivity, voice)
         }
     }
 
@@ -437,6 +423,10 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
     }
 
     private fun startSpeechToText() {
+        capture.begin(this, this, activityResultRegistry, ::listen)
+    }
+
+    private fun listen(request: VoiceCapture.Request) {
         if (tts?.isSpeaking == true) {
             try { tts?.stop() } catch (e: Exception) { Log.w(TAG, "TTS_STOP_FAILED_BEFORE_SPEECH_RECOGNITION (${e.javaClass.simpleName})") }
         }
@@ -447,6 +437,7 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
                 speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
                     setRecognitionListener(object : RecognitionListener {
                         override fun onReadyForSpeech(params: Bundle?) {
+                            if (!request.live()) return
                             isListening = true
                             Toast.makeText(this@ChatActivity, "Mendengarkan...", Toast.LENGTH_SHORT).show()
                         }
@@ -454,19 +445,20 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
                         override fun onRmsChanged(rmsdB: Float) {}
                         override fun onBufferReceived(buffer: ByteArray?) {}
                         override fun onEndOfSpeech() {
+                            if (!request.live()) return
                             isListening = false
                         }
                         override fun onError(error: Int) {
+                            if (!request.live()) return
+                            capture.cancel()
                             isListening = false
                         }
                         override fun onResults(results: Bundle?) {
+                            if (!request.live()) return
                             isListening = false
-                            val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            val spokenText = matches?.firstOrNull()?.trim()
-                            if (!spokenText.isNullOrBlank()) {
-                                findViewById<EditText>(R.id.etMessage).setText(spokenText)
-                                sendMessage(spokenText)
-                            }
+                            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                ?.firstOrNull()?.trim()
+                            request.result(text) { acceptVoice(it, request) }
                         }
                         override fun onPartialResults(partialResults: Bundle?) {}
                         override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -489,13 +481,14 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
         }
         try {
-            speechRecognizerLauncher.launch(fallbackIntent)
+            request.dialog(fallbackIntent) { acceptVoice(it, request) }
         } catch (e: Exception) {
             Toast.makeText(this, "Pengenal suara tidak tersedia di perangkat ini", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun stopSpeechRecognition() {
+        capture.cancel()
         try {
             speechRecognizer?.stopListening()
             speechRecognizer?.cancel()

@@ -153,44 +153,13 @@ class HomeFragment : Fragment() {
 
     private var voice: VoiceInteractionController? = null
 
-    private val speechDialogLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val text = if (result.resultCode == android.app.Activity.RESULT_OK) {
-            result.data
-                ?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-        } else {
-            null
-        }
-        voice?.onSystemSpeechResult(text)
-    }
-
-    private val micPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            startVoiceInteraction()
-        } else {
-            Toast.makeText(requireContext(), "Izin mikrofon diperlukan untuk interaksi suara", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private fun startVoiceInteraction() {
-        val ctx = context ?: return
         val root = view ?: return
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            return
-        }
         val controller = voice ?: VoiceInteractionController(
             fragment = this,
             waveform = root.findViewById(R.id.voiceWaveform),
             tvHint = root.findViewById(R.id.tvVoiceHint),
             tvReply = root.findViewById(R.id.tvVoiceReply),
-            launchSystemSpeech = { intent -> speechDialogLauncher.launch(intent) },
             onFinished = { refresh() }
         ).also { voice = it }
         controller.toggle()

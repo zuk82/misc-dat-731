@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.example.asu.chat.AsuChatOrchestrator
 import com.example.asu.chat.ChatOrchestratorListener
+import com.example.asu.chat.VoiceCapture
 import com.example.asu.memory.AppDatabase
 import com.example.asu.prefs.UserPrefs
 import kotlinx.coroutines.Job
@@ -35,7 +36,6 @@ class VoiceInteractionController(
     private val waveform: VoiceWaveformView,
     private val tvHint: TextView,
     private val tvReply: TextView,
-    private val launchSystemSpeech: (Intent) -> Unit,
     private val onFinished: () -> Unit
 ) : ChatOrchestratorListener {
 
@@ -47,6 +47,7 @@ class VoiceInteractionController(
         ?: AsuChatOrchestrator(AppDatabase.getInstance(ctx), prefs)
     private val handler = Handler(Looper.getMainLooper())
 
+    private val capture = VoiceCapture()
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -81,10 +82,11 @@ class VoiceInteractionController(
             return
         }
         stopSpeaking()
-        startListening()
+        capture.begin(ctx, fragment.viewLifecycleOwner, fragment.requireActivity().activityResultRegistry, ::startListening)
     }
 
     fun cancelListening() {
+        capture.stopDirect()
         if (listening && !usingSystemDialog) {
             recognizer?.cancel()
             listening = false
@@ -94,6 +96,7 @@ class VoiceInteractionController(
 
     fun release() {
         released = true
+        capture.cancel()
         job?.cancel()
         handler.removeCallbacksAndMessages(null)
         try {
@@ -114,10 +117,10 @@ class VoiceInteractionController(
 
     // ---------- Mendengar ----------
 
-    private fun startListening() {
+    private fun startListening(request: VoiceCapture.Request) {
         val fallbackComponent = if (SpeechRecognizer.isRecognitionAvailable(ctx)) null else findRecognizerComponent()
         if (fallbackComponent == null && !SpeechRecognizer.isRecognitionAvailable(ctx)) {
-            startSystemDialog()
+            startSystemDialog(request)
             return
         }
         handler.removeCallbacks(clearOutcomeRunnable)
@@ -129,7 +132,7 @@ class VoiceInteractionController(
         try {
             recognizer?.destroy()
             val r = if (fallbackComponent != null) SpeechRecognizer.createSpeechRecognizer(ctx, fallbackComponent) else SpeechRecognizer.createSpeechRecognizer(ctx)
-            r.setRecognitionListener(recognitionListener)
+            r.setRecognitionListener(recognitionListener(request))
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
@@ -144,19 +147,19 @@ class VoiceInteractionController(
         } catch (e: Exception) {
             listening = false
             render()
-            startSystemDialog()
+            startSystemDialog(request)
         }
     }
 
-    private val recognitionListener = object : RecognitionListener {
+    private fun recognitionListener(request: VoiceCapture.Request) = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
-            handler.post { render() }
+            handler.post { if (request.live()) render() }
         }
 
         override fun onBeginningOfSpeech() {}
 
         override fun onRmsChanged(rmsdB: Float) {
-            waveform.setLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+            if (request.live()) waveform.setLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
         }
 
         override fun onBufferReceived(buffer: ByteArray?) {}
@@ -165,6 +168,7 @@ class VoiceInteractionController(
 
         override fun onError(error: Int) {
             handler.post {
+                if (!request.live()) return@post
                 listening = false
 
                 // Android SpeechRecognizer can report ERROR_INSUFFICIENT_PERMISSIONS
@@ -186,11 +190,12 @@ class VoiceInteractionController(
                         recognizer = null
                         render()
                         showReply("Layanan pengenal suara menolak akses meski izin mikrofon aSu aktif. Mencoba jalur suara sistem…")
-                        startSystemDialog()
+                        startSystemDialog(request)
                         return@post
                     }
                 }
 
+                capture.cancel()
                 val message = when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH,
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Tidak terdengar. Coba lagi."
@@ -203,7 +208,7 @@ class VoiceInteractionController(
                 render()
                 showReply(message)
                 handler.postDelayed({
-                    if (!released && !listening && !processing && !speaking) {
+                    if (request.window.current() && !released && !listening && !processing && !speaking) {
                         tvReply.text = ""
                         tvReply.visibility = android.view.View.GONE
                     }
@@ -216,15 +221,7 @@ class VoiceInteractionController(
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()
                 ?.trim()
-            handler.post {
-                listening = false
-                if (text.isNullOrBlank()) {
-                    render()
-                    showReply("Tidak terdengar. Coba lagi.")
-                } else {
-                    runCommand(text)
-                }
-            }
+            request.result(text) { acceptVoice(it, request) }
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
@@ -232,7 +229,7 @@ class VoiceInteractionController(
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()
             if (!partial.isNullOrBlank()) {
-                handler.post { if (listening) showReply("“$partial”") }
+                handler.post { if (request.live() && listening) showReply("“$partial”") }
             }
         }
 
@@ -255,7 +252,7 @@ class VoiceInteractionController(
         }
     }
 
-    private fun startSystemDialog() {
+    private fun startSystemDialog(request: VoiceCapture.Request) {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
@@ -266,7 +263,7 @@ class VoiceInteractionController(
             listening = true
             waveform.setLevel(0.45f)
             render()
-            launchSystemSpeech(intent)
+            request.dialog(intent) { acceptVoice(it, request) }
         } catch (e: Exception) {
             usingSystemDialog = false
             listening = false
@@ -275,21 +272,21 @@ class VoiceInteractionController(
         }
     }
 
-    fun onSystemSpeechResult(text: String?) {
-        if (released || !usingSystemDialog) return
+    private fun acceptVoice(text: String?, request: VoiceCapture.Request) {
+        if (released || !fragment.isResumed || !request.window.current()) return
         usingSystemDialog = false
         listening = false
         if (text.isNullOrBlank()) {
             render()
             showReply("Tidak terdengar. Coba lagi.")
         } else {
-            runCommand(text.trim())
+            runCommand(text.trim(), request)
         }
     }
 
     // ---------- Memproses ----------
 
-    private fun runCommand(text: String) {
+    private fun runCommand(text: String, request: VoiceCapture.Request) {
         processing = true
         outcome = Outcome.NONE
         lastAiText = ""
@@ -297,7 +294,7 @@ class VoiceInteractionController(
         render()
         job = fragment.viewLifecycleOwner.lifecycleScope.launch {
             try {
-                orchestrator.handleMessage(text, ctx, this@VoiceInteractionController)
+                orchestrator.handleVoice(text, ctx, this@VoiceInteractionController, request.window)
             } catch (e: Exception) {
                 lastAiText = "Error: ${e.message ?: "tidak diketahui"}"
             }
@@ -409,6 +406,8 @@ class VoiceInteractionController(
     }
 
     // ---------- Pendengar dari orkestrator (sama dengan Chat) ----------
+
+    override fun readyForResult() = !released && fragment.isResumed && fragment.view != null
 
     override fun onUserMessageAdded(text: String) {}
 

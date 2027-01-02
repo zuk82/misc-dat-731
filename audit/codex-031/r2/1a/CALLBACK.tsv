@@ -1,0 +1,5 @@
+surface	launch	terminal	invalidation	probe
+Activity	VoiceCapture.begin btnMic or trigger	direct result or system dialog via unique registry key	close, destroy, cancel, permission, scope, STOP	ButtonVoice
+Fragment	viewLifecycleOwner	guarded partial, direct or dialog	onDestroyView, new request, authority, cancel	VoiceAuthority21ATest
+Home	VoiceInteractionController.toggle	guarded listener or per-launch system dialog	cancel, release, app-op or control	inspection
+Search	immutable raw revalidation IO	fresh CAS on Main before transfer	epoch or receiver loss, timeout, closed, source change	components.sh + VoiceAuthority21ATest

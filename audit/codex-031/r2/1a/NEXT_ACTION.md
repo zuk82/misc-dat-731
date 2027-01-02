@@ -1,7 +1,7 @@
-# Estafet CP73
+# Estafet CP74
 
-P2 Gunakan elapsedRealtimeNanos saja untuk konflik dan take O3
+P3 Pagar penerima Main serta peluncuran dan callback suara
 
-P3 ikat recognizer dan hak terakhir. P2 lima tes komponen lulus, replay factory penuh menyusul. CI 5.
+P2/P3 overlay 9 lulus, nol take terlambat, kontrol 1499 dan masukan sah lulus. Pembungkus cancel defensif dan format diregresi saat CI. Lanjut P4–P9. Sisa 5.
 
-Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP73 " dan git log -1 SHA -- app/src/main.
+Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP74 " dan git log -1 SHA -- app/src/main.

@@ -1,0 +1,7 @@
+right	admission	final_use	limit
+DISPLAY	recoveryScope + ExecutionControl + ManagedPlan + snapshot IO	DeliveryAuthority.window before IO, readiness and one-use CAS Main, SearchPublication original authority, Job, clock	View model acceptance, no read receipt
+STORE	historyScopeLocal + isCurrentChatHistoryScope	Room transaction rechecks raw, epoch and delete on lost scope	No new receipt, no implied STORE from successful speech
+SPEAK	Requested, ready receiver and local voice	Channel-specific take and enqueue result, matching generation	No physical acoustic proof
+EXPORT	GoalFrame restrictions + revision + providerLimit + GuardedTransport	Open, payload and chunk checks, web consent	No new network rights or model authority
+ACT	ExecutionControl ticket, action-specific admission, target and planner proof	ControlWrite retires preexisting windows, immutable owner checks on worker	No blanket claim about all 268 callbacks
+RECOGNIZE	View owner, unique launcher, permission, app-op observer, ControlWrite window	One terminal callback, resumed lifecycle, ticket on IO, CAS Main, original epoch into worker	System recognizer implementation outside Android app
