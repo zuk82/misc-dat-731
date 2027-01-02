@@ -1,7 +1,7 @@
-# Estafet CP76
+# Estafet CP77
 
-P5 Satu pemilik hasil per identitas Room dan revisi tahap
+P6 Bind model and web attempts to operation identities
 
-Tiga uji klaim dan token lulus. Kill independen belum diuji. Lanjut P6–P9. CI 5.
+P7. Audit R3 et intelligence, identité 3193 + 14. Belum dispatch, sisa 5 dan 1 rerun infra.
 
-Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP76 " dan git log -1 SHA -- app/src/main.
+Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP77 " dan git log -1 SHA -- app/src/main.

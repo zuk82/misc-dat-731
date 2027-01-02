@@ -1,0 +1,14 @@
+app	com.example.asu.chat.Claim21ATest	twoSuccessorsAndIndependentWork
+app	com.example.asu.chat.Claim21ATest	secondOfferRejectsRetainedTokenAndThirdArm
+app	com.example.asu.chat.Claim21ATest	sharedClockAcrossChannels
+app	com.example.asu.chat.Deadline21ATest	invalidNeverReopens
+app	com.example.asu.chat.Deadline21ATest	firstConflictAndDelayedScheduler
+app	com.example.asu.chat.Operation21ATest	reparseWrapperPartialAndNewUser
+app	com.example.asu.chat.Operation21ATest	engineBudgetSurvivesReconstruction
+app	com.example.asu.chat.Receipt21ATest	enqueueAndCallbacks
+app	com.example.asu.chat.Receipt21ATest	cancellationCannotEraseTake
+app	com.example.asu.chat.Receipt21ATest	timeoutBeforeAndAfter
+app	com.example.asu.chat.Receipt21ATest	exceptionAfterTakeCannotReplay
+app	com.example.asu.chat.VoiceAuthority21ATest	staleLaunchersAndDirectCallbacks
+app	com.example.asu.chat.VoiceAuthority21ATest	retiredActivityAndFragmentDoNotConsume
+app	com.example.asu.chat.VoiceAuthority21ATest	authorityBetweenCheckAndTake

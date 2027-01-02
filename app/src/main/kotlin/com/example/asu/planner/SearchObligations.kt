@@ -230,6 +230,15 @@ internal object SearchObligations {
         group.choices.getOrNull(progress.items[index].choice) ?: group.choices.joinToString(" atau ")
     }
 
+    // A user-authorized alternative is a different query. A retry on the
+    // same choice inherits the slot across step, task and stage changes.
+    fun queryOperation(row: PlannerEntity, progress: SearchProgress, target: String): String? {
+        val spec = groups(row.userGoal)
+        val i = spec.indexOfFirst { target in it.choices }
+        if (i < 0) return null
+        return hash(progress.owner, progress.items[i].id, spec[i].choices.indexOf(target))
+    }
+
     fun record(row:PlannerEntity, step:PlanStep, state:SearchState):PlannerEntity {
         if (step.action!=Tool.WEB_SEARCH) return row
         val p=current(row) ?: return row

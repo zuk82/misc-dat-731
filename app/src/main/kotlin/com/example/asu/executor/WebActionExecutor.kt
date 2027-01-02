@@ -98,7 +98,8 @@ internal class WebActionExecutor(
             if (!live()) return withheld()
             revoked = FailureSignal.EXPORT_INTERRUPTED
             val started = System.nanoTime()
-            val hits = searchWeb?.invoke(safeQuery) ?: WebSearchClient.search(safeQuery, admit = live)
+            val hits = searchWeb?.invoke(safeQuery) ?: WebSearchClient.search(safeQuery,
+                operation = com.example.asu.web.WebOperation.currentOrNew(), admit = live)
             revoked = FailureSignal.EXPORT_REVOKED_AFTER_RESPONSE
             if (!live()) return withheld()
             if (hits.isEmpty()) {

@@ -54,8 +54,9 @@ class TwoBrainRouter(
         context: Context? = null,
         history: String = "",
         mandate: String? = null,
+        operation: ModelOperation = ModelOperation(),
         stillCurrent: () -> Boolean = { true }
-    ): BrainResponse = routeTurn(GoalFrame.parse(mandate?.takeIf { it.isNotBlank() } ?: userPrompt),
+    ): BrainResponse = routeTurn(GoalFrame.parse(mandate?.takeIf { it.isNotBlank() } ?: userPrompt, operation),
         userPrompt,context,history,stillCurrent,mandate)
 
     internal suspend fun routeTurn(original: GoalFrame, userPrompt: String, context: Context?, history: String,

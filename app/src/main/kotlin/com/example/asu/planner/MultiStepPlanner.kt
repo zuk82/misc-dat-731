@@ -954,7 +954,7 @@ class MultiStepPlanner(
                     val missingSource = finalAction==ToolRegistry.WEB_SEARCH &&
                         search?.items?.any { it.state==SearchState.VERIFIED }==true &&
                         plannerDao.searchSnapshot(currentTask,partial=true)==null
-                    fun dispatch() =
+                    fun invokeAdapter() =
                         actionDispatchOverride?.invoke(
                             finalAction,
                             finalTarget,
@@ -974,6 +974,14 @@ class MultiStepPlanner(
                             riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step),
                             onAsyncResult = asyncResultCallback
                         )
+                    fun dispatch(): ActionResult {
+                        if (finalAction != ToolRegistry.WEB_SEARCH) return invokeAdapter()
+                        val slot = search?.let { SearchObligations.queryOperation(currentTask,it,finalTarget) }
+                            ?: MandateEvidence.sha256("web/${currentTask.taskId}/${step.stepId}")
+                        val spent = safety.entries.any { it.method == ToolRegistry.WEB_SEARCH &&
+                            it.target == RecoveryPolicy.queryKey(finalTarget) && it.cause == FailureSignal.SEARCH_TRANSIENT }
+                        return com.example.asu.web.WebOperation.dispatch(slot, spent, ::invokeAdapter)
+                    }
                     val actionResult = screenBlock ?: if (missingSource || !eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
                         ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
                     else if (finalAction == ToolRegistry.WEB_SEARCH && search != null &&

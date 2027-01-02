@@ -272,8 +272,9 @@ class AsuChatOrchestrator(
                 musicIncomplete -> MusicPlanCompletenessPolicy.buildRefinementPrompt(planJson, goal)
                 else -> PlanRefinement.buildPrompt(planJson, missing)
             }
-            val history = buildConversationContext(GoalFrame.parse(goal),refinementPrompt,current).second
-            val brain = twoBrainRouter.routeAndExecute(refinementPrompt, context, history, mandate = goal, stillCurrent = current)
+            val refinement = GoalFrame.parse(goal)
+            val history = buildConversationContext(refinement,refinementPrompt,current).second
+            val brain = twoBrainRouter.routeTurn(refinement, refinementPrompt, context, history, mandate = goal, stillCurrent = current)
             val revisedJson = brain.planJson
             val revised = if (brain.isPlan && revisedJson != null) multiStepPlanner.parsePlan(revisedJson, goal, context) else null
             val revisedSteps = revised?.parseSteps()
@@ -1069,8 +1070,9 @@ class AsuChatOrchestrator(
             val brain = (localRetry ?: localLaunch)?.let { BrainResponse(BrainSource.LOCAL,"Android","",true,planJson=it) }
                 ?: followUpBrainOverride?.invoke(prompt)
                 ?: run {
-                val conversation = buildConversationContext(GoalFrame.parse(goal),prompt,::stageCurrent).second
-                twoBrainRouter.routeAndExecute(prompt, context, conversation, mandate = goal, stillCurrent = ::stageCurrent)
+                val followUp = GoalFrame.parse(goal)
+                val conversation = buildConversationContext(followUp,prompt,::stageCurrent).second
+                twoBrainRouter.routeTurn(followUp, prompt, context, conversation, mandate = goal, stillCurrent = ::stageCurrent)
             }
             if (stageChainJobs.isStopRequested(chainId)) {
                 stopStageChain(chainId, goal, context, listener, dAttestationOperationIds.ifEmpty { setOf(taskId.ifBlank { chainId }) })
@@ -1991,7 +1993,7 @@ class AsuChatOrchestrator(
                     if (plan.unclearBudget) return@compose "Pilih satu durasi untuk menyusun agenda. Draf tetap."
                     val turn = drafts.preview(identity, plan.minutes)
                     val result = drafts.evaluate(turn) { command ->
-                        val answer = twoBrainRouter.routeAndExecute(command, context)
+                        val answer = twoBrainRouter.routeAndExecute(command, context, operation = com.example.asu.llm.ModelOperation())
                         com.example.asu.core.SpecialistAnswer(answer.content, answer.specialistAccepted, answer.agendaStarts)
                     }
                     if (!drafts.fresh(turn)) "Draf berubah. Silakan periksa agenda terkini."
@@ -2031,7 +2033,7 @@ class AsuChatOrchestrator(
                 return
             }
             val result = drafts.evaluate(turn) { command ->
-                val reply = twoBrainRouter.routeAndExecute(command, context)
+                val reply = twoBrainRouter.routeAndExecute(command, context, operation = com.example.asu.llm.ModelOperation())
                 com.example.asu.core.SpecialistAnswer(reply.content, reply.specialistAccepted, reply.agendaStarts)
             }
             withContext(Dispatchers.Main) {

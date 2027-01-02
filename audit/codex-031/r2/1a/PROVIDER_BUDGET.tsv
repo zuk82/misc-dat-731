@@ -1,0 +1,8 @@
+path	identity	limit	positive	negative
+GoalFrame / ClauseSearch	Turn retained by projectRequest and explicit ModelOperation	one shared cold collector	narrowed projection	partial or duplicate
+RemoteTurn / AiBrain	ProviderBudget plus current epoch, owner and revision	Gemini x1 Groq x1	429 and timeout before chunk	no retry after cancel, revoke, success or partial
+ProviderMeter	usage counts API attempts and carries operation for text wrapper	one objective per operation	explicit new operation	reuse with same operation
+TwoBrainRouter	routeTurn(original) through context and proposal	shared attempts per stage	separate refinement or authorized follow-up	no new Turn for a context projection
+AsuChatOrchestrator	request frame and claim owned selection	one link selection if separately authorized	independent objective	no selection for recovery or projected clause
+SearchObligations / MultiStepPlanner	owner + slot ID + authorized alternative	one real transport dispatch per slot choice	new user or new authorized choice	same slot retry across steps
+WebActionExecutor / WebSearchClient	WebOperation and bound synchronous dispatch	one DDG one Bing redirects disabled	new query operation	reconstruction, failed call, revoke, abort

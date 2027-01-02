@@ -19,7 +19,7 @@ data class ProviderUsage(
     val fallbacks get() = (attempts - 1).coerceAtLeast(0)
 }
 
-class ProviderMeter {
+class ProviderMeter(val operation: ModelOperation = ModelOperation()) {
     @Volatile var usage = ProviderUsage()
         private set
 

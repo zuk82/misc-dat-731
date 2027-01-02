@@ -29,13 +29,13 @@ object WebSearchClient {
     @Volatile
     var fetcher: (String) -> String = network
 
-    fun search(query: String, maxResults: Int = 6, admit: () -> Boolean = { true }): List<WebSearchHit> {
-        val window = com.example.asu.core.DeliveryAuthority.window()
+    fun search(query: String, maxResults: Int = 6,
+               operation: WebOperation = WebOperation.currentOrNew(), admit: () -> Boolean = { true }): List<WebSearchHit> {
+        check(operation.start() && operation.claim()) { "Operasi pencarian sudah ditutup." }
         val transport = fetcher
-        val attempted = mutableSetOf<String>()
-        fun current() = window?.current() == true && !Thread.currentThread().isInterrupted && admit()
+        fun current() = operation.current() && !Thread.currentThread().isInterrupted && admit()
         fun request(endpoint: String, url: String): String {
-            check(url.startsWith("$endpoint?") && attempted.size < 2 && attempted.add(endpoint) && current())
+            check(url.startsWith("$endpoint?") && current() && operation.debit(endpoint))
             val result = if (transport === network) httpGet(url, ::current) else transport(url)
             check(current())
             return result

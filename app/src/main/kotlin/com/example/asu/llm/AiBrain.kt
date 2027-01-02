@@ -95,9 +95,10 @@ class AiBrain(
         systemInstruction: String? = null,
         forceJson: Boolean = false,
         meter: ProviderMeter = ProviderMeter(),
-        requiredProvider: String? = null
+        requiredProvider: String? = null,
+        operation: ModelOperation = meter.operation
     ): Flow<String> = stream(prompt,systemInstruction,forceJson,meter,requiredProvider,
-        authorized(GoalFrame.parse(prompt)))
+        authorized(GoalFrame.parse(prompt, operation)))
 
     private fun stream(prompt: String, systemInstruction: String?, forceJson: Boolean, meter: ProviderMeter,
                        requiredProvider: String?, turn: RemoteTurn): Flow<String> {
@@ -109,6 +110,7 @@ class AiBrain(
         val allowed = turn.providers intersect TurnPolicy.allowed(prompt) intersect prefs.providerLimit(owner) intersect
             (requiredProvider?.let { setOf(it) } ?: TurnPolicy.providers)
         return flow {
+            turn.budget.claim()
             if (allowed.isEmpty()) throw LlmException("Pengiriman ke penyedia dibatasi.")
             suspend fun checkAttempt(name: String) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -215,8 +217,9 @@ class AiBrain(
 
     /** Observations and search snippets cannot revise the user's original selection. */
     internal suspend fun thinkForGoal(goal: String, prompt: String, systemInstruction: String,
+                                      operation: ModelOperation = ModelOperation(),
                                       current: () -> Boolean = { true }): String {
-        val original = GoalFrame.parse(goal)
+        val original = GoalFrame.parse(goal, operation)
         if (prompt != goal || !OnlineProjection.active(original))
             throw LlmException("Konteks tambahan tidak memiliki izin ekspor.")
         val turn = authorized(original.restrictedBy(GoalFrame.parse(prompt)),current)
@@ -237,10 +240,11 @@ class AiBrain(
         systemInstruction: String? = null,
         forceJson: Boolean = false,
         meter: ProviderMeter = ProviderMeter(),
-        requiredProvider: String? = null
+        requiredProvider: String? = null,
+        operation: ModelOperation = meter.operation
     ): String {
         val sb = StringBuilder()
-        streamThink(prompt, systemInstruction, forceJson, meter, requiredProvider).collect { chunk ->
+        streamThink(prompt, systemInstruction, forceJson, meter, requiredProvider, operation).collect { chunk ->
             sb.append(chunk)
         }
         return sb.toString()
@@ -259,6 +263,14 @@ internal class RemoteTurn(val providers: Set<String>, val fallback: Boolean, val
 internal class ProviderBudget {
     private val attempted = mutableSetOf<String>()
     private var emitted = false
+    private var collected = false
+
+    // One cold collection owns both endpoints. A competing collection must
+    // not mistake a duplicate Gemini admission for a reason to start Groq.
+    @Synchronized fun claim() {
+        if (collected || attempted.isNotEmpty()) throw LlmException("Operasi sudah dimulai.")
+        collected = true
+    }
 
     @Synchronized fun begin(provider: String) {
         if (emitted || attempted.size >= 2 || !attempted.add(provider))

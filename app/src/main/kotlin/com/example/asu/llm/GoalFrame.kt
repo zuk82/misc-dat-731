@@ -135,6 +135,8 @@ internal data class GoalFrame(
         private val independentReads = setOf(Op.CALC, Op.POWER, Op.STORAGE, Op.MEDIA_LEVEL)
         fun planningPrefix(text: String) = GoalClauses.planning.find(text)?.value?.length
 
+        fun parse(text: String, operation: ModelOperation) = operation.frame(text)
+
         fun parse(text: String): GoalFrame {
             val scope = PayloadScope.of(text)
             val spans = mutableListOf<IntRange>()
