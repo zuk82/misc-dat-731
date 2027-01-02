@@ -31,7 +31,17 @@ def score(d):
         for kind,suffix in [('offerChat','/tx=0'),('result','/A')]:
             del expected_effects[kind,'f1'+suffix]
             expected_effects[kind,who+suffix]=1
-    assert effects(t)==expected_effects
+    actual=effects(t)
+    # Only expose counts, channel and indices in the fixed public fixture.
+    # Unrecognised payloads must never be copied into public build logs.
+    def diagnostic(delta):
+        known=list(effects(ref['trace']))
+        return [(kind if kind in sync_names else '?',
+                 known.index(pair) if pair in known else 'unknown',count)
+                for pair,count in delta.items() for kind in [pair[0]]]
+    sync_names={'chat','speech','history','web','result','late','offerChat','offerSpeech'}
+    assert actual==expected_effects, (key,'missing',diagnostic(expected_effects-actual),
+                                     'extra',diagnostic(actual-expected_effects))
     assert {e['k'] for e in t}=={e['k'] for e in ref['trace']}
     sync={'offerChat','offerSpeech','result','take','returned','late'}
     stream=[e for e in t if e['k'] in sync or
