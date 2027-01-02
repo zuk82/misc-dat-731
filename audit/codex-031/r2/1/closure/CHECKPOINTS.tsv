@@ -3,3 +3,4 @@ CP	source	main_tree	hasil
 61	17966b2725598e0cac8869cdd37cc38d7dfa3e69	93e19f6b0a49f2d0dff2afeec3f77595f460d90d	DL01 30 ditolak. DL02 parsial. Integrasi sebelum CI, produksi tetap.
 62	f9d3b9233ebcd8add31b47762fbdc38e974bd176	93e19f6b0a49f2d0dff2afeec3f77595f460d90d	CI 93 berjalan, take 6/0/0 lokal. DL02 terbuka.
 63	93266c004b1229c82e5a69c80c5f4b828eb36269	349ac1473141c8eb1b6939b898590e1d7a0dd448	Proyeksi mewarisi turn, web-first, budget 2/2 benar, 11 transport, CI 93 masih pada CP61.
+64	1a5459249483b82e04b47351abe2a91aea4c96aa	349ac1473141c8eb1b6939b898590e1d7a0dd448	14 tes terarah, 7 skenario urutan, 33 jadwal dan 919 lokasi. AC07 parsial, CI93 berjalan.
