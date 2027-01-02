@@ -37,7 +37,7 @@ class SearchHandoffR21Test {
         check(!old())
         SearchPublication.plannerWrite {}
         repeat(3) {
-            val handoff = SearchHandoff(sources = setOf("A","A0")) { true }
+            val handoff = SearchHandoff(clock = { 0L }, sources = setOf("A","A0")) { true }
             var attempts = 0
             val accepted = handoff.send { unchanged ->
                 attempts++
@@ -51,7 +51,7 @@ class SearchHandoffR21Test {
 
     @Test fun noThirdAttemptForPriorStageOrUnclassifiedSql() = runBlocking {
         repeat(3) {
-            val handoff = SearchHandoff(sources = setOf("A","A0")) { true }
+            val handoff = SearchHandoff(clock = { 0L }, sources = setOf("A","A0")) { true }
             var attempts = 0
             check(!handoff.send { unchanged ->
                 if (++attempts == 1) SearchPublication.priorityWrite("A0") {}

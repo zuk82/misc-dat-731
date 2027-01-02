@@ -6,48 +6,50 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicLong
+import android.os.SystemClock
 import kotlin.coroutines.coroutineContext
 
 /** One instance per claimed version. Chat, voice and history share the same
  * clock. Only an explicitly untaken conflict can enter the second attempt. */
 internal class SearchHandoff(
-    private val clock: () -> Long = System::nanoTime,
+    private val clock: () -> Long = SystemClock::elapsedRealtimeNanos,
     private val sources: Set<String> = emptySet(),
     private val unexpired: () -> Boolean
 ) {
     private companion object {
         const val LIMIT = 1_500_000_000L
-        const val UNSET = Long.MAX_VALUE
+        const val UNSET = -1L
     }
     enum class Outcome { ACCEPTED, CONFLICT, STOP }
     private val original = SearchPublication.originalAuthority()
     private val confirmed = SearchPublication.originalFinality()
-    private val first = AtomicLong(UNSET)
+    private var first = UNSET
+    private var last = UNSET
+    private var expired = false
     private val channels = mutableSetOf<Boolean>()
     private val arms = mutableMapOf<Boolean,Int>()
 
-    private fun remaining(): Long {
-        val start = first.get()
-        if (start == UNSET) return LIMIT
-        val delta = clock() - start
-        return if (delta in 0 until LIMIT) LIMIT - delta else 0L
+    // Serialize clock samples, not callbacks. An invalid or regressing clock
+    // permanently retires this result, including offers on a different channel.
+    @Synchronized private fun remaining(conflict: Boolean = false): Long {
+        if (expired) return 0
+        if (first == UNSET && !conflict) return LIMIT
+        val now = try { clock() } catch (_: RuntimeException) { UNSET }
+        if (now < 0 || now == Long.MAX_VALUE || now < last) {
+            expired = true
+            return 0
+        }
+        if (first == UNSET) first = now
+        last = now
+        val delta = now - first
+        if (delta >= LIMIT) expired = true
+        return if (expired) 0 else LIMIT - delta
     }
 
     fun current() = original() && confirmed() && unexpired() && remaining() > 0
 
-    fun invalidated(): Outcome {
-        // Publish before returning to the listener, even when its ACK or the
-        // dispatcher is delayed. Never move the start forward on another channel.
-        val now = clock()
-        if (now == UNSET) return Outcome.STOP
-        while (true) {
-            val prior = first.get()
-            if (prior != UNSET && now < prior) return Outcome.STOP
-            if (prior <= now || first.compareAndSet(prior,now)) break
-        }
-        return if (current()) Outcome.CONFLICT else Outcome.STOP
-    }
+    fun invalidated(): Outcome =
+        if (remaining(conflict = true) > 0 && current()) Outcome.CONFLICT else Outcome.STOP
 
     suspend fun send(attempt: suspend (unchanged: () -> Boolean) -> Outcome): Boolean {
         suspend fun once(): Outcome {

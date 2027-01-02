@@ -582,12 +582,8 @@ class AsuChatOrchestrator(
                 for (i in 0 until ids.length()) add(ids.optString(i))
             }
         }
-        // elapsedRealtime includes deep sleep. The JVM clock also advances
-        // while a test looper is paused, so take the larger elapsed interval.
-        val boot = android.os.SystemClock.elapsedRealtimeNanos()
-        val monotonic = System.nanoTime()
-        val clock = { maxOf(android.os.SystemClock.elapsedRealtimeNanos() - boot, System.nanoTime() - monotonic) }
-        return SearchHandoff(clock,sources) { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
+        // Retention uses the existing saved-at policy. Only elapsed time governs O3.
+        return SearchHandoff(sources = sources) { System.currentTimeMillis() - savedAt in 0..StageChainStore.MAX_AGE_MS }
     }
 
     /** Terminal callers own the close CAS. Partial callers own the per-stage

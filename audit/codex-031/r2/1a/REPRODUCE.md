@@ -20,3 +20,5 @@ python3 "$D/mutations.py" --baseline | diff - "$D/mutations69.tsv"
 ~~~
 
 OK JUnit probe audit hanya menyatakan eksekusi selesai. Nilai PAIR kolom 12–15, BUTTON uiInput/uiAnswer, ACTIVITY audioAck serta MODEL dan WEB retry menentukan hasil. Mutasi direkonstruksi dari nama, kasus, ekspektasi dan uraian A015-A, tanpa akses ke generator privat. Masing-masing melalui penulisan, rehash dan pembacaan ulang delapan jejak. Status CP69 dalam tabel berasal dari eksekusi independen. Saksi waktu fixture memakai us relatif JVM. Jam O3 diuji terpisah.
+
+CP73. Pilih Deadline21ATest dan SearchHandoffR21Test. Kompilasi terarah K2JVMCompiler 1.9.24, jvm-target 17, module-name app_debug, Xfriend-paths classes.jar D1, classpath D1. Jalankan JUnitCore dengan output sebelum D1. Dua kontrol JVM lama menerima jam uji konstan selama transaksi instan karena android.jar JVM tidak mengimplementasikan SystemClock. Tidak ada perubahan assertion. Factory produksi direplay terpisah dengan Robolectric.

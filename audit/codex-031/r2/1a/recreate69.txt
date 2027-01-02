@@ -1,0 +1,3 @@
+same-object arms=2 uses=0 channel-deadline=STOP
+replacement without repository CAS result=ACCEPTED totalArms=3 uses=1
+old tokens invalid
