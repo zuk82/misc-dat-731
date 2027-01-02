@@ -1,7 +1,7 @@
-# Estafet CP78
+# Estafet CP79
 
-P7 Verifikasi kausal R3 dan rekonsiliasi 34 subtujuan sebelum CI
+P8 Catat dispatch pertama Actions #97 pada CP78
 
-P8 dan P9. Dispatch regresi android-build.yml pertama setelah periksa status aktif dan kompilasi. Anggaran 5 dispatch dan 1 rerun infra. Target 3193+14, produksi CP77.
+Tunggu terminal run 53328866405. P8 pengukuran setara dan rollback, P9 inspeksi artefak dan rekonsiliasi GitHub. Sisa 4 dispatch, 1 rerun infra.
 
-Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP78 " dan git log -1 SHA -- app/src/main.
+Lihat FREEZE.md, CI_LEDGER.tsv, CHECKPOINTS.tsv dan SHA256SUMS.txt. SHA implementasi setiap CP dapat diperoleh dengan git log --format=%H --grep="R21A-CP79 " dan git log -1 SHA -- app/src/main.
