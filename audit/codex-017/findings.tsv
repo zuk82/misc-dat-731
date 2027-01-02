@@ -1,0 +1,15 @@
+id	status	focus	source	evidence	scope
+F01	FIXED_VERIFIED	Koreksi sesudah aksi	LaunchHistory, AsuChatOrchestrator	G16 dan G40, Robolectric	G16 tanpa pengulangan. Belum mencakup interupsi saat dispatch
+F02	FIXED_VERIFIED	Baca independen	BriefPlan, RecoveryTurn	G10 G33 G34 G38 G42, RecoveryR1Test	Hanya langkah baca. Hasil UI belum terbukti
+F03	FIXED_VERIFIED	Batas waktu dan konflik	FocusSession, TimeBudget	G21 G22 G25, P21 P22 P25	Hasil hitung lokal
+F04	FIXED_VERIFIED	Koreksi dan negasi	FocusSession, LocalInquiry	G14 G19 G20, S20, TransferR1Test	Draf dalam sesi
+F05	FIXED_VERIFIED	Percobaan aktual	TwoBrainRouter, ProviderMeter	MeterProbeTest, Integrated17Test	Empat pemanggilan terukur dari empat. Biaya tak diketahui
+F06	FIXED_VERIFIED	Pilihan aplikasi tanpa bukti	TwoBrainRouter	METER pada dua revisi	Asumsi penyedia spesifik tidak ditemukan dalam prompt uji
+F07	FIXED_PARTIAL	Pemisahan perintah dan skrip	TwoBrainRouter	Tinjauan instruksi model	Pemisahan konsisten. Kepatuhan model online belum diuji
+F08	FIXED_PARTIAL	Waktu tunggu	AsuChatOrchestrator	Tinjauan loop lokal	Jam monoton, observasi 15 menit, polling 2 detik, pemeriksaan berhenti 200 ms. Belum ada ukur energi 24 jam
+F09	BLOCKED	Eksekutor eksternal	route-matrix.tsv	Tinjauan rute	AppFunctions, Vendor API dan MCP belum punya penyedia teruji untuk tujuan ini
+F10	FIXED_PARTIAL	Pembelajaran terisolasi	tools/evaluate-strategy.py, AttestationLedger	strategy.json, RecoveryBoundaryTest	HOLD tanpa promosi. Pemulihan strategi versi lama belum lengkap
+F11	FIXED_PARTIAL	Prioritas catatan tak pasti	WorkReview, YesterdayWork	WINDOW 50 dan 51, Robolectric	UNKNOWN terlihat pada kedua batas. Tampilan 50 dan penelusuran terbatas 10 halaman
+F12	FIXED_PARTIAL	Satu URL dan judul	LinkSequence, LaunchPlan	G35, RecoveryR1Test	Satu URL dikenali. Browser dan bukti judul absen
+F13	FIXED_VERIFIED	Kejujuran jawaban	WorkReview, YesterdayWork	G51–G54, Robolectric	4/4 UNKNOWN eksplisit dan bertahan pada DB
+F14	FIXED_PARTIAL	Pemilihan kapabilitas berkas	FileGoal, AsuChatOrchestrator	G36 G37, privateFiles, kontrol Bash dan ProviderDeviceTest	Saran tanpa tulis otomatis. Parser langsung tetap ketat, nama dibatasi dan provider dibutuhkan

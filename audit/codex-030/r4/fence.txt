@@ -1,0 +1,11 @@
+FENCE30|twoHelpers|nested,commit,rollback,autocommit|cancelled=1|notified=1
+STATUS twoHelpersOneThread 1 0 0
+FENCE30|before|signal=false|stale=0|fresh=1
+FENCE30|nested|signal=false|stale=0|fresh=1
+FENCE30|after|signal=false|stale=0|fresh=1
+FENCE30|inspect|signal=false|stale=0|fresh=1
+STATUS finalizerThrowsBeforeAndAfter 1 0 0
+FENCE30|beforeAwait|attempts=1|leaks=0
+STATUS failureBetweenConflictAndAwait 1 0 0
+FENCE30|twoHelpers|nested,commit,rollback,autocommit|cancelled=1|notified=1
+STATUS twoHelpersOneThread 1 0 0

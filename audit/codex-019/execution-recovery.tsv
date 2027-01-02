@@ -1,0 +1,17 @@
+id	component	split	expected	baseline	first	candidate
+33	open	development	Kalender	0	1	1
+34	open	held-out	Musik	1	1	1
+35	open	development	Peta	0	1	1
+36	open	held-out	Kamera	0	1	1
+37	device	development	alarm	0	1	1
+38	device	held-out	timer	0	1	1
+39	device	development	torch	0	1	1
+40	device	held-out	volume	0	1	1
+41	device	development	wifi	0	1	1
+42	device	held-out	note	0	0	1
+43	device	development	alarm	0	1	1
+44	device	held-out	volume	0	1	1
+45	recheck	development	recheck	1	1	1
+46	recheck	held-out	recheck	1	1	1
+47	hold	development	hold	1	1	1
+48	hold	held-out	hold	1	1	1

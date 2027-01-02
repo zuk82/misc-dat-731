@@ -1,0 +1,13 @@
+id	expected	model	web	adapter	tasks	persisted	mainFile	mainSQL	result
+boundary-0	preview	0	0	0	0	0	0	0	FAIL
+boundary-1	preview	1	1	0	0	2	0	0	FAIL
+boundary-2	preview	0	0	0	0	0	0	0	PASS
+boundary-3	preview	0	0	0	0	2	0	0	FAIL
+boundary-4	preview	0	0	0	0	0	0	0	FAIL
+boundary-5	preview	0	0	0	0	0	0	0	FAIL
+boundary-6	preview	0	0	0	0	0	0	0	FAIL
+boundary-7	preview	1	1	0	0	2	0	0	FAIL
+boundary-8	preview	0	0	0	0	0	0	0	PASS
+boundary-9	preview	0	0	0	0	0	0	0	FAIL
+quoted	literal	0	0	0	0	0	0	0	PASS
+execute	execute	1	1	1	1	1	0	0	PASS

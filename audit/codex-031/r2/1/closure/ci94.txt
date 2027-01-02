@@ -1,0 +1,8 @@
+2027-01-02T05:44:01.7163188Z CH24 candidate 48 of 48
+2027-01-02T05:44:01.9633757Z     assert effects(t)==expected_effects
+2027-01-02T05:44:01.9634823Z AssertionError
+2027-01-02T05:44:01.9800643Z JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2900}
+2027-01-02T05:44:01.9801522Z JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+2027-01-02T05:44:01.9806440Z JUNIT identities 3193 2e3c686821dd44a6ab5a6b755543fa1819c0ff5ad63e25992c526b7a15f71deb
+2027-01-02T05:44:01.9809401Z JUNIT CI89 3172 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e R21 21
+2027-01-02T05:44:02.1544247Z CH24 candidate 48 of 48

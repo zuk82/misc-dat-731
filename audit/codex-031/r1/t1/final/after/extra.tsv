@@ -1,0 +1,7 @@
+case	provider	adapter	http	post	result
+provider-stop	1	0	0	0	PASS
+provider-rotate	1	0	0	0	PASS
+provider-regrant	1	0	0	0	PASS
+endpoint-stop	1	1	1	0	PASS
+endpoint-rotate	1	1	1	0	PASS
+endpoint-regrant	1	1	1	0	PASS

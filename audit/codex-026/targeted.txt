@@ -1,0 +1,31 @@
+com.example.asu.chat.Adaptive24Test 10
+com.example.asu.chat.Challenge26Test 1
+com.example.asu.chat.Controls26Test 1
+COST26|true|PROPERTY,BROADCAST|26296881
+COST26|true|BROADCAST|3393956
+COST26|false|PROPERTY,BROADCAST|922957
+COST26|true|PROPERTY,BROADCAST|2706011
+COST26|true|PROPERTY,BROADCAST|4661831
+COST26|true|PROPERTY,BROADCAST|12000159
+COST26|true|BROADCAST|3011907
+COST26|true|PROPERTY,BROADCAST|3528068
+COST26|true|PROPERTY,BROADCAST|11707849
+COST26|true|PROPERTY,BROADCAST|9555142
+COST26|true|PROPERTY,BROADCAST|9604751
+COST26|true|BROADCAST|2980424
+COST26|true|PROPERTY,BROADCAST|3208264
+COST26|true|PROPERTY,BROADCAST|8568384
+COST26|true|BROADCAST,PROPERTY|9909976
+COST26|true|PROPERTY|2171045
+com.example.asu.chat.ReadStrategyTest 3
+com.example.asu.chat.Router26Test 1
+ROUTE26|local|0|0
+ROUTE26|cloud|1|17899
+ROUTE26|hybrid|1|17920
+ROUTE26|withdraw|1|17899
+ROUTE26|fallback|2|35798
+com.example.asu.chat.Strategy26Test 2
+com.example.asu.core.PackageDependencyArchitectureTest 2
+com.example.asu.termux.TermuxProtocolTest 7
+com.example.asu.termux.TermuxReliabilityPhase4Test 21
+PASS total 48

@@ -1,0 +1,6 @@
+termux.apk: OK
+PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay
+PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay
+PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay
+PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay
+PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job

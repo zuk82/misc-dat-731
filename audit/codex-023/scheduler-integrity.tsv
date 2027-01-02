@@ -1,0 +1,10 @@
+probe	API	fixture	expected	limit
+Scheduler23Test.interruptedClaim	29,33	injected CLAIMED then due	SUBMITTED once, no repost after dismissal	synthetic interruption
+Scheduler23Test.lostAcknowledgement	29,33	injected ATTEMPTED then due	UNKNOWN, no automatic retry	synthetic lost ack
+Scheduler23Test.blockedAndExpired	29,33	notifications disabled, restored, other slot overdue 62 min	BLOCKED then EXPIRED	no delivery proof
+Scheduler23Test.replacementAndOwner	29,33	replace, stale callback, cancel, session rotation	old CANCELLED, current isolated, stale owner BLOCKED	session change
+Scheduler23Test.modeOff	29,33	OFF when due	BLOCKED, no notification	mode switch
+Device22Test.relativeAndWallSlots	29,33	timer plus wall reminder and boot transition	separate slots and scoped cancellation	simulated boot
+Device22Test.staleDeliveryAndRevocation	29,33	unrelated callback, duplicate, revoke	one visible notification	Robolectric manager
+Wall23.wallJumpAndBoot	29,33	wall offset injected, BOOT_COUNT changed	refreshed relative deadline, one submission	supplemental replay PASS
+Wall23.changeOffset	29,33	UTC to GMT+02:00	trigger earlier by 7200s within 5s	supplemental replay PASS

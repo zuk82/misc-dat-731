@@ -1,0 +1,29 @@
+--- a/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
+@@ -539,7 +539,7 @@
+         check(activePartialOffers.add(claim))
+         return try {
+             if (withContext(Dispatchers.IO) { plannerDao.compareAndSet(original, row) } != 1) return false
+-            deliverSearch(context, row, false, listener, current = current, handoff = handoff, partialRaw = raw)
++            Unit // Emergency hold. Retain the single claim and suppress delivery.
+             true
+         } finally {
+             activePartialOffers.remove(claim)
+@@ -785,7 +785,7 @@
+             if (consumeTerminal && (!mayPublish() ||
+                 !stageChainCheckpoints.clear(context,chainId,publicationRow))) return
+             if (consumeTerminal && saved?.obligations!=null) {
+-                deliverSearch(context,publicationRow,true,listener,current=::mayPublish)
++                Unit // Emergency hold. Retain the single claim and suppress delivery.
+                 return
+             }
+             if (awaited) {
+@@ -2838,7 +2838,7 @@
+                     val ownsPublication = !claimSearch || (publishable() && completedRow!=null &&
+                         stageChainCheckpoints.clear(context,firstChain.chainId,completedRow))
+                     if (ownsPublication && claimSearch && completedRow!=null)
+-                        deliverSearch(context,completedRow,true,listener,speak=true,current=::publishable)
++                        Unit // Emergency hold. Retain the single claim and suppress delivery.
+                     else if (ownsPublication) postAi(listener, finalMsg, speak = true, current = ::publishable)
+                     if (ownsPublication && !claimSearch && goalVerified && publishable()) {
+                         val findings = plannerDao.getTask(task.taskId)?.parseSteps().orEmpty()

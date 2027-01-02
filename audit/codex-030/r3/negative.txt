@@ -1,0 +1,10 @@
+REJECTED A1 chat bad URL
+REJECTED B1 history missing reason
+REJECTED C1 chat stale
+REJECTED D1 late late offer works
+REJECTED D1 contender different snapshot
+REJECTED A1 offerSpeech open transaction
+REJECTED B1 rolledBack wrong rollback
+REJECTED D1 maxRead 2
+REJECTED A1 calls ['meranti', 'meranti']
+REJECTED C0 mainSql 1

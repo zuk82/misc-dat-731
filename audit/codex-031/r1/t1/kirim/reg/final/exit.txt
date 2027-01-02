@@ -1,0 +1,10 @@
+junit 0
+ch31 0
+traces 0
+r4 0
+ch23 0
+ch28 0
+ch29 0
+ch30 0
+r2 0
+r3 0

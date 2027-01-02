@@ -1,0 +1,35 @@
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 1m 44s
+> Task :app:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+BUILD SUCCESSFUL in 2m 3s
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+OK (1 test)
+OK (1 test)
+PASS T40 upgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+PASS T40 reupgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch
+PASS upgrade
+PASS navigation
+H09 process 1 interactive_candidates 0 fifo_bound True wrapper_depth 0
+H09 bootstrap process absent twice, one pre-input relaunch
+H09 bootstrap unavailable before terminal input
+H09 lifecycle am_crash=0 am_anr=0 am_proc_died=2 am_kill=0
+FAIL provider

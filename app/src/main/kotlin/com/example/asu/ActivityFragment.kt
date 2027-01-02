@@ -94,7 +94,7 @@ sealed class ActivityTaskItem {
         override val id: String get() = job.jobId
         override val title: String get() = ">_ Termux: ${job.command}"
         override val status: String get() = job.status
-        override val checkpointOrSummary: String get() = "Termux · ${job.status}"
+        override val checkpointOrSummary: String get() = TermuxJobManager.statusLabel(job)
         override val progressPercent: Int get() = when (job.status) {
             TermuxStatus.SUCCEEDED.name -> 100
             TermuxStatus.FAILED.name, TermuxStatus.CANCELLED.name, TermuxStatus.REJECTED.name, TermuxStatus.DISPATCH_FAILED.name -> 100
@@ -102,7 +102,7 @@ sealed class ActivityTaskItem {
             else -> 50
         }
         override val timestamp: Long get() = job.updatedAt
-        override val subtitle: String get() = if (job.exitCode != null) "Kode Exit: ${job.exitCode}" else "Proses latar belakang"
+        override val subtitle: String get() = if (job.exitCode != null) "Kode keluar ${job.exitCode}" else "Belum ada kode keluar"
         override val isTerminal: Boolean get() = job.isTerminal
     }
 }
@@ -148,6 +148,34 @@ class ActivityFragment : Fragment() {
 
 
 
+        val pause = view.findViewById<MaterialButton>(R.id.pauseDispatch)
+        val stop = view.findViewById<MaterialButton>(R.id.stopDispatch)
+        val notice = view.findViewById<TextView>(R.id.dispatchNotice)
+        fun render(message: String = "") {
+            val state = ExecutionControl.state(ctx)
+            pause.text = when (state) {
+                ExecutionControl.State.ACTIVE -> getString(R.string.dispatch_pause)
+                ExecutionControl.State.PAUSED -> getString(R.string.dispatch_resume)
+                ExecutionControl.State.STOPPED -> getString(R.string.dispatch_new)
+            }
+            stop.isEnabled = state != ExecutionControl.State.STOPPED
+            notice.text = message.ifEmpty { when (state) {
+                ExecutionControl.State.ACTIVE -> ""
+                ExecutionControl.State.PAUSED -> "Dijeda. Periksa tugas dan izin sebelum melanjutkan."
+                ExecutionControl.State.STOPPED -> "Stop darurat aktif. Tugas lama ditahan."
+            } }
+            notice.visibility = if (notice.text.isEmpty()) View.GONE else View.VISIBLE
+            pause.tag = state
+        }
+        render()
+        pause.setOnClickListener {
+            val before = pause.tag as ExecutionControl.State
+            val after = if (before == ExecutionControl.State.ACTIVE) ExecutionControl.State.PAUSED else ExecutionControl.State.ACTIVE
+            render(ExecutionControl.change(ctx, before, after))
+        }
+        stop.setOnClickListener {
+            render(ExecutionControl.change(ctx, ExecutionControl.state(ctx), ExecutionControl.State.STOPPED))
+        }
         rvTaskList.layoutManager = LinearLayoutManager(ctx)
         rvTaskList.adapter = taskAdapter
 
@@ -251,16 +279,23 @@ class ActivityFragment : Fragment() {
         reads?.cancel()
         reads = viewLifecycleOwner.lifecycleScope.launch {
             val db = AppDatabase.getInstance(ctx)
+            val ticket = ExecutionControl.ticket(ctx)
             val plannerTasks = withContext(Dispatchers.IO) {
                 try {
-                    db.plannerDao().getAllTasks()
+                    db.plannerDao().getAllTasks().filter { row ->
+                        val ledger = com.example.asu.policy.AttestationAuthority
+                        if (row.stageChainState.isBlank()) ledger.unreserved(ctx,row.taskId)
+                        else ledger.binding(ctx,row)?.profile?.let { profile ->
+                            profile == com.example.asu.prefs.UserPrefs(ctx).recoveryScope()?.profileId
+                        } == true
+                    }
                 } catch (_: Exception) {
                     emptyList()
                 }
             }
             val termuxJobs = withContext(Dispatchers.IO) {
                 try {
-                    db.termuxJobDao().getRecentJobs(50)
+                    db.termuxJobDao().getRecentJobs(50).filter { TermuxJobManager.visibleToSession(ctx,it) }
                 } catch (_: Exception) {
                     emptyList()
                 }
@@ -268,6 +303,7 @@ class ActivityFragment : Fragment() {
 
             if (!isResumed || view == null) return@launch
 
+            if (ExecutionControl.ticket(ctx) != ticket) return@launch
             val unifiedList = mutableListOf<ActivityTaskItem>()
             plannerTasks.forEach { unifiedList.add(ActivityTaskItem.Planner(it)) }
             termuxJobs.forEach { unifiedList.add(ActivityTaskItem.Termux(it)) }
@@ -394,6 +430,7 @@ class ActivityFragment : Fragment() {
 
     private fun showTermuxDetailDialog(job: TermuxJobEntity) {
         val ctx = requireContext()
+        val visible = TermuxJobManager.visibleToSession(ctx, job)
         val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_task_detail, null)
 
         val tvGoal = dialogView.findViewById<TextView>(R.id.tvDetailGoal)
@@ -404,9 +441,17 @@ class ActivityFragment : Fragment() {
         val btnResume = dialogView.findViewById<MaterialButton>(R.id.btnResumeTask)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelTask)
 
-        tvGoal.text = ">_ Perintah Termux: ${job.command}"
-        tvStatus.text = job.status
-        tvCheckpoint.text = "Kode keluar: ${job.exitCode ?: "belum tersedia"} · Status proses tidak membuktikan tujuan."
+        if (visible) {
+            tvGoal.text = ctx.getString(R.string.shell_job, job.command)
+            tvStatus.text = TermuxJobManager.statusLabel(job)
+            tvCheckpoint.text = ctx.getString(R.string.shell_exit, job.exitCode?.toString() ?: ctx.getString(R.string.shell_unknown))
+        } else {
+            // A tap may reach the old list while a session change is refreshing it.
+            tvGoal.setText(R.string.shell_title)
+            tvStatus.setText(R.string.shell_hidden)
+            tvCheckpoint.setText(R.string.shell_return)
+            refreshTasks()
+        }
         layoutApproval.visibility = View.GONE
         containerSteps.removeAllViews()
 
@@ -416,8 +461,9 @@ class ActivityFragment : Fragment() {
 
         btnResume.visibility = View.GONE
 
-        if (!job.isTerminal) {
-            btnCancel.text = "Hentikan Pekerjaan"
+        if (visible && job.isPending) {
+            btnCancel.text = if (job.status == TermuxStatus.CREATED.name) "Batalkan antrean" else "Hentikan pemantauan"
+            btnCancel.contentDescription = btnCancel.text
             btnCancel.setOnClickListener {
                 submit(dialog, "termux:"+job.jobId) { app ->
                     if (TermuxJobManager.cancelJob(app, job.jobId))
@@ -484,7 +530,16 @@ class ActivityFragment : Fragment() {
 
         tvGoal.text = task.userGoal
         tvStatus.text = task.status
-        tvCheckpoint.text = TaskUiActions.status(task.status)
+        val admitted = ExecutionControl.allowedTask(ctx, task.taskId)
+        tvCheckpoint.text = buildString {
+            append(TaskUiActions.status(task.status))
+            if (!admitted && !PlannerStatus.isTerminal(task.status)) {
+                appendLine()
+                append(if (ExecutionControl.state(ctx) == ExecutionControl.State.PAUSED)
+                    "Dijeda. Periksa izin lagi setelah melanjutkan."
+                    else "Tugas ditahan. Periksa hasil sebelumnya sebelum membuat permintaan baru.")
+            }
+        }
 
         val steps = task.parseSteps()
         containerSteps.removeAllViews()
@@ -526,7 +581,7 @@ class ActivityFragment : Fragment() {
             }
             tvApprovalPrompt.text = if (request == null) "Izin tidak aktif. Periksa kembali tugas."
                 else "Langkah '${waiting.description.ifBlank { waiting.action }}' butuh izin."
-            btnApprove.isEnabled = request != null && mode != com.example.asu.core.AsuMode.OFF
+            btnApprove.isEnabled = admitted && request != null && mode != com.example.asu.core.AsuMode.OFF
             btnReject.isEnabled = request != null
             btnApprove.setOnClickListener {
                 if (request == null || !btnApprove.isEnabled) return@setOnClickListener
@@ -549,7 +604,7 @@ class ActivityFragment : Fragment() {
 
         // Reprioritization is offered only while the Room row is still in the real READY queue.
         // The coordinator performs a snapshot CAS; planned/running/terminal rows cannot be edited.
-        btnPriority.visibility = if (task.status == PlannerStatus.READY) View.VISIBLE else View.GONE
+        btnPriority.visibility = if (admitted && task.status == PlannerStatus.READY) View.VISIBLE else View.GONE
         if (btnPriority.visibility == View.VISIBLE) {
             btnPriority.text = "Ubah prioritas antrean (${task.priority})"
             btnPriority.setOnClickListener {
@@ -583,7 +638,7 @@ class ActivityFragment : Fragment() {
 
         btnResume.visibility = if (TaskUiActions.resumable(task)) View.VISIBLE else View.GONE
         if (btnResume.visibility == View.VISIBLE) {
-            btnResume.isEnabled = mode != com.example.asu.core.AsuMode.OFF
+            btnResume.isEnabled = admitted && mode != com.example.asu.core.AsuMode.OFF
             btnResume.setOnClickListener {
                 if (!btnResume.isEnabled) return@setOnClickListener
                 submit(dialog, task.taskId) { app ->
@@ -629,7 +684,7 @@ class ActivityFragment : Fragment() {
             val ctx = holder.itemView.context
 
             holder.tvGoal.text = item.title
-            holder.tvStatus.text = item.status
+            holder.tvStatus.text = if (item is ActivityTaskItem.Termux) "Termux" else item.status
             holder.tvTime.text = dateFormat.format(Date(item.timestamp))
             holder.tvStepsCount.text = item.subtitle
             holder.pbProgress.progress = item.progressPercent

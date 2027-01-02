@@ -1,0 +1,5 @@
+H09 receipt running READY
+H09 receipt waiting READY
+H09 receipt changed RESULT_UNKNOWN
+H09 receipt stale RESULT_UNKNOWN
+H09 receipt rotated RESULT_UNKNOWN

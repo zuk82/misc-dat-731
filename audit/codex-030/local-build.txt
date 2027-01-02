@@ -1,0 +1,13 @@
+production 3fff2f9b4a4bacca193833ab33044392585e2ac8
+> Task :app:compileReleaseKotlin
+> Task :app:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
+> Task :app:assembleDebugAndroidTest UP-TO-DATE
+> Task :app:compileReleaseKotlin
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 5m 54s
+0 errors, 268 warnings
+01dd0cd84946ee48277ca5baa0a55389ffcd82ad5075b256e50d7e90e8753f40  ../buildR1/app/build/outputs/apk/debug/app-debug.apk
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 01fc7da975c5c209782967d2e47142afd4e5ae1e332b2944441619ff1e7faa78
+zipalign -c 4 PASS

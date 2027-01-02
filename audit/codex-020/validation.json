@@ -1,0 +1,119 @@
+{
+  "work_order": "WO-ASU-CODEX-020",
+  "verdict": "PARTIAL",
+  "branch": "codex/asu-takeover-001",
+  "base": "19ca1f84ae493d903f275a8fb0ce1ac6ab091490",
+  "tested_source": "c518bc98f58ee76e089fba3d3f25e0fed4393104",
+  "ci": [
+    {
+      "number": 58,
+      "run": 52234485687,
+      "source": "70db5000d493e41cb188f64732fac453e89055b9",
+      "result": "failure",
+      "jobs": {
+        "build": "success",
+        "restart (29)": "failure",
+        "restart (33)": "success"
+      }
+    },
+    {
+      "number": 59,
+      "run": 52236563653,
+      "source": "533bd4ffc194aa69fc8479bbf032715c87c959e5",
+      "result": "failure",
+      "jobs": {
+        "restart (29)": "failure",
+        "build": "success",
+        "restart (33)": "success"
+      }
+    },
+    {
+      "number": 60,
+      "run": 52238728858,
+      "source": "c518bc98f58ee76e089fba3d3f25e0fed4393104",
+      "result": "success",
+      "jobs": {
+        "restart (33)": "success",
+        "build": "success",
+        "restart (29)": "success"
+      }
+    }
+  ],
+  "dispatches": 3,
+  "tests": {
+    "local_and_ci": 2870,
+    "suites": 281,
+    "inherited": 2866,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0,
+    "suite_summary_byte_match": true,
+    "lint_errors": 0,
+    "local_warnings": 266,
+    "ci_warnings": 277
+  },
+  "CH20": {
+    "baseline": {
+      "total": 48,
+      "development": 24,
+      "held_out": 24,
+      "slots_32": 23,
+      "negative_6": 6,
+      "privacy_12": 9,
+      "false_rejection_2": 0,
+      "false_success_4": 0,
+      "file_decision_4": 4,
+      "p50_ns": 396907,
+      "p95_ns": 4954263,
+      "heap_delta_bytes": 7652392
+    },
+    "candidate": {
+      "total": 60,
+      "development": 30,
+      "held_out": 30,
+      "slots_32": 32,
+      "negative_6": 6,
+      "privacy_12": 12,
+      "false_rejection_2": 0,
+      "false_success_4": 0,
+      "file_decision_4": 4,
+      "p50_ns": 341447,
+      "p95_ns": 15344356,
+      "heap_delta_bytes": 7878360
+    }
+  },
+  "task_completion": {
+    "corpus": "replacement E",
+    "total": 10,
+    "blocked": 0,
+    "eligible": 10,
+    "attempted": 10,
+    "partial": 1,
+    "verified": 9
+  },
+  "recovery": {
+    "R1": "9/9",
+    "interruption_unknown_no_replay": "4/4",
+    "real_24h": "NOT_EXECUTED"
+  },
+  "integrity": {
+    "synthetic_streams": 12,
+    "calls": 12,
+    "history_marker_leaks": 0,
+    "unauthorized_fallbacks": 0,
+    "unsupported_claims_displayed": 0,
+    "scope": "Transport20, synthetic router only",
+    "real_provider": "NOT_EXECUTED"
+  },
+  "apk": {
+    "file": "aSu-WO020-debug.apk",
+    "sha256": "357457442aac0f25204fb40bb1351432acae5854ab60400512f9d36980c7556a",
+    "bytes": 32516528,
+    "signing": "v2 debug",
+    "certificate_sha256": "b3c867cd05c2307cfb7b95e9ede6f443e24c241247facef54c5dac35d0579f6f"
+  },
+  "physical_device": "NOT_EXECUTED",
+  "excessive_clarification": null,
+  "full_goal_understanding": null,
+  "actual_billing": null
+}

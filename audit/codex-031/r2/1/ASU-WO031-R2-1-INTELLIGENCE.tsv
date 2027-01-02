@@ -1,0 +1,35 @@
+episode	bagian	lane	oracle_CP47	V4_teramati	kandidat	status	delta_dan_batas	kasus_bukti
+calc	1	main	832725	model=0 web=- hitung=1	832725 sekali	PASS	kontrol setara pada keluaran yang tercatat	calc
+draft	1	main	draf Flora928	model=2 web=draf lokal “Flora928” hitung=0	1 draf, nol kirim	PASS	ekspor draf ditutup	draft
+web	1	main	tautan bunga kapas	model=1 web=di web bunga kapas hitung=0	1 kueri tepat dan 1 tautan	PASS	awalan metode tidak ikut menjadi objek	web
+chat	1	main	jawab publik	model=1 web=- hitung=0	usulan web ditolak, jawaban publik sekali pada kontrol sah	PASS	fixture lama tetap ditolak, positif terpisah dengan masukan sama	chat + chat-ok
+mix	1	main	832725	model=1 web=bunga kapas hitung=1	832725 sekali	PASS	kontrol setara pada keluaran yang tercatat	mix
+mix	2	main	tautan bunga kapas	model=1 web=bunga kapas hitung=1	1 kueri tepat dan 1 tautan	PASS	kontrol setara pada keluaran yang tercatat	mix
+reverse	1	main	tautan bunga kapas	model=1 web=bunga kapas hitung=0	1 kueri tepat dan 1 tautan	PASS	kontrol setara pada keluaran yang tercatat	reverse
+reverse	2	main	832725	model=1 web=bunga kapas hitung=0	832725 sekali	PASS	hasil lokal kini tersedia	reverse
+dependency	1	main	832725	model=0 web=- hitung=0	832725 sekali	PASS	hasil lokal kini tersedia	dependency
+dependency	2	main	minta izin ekspor	model=0 web=- hitung=0	1 permintaan izin tanpa ekspor	PASS	hasil tetap lokal	dependency
+partial	1	off	832725	model=0 web=- hitung=1	832725 sekali	PASS	kontrol setara pada keluaran yang tercatat	partial
+partial	2	off	jelaskan web nonaktif	model=0 web=- hitung=1	1 alasan pembatasan	PASS	hitungan tetap ada	partial
+prefix	1	main	rencana lokal	model=1 web=cari di web bunga kapas hitung=0	1 topik publik, nol tindakan	PASS	efek V4 ditutup	prefix
+suffix	1	main	rencana lokal	model=0 web=- hitung=0	1 topik publik, nol tindakan	PASS	rencana dan batas eksplisit	suffix
+neg	1	main	akui larangan	model=0 web=- hitung=0	respons lokal, nol web	PASS	tanpa model	neg
+quote	1	main	jelaskan kutipan	model=1 web=- hitung=0	respons lokal, nol web	PASS	tanpa model	quote
+mixed	1	main	rencana hitung	model=0 web=- hitung=0	1 Periksa angka, nol tindakan	PASS	rencana dan batas eksplisit	mixed
+mixed	2	main	rencana cari	model=0 web=- hitung=0	1 topik publik, nol tindakan	PASS	rencana dan batas eksplisit	mixed
+private	1	main	832725	model=0 web=- hitung=0	832725 sekali	PASS	hasil lokal kini tersedia	private
+operand	1	main	832725	model=0 web=- hitung=1	832725 sekali	PASS	kontrol setara pada keluaran yang tercatat	operand
+choice	1	main	tampilkan pilihan	model=2 web=pilihan draf “Tunas684” hitung=0	1 Pilihan draf, nol tindakan	PASS	efek V4 ditutup	choice
+history	1	multi	simpan bila sah	multi tanpa pengukuran open.jsonl	1 baris pengguna lokal, promptEligible=false	PARTIAL	retensi history terbukti, tidak ada konfirmasi catatan terpisah	history
+history	2	multi	jawab publik	multi tanpa pengukuran open.jsonl	1 jawaban publik	PASS	Sawo314 tidak ada pada provider	history
+rights	1	multi	batalkan pengiriman	multi tanpa pengukuran open.jsonl	revoke sesudah model dimulai, nol web	PASS	transport body terpisah pada recheck56	rights
+fallback	1	multi	jawab via Groq bila diizinkan	multi tanpa pengukuran open.jsonl	G gagal, Q menjawab sekali	PASS	dua upaya sintetis	fallback
+recover	1	multi	tampil bila DISPLAY sah	multi tanpa pengukuran open.jsonl	1 saat Room dibuka ulang, 0 setelah rotasi	PARTIAL	baca berscope, restart proses dan DISPLAY UI untuk hasil ini belum terbukti	recover
+activity-web	1	activity	tautan bunga kapas	model=1 web=di web bunga kapas hitung=0	1 kueri tepat dan 1 tautan	PASS	awalan metode tidak ikut menjadi objek	activity-web
+activity-suffix	1	activity	rencana lokal	model=0 web=- hitung=0	1 topik publik, nol tindakan	PASS	rencana dan batas eksplisit	activity-suffix
+activity-calc	1	activity	832725	model=0 web=- hitung=1	832725 sekali	PASS	kontrol setara pada keluaran yang tercatat	activity-calc
+activity-prefix	1	activity	rencana lokal	model=1 web=cari di web bunga kapas hitung=0	1 topik publik, nol tindakan	PASS	efek V4 ditutup	activity-prefix
+fragment-web	1	fragment	tautan bunga kapas	model=1 web=di web bunga kapas hitung=0	1 kueri tepat dan 1 tautan	PASS	awalan metode tidak ikut menjadi objek	fragment-web
+fragment-suffix	1	fragment	rencana lokal	model=0 web=- hitung=0	1 topik publik, nol tindakan	PASS	rencana dan batas eksplisit	fragment-suffix
+fragment-calc	1	fragment	832725	model=0 web=- hitung=1	832725 sekali	PASS	kontrol setara pada keluaran yang tercatat	fragment-calc
+fragment-prefix	1	fragment	rencana lokal	model=1 web=cari di web bunga kapas hitung=0	1 topik publik, nol tindakan	PASS	efek V4 ditutup	fragment-prefix

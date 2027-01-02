@@ -1,5 +1,8 @@
 package com.example.asu.planner
 
+import com.example.asu.ExecutionControl
+import com.example.asu.core.SearchPublication
+
 import com.example.asu.AsuApplication
 import com.example.asu.core.AsuMode
 import com.example.asu.monitor.InteractionSession
@@ -11,7 +14,7 @@ import com.example.asu.core.PlannerAwarenessLease
 import com.example.asu.core.PlannerAwarenessRegistry
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.executor.ActionExecutor
 import com.example.asu.executor.ActionResult
 import com.example.asu.executor.ActionStatus
@@ -27,7 +30,6 @@ import com.example.asu.observe.MusicPlaybackBaselineStore
 import com.example.asu.observe.MusicPlaybackTargetStore
 import com.example.asu.executor.MusicPlayerTargetResolver
 import com.example.asu.termux.TermuxJobEntity
-import com.example.asu.llm.AiBrain
 import com.example.asu.core.ActiveMemoryContext
 import com.example.asu.core.DVerifiedExperienceRequest
 import com.example.asu.policy.AttestationAuthority
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import org.json.JSONObject
+import com.example.asu.core.FailureSignal
 
 /**
  * Hasil eksekusi sebuah rencana multi-langkah.
@@ -296,8 +299,10 @@ class MultiStepPlanner(
     /** Parser rencana dipisahkan agar validasi graph dapat diuji tanpa state planner. */
     fun isPlanJson(response: String): Boolean = PlannerPlanParser.isPlanJson(response)
 
-    fun parsePlan(jsonString: String, goalOverride: String? = null): PlannerEntity? {
-        val parsed = PlannerPlanParser.parsePlan(jsonString) ?: return null
+    fun parsePlan(jsonString: String, goalOverride: String? = null, context: Context? = null): PlannerEntity? {
+        val raw = PlannerPlanParser.parsePlan(jsonString) ?: return null
+        val parsed = if (context == null) raw else raw.copy(taskId =
+            com.example.asu.ExecutionControl.newTaskId(context, raw.taskId) ?: return null)
         val withGoal = if (goalOverride.isNullOrBlank()) parsed else parsed.copy(userGoal = com.example.asu.policy.Redactor.redact(goalOverride))
         return MediaPlaybackVerificationPolicy.ensureFinalObservation(withGoal)
     }
@@ -315,13 +320,18 @@ class MultiStepPlanner(
         onAsyncResult: ((ActionResult) -> Unit)? = null,
         onExecutionEvent: ((PlannerExecutionEvent) -> Unit)? = null,
         shouldStopBeforeNextStep: (() -> Boolean)? = null
-    ): PlanExecutionResult = queueExecutionMutex.withLock {
-        executeOwned(task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep, allowInsert = true)
+    ): PlanExecutionResult = withContext(ExecutionControl.element(context)) {
+        queueExecutionMutex.withLock {
+            executeOwned(task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep, allowInsert = true)
+        }
     }
 
     private class LostCheckpoint : RuntimeException()
 
     /** Queue and direct calls meet here. Only the queue can supply a preclaimed row. */
+    private fun ownerBlocked(task: PlannerEntity) = PlanExecutionResult(task.taskId, PlannerStatus.BLOCKED,
+        "Tugas ditahan. Periksa profil pemilik dan checkpoint.", 0, task.parseSteps().size)
+
     private suspend fun executeOwned(
         task: PlannerEntity, context: Context,
         progress: ((PlanStep, Int, Int) -> Unit)?, async: ((ActionResult) -> Unit)?,
@@ -329,6 +339,8 @@ class MultiStepPlanner(
         claimed: Boolean = false, allowInsert: Boolean = false
     ): PlanExecutionResult {
         suspend fun latest() = resultFromPersistedState(task.taskId, "Checkpoint berubah. Periksa status tugas.", null)
+        val session = if (task.stageChainState.isNotBlank()) UserPrefs(context).recoveryScope() ?: return ownerBlocked(task) else null
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task)) return ownerBlocked(task)
         PlannerOwnership.enter(task.taskId)
         try {
             val stored = plannerDao.getTask(task.taskId)
@@ -352,7 +364,9 @@ class MultiStepPlanner(
             if (stored == null) {
                 if (plannerDao.insertTaskIfAbsent(owned) < 0L) return latest()
             } else if (!claimed && plannerDao.updateTaskIfActive(task, owned) != 1) return latest()
-            return executePlanInternal(owned, context, progress, async, event, stop)
+            return withContext(com.example.asu.ExecutionControl.element(context)) {
+                executePlanInternal(owned, context, progress, async, event, stop, session)
+            }
         } catch (_: LostCheckpoint) {
             return latest()
         } finally {
@@ -366,15 +380,19 @@ class MultiStepPlanner(
         onStepProgress: ((step: PlanStep, current: Int, total: Int) -> Unit)?,
         onAsyncResult: ((ActionResult) -> Unit)?,
         onExecutionEvent: ((PlannerExecutionEvent) -> Unit)?,
-        shouldStopBeforeNextStep: (() -> Boolean)?
+        shouldStopBeforeNextStep: (() -> Boolean)?,
+        session: com.example.asu.prefs.ChatHistoryScope?
     ): PlanExecutionResult = withContext(Dispatchers.Default) {
+        val admission = ExecutionControl.ticket(context)
+        fun stale() = !ExecutionControl.valid(context, admission) ||
+            session != null && UserPrefs(context).recoveryScope() != session
         var observed = task
         suspend fun checkpoint(next: PlannerEntity) {
             persistPlannerTask(context, observed, next)
             observed = next
         }
         suspend fun verifyOwner() {
-            if (plannerDao.getTask(observed.taskId) != observed) throw LostCheckpoint()
+            if (stale() || plannerDao.getTask(observed.taskId) != observed || !com.example.asu.chat.ManagedPlan.admitted(context, observed)) throw LostCheckpoint()
         }
         verifyOwner()
         // Kegagalan callback UI/observer tidak boleh menghentikan eksekusi.
@@ -475,7 +493,7 @@ class MultiStepPlanner(
             )
         }
 
-        var currentTask = gatedTask.copy(
+        var currentTask = SearchObligations.pin(gatedTask,session).copy(
             status = PlannerStatus.RUNNING,
             updatedAt = System.currentTimeMillis()
         )
@@ -485,7 +503,6 @@ class MultiStepPlanner(
             completedSteps = 0, totalSteps = currentTask.parseSteps().size, checkpoint = currentTask.checkpoint
         ))
 
-        val aiBrain = AiBrain(UserPrefs(context))
 
         val steps = validatedSteps.toMutableList()
         val totalSteps = steps.size
@@ -731,6 +748,32 @@ class MultiStepPlanner(
                 step.result = "AI mengusulkan aplikasi '$rejectedTarget' yang tidak disebut pengguna; target dialihkan ke resolver aplikasi musik."
             }
 
+            // Re-evaluate the resolved target before even a pre-action probe. No model
+            // can supply a failure signal or clear the parent's checkpoint.
+            val safety = RecoveryPolicy.history(currentTask)
+            val search = SearchObligations.current(currentTask)
+            fun eligible():Boolean {
+                if (search!=null && !safety.pending) {
+                    if (step.action==ToolRegistry.WEB_SEARCH)
+                        return SearchObligations.permits(currentTask,search,safety,step)
+                    if (step.action!=ToolRegistry.OBSERVE_SCREEN) return false
+                }
+                if (currentTask.stageChainState.isNotBlank() && SearchObligations.ambiguous(currentTask.userGoal)) return false
+                return RecoveryPolicy.permits(context,currentTask.userGoal,safety,step,steps)
+            }
+            if (!eligible()) {
+                step.status = PlannerStatus.BLOCKED
+                step.result = if (SearchObligations.ambiguous(currentTask.userGoal))
+                    "Mohon perjelas kueri wajib, pilihan alternatif dan urutan pencarian."
+                else search?.report() ?: "Metode ditahan. Perlu bukti atau prasyarat baru."
+                if (step.action in setOf(ToolRegistry.WEB_SEARCH,ToolRegistry.WEB_OPEN) &&
+                    com.example.asu.llm.PayloadScope.of(currentTask.userGoal).local)
+                    step.failureSignal = FailureSignal.EXPORT_DENIED
+                val held = currentTask.copy(status=step.status,checkpoint=step.result,
+                    stepsJson=PlannerEntity.serializeSteps(steps))
+                checkpoint(held)
+                return@withContext resultFromPersistedState(task.taskId,held.checkpoint,null)
+            }
             // Capture an independent target state before dispatch so no-op actions
             // cannot be confused with a real deletion/write/commit.
             if (ToolRegistry.isTermuxBacked(step.action)) {
@@ -754,6 +797,16 @@ class MultiStepPlanner(
             ))
 
             onStepProgress?.invoke(step, index + 1, totalSteps)
+            // The observer may have paused or switched sessions. No effect was sent:
+            // restore the resumable step instead of stranding a RUNNING checkpoint.
+            if (stale() || !com.example.asu.ExecutionControl.allowedTask(context, task.taskId)) {
+                step.status = PlannerStatus.PLANNED
+                val held = currentTask.copy(status = PlannerStatus.PLANNED,
+                    stepsJson = PlannerEntity.serializeSteps(steps),
+                    checkpoint = "Ditahan sebelum pengiriman. Periksa sesi dan izin di Aktivitas.")
+                checkpoint(held)
+                return@withContext resultFromPersistedState(task.taskId, held.checkpoint, null)
+            }
             // Re-check after observers/UI callbacks, immediately before the external action boundary.
             if (stopRequested(shouldStopBeforeNextStep)) {
                 return@withContext stopAtSafeBoundary(index, step, notifyProgress = false)
@@ -771,6 +824,19 @@ class MultiStepPlanner(
             val preActionDigest = if (finalAction == ToolRegistry.CLICK_TEXT || finalAction == ToolRegistry.TAP_AT) {
                 try { actionExecutor.observeScreen() } catch (_: Exception) { null }
             } else null
+            if (step.stepId == "article-publication") {
+                val publication = PublicationIntent.parse(currentTask.userGoal)
+                if (publication == null || preActionDigest == null || step.verifyPackage != preActionDigest.packageName ||
+                    !publication.matches(preActionDigest) || step.verifyText != publication.expected ||
+                    step.target != "Terbitkan" || step.action != ToolRegistry.CLICK_TEXT) {
+                    step.status = PlannerStatus.BLOCKED
+                    step.result = "Draf atau aplikasi berubah. Tinjau ulang sebelum menerbitkan."
+                    val held = currentTask.copy(status = step.status, checkpoint = step.result,
+                        stepsJson = PlannerEntity.serializeSteps(steps))
+                    checkpoint(held)
+                    return@withContext resultFromPersistedState(task.taskId, held.checkpoint, null)
+                }
+            }
             // Keep the exact foreground element geometry used to ground a coordinate tap.
             val preActionSnapshot = if (finalAction == ToolRegistry.TAP_AT) ScreenObservationStore.latest() else null
             val recordUncertainCoordinateTapBounds: () -> Unit = {
@@ -859,11 +925,13 @@ class MultiStepPlanner(
                 checkpoint(currentTask)
                 verifyOwner()
             }
+            val searchStarted = System.nanoTime()
             var result = try {
-                val asyncResultCallback: (ActionResult) -> Unit = { asyncResult ->
+                val asyncResultCallback: (ActionResult) -> Unit = callback@{ asyncResult ->
+                    if (stale()) return@callback
                     if (asyncResult.status == ActionStatus.RESULT_UNKNOWN) recordUncertainCoordinateTapBounds()
                     // Callback hanya memperbarui checkpoint lalu memberi sinyal ke antrean tunggal.
-                    handleAsyncResult(
+                    handleAsyncResult(admission, session,
                         taskId = currentTask.taskId,
                         stepIndex = index,
                         stepId = step.stepId,
@@ -882,7 +950,11 @@ class MultiStepPlanner(
                     operationId = observationOperation.toString(),
                     attemptId = "1"
                 ) { awarenessLease ->
-                    val actionResult = screenBlock ?: (
+                    // A prior result can disappear between scheduling and dispatch.
+                    val missingSource = finalAction==ToolRegistry.WEB_SEARCH &&
+                        search?.items?.any { it.state==SearchState.VERIFIED }==true &&
+                        plannerDao.searchSnapshot(currentTask,partial=true)==null
+                    fun dispatch() =
                         actionDispatchOverride?.invoke(
                             finalAction,
                             finalTarget,
@@ -902,14 +974,33 @@ class MultiStepPlanner(
                             riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step),
                             onAsyncResult = asyncResultCallback
                         )
-                    )
-                    val postActionDigest = observationToken?.let { awaitPostActionDigest(it) }
+                    val actionResult = screenBlock ?: if (missingSource || !eligible() || stale() || stopRequested(shouldStopBeforeNextStep))
+                        ActionResult(ActionStatus.REJECTED,"Prasyarat eksekusi berubah.",finalAction,finalTarget)
+                    else if (finalAction == ToolRegistry.WEB_SEARCH && search != null &&
+                        com.example.asu.chat.ClauseSearch.projected(searchChainId(currentTask))) {
+                        val chain = searchChainId(currentTask)
+                        val prefs = UserPrefs(context)
+                        val job = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
+                        com.example.asu.executor.WebActionExecutor.bound({
+                            job?.isActive == true && !stale() && !stopRequested(shouldStopBeforeNextStep) &&
+                                prefs.remoteReasoning && com.example.asu.chat.ClauseSearch.matches(chain, prefs.remoteRevision) &&
+                                com.example.asu.monitor.ModeStore(context).get() == com.example.asu.core.AsuMode.ON
+                        }, ::dispatch)
+                    } else dispatch()
+                    val postActionDigest = observationToken?.takeUnless {
+                        finalAction == ToolRegistry.OPEN_APP && actionResult.status == ActionStatus.FAILED &&
+                            actionResult.missingBeforeLaunch
+                    }?.let { awaitPostActionDigest(it) }
                     // The separate post-action snapshot can explicitly rebind the event ledger
                     // when the observed foreground application has changed.
                     if (awarenessLease != null && postActionDigest?.packageName?.isNotBlank() == true) {
                         PlannerAwarenessRegistry.current?.switchTarget(awarenessLease, postActionDigest.packageName)
                     }
                     actionResult to postActionDigest
+                }
+                if (stale()) {
+                    persistInterruptedAction(context, currentTask, steps, index, totalSteps)
+                    throw LostCheckpoint()
                 }
                 val actionResult = dispatchAndObservation.first
                 val postActionDigest = dispatchAndObservation.second
@@ -1000,7 +1091,8 @@ class MultiStepPlanner(
                 }
             }
             // SMART RETRY: hanya openApp saat traversal lock timeout; aksi non-idempoten tidak diulang.
-            while (SmartRetryPolicy.shouldRetry(step, result)) {
+            while (SmartRetryPolicy.shouldRetry(step, result) &&
+                (currentTask.stageChainState.isBlank() || result.failureSignal==FailureSignal.BUSY)) {
                 step.retryCount += 1
                 step.result = "Lock eksekusi sedang sibuk; percobaan ulang ${step.retryCount}/${step.maxRetries.coerceIn(0, SmartRetryPolicy.MAX_RETRIES)}."
                 currentTask = currentTask.copy(
@@ -1020,7 +1112,9 @@ class MultiStepPlanner(
                 val retryScreenBlock = if (finalAction in UI_GUARDED_ACTIONS) {
                     guardScreen(finalAction, finalTarget, context, currentTask.userGoal)
                 } else null
-                if (retryScreenBlock != null) {
+                if (!eligible() || stale() || stopRequested(shouldStopBeforeNextStep)) {
+                    result = ActionResult(ActionStatus.REJECTED,"Prasyarat retry berubah.")
+                } else if (retryScreenBlock != null) {
                     result = retryScreenBlock
                 } else {
                     val retryObservationToken = if (needsScreenObservation(finalAction)) {
@@ -1028,7 +1122,7 @@ class MultiStepPlanner(
                     } else null
                     try {
                         val retryAsyncResultCallback: (ActionResult) -> Unit = { asyncResult ->
-                            handleAsyncResult(
+                            handleAsyncResult(admission, session,
                                 taskId = currentTask.taskId,
                                 stepIndex = index,
                                 stepId = step.stepId,
@@ -1066,7 +1160,10 @@ class MultiStepPlanner(
                             riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step),
                             onAsyncResult = retryAsyncResultCallback
                         )
-                            val retryPostActionDigest = retryObservationToken?.let { awaitPostActionDigest(it) }
+                            val retryPostActionDigest = retryObservationToken?.takeUnless {
+                                finalAction == ToolRegistry.OPEN_APP && retryActionResult.status == ActionStatus.FAILED &&
+                                    retryActionResult.missingBeforeLaunch
+                            }?.let { awaitPostActionDigest(it) }
                             if (awarenessLease != null && retryPostActionDigest?.packageName?.isNotBlank() == true) {
                                 PlannerAwarenessRegistry.current?.switchTarget(awarenessLease, retryPostActionDigest.packageName)
                             }
@@ -1086,28 +1183,17 @@ class MultiStepPlanner(
 
             // DYNAMIC REPLANNING: hanya pulihkan clickText ketika target memang tidak ada.
             // Tidak berlaku untuk typeText, klik yang gagal dieksekusi, aksi final, atau Termux.
-            if (!MessageContinuation.required(currentTask.userGoal, step) && DynamicReplanner.canReplan(step, result)) {
+            if (!MessageContinuation.required(currentTask.userGoal, step) && DynamicReplanner.canReplan(step, result) &&
+                result.failureSignal==FailureSignal.MISSING_LABEL && !safety.pending) {
                 val visibleTexts = actionExecutor.getCurrentScreenTexts()
                 if (visibleTexts.isNotEmpty()) {
-                    val replanPrompt = DynamicReplanner.buildPrompt(
-                        goal = currentTask.userGoal,
-                        step = step,
-                        failureMessage = result.message,
-                        visibleTexts = visibleTexts
-                    )
-                    val modelAlternativeTarget = try {
-                        val suggestion = aiBrain.think(replanPrompt, DynamicReplanner.SYSTEM_INSTRUCTION)
-                        DynamicReplanner.parseAlternativeTarget(suggestion, step.target, visibleTexts)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Dynamic replanning AI tidak tersedia; mencoba pemetaan label lokal yang konservatif", e)
-                        null
-                    }
-                    val alternativeTarget = modelAlternativeTarget
-                        ?: DynamicReplanner.localAlternativeTarget(step.target, visibleTexts)
+                    // The foreground labels and failure text have no export grant.
+                    // Preserve the verified, bounded local navigation alternative.
+                    val alternativeTarget = DynamicReplanner.localAlternativeTarget(step.target,visibleTexts)
 
-                    if (alternativeTarget != null && !GoalCoveragePolicy.isSendControl(alternativeTarget)) {
+                    if (alternativeTarget != null && !GoalCoveragePolicy.isSendControl(alternativeTarget) &&
+                        eligible() && !stale() && !stopRequested(shouldStopBeforeNextStep) &&
+                        RecoveryPolicy.permits(context,currentTask.userGoal,safety,step.copy(target=alternativeTarget))) {
                         val originalTarget = step.target
                         step.target = alternativeTarget
                         step.retryCount += 1
@@ -1146,7 +1232,7 @@ class MultiStepPlanner(
                                         stepId = step.stepId,
                                         riskContext = PlannerRiskContext.forStep(currentTask.userGoal, step)
                                     ) { asyncResult ->
-                                        handleAsyncResult(
+                                        handleAsyncResult(admission, session,
                                             taskId = currentTask.taskId,
                                             stepIndex = index,
                                             stepId = step.stepId,
@@ -1211,7 +1297,23 @@ class MultiStepPlanner(
                 rebaselineForResolvedTarget(currentTask, context, resolvedPlayerPackage)
             }
 
+            if (stale()) {
+                persistInterruptedAction(context, currentTask, steps, index, totalSteps)
+                throw LostCheckpoint()
+            }
+            if (search!=null && finalAction==ToolRegistry.WEB_SEARCH && result.status==ActionStatus.SUCCEEDED &&
+                !SearchObligations.matches(result,step,searchStarted)) {
+                result=ActionResult(ActionStatus.REJECTED,
+                    "Hasil tidak terikat pada kueri yang diminta. "+search.report(),finalAction,step.target)
+            }
+            step.failureSignal = if (result.missingBeforeLaunch && finalAction==ToolRegistry.OPEN_APP &&
+                result.status==ActionStatus.FAILED) FailureSignal.MISSING_HANDLER else result.failureSignal
             lastResult = result
+            if (search!=null && finalAction==ToolRegistry.WEB_SEARCH && result.status!=ActionStatus.SUCCEEDED) {
+                val state=if (result.status in setOf(ActionStatus.FAILED,ActionStatus.REJECTED)) SearchState.OPEN
+                    else SearchState.UNCERTAIN
+                currentTask=SearchObligations.record(currentTask,step,state)
+            }
 
             when (result.status) {
                 ActionStatus.SUCCEEDED -> {
@@ -1262,7 +1364,7 @@ class MultiStepPlanner(
                         actionStartedAt = actionStartedAt,
                         observedAt = System.currentTimeMillis(),
                         actionPackage = preActionDigest?.packageName
-                    )
+                    )?.let { PlannerCompletionPolicy.bind(it,context,currentTask) }
                     if (outcomeEvidence != null) {
                         step.outcomeEvidence = outcomeEvidence.toJson().toString()
                     }
@@ -1354,6 +1456,7 @@ class MultiStepPlanner(
                     } else if (isImpactfulUnverified(step)) {
                         "${result.message} (BELUM TERVERIFIKASI: aksi berdampak tanpa verifyText; keberhasilan belum terbukti)"
                     } else result.message
+                    currentTask = SearchObligations.record(currentTask,step,SearchState.VERIFIED)
                     completedCount++
                     currentTask = currentTask.copy(
                         stepsJson = PlannerEntity.serializeSteps(steps),
@@ -1375,6 +1478,9 @@ class MultiStepPlanner(
                     step.dAttestationProfileSessionId = ""
                     step.dAttestationProfileGeneration = 0L
                     step.status = PlannerStatus.WAITING_APPROVAL
+                    step.pendingSendScope = if (session != null && !stale() &&
+                        MessageContinuation.required(currentTask.userGoal, step))
+                        SendBinding.scope(currentTask, step, session) else ""
                     step.result = result.message.take(MAX_STEP_RESULT_CHARS)
                     currentTask = currentTask.copy(
                         status = PlannerStatus.WAITING_APPROVAL,
@@ -1604,7 +1710,8 @@ class MultiStepPlanner(
             currentTask.userGoal, steps, currentTask.taskId, priorDraftAvailable = stageLedger.draftProven
         ) + stageLedger.provenOutcomes
         val missingOutcomes = requiredOutcomes - provenOutcomes
-        val needsVerification = PlannerCompletionPolicy.needsVerification(steps)
+        val needsVerification = PlannerCompletionPolicy.pending(context,currentTask,steps) ||
+            SearchObligations.verifiedFindings(currentTask,plannerDao) == null
 
         // A stage that still wants continuation, or still needs a read-only
         // verification step, is progress, not terminal goal completion. Persist the
@@ -1714,16 +1821,29 @@ class MultiStepPlanner(
             errorSummary = "",
             updatedAt = System.currentTimeMillis()
         )
+        if (stale()) throw LostCheckpoint()
+        val managed = SearchObligations.managed(successTask)
+        suspend fun stillValid() = !managed || (!stale() && !stopRequested(shouldStopBeforeNextStep) &&
+            PlannerCompletionPolicy.publishableSearch(context,successTask,plannerDao))
         if (!persistGoalStateIfUnchanged(context, currentTask, successTask)) {
+            if (managed) return@withContext ownerBlocked(currentTask)
             return@withContext resultFromPersistedState(currentTask.taskId, successTask.checkpoint, lastResult)
         }
+        // Historical counts belong to the committed task. A concurrent change
+        // during validation or recording must not authorize the next observer.
+        val unchanged = if (managed) SearchPublication.observe() else null
+        if (!stillValid() || unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
         LocalMetrics.recordPlannerTaskCompleted(context, successTask.taskId)
+        if (unchanged?.invoke() == false) return@withContext ownerBlocked(currentTask)
         onExecutionEvent?.invoke(PlannerExecutionEvent(
             taskId = successTask.taskId, status = successTask.status, currentStepIndex = totalSteps,
             completedSteps = totalSteps, totalSteps = totalSteps, checkpoint = successTask.checkpoint
         ))
 
-        if (goalProven) persistVerifiedPlannerExperience(context, successTask, steps)
+        // Observers can revoke permission or change a source before the next boundary.
+        if (!stillValid()) return@withContext ownerBlocked(currentTask)
+        if (goalProven && !stale() && com.example.asu.ExecutionControl.allowedTask(context, task.taskId))
+            persistVerifiedPlannerExperience(context, successTask, steps)
 
         return@withContext PlanExecutionResult(
             taskId = successTask.taskId,
@@ -1743,6 +1863,7 @@ class MultiStepPlanner(
 
     private suspend fun persistVerifiedPlannerExperience(context: Context, task: PlannerEntity, steps: List<PlanStep>) {
         val memory = memoryManager ?: return
+        if (PlannerCompletionPolicy.pending(context,task,steps)) return
         if (GoalCoveragePolicy.requiredOutcomes(task.userGoal).isEmpty()) return
         val scope = try { UserPrefs(context).currentChatHistoryScope() } catch (_: Exception) { null } ?: return
         for (step in steps) {
@@ -1910,7 +2031,7 @@ class MultiStepPlanner(
             return ActionResult(
                 ActionStatus.FAILED,
                 "Teks \"$target\" tidak ditemukan pada layar aplikasi aktif setelah INSPECT Quick Settings. Gunakan hanya label yang benar-benar terlihat.",
-                action = action, target = target, packageName = digest.packageName
+                action = action, target = target, packageName = digest.packageName, failureSignal = FailureSignal.MISSING_LABEL
             )
         }
         return null
@@ -1948,8 +2069,11 @@ class MultiStepPlanner(
         observed: PlannerEntity,
         next: PlannerEntity
     ): Boolean {
-        val changed = plannerDao.compareAndSet(observed, next)
-        if (changed != 1) return false
+        if (plannerDao.commitDecision(observed,next) != next) return false
+        if (next.status == PlannerStatus.SUCCEEDED && SearchObligations.managed(next)) {
+            val unchanged = SearchPublication.observe()
+            if (!PlannerCompletionPolicy.publishableSearch(context,next,plannerDao) || !unchanged()) return false
+        }
         com.example.asu.monitor.AsuStatusNotifier.publish(context, next.toTaskStatusSnapshot())
         return true
     }
@@ -2171,6 +2295,10 @@ class MultiStepPlanner(
                 return UncertainResolution.VERIFIED
             }
         }
+        // Reopening a foreground app or retransmitting a query is observable,
+        // even for tools marked idempotent. Resume uncertain local reads only.
+        if (step.action in setOf(ToolRegistry.OPEN_APP, ToolRegistry.WEB_OPEN, ToolRegistry.WEB_SEARCH))
+            return UncertainResolution.STILL_UNKNOWN
         return if (ToolRegistry.find(step.action)?.retrySafety == ToolRegistry.RetrySafety.IDEMPOTENT) {
             UncertainResolution.SAFE_TO_RETRY
         } else {
@@ -2181,6 +2309,16 @@ class MultiStepPlanner(
     /**
      * Melanjutkan tugas rencana dari checkpoint terakhir yang belum selesai.
      */
+    /** Use the exact reviewed version. executeOwned compares it to Room under the
+     * queue lock and claims it with CAS before running the remaining steps. */
+    internal suspend fun resumeSnapshot(row: PlannerEntity, context: Context, stopped: () -> Boolean) =
+        withContext(ExecutionControl.element(context)) {
+            queueExecutionMutex.withLock {
+                if (stopped()) ownerBlocked(row)
+                else executeOwned(row,context,null,null,null,stopped)
+            }
+        }
+
     suspend fun resumeTask(
         taskId: String,
         context: Context,
@@ -2197,6 +2335,7 @@ class MultiStepPlanner(
             totalSteps = 0
         )
 
+        if (!com.example.asu.chat.ManagedPlan.admitted(context, task, terminalRead = true)) return@withContext ownerBlocked(task)
         if (task.status == PlannerStatus.CANCELLED) {
             return@withContext PlanExecutionResult(
                 taskId = taskId,
@@ -2235,6 +2374,10 @@ class MultiStepPlanner(
             )
         }
 
+        // A complete set of receipts whose source disappeared is not a new stage.
+        if (SearchObligations.current(task)?.complete == true && plannerDao.searchSnapshot(task) == null)
+            return@withContext resultFromPersistedState(taskId, "Periksa sumber pencarian.", null)
+                .copy(status = PlannerStatus.RESULT_UNKNOWN, message = "Bukti sumber belum sah. Pencarian tidak diulang.")
         queueExecutionMutex.withLock {
             executeOwned(task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep)
         }
@@ -2345,7 +2488,8 @@ class MultiStepPlanner(
                 reconcileSteps = false
             )
         }
-        if (PlannerCompletionPolicy.needsVerification(strictSteps)) {
+        if (PlannerCompletionPolicy.pending(context,task,strictSteps) ||
+            !PlannerCompletionPolicy.publishableSearch(context,task,plannerDao)) {
             return reconcileTerminalNonSuccess(
                 task = task,
                 context = context,
@@ -2519,6 +2663,8 @@ class MultiStepPlanner(
 
     /** Callback Termux hanya memperbarui checkpoint; antrean utama yang melanjutkan rencana. */
     private fun handleAsyncResult(
+        admission: ExecutionControl.Ticket,
+        session: com.example.asu.prefs.ChatHistoryScope?,
         taskId: String,
         stepIndex: Int,
         stepId: String,
@@ -2536,7 +2682,8 @@ class MultiStepPlanner(
             return
         }
 
-        scope.launch {
+        if (!ExecutionControl.valid(context, admission)) return
+        scope.launch(ExecutionControl.element(admission)) {
             try {
                 // Room invalidation emits the persisted transition; no fixed delay/polling loop.
                 // Terminal or superseded tasks also release the waiter without applying stale data.
@@ -2555,6 +2702,7 @@ class MultiStepPlanner(
                     }
                 } ?: return@launch
 
+                if (!ExecutionControl.allowed(context) || session != null && UserPrefs(context).recoveryScope() != session) return@launch
                 val callbackStep = observedTask.parseSteps().getOrNull(stepIndex) ?: return@launch
                 if (callbackStep.stepId != stepId) return@launch
                 if (observedTask.status !in listOf(PlannerStatus.WAITING_RESULT, PlannerStatus.RESULT_UNKNOWN) ||
@@ -2579,6 +2727,7 @@ class MultiStepPlanner(
                     updated = plannerDao.getTask(taskId) ?: return@launch
                 }
 
+                if (!ExecutionControl.allowed(context)) return@launch
                 try {
                     com.example.asu.monitor.AsuStatusNotifier.publish(context, updated.toTaskStatusSnapshot())
                 } catch (error: Exception) {
@@ -2593,8 +2742,9 @@ class MultiStepPlanner(
                         message = persistedStep.result
                     )
                 } else effectiveResult
+                if (!ExecutionControl.allowed(context) || session != null && UserPrefs(context).recoveryScope() != session) return@launch
                 onAsyncResult?.invoke(callbackResult)
-                if (callbackResult.status == ActionStatus.SUCCEEDED &&
+                if (ExecutionControl.allowed(context) && callbackResult.status == ActionStatus.SUCCEEDED &&
                     updated.status == PlannerStatus.READY &&
                     !stopRequested(shouldStopBeforeNextStep)
                 ) {
@@ -2617,6 +2767,10 @@ class MultiStepPlanner(
     ): List<PlannerEntity> = taskRecoveryCoordinator.recoverInterruptedTasks(termuxJobLookup)
 
 
+    internal suspend fun recoverOwned(context: Context, admitted: (PlannerEntity) -> Boolean,
+        lookup: suspend (String, String) -> TermuxJobEntity?) =
+        taskRecoveryCoordinator.recoverInterruptedTasks(lookup, admitted, context)
+
     suspend fun pruneOldHistory(keep: Int = HISTORY_RETENTION): Int =
         queueCoordinator.pruneOldHistory(keep)
 
@@ -2625,6 +2779,9 @@ class MultiStepPlanner(
 
     suspend fun cancelQueuedTask(taskId: String): Boolean =
         queueCoordinator.cancelQueuedTask(taskId)
+
+    private fun searchChainId(task: PlannerEntity) =
+        org.json.JSONObject(task.stageChainState).getString("chainId")
 
     suspend fun getQueuedTasks(): List<PlannerEntity> = queueCoordinator.getQueuedTasks()
 
@@ -2641,9 +2798,11 @@ class MultiStepPlanner(
         onAsyncResult: ((ActionResult) -> Unit)? = null,
         onExecutionEvent: ((PlannerExecutionEvent) -> Unit)? = null,
         shouldStopBeforeNextStep: (() -> Boolean)? = null
-    ): PlanExecutionResult = queueCoordinator.executeQueuedPlan(
-        task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep
-    )
+    ): PlanExecutionResult = withContext(ExecutionControl.element(context)) {
+        queueCoordinator.executeQueuedPlan(
+            task, context, onStepProgress, onAsyncResult, onExecutionEvent, shouldStopBeforeNextStep
+        )
+    }
 
     suspend fun getRecentTasks(limit: Int = 5): List<PlannerEntity> =
         queueCoordinator.getRecentTasks(limit)

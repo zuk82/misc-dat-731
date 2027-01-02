@@ -1,0 +1,61 @@
+ID	case	Chat	TTS	History	claim
+R4-01	voice	1	1	1	L
+R4-02	commit1	1	1	1	L
+R4-02	commit2	1	1	1	L
+R4-03	rollback1	1	1	1	L
+R4-03	rollback2	1	1	1	L
+R4-04	partial	1	0	1	P
+R4-05	partialCommit1	1	0	1	P
+R4-05	partialCommit2	1	0	1	P
+R4-06	partialRollback1	1	0	1	P
+R4-06	partialRollback2	1	0	1	P
+R4-07	priority	1	0	1	L
+R4-08	sourceRollback	1	0	1	P
+R4-09	speechGap	1	1	1	L
+R4-10	historyConflict	1	0	1	L
+R4-11	noHistory	1	0	0	L
+R4-12	replace	0	0	0	L
+R4-13	removePrior	0	0	0	P
+R4-14	replace2	0	0	0	L
+R4-15	sharedChange	0	0	0	L
+R4-15	sharedDelete	0	0	0	L
+R4-16	regrant	0	0	0	L
+R4-16	profile	0	0	0	L
+R4-16	session	0	0	0	L
+R4-16	export	0	0	0	L
+R4-17	stop	0	0	0	L
+R4-17	cancelSecond	0	0	0	L
+R4-17	expire	0	0	0	L
+R4-18	voiceStale	1	0	0	L
+R4-19	historyOff	1	0	0	L
+R4-20	negative	1 take, tampilan UNKNOWN	0	0	L
+R4-20	thrown	1 take, tampilan UNKNOWN	0	0	L
+R4-20	cancelled	1 take, tampilan UNKNOWN	0	0	L
+R4-21	absent	0	0	0	L
+R4-21	hollow	0	0	0	L
+R4-22	retained	1	0	1	L
+R4-23	speechUnknown	1	1 take, pengucapan UNKNOWN	0	L
+R4-24	commitUnknown	1	0	0 atau 1, UNKNOWN sampai baca ulang	L
+R4-25	fullRace	1	0	1	L
+R4-26	partialRace	1	0	1	P
+R4-27	unknown	0	0	0	U
+R4-28	nestedCommit1	1	0	1	L
+R4-28	nestedCommit2	1	0	1	L
+R4-28	nestedOuter1	1	0	1	L
+R4-28	nestedOuter2	1	0	1	L
+R4-28	nestedChild1	1	0	1	L
+R4-28	nestedChild2	1	0	1	L
+R4-29	twice	0	0	0	L
+R4-29	longWriter	0	0	0	L
+R4-29	lateRead	0	0	0	L
+R4-29	lateTake	0	0	0	L
+R4-30	cancelWaiter	1	0	1	L
+R4-31	endFailure	0	0	0	L
+R4-32	quiet	1	0	1	L
+R4-32	neutral	1	0	1	L
+R4-32	overlap	1	0	1	L
+R4-33	second	0	0	0	L
+R4-34	holdFull	0	0	0	H
+R4-34	holdStale	0	0	0	H
+R4-34	holdPartial	0	0	0	H
+R4-34	holdVoice	0	0	0	H

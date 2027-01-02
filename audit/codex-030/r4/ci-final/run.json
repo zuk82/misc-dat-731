@@ -1,0 +1,17 @@
+{
+  "id": 52872711105,
+  "name": "Android debug build",
+  "workflow_id": 468106219,
+  "path": ".github/workflows/android-build.yml",
+  "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/52872711105",
+  "run_number": 86,
+  "run_attempt": 1,
+  "head_branch": "codex/asu-takeover-001",
+  "head_sha": "edcd4fc777dcc82acc9f52b2c991f918925e2f29",
+  "status": "completed",
+  "event": "workflow_dispatch",
+  "conclusion": "success",
+  "created_at": "2026-12-31T00:42:57Z",
+  "run_started_at": "2026-12-31T00:42:57Z",
+  "updated_at": "2026-12-31T00:58:55Z"
+}

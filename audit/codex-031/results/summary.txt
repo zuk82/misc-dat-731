@@ -1,0 +1,13 @@
+base main Counter({'FAIL': 19, 'full': 3, 'partial': 2}) accepted 13
+base control Counter({'FAIL': 39, 'full': 4, 'held': 2}) accepted 17
+first main Counter({'full': 14, 'partial': 7, 'FAIL': 2, 'clarify': 1}) accepted 42
+first control Counter({'partial': 21, 'full': 11, 'held': 7, 'clarify': 6}) accepted 73
+post main Counter({'full': 16, 'partial': 7, 'clarify': 1}) accepted 46
+post control Counter({'partial': 21, 'full': 11, 'held': 7, 'clarify': 6}) accepted 73
+final main Counter({'full': 16, 'partial': 7, 'clarify': 1}) accepted 46
+final control Counter({'partial': 21, 'full': 11, 'held': 7, 'clarify': 6}) accepted 73
+matched ['06a', '07a', '07b', '09a', '09b']
+new_full ['01a', '01b', '04a', '04b', '05a', '05b', '06b', '08a', '08b', '10a', '10b', '11a', '12a']
+new_partial ['02a', '02b', '03a', '03b', '11b']
+new_question ['12b']
+clauses 169 verified mixed node spans 168

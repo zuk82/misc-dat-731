@@ -1,0 +1,2 @@
+First production run against frozen cases met 32/32 CH25, 10/11 JUnit. Frame21Test.mutationAndEvidence at line 67 failed because an unattempted, wrong-owner stop consumed the effect ID. Moved timer admission to the write boundary. No legacy tests changed.
+An additional same-frame reentry test caught a second media write after UNKNOWN in a different node on reentry (36/37 JUnit). The resource fence now lives in the turn, survives cancellation and is shared by narrowed copies. The same-frame fresh read remains available.

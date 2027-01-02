@@ -1,0 +1,7 @@
+# Estafet kedua • ASU-031-T1-7E79BD2
+
+Sumber 7e79bd23b37bfbc9a403ff6c8bcddaa5400b7dea, parent 830ac608397b970c0574b62ecec436e8a1aa16a6. Mandat diterima sebagai teks sampai penanda ASU-031-R1-B16, 18 warisan, 16 D. Tidak ada salinan byte TXT kedua di lingkungan ini. Cabang codex/asu-takeover-001, PR #1 Draft. Main 16182d3. CI/T2 HOLD, ACC-01 OFF, D01 parsial. Sisihan tetap tertutup.
+
+- Sebelum koreksi, dua layar × empat klik produksi. Hitung 53 dan Halo harus memberi satu jawaban, draf ke nomor fiktif tanpa aplikasi terpasang harus memberi penolakan ketersediaan, pratinjau tanpa draf harus memberi status kosong. Tidak ada isi draf di riwayat. Daftar dan TextView, I/O sejak klik sampai selesainya Job ditambah 180 ms untuk adapter. Nol marker/revisi, scope/mode teramati, SQL dan StrictMode di Main. Setup dan penghancuran terpisah. Tanpa kirim eksternal.
+- FREEZE, OBSERVERS, BASE, P3 dan t1/OBSERVED lolos 39 entri. score.py identik untuk early31, b86 dan cost86. Pertahankan pemeriksa asli. Chat tanpa cut tidak membuktikan penerimaan. Seri tambahan chat.sh menunggu registry kosong dan tidak memakai fallback. Seri partial.sh memakai produsen ManagedPlan tersendiri.
+- Ambang dan urutan D14 mengikuti FREEZE.md, bank.py, pair.py, score.py. Maven mengembalikan 429 untuk SDK terinstrumentasi 13 dan 14. Gunakan Robolectric 4.14.1 dengan instrumentasi saat jalan dan SDK standar yang sama pada A dan B. API 33 untuk probe. Hash asal Maven diperiksa SHA-512 untuk 13/14/15 dan SHA-1 untuk 10, dikunci kembali SHA-256. #86 hanya konteks historis.

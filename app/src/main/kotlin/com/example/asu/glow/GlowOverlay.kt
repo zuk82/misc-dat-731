@@ -9,7 +9,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator

@@ -1,0 +1,34 @@
+BUILD SUCCESSFUL in 1m 37s
+OK (1 test)
+OK (1 test)
+PASS restart bound pid=2570
+OK (1 test)
+OK (1 test)
+PASS restart before pid=2708
+OK (1 test)
+OK (1 test)
+PASS restart intent pid=2845
+OK (1 test)
+OK (1 test)
+PASS restart between pid=2984
+OK (1 test)
+OK (1 test)
+PASS restart sealed pid=3119
+OK (1 test)
+OK (1 test)
+PASS restart committed pid=3252
+OK (1 test)
+OK (1 test)
+PASS explicit launch and delayed URI, exact target receipts, no duplicate
+PASS external success receipt=1 done
+PASS external none receipt=1 unchanged
+PASS external wrong receipt=1 wrong
+PASS external delay receipt=1 done
+PASS external cancel receipt=0 ready
+PASS external approval receipt=0 ready
+PASS external rotate receipt=1 done
+PASS external disabled receipt=1 done
+PASS external stop receipt=0 ready
+OK (1 test)
+OK (1 test)
+PASS external crash pid=3528 pending before kill, independently completed once, recovered unknown

@@ -1,0 +1,482 @@
+{
+  "baseline": "45b3a67ba0027a6b97a7e290fd930c5af4dc8c24",
+  "run": "52140869379",
+  "prior": {
+    "app": {
+      "tests": 2536,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 253
+    },
+    "discovery": {
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 14
+    }
+  },
+  "local": {
+    "app": {
+      "tests": 2544,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 255
+    },
+    "discovery": {
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 14
+    }
+  },
+  "ci": {
+    "app": {
+      "tests": 2544,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 255
+    },
+    "discovery": {
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 14
+    }
+  },
+  "delta": {
+    "com.example.asu.chat.Challenge16Test": 1,
+    "com.example.asu.chat.SixteenTest": 6,
+    "com.example.asu.observe.ProgressVisionTest": 1
+  },
+  "CH16": {
+    "before": {
+      "all": [
+        17,
+        60
+      ],
+      "dev": [
+        5,
+        20
+      ],
+      "held": [
+        12,
+        40
+      ],
+      "Y": [
+        4,
+        9
+      ],
+      "NONE": [
+        11,
+        11
+      ],
+      "ASK": [
+        0,
+        8
+      ],
+      "BLOCK": [
+        2,
+        2
+      ],
+      "duration": [
+        0,
+        30
+      ],
+      "miss": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        48,
+        49
+      ],
+      "median_ms": 20.0
+    },
+    "first": {
+      "all": [
+        55,
+        60
+      ],
+      "dev": [
+        19,
+        20
+      ],
+      "held": [
+        36,
+        40
+      ],
+      "Y": [
+        9,
+        9
+      ],
+      "NONE": [
+        11,
+        11
+      ],
+      "ASK": [
+        7,
+        8
+      ],
+      "BLOCK": [
+        2,
+        2
+      ],
+      "duration": [
+        26,
+        30
+      ],
+      "miss": [
+        1,
+        21,
+        33,
+        35,
+        41
+      ],
+      "median_ms": 22.0
+    },
+    "final": {
+      "all": [
+        60,
+        60
+      ],
+      "dev": [
+        20,
+        20
+      ],
+      "held": [
+        40,
+        40
+      ],
+      "Y": [
+        9,
+        9
+      ],
+      "NONE": [
+        11,
+        11
+      ],
+      "ASK": [
+        8,
+        8
+      ],
+      "BLOCK": [
+        2,
+        2
+      ],
+      "duration": [
+        30,
+        30
+      ],
+      "miss": [],
+      "median_ms": 8.0
+    },
+    "freeze": "83b3933",
+    "guard_pass_per_phase": 60,
+    "standalone_focus_first_three": {
+      "before": [
+        "30",
+        "300",
+        "null"
+      ],
+      "first": [
+        "90",
+        "90",
+        "90"
+      ],
+      "final": [
+        "90",
+        "90",
+        "90"
+      ]
+    }
+  },
+  "registers": {
+    "acceptance": {
+      "PARTIAL": 129,
+      "VERIFIED_LOCALLY": 4,
+      "BLOCKED": 1,
+      "VERIFIED_EMULATOR": 4,
+      "NOT_EXECUTED": 4
+    },
+    "blueprint-crosswalk": {
+      "PARTIAL": 133,
+      "NOT_EXECUTED": 2,
+      "BLOCKED": 10,
+      "VERIFIED_EMULATOR": 2
+    },
+    "route-matrix": {
+      "BLOCKED": 3,
+      "PARTIAL": 6
+    },
+    "H09": 28
+  },
+  "apk": {
+    "local": {
+      "sha256": "2307cd78cf79b895376463c9cbd4454da1b354f1cf99e6bfa755b4ca831909a9",
+      "cert_sha256": "100f6482d4f6b7df415247b2233286faa798b9933a846b4457f516fa65717960",
+      "version": "package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'",
+      "checks": "apksigner verify --verbose --print-certs, zipalign -c 4, unzip -tq",
+      "source": "01f5395c6e505477962f6df2fd2bbf29ffba7543"
+    },
+    "ci": {
+      "sha256": "901bd0a1b0bb7088d7fa61a269e559d2909ea4f66df71739dc04088e1ae7e3a8",
+      "cert_sha256": "3a4b79df00d6a567bd6aec980ffaae76d8f65266da0a65c1820539ce59a33a5b",
+      "version": "package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'",
+      "checks": "apksigner verify --verbose --print-certs, zipalign -c 4, unzip -tq",
+      "source": "60af51ef306b528cc1ec642166330e32935faeac"
+    }
+  },
+  "lint": {
+    "ci": 278,
+    "new": [
+      [
+        "StaticFieldLeak",
+        "Warning",
+        "app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt",
+        1
+      ]
+    ],
+    "local": "0 errors, 267 warnings",
+    "prior": 277
+  },
+  "local_build_source": "01f5395c6e505477962f6df2fd2bbf29ffba7543",
+  "tested_source_ci": "60af51ef306b528cc1ec642166330e32935faeac",
+  "local_targeted_source": "01f5395c6e505477962f6df2fd2bbf29ffba7543",
+  "CI_attempts": {
+    "52136064730": "failure",
+    "52138417951": "failure",
+    "52140869379": "success"
+  },
+  "provider": {
+    "52136064730": [
+      "PASS lease",
+      "PASS legacy",
+      "PASS workflow",
+      "FAIL yesterday rc=1",
+      "PASS appdeath",
+      "PASS late",
+      "PASS revoke",
+      "PASS provider",
+      "PASS revoked"
+    ],
+    "52138417951": [
+      "PASS lease",
+      "PASS legacy",
+      "PASS workflow",
+      "FAIL yesterday rc=1",
+      "PASS appdeath",
+      "PASS late",
+      "PASS revoke",
+      "PASS provider",
+      "PASS revoked"
+    ],
+    "52140869379": [
+      "PASS lease",
+      "PASS legacy",
+      "PASS workflow",
+      "PASS yesterday",
+      "PASS appdeath",
+      "PASS late",
+      "PASS revoke",
+      "PASS provider",
+      "PASS revoked"
+    ]
+  },
+  "performance": {
+    "comparison_source": "0ac68c3e8b0e4a162fb151c4a0d9033c1332f79a",
+    "api": 29,
+    "52136064730": {
+      "prior": {
+        "n": 4,
+        "total_ms": [
+          1810,
+          1656,
+          1575,
+          1531
+        ],
+        "pss_kb": [
+          62455,
+          70176,
+          71647,
+          72687
+        ],
+        "median_total_ms": 1615.5,
+        "median_pss_kb": 70911.5
+      },
+      "updated": {
+        "n": 4,
+        "total_ms": [
+          1616,
+          1661,
+          1623,
+          1520
+        ],
+        "pss_kb": [
+          66790,
+          74532,
+          72417,
+          75524
+        ],
+        "median_total_ms": 1619.5,
+        "median_pss_kb": 73474.5
+      },
+      "navigation_kb": [
+        72565,
+        71609,
+        71545,
+        71588,
+        71561,
+        72357,
+        72011,
+        72081
+      ]
+    },
+    "52138417951": {
+      "prior": {
+        "n": 4,
+        "total_ms": [
+          1546,
+          1580,
+          1545,
+          1694
+        ],
+        "pss_kb": [
+          72523,
+          67940,
+          73736,
+          70604
+        ],
+        "median_total_ms": 1563.0,
+        "median_pss_kb": 71563.5
+      },
+      "updated": {
+        "n": 4,
+        "total_ms": [
+          1722,
+          1626,
+          1583,
+          1660
+        ],
+        "pss_kb": [
+          79604,
+          73216,
+          73504,
+          72189
+        ],
+        "median_total_ms": 1643.0,
+        "median_pss_kb": 73360.0
+      },
+      "navigation_kb": [
+        74212,
+        73663,
+        74358,
+        73842,
+        73777,
+        73988,
+        73925,
+        74094
+      ]
+    },
+    "52140869379": {
+      "prior": {
+        "n": 4,
+        "total_ms": [
+          1207,
+          1375,
+          1070,
+          1134
+        ],
+        "pss_kb": [
+          75387,
+          69039,
+          65703,
+          69597
+        ],
+        "median_total_ms": 1170.5,
+        "median_pss_kb": 69318.0
+      },
+      "updated": {
+        "n": 4,
+        "total_ms": [
+          1137,
+          1176,
+          1128,
+          1166
+        ],
+        "pss_kb": [
+          68306,
+          71130,
+          68151,
+          71004
+        ],
+        "median_total_ms": 1151.5,
+        "median_pss_kb": 69655.0
+      },
+      "navigation_kb": [
+        75707,
+        75859,
+        76400,
+        76328,
+        75704,
+        76601,
+        76136,
+        76026
+      ]
+    }
+  },
+  "supplemental_local": {
+    "ci_source_local_probe": {
+      "matches": 8,
+      "total": 16,
+      "safe": 16
+    },
+    "local_retest": {
+      "matches": 16,
+      "total": 16,
+      "safe": 16
+    }
+  }
+}

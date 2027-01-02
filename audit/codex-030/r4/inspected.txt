@@ -1,0 +1,10 @@
+nestedCommit1 one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,UPDATE/1,child/1,physical/1,after/0
+nestedCommit2 one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,UPDATE/1,child/1,physical/1,after/0
+nestedOuter1 one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,UPDATE/1,child/1,physical/1,after/0
+nestedOuter2 one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,UPDATE/1,child/1,physical/1,after/0
+nestedChild1 one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,UPDATE/1,child/1,physical/1,after/0
+nestedChild2 one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,UPDATE/1,child/1,physical/1,after/0
+endFailure one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,physical/1,after/0
+cancelWaiter one signal, same identity INSERT/1,child/1,UPDATE/1,child/1,child/1,child/1,child/1,physical/1,after/0
+commitUnknown one separate error notice, result C/T/H 101
+thrown one separate error notice, result C/T/H 100

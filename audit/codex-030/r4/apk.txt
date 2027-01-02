@@ -1,0 +1,17 @@
+LOCAL debug, WO-030-R4
+1d4d210bf4c77ed5d4112b716360e0528dc967549eac748a85929060c179c28d
+bytes 33181080
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+Signer #1 certificate DN: CN=Android Debug, O=Android, C=US
+Signer #1 certificate SHA-256 digest: 9bad4d0bb6fc0b0ef1c33ce161bbebcd417df8bc7aeec81c3c8252bd1e5b96cb
+zipalign 4 PASS
+CRC PASS
+package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'29'
+targetSdkVersion:'33'
+manifest, DEX, no key file entries PASS

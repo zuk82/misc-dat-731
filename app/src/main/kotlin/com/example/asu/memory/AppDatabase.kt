@@ -13,10 +13,11 @@ import com.example.asu.termux.TermuxJobEntity
 
 @Database(
     entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class, MemoryConsentSnapshotEntity::class, com.example.asu.planner.StageChainRemediationEntity::class],
-    version = 17,
+    version = 18,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
+    override val openHelper: androidx.sqlite.db.SupportSQLiteOpenHelper by lazy { SearchWrites(super.openHelper) }
 
     abstract fun chatDao(): ChatDao
     abstract fun factDao(): FactDao
@@ -484,8 +485,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds the durable operation inventory (latest authoritative set + append-only
+         * transition log) to the remediation audit record. Purely additive: existing version 17
+         * rows keep their evidence and gain an empty inventory.
+         */
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `stage_chain_remediations` ADD COLUMN `latestIds` TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE `stage_chain_remediations` ADD COLUMN `transitionLog` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         private val ALL_MIGRATIONS = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18
         )
 
         @Volatile
@@ -496,6 +509,36 @@ abstract class AppDatabase : RoomDatabase() {
             val builder = Room.databaseBuilder(context, AppDatabase::class.java, name)
                 .addMigrations(*ALL_MIGRATIONS)
                 .addCallback(object : RoomDatabase.Callback() {
+                    // Keep Room v18 readable by the supported rollback APK. Only new
+                    // attempts have a binding. Historical journal rows are never rewritten.
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        // AndroidX SQLite 2.4 can delete the database after repeated
+                        // SQLiteExceptions from onOpen. Never report contention as
+                        // corruption, and avoid taking a writer lock on clean opens.
+                        try {
+                            db.execSQL("""CREATE TABLE IF NOT EXISTS shell_attempt_v1 (
+                                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                                job_id TEXT NOT NULL UNIQUE,
+                                operation_key TEXT NOT NULL,
+                                attempt_no INTEGER NOT NULL)""")
+                            // Also survive writes from the v18 rollback APK. REPLACE may
+                            // bypass DELETE triggers. An ignored INSERT must keep its binding.
+                            db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_remove_v1
+                                AFTER DELETE ON termux_jobs BEGIN
+                                DELETE FROM shell_attempt_v1 WHERE job_id=OLD.jobId;
+                                END""")
+                            db.execSQL("""CREATE TRIGGER IF NOT EXISTS shell_attempt_reset_v1
+                                AFTER INSERT ON termux_jobs BEGIN
+                                DELETE FROM shell_attempt_v1 WHERE job_id=NEW.jobId;
+                                END""")
+                            val orphan = "NOT EXISTS (SELECT 1 FROM termux_jobs WHERE jobId=shell_attempt_v1.job_id)"
+                            if (db.query("SELECT 1 FROM shell_attempt_v1 WHERE $orphan LIMIT 1").use { it.moveToFirst() }) {
+                                db.execSQL("DELETE FROM shell_attempt_v1 WHERE $orphan")
+                            }
+                        } catch (failure: android.database.sqlite.SQLiteException) {
+                            throw IllegalStateException("Cannot initialize shell journal safely", failure)
+                        }
+                    }
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         // Only a genuinely new DB receives the historical default grant.
                         // A missing row in an existing DB is treated as revoked/corrupt.
@@ -508,8 +551,7 @@ abstract class AppDatabase : RoomDatabase() {
                         createMemoryOwnerTriggers(db)
                     }
                 })
-                // Memasang APK lebih lama di atas database yang lebih baru tidak boleh membuat aplikasi crash.
-                .fallbackToDestructiveMigrationOnDowngrade()
+            // Refuse unknown newer schemas rather than discarding the owner’s audit history.
             if (allowMainThreadQueries) builder.allowMainThreadQueries()
             return builder.build()
         }

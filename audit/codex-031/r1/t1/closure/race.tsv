@@ -1,0 +1,5 @@
+run	passed	failed	winner	channels	take_us	yield_us	release_us	finish_us	finish_minus_take	retry_us
+target	56	-	B	101	261188	261378	261394	262725	1537	10159
+first	55	partialRace	B	000	164555	1667198	1667383	1669367	1504812	-
+regression	56	-	B	101	106722	106888	106968	108068	1346	4380
+recheck	56	-	B	101	156478	156680	156749	158344	1866	5364

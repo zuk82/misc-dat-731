@@ -1,0 +1,2 @@
+STATUS 1 0 0
+CHAIN31 realProjected=1 open=1 admissionBefore=1 after=0 rowPreserved=1 newCalls=0 newDelivery=0 newHistory=0

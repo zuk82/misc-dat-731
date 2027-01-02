@@ -1,5 +1,6 @@
 package com.example.asu.policy
 
+import com.example.asu.PolicyHistory
 import android.content.Context
 import java.util.Locale
 
@@ -28,7 +29,8 @@ class PackageRulesStore(context: Context) {
         if (tierOf(normalized) == tier) return true
         val saved = com.example.asu.policy.AuthorizationGeneration.change {
             com.example.asu.policy.OpenClaim.change {
-                prefs.edit().putString(key(normalized), tier.name).commit()
+                PolicyHistory.record(prefs, prefs.edit().putString(key(normalized), tier.name),
+                    PolicyHistory.Event.valueOf(tier.name)).commit()
             }
         }
         return saved
@@ -38,7 +40,7 @@ class PackageRulesStore(context: Context) {
         val normalized = normalize(pkg)
         if (Policy.isValidPackageName(normalized) && prefs.contains(key(normalized))) {
             com.example.asu.policy.AuthorizationGeneration.change {
-                com.example.asu.policy.OpenClaim.change { prefs.edit().remove(key(normalized)).commit() }
+                com.example.asu.policy.OpenClaim.change { PolicyHistory.record(prefs, prefs.edit().remove(key(normalized)), PolicyHistory.Event.REMOVE).commit() }
             }
         }
     }
@@ -59,9 +61,9 @@ class PackageRulesStore(context: Context) {
     }
 
     fun resetToDefault() {
-        if (prefs.all.isNotEmpty()) {
+        if (prefs.all.keys.any { it.startsWith(PREFIX) }) {
             com.example.asu.policy.AuthorizationGeneration.change {
-                com.example.asu.policy.OpenClaim.change { prefs.edit().clear().commit() }
+                com.example.asu.policy.OpenClaim.change { PolicyHistory.record(prefs, prefs.edit().clear(), PolicyHistory.Event.RESET).commit() }
             }
         }
     }

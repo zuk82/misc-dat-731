@@ -1,0 +1,52 @@
+CODEC30|reopen=ok|reservedRetained=true|dispatch=5|replay=0
+CODEC30|self|index=0|VERIFIED, PLANNED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=1|VERIFIED, PLANNED|reserved=true|closed=false|wire=equal
+CODEC30|self|index=2|VERIFIED, VERIFIED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=3|VERIFIED, VERIFIED|reserved=false|closed=true|wire=equal
+GUARD29|INSPECT|stage=2|sequence=9|slots=VP|unknown=1|checks=1
+GUARD29|VERIFY|stage=3|sequence=9|slots=VP|unknown=1|checks=0
+GUARD29|cas=1/2|cache=0|io=2
+GUARD29|delivered=1|history=0|readable=1|afterRotation=0|io=2
+GUARD29|full=8|recovery=1666|obligations=474|repairs=1|checks=0|io=0
+GUARD29|sources=2|modifiedAccepted=0|io=2
+GUARD30|CAS|sameSnapshot=2|success=1|metrics=0|hits=2|readable=true
+GUARD30|changedBeforeDispatch|hits=1|dependent=0|claims=0
+GUARD30|commit=valid|mutatedAtEvent=true|newClaims=0|hits=2
+GUARD30|sourceReadBudget|obligations=3|retiredReceipts=2|distinctSources=1|sourceSELECT=1
+GUARD30|stopBeforeClaim|technical=0|hits=0|claims=0|steps=PLANNED
+GUARD30|summary=change|provider=1|hits=2|delivery=0|history=0
+GUARD30|summary=empty|provider=1|hits=2|delivery=1|history=1
+GUARD30|summary=revoke|provider=1|hits=2|delivery=0|history=0
+R2GUARD|beforeMetric|successEvents=0|metric=0|web=1|priorCommit=true
+R2GUARD|cancel|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|export|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|insert|compiledRollback|directUpdate|error|clear|overlap|released
+R2GUARD|owner|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|positive|offers=1|delivery=1|history=1|memory=on|projection=0|reopened=closed|web=1
+R2GUARD|stop|offers=1|delivery=0|history=0|memory=on|projection=0|reopened=closed|web=1
+R3GUARD|absent|attempts=1|taken=0|chat=0|speech=0
+R3GUARD|ambiguous|attempts=1|taken=0|chat=0|speech=0
+R3GUARD|exception|attempts=1|taken=1|chat=0|speech=0
+R3GUARD|expired|attempts=1|taken=0|chat=0|speech=0
+R3GUARD|lost|attempts=1|taken=1|chat=0|speech=0
+R3GUARD|rejected|attempts=1|taken=1|chat=0|speech=0
+R3GUARD|repeated|attempts=2|taken=0|chat=0|speech=0
+R3GUARD|revoked|attempts=1|taken=0|chat=0|speech=0
+R3GUARD|room|partial=false|calls=1|claims=0|offers=1|rounds=4|history=1
+R3GUARD|room|partial=true|calls=2|claims=2|offers=1|rounds=4|history=1
+R3GUARD|voice|attempts=2|taken=2|chat=1|speech=1
+R3GUARD|writer|held=false|rounds=2|accepted=true|ms=66
+R3GUARD|writer|held=true|rounds=1|accepted=false|ms=1503
+SLOTS30|complete|required=[A, B]|received=[op2, op1, op3]|matched=[A, B]
+SLOTS30|duplicate id|required=[A, A]|received=[op1]|matched=invalid
+SLOTS30|duplicate observation|required=[A, B]|received=[op1, op1]|matched=invalid
+SLOTS30|empty|required=[]|received=[]|matched=invalid
+SLOTS30|operation reused|required=[A, B]|received=[op1, op1]|matched=invalid
+SLOTS30|optional only|required=[A, B]|received=[op3]|matched=[]
+SLOTS30|order|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|owner|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|partial|required=[A, B]|received=[op1, op3]|matched=[A]
+SLOTS30|prerequisite|required=[A, B]|received=[op2]|matched=invalid
+SLOTS30|second option|required=[A, B]|received=[op1, other, op2]|matched=invalid
+SLOTS30|unauthorized option|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|wrong target|required=[A, B]|received=[op1, op2]|matched=invalid

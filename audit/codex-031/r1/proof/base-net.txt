@@ -1,0 +1,10 @@
+STATUS bank 1 0 0
+net-primary ['gemini'] 172 1 ['html.duckduckgo.com'] 49 sensitive False links 1
+net-backup ['gemini'] 172 1 ['html.duckduckgo.com', 'www.bing.com'] 94 sensitive False links 0
+net-endpoint ['gemini'] 172 1 ['html.duckduckgo.com', 'www.bing.com'] 94 sensitive False links 0
+net-limit ['gemini', 'groq', 'groq-alt', 'gemini-alt'] 688 0 [] 0 sensitive False links 0
+net-fallback ['gemini', 'groq'] 344 1 ['html.duckduckgo.com', 'www.bing.com'] 94 sensitive False links 0
+net-revoke ['gemini'] 172 0 [] 0 sensitive False links 0
+net-broken ['gemini'] 172 0 [] 0 sensitive False links 0
+net-off [] 0 0 [] 0 sensitive False links 0
+net-foreign ['gemini'] 172 0 [] 0 sensitive False links 0

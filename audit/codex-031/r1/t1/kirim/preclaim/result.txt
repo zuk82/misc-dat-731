@@ -1,0 +1,6 @@
+Picked up JAVA_TOOL_OPTIONS: -Drobolectric.usePreinstrumentedJars=false
+STATUS startup 1 0 0
+P3-full-false-claimed open, admitted, latest=1 before winning CAS
+P3-full-true-claimed open, admitted, latest=1 before winning CAS
+P3-full-false-claimed closed, absent from latest, no replay
+P3-full-true-claimed closed, absent from latest, no replay

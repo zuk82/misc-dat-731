@@ -1,16 +1,24 @@
 package com.example.asu.monitor
 
+import com.example.asu.PolicyHistory
 import android.content.Context
 import android.content.SharedPreferences
 
 typealias AsuMode = com.example.asu.core.AsuMode
 
 class ModeStore(context: Context) {
+    private val ownerProcess = com.example.asu.ChatOwner.primary(context)
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun get(): AsuMode = synchronized(LOCK) { readUnlocked() }
 
     private fun writeWithAuthorizationBoundary(mode: AsuMode): Boolean {
+        if (!ownerProcess) return false
+        return com.example.asu.core.ControlWrite.changing { changeMode(mode) }
+    }
+
+    private fun changeMode(mode: AsuMode): Boolean {
+        OneShotGrantStore.revokeLiveLocked()
         val modeChanged = readUnlocked() != mode
         val oneShotPresent = try { prefs.contains(OneShotGrantStore.KEY_ID) } catch (_: Exception) { true }
         // Mode transitions and one-shot invalidation revoke evidence issued under the
@@ -49,7 +57,7 @@ class ModeStore(context: Context) {
     }
 
     private fun writeUnlocked(mode: AsuMode): Boolean = try {
-        prefs.edit().putString(KEY_MODE, mode.name)
+        val edit = prefs.edit().putString(KEY_MODE, mode.name)
             .remove(InteractionSession.KEY_LAST_ACTIVITY)
             .remove(InteractionSession.KEY_WEB_PAGE_COUNT)
             .remove(OneShotGrantStore.KEY_ID)
@@ -57,7 +65,8 @@ class ModeStore(context: Context) {
             .remove(OneShotGrantStore.KEY_FINGERPRINT)
             .remove(OneShotGrantStore.KEY_ISSUED_AT)
             .remove(OneShotGrantStore.KEY_EXPIRES_AT)
-            .commit()
+        if (mode != readUnlocked()) PolicyHistory.record(prefs, edit, PolicyHistory.Event.valueOf(mode.name))
+        edit.commit() && prefs.getString(KEY_MODE, null) == mode.name && prefs.getString(OneShotGrantStore.KEY_ID, null) == null
     } catch (_: Exception) {
         false
     }

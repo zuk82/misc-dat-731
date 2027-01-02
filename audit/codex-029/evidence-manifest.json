@@ -1,0 +1,75 @@
+{
+  "run": 52649008149,
+  "attempt": 1,
+  "workflow_id": 468106219,
+  "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52649008149",
+  "source_sha": "006826857f286576187b38fe7f84c0b9ac867965",
+  "artifacts": [
+    {
+      "digest": "sha256:5da84e207b2ee6d4e9087c022f424ea131f755269aa070693c385bf07c6422f6",
+      "expires_at": "2027-01-02T01:04:27Z",
+      "id": 18200570113,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16733076,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18200570113",
+      "digest_verified": true,
+      "zip_crc_verified": true,
+      "entry_count": 1
+    },
+    {
+      "digest": "sha256:b78709a52d643390a9816ab7167f2b8e88fd8e4c23a41c8ed586ce429360d67b",
+      "expires_at": "2027-01-06T01:04:26Z",
+      "id": 18200375129,
+      "name": "lint-index",
+      "size_in_bytes": 2162,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18200375129",
+      "digest_verified": true,
+      "zip_crc_verified": true,
+      "entry_count": 1
+    },
+    {
+      "digest": "sha256:0b1949d33ac968e7d2126a584d906b0cf535b91cff2e5261378cf5344d0e179a",
+      "expires_at": "2027-01-06T01:00:51Z",
+      "id": 18199560947,
+      "name": "test-summary",
+      "size_in_bytes": 3869,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18199560947",
+      "digest_verified": true,
+      "zip_crc_verified": true,
+      "entry_count": 1
+    },
+    {
+      "digest": "sha256:315c48b0d9e8bd3ee95f3c33da283ee52afd5a53a2ab2ee90d12c5b741a5901b",
+      "expires_at": "2027-01-06T01:03:42Z",
+      "id": 18199468259,
+      "name": "device-proof-29",
+      "size_in_bytes": 1087919,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18199468259",
+      "digest_verified": true,
+      "zip_crc_verified": true,
+      "entry_count": 26
+    },
+    {
+      "digest": "sha256:fb5b5b47abf502a4a73492e5bb9caeafa7ef8dda044b53adef66dfe3842a504f",
+      "expires_at": "2027-01-06T00:55:53Z",
+      "id": 18198721925,
+      "name": "device-proof-33",
+      "size_in_bytes": 592114,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18198721925",
+      "digest_verified": true,
+      "zip_crc_verified": true,
+      "entry_count": 12
+    },
+    {
+      "digest": "sha256:e3cc44c8205377036ec6cc16f82203c3a5c87259511f2095fe68caa4aa53d6e2",
+      "expires_at": "2027-01-06T01:00:52Z",
+      "id": 18198303204,
+      "name": "ch24-candidate",
+      "size_in_bytes": 1411,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18198303204",
+      "digest_verified": true,
+      "zip_crc_verified": true,
+      "entry_count": 2
+    }
+  ]
+}

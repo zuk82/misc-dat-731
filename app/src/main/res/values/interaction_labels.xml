@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="asu_clear_chat">Hapus percakapan</string>
+    <string name="asu_attach_file">Lampirkan berkas</string>
+    <string name="asu_microphone">Mikrofon</string>
+    <string name="asu_send">Kirim pesan</string>
+    <string name="asu_back">Kembali</string>
+    <string name="asu_clear_archive">Bersihkan Arsip</string>
+    <string name="asu_search">Cari</string>
+    <string name="asu_waveform">Indikator suara</string>
+    <string name="asu_clear_results">Bersihkan tampilan hasil lokal</string>
+    <string name="asu_voice_wave">Gelombang suara aSu</string>
+    <string name="asu_voice_input">Interaksi suara</string>
+    <string name="asu_assistant_mic">Mikrofon aSu</string>
+    <string name="asu_read_aloud">Bacakan</string>
+    <string name="asu_copy">Salin</string>
+    <string name="asu_share">Bagikan</string>
+    <string name="asu_step_evidence">Lihat sumber dan status bukti langkah</string>
+    <string name="asu_chat_hint">Tanya aSu atau ketik /agenda</string>
+    <string name="asu_voice_ready">Siap. Ketik pesan atau gunakan suara.</string>
+</resources>

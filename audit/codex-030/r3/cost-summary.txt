@@ -1,0 +1,12 @@
+A0 B0
+84 select=132 writes=35 rounds=7 web=3 model=1 hits=2 metric=1 closures=1 chatOffers=2 speechOffers=1 ms=4775
+R3 select=134 writes=36 rounds=7 web=3 model=1 hits=2 metric=1 closures=1 chatOffers=2 speechOffers=1 ms=762
+A1 B1 C0 D0 D1
+84 select=342 writes=80 rounds=10 web=7 model=1 hits=6 metric=4 closures=4 chatOffers=5 speechOffers=0 ms=17315
+R3 select=368 writes=86 rounds=21 web=7 model=1 hits=6 metric=4 closures=4 chatOffers=10 speechOffers=1 ms=2510
+C1
+84 select=104 writes=25 rounds=2 web=2 model=0 hits=2 metric=1 closures=1 chatOffers=1 speechOffers=0 ms=1386
+R3 select=107 writes=25 rounds=3 web=2 model=0 hits=2 metric=1 closures=1 chatOffers=1 speechOffers=0 ms=456
+A0 A1 B0 B1 C0 C1 D0 D1
+84 select=578 writes=140 rounds=19 web=12 model=2 hits=10 metric=6 closures=6 chatOffers=8 speechOffers=1 ms=23476
+R3 select=609 writes=147 rounds=31 web=12 model=2 hits=10 metric=6 closures=6 chatOffers=13 speechOffers=2 ms=3728

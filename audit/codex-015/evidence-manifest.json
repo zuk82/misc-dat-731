@@ -1,0 +1,43 @@
+{
+  "source": "69d86ae41ebec390472cba5af2615ecf504c1db2",
+  "sha256": {
+    "H09.tsv": "cf627ecbae42dfe5e110d43eb2bcb87d9cf403aa4b5451bda600da2cd806650c",
+    "HANDOFF.md": "e127af9fe53c302a6c8db2024a67e0d5953aac4d7b1ee81ae6695b837b1d2671",
+    "NEXT_ACTION.md": "8ed63149f1f4421999f78415cf1351fba2ee1da84f76be5f58b43c866957db85",
+    "README.md": "e227843d609f9ba8338d92aea48c120d548d43cb8295ce153fde96ed0acbc52e",
+    "acceptance.tsv": "ed267306283819df1f666e3b0b60532736a176f0b544bcfab73386f1fc8a9342",
+    "behavioral-evaluation.tsv": "056c6a22ec5a978f31747fbc9457df19083ab470a855b4e999f2bd1bfc61b7f6",
+    "blueprint-crosswalk.tsv": "3885649805232d0e503f503c69a1b7f84deef329e9d88e7715198b802c7879ae",
+    "defects.tsv": "48bb2a9f2782b5bf7066644891daf5d25c30a7e1709a7b020f44064fa9ff47b9",
+    "route-matrix.tsv": "f0e2fba3477bd14305113b4d4d2e4c7dd59ac90cba808366e25716e15c1b0261",
+    "validation.json": "6e06aee9422b087ef8f3b6be90dc7b939447065f1c355a44adce70b3960d2513",
+    "wo014-closure.md": "3a274d7005e2ecdcea75674f0ee0420644a1a3ba1744ba80b44dab6e634e7277"
+  },
+  "artifacts": [
+    {
+      "id": 17985555287,
+      "digest": "sha256:ae004a51d93ccc9a076335e307ef16bf7e15ab0b74e76c8f040894c15da3037e",
+      "expires_at": "2027-01-03T15:44:52Z"
+    },
+    {
+      "id": 17985045095,
+      "digest": "sha256:e35267c51b021f0c425254649de9328080f5a8e382d7f3629ef9b34829a900b2",
+      "expires_at": "2027-01-03T15:33:40Z"
+    },
+    {
+      "id": 17985016097,
+      "digest": "sha256:ea5b4986f437be5b492ad514f628cd76d16295ee89d85493cb74a2dd6ead17e2",
+      "expires_at": "2026-12-30T15:41:28Z"
+    },
+    {
+      "id": 17984787786,
+      "digest": "sha256:c6ac7a1ec7d9a75090c895716065cc636c30fa2087cf5277caebd7784dba8adc",
+      "expires_at": "2027-01-03T15:37:58Z"
+    },
+    {
+      "id": 17984437707,
+      "digest": "sha256:7066433c54e5b5ec51caa9515f705a83cfd8cc698c5bde33e73a221fe371c3a2",
+      "expires_at": "2027-01-03T15:41:27Z"
+    }
+  ]
+}

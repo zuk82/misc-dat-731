@@ -10,7 +10,6 @@ import org.json.JSONObject
 import com.example.asu.policy.Redactor
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -29,7 +28,13 @@ class GroqProvider(
     override suspend fun generateResponse(prompt: String, systemInstruction: String?): String = withContext(Dispatchers.IO) {
         val url = URL("https://api.groq.com/openai/v1/chat/completions")
         
+        (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
+        conn.instanceFollowRedirects = false
+        if (conn.url.toExternalForm() != url.toExternalForm()) {
+            conn.disconnect()
+            throw LlmException("Tujuan penyedia berubah.")
+        }
         conn.requestMethod = "POST"
         conn.doOutput = true
         conn.setRequestProperty("Content-Type", "application/json")
@@ -40,12 +45,10 @@ class GroqProvider(
         val payload = buildPayload(prompt, systemInstruction, stream = false)
 
         try {
-            val os = conn.outputStream
-            OutputStreamWriter(os, "UTF-8").use { writer ->
-                writer.write(payload.toString())
-                writer.flush()
-            }
+            (connectionFactory as? GuardedTransport)?.check()
+            writeAuthorized(conn, payload.toString(), connectionFactory as? GuardedTransport)
 
+            (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode
             if (responseCode !in 200..299) {
                 val errorStream = conn.errorStream ?: throw LlmException("Groq HTTP $responseCode")
@@ -81,7 +84,13 @@ class GroqProvider(
     private fun stream(prompt: String, systemInstruction: String?, jsonMode: Boolean): Flow<String> = flow {
         val url = URL("https://api.groq.com/openai/v1/chat/completions")
 
+        (connectionFactory as? GuardedTransport)?.check()
         val conn = connectionFactory(url)
+        conn.instanceFollowRedirects = false
+        if (conn.url.toExternalForm() != url.toExternalForm()) {
+            conn.disconnect()
+            throw LlmException("Tujuan penyedia berubah.")
+        }
         conn.requestMethod = "POST"
         conn.doOutput = true
         conn.setRequestProperty("Content-Type", "application/json")
@@ -92,12 +101,10 @@ class GroqProvider(
         val payload = buildPayload(prompt, systemInstruction, stream = true, jsonMode = jsonMode)
 
         try {
-            val os = conn.outputStream
-            OutputStreamWriter(os, "UTF-8").use { writer ->
-                writer.write(payload.toString())
-                writer.flush()
-            }
+            (connectionFactory as? GuardedTransport)?.check()
+            writeAuthorized(conn, payload.toString(), connectionFactory as? GuardedTransport)
 
+            (connectionFactory as? GuardedTransport)?.check()
             val responseCode = conn.responseCode
             if (responseCode !in 200..299) {
                 val errorStream = conn.errorStream ?: throw LlmException("Groq HTTP $responseCode")
@@ -113,6 +120,7 @@ class GroqProvider(
                 var streamChars = 0L
                 var line = BoundedLlmResponseReader.readSseLine(reader, "Groq")
                 while (line != null) {
+                    (connectionFactory as? GuardedTransport)?.check()
                     streamChars += line.length.toLong() + 1L
                     BoundedLlmResponseReader.enforceStreamLimit("Groq", streamChars)
                     val trimmed = line.trim()

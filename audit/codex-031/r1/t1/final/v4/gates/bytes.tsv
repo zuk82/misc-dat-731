@@ -1,0 +1,10 @@
+case	providers	request	response	partial	http	url	html
+net-primary	1	172	67	0	1	49	63
+net-backup	1	172	67	0	2	94	26
+net-endpoint	1	172	67	0	1	49	13
+net-limit	2	344	0	0	0	0	0
+net-fallback	2	344	67	0	2	94	26
+net-revoke	1	172	0	0	0	0	0
+net-broken	1	172	0	1	0	0	0
+net-off	0	0	0	0	0	0	0
+net-foreign	1	172	68	0	0	0	0

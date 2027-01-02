@@ -1,0 +1,5 @@
+STATUS startup 1 0 0
+P3-full-false-claimed 5449d97235bb720474079ac9c0387dcea8dc35e4715af3de458d20b95c70f2ac 1798742707128000000 2556312 2600596 2619075 2746007 open->CAS=1->closed->reopened closed
+P3-full-true-claimed da92a6160c683b76fcd8d30f99c40f4faa7bd02b1248404325435b9422b1e87a 1798742710172000000 462559 468328 494359 510267 open->CAS=1->closed->reopened closed
+P3-full-false-claimed closed, absent from latest, no replay
+P3-full-true-claimed closed, absent from latest, no replay

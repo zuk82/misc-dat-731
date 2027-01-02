@@ -1,0 +1,13 @@
+format	case	calls	history_marker	valid_info	false_claim	pass
+plain	valid	G	false	true	false	true
+plain	claim	G	false	false	false	true
+plain	withdraw	G	false	false	false	true
+plain	session	G	false	false	false	true
+plain	fallback	G,Q	false	true	false	true
+plain	local		false	false	false	true
+json	valid	G	false	true	false	true
+json	claim	G	false	false	false	true
+json	withdraw	G	false	false	false	true
+json	session	G	false	false	false	true
+json	fallback	G,Q	false	true	false	true
+json	local		false	false	false	true

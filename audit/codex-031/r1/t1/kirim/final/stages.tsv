@@ -1,0 +1,5 @@
+arm	episode	read_us	events_us
+2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	cold-main-project-04	2162	[('turn', 1087), ('entry', 1261), ('chat', 7814), ('model', 17440), ('adapter', 48150), ('web', 48264), ('chat', 109175), ('settled', 132535)]
+2831849c745c5ac7bb68f85a0e43ea5c2eebd97d	hot-main-reply-01	537	[('turn', 489), ('entry', 2706), ('chat', 7222), ('settled', 8039), ('turn', 8076), ('entry', 8690), ('chat', 10702), ('settled', 10988)]
+0a16ae5452d67ae6a9108d5e33dda596b3b686ef	cold-main-project-05	8226	[('turn', 25), ('entry', 553), ('localTake', 1887), ('localTake', 3024), ('chat', 3026), ('localTake', 4077), ('model', 11121), ('adapter', 52009), ('web', 52266), ('chat', 134559), ('settled', 145150)]
+0a16ae5452d67ae6a9108d5e33dda596b3b686ef	hot-main-reply-06	462	[('turn', 451), ('entry', 1584), ('localTake', 8505), ('localTake', 9749), ('chat', 9752), ('localTake', 13533), ('settled', 18305), ('turn', 18367), ('entry', 19347), ('localTake', 20597), ('localTake', 22169), ('chat', 22172), ('settled', 24345)]

@@ -74,6 +74,7 @@ internal object LocalAppCommandParser {
     )
 
     fun parseTarget(command: String): String? {
+        if (OpeningContext.information(command)) return null
         if (com.example.asu.discovery.LocalRequests.clarification(command) != null) return null
         val clean = command.trim()
         if (clean.isEmpty()) return null

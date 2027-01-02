@@ -6,7 +6,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import java.util.ArrayDeque
 
 /** Pure 3-shake sequence detector, measured as acceleration magnitude minus gravity. */
@@ -41,7 +41,7 @@ internal class ShakeSequenceTracker(
 
         lastShakeAt = nowMs
         shakeTimes.addLast(nowMs)
-        while (shakeTimes.isNotEmpty() && nowMs - shakeTimes.peekFirst() > windowMs) {
+        while (shakeTimes.isNotEmpty() && nowMs - shakeTimes.first > windowMs) {
             shakeTimes.removeFirst()
         }
         if (shakeTimes.size < requiredShakes) return false
@@ -76,9 +76,10 @@ class ShakeDetector(private val onShake: () -> Unit) : SensorEventListener {
 
     private val tracker = ShakeSequenceTracker(threshold, requiredShakes, windowMs, debounceMs, cooldownAfterTriggerMs)
     private var lastLog = 0L
-    private var registered = false
+    @Volatile private var registered = false
+    private var registeredManager: SensorManager? = null
 
-    fun start(context: Context) {
+    @Synchronized fun start(context: Context) {
         if (registered) {
             Log.i(TAG, "already registered")
             return
@@ -91,6 +92,10 @@ class ShakeDetector(private val onShake: () -> Unit) : SensorEventListener {
             Log.w(TAG, "Accelerometer tidak tersedia pada perangkat")
             return
         }
+        registeredManager?.let { old ->
+            try { old.unregisterListener(this) } catch (_: Exception) { return }
+            registeredManager = null
+        }
         registered = try {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME)
         } catch (error: Exception) {
@@ -98,26 +103,29 @@ class ShakeDetector(private val onShake: () -> Unit) : SensorEventListener {
             false
         }
         tracker.reset()
+        if (registered) registeredManager = sensorManager
         if (registered) Log.i(TAG, "shake detector STARTED threshold=$threshold")
         else Log.w(TAG, "shake detector gagal didaftarkan")
     }
 
-    fun stop(context: Context) {
-        if (registered) {
+    @Synchronized fun stop(@Suppress("UNUSED_PARAMETER") context: Context) {
+        registered = false
+        registeredManager?.let { manager ->
             try {
-                (context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.unregisterListener(this)
+                manager.unregisterListener(this)
+                registeredManager = null
             } catch (error: Exception) {
                 Log.w(TAG, "Unregister shake detector gagal", error)
             }
         }
-        registered = false
         tracker.reset()
         Log.i(TAG, "shake detector STOPPED")
     }
 
     fun isRunning(): Boolean = registered
 
-    override fun onSensorChanged(event: SensorEvent) {
+    @Synchronized override fun onSensorChanged(event: SensorEvent) {
+        if (!registered || event.sensor?.type != Sensor.TYPE_ACCELEROMETER) return
         if (event.values.size < 3) return
         val x = event.values[0]
         val y = event.values[1]

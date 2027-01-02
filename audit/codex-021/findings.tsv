@@ -1,0 +1,10 @@
+id	path	observed	reproduction	disposition
+A	Privacy / TurnPolicy / AiBrain	7 of 10 local-only turns reached a synthetic transport on WO-020	A01-A10, consent on	Intersect before context, stream, alternate model and body write
+B	AsuChatOrchestrator	Negative request replaced transport attempt report, translation captured by draft preview	A13-A16	Keep translation data and explicit attempt state
+C	ReplyEvidence	7 of 9 invented outcomes passed on WO-020, then 1 false translation rejection	E01-E12	Clause ownership, outcome predicates, bounded translation context
+D	Countdown	2 prohibited changes, 0 of 6 requested stops on WO-020	T01-T11	Resolve active ticket and check all clauses before change and readback
+E	Countdown / LocalGoal	No complete typed compound plan on WO-020	G01-G16	Ordered slots with rejection, dependencies, drafts, corrections and held conditions
+F	GoalFrame / Countdown	Qualified prohibition bypassed by a bare stop on the same 8-minute object in first candidate	Frame21Test.qualifiedRestrictionAndIndependentSlots	Resolve omitted duration under the clock lock
+G	MultiStepPlanner	Idempotent registry entries eligible for automatic retry even after uncertain launch or web dispatch	MultiStepPlannerTest.uncertainForegroundAndWebEffectsAreNotReplayed	Keep uncertain, no automatic retry
+H	ReplyEvidence	Additional first-person and ownership claims not covered by the original result markers	Frame21Test.narrativesAndScopedAuthority	Use grammatical ownership and distinguish explanations
+I	GoalFrame	Unfilled message suppressed independent draft and timer, conditional comma lost guard	Frame21Test.qualifiedRestrictionAndIndependentSlots	Reuse message slots, hold the incomplete send only, bind condition across comma

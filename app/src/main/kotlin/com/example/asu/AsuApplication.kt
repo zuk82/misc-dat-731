@@ -2,7 +2,7 @@ package com.example.asu
 
 import android.app.Application
 import android.content.Intent
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.chat.ChatActivity
 import com.example.asu.chat.PendingWorkResumer
 import com.example.asu.chat.AsuChatOrchestrator
@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class AsuApplication : Application() {
     /** Process-owned scope for work that must outlive a receiver or UI component. */
@@ -36,7 +37,9 @@ class AsuApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (!ChatOwner.primary(this)) return
         CrashLogger.install(this)
+        com.example.asu.policy.AttestationAuthority.initialize(this)
         AccessibilityAwarenessRegistry.register(AndroidAwarenessBridge)
         PlannerAwarenessRegistry.register(AndroidAwarenessBridge)
         DeviceAwarenessRegistry.register { context -> DeviceAwareness(context) }
@@ -54,7 +57,11 @@ class AsuApplication : Application() {
                 false
             }
         }
-        PendingWorkResumer.runOnce(applicationContext)
+        applicationScope.launch {
+            if (!ChatOwner.acquire(applicationContext)) return@launch
+            PendingWorkResumer.runOnce(applicationContext)
+            runCatching { com.example.asu.chat.Reminders.reconcile(applicationContext) }
+        }
     }
 
     override fun onTerminate() {

@@ -33,7 +33,8 @@ internal data class OutcomeEvidence(
     val reason: String = "",
     val detail: String = "",
     /** v2 binds the evidence to the authoritative user mandate, not only the step. */
-    val goalFingerprint: String = ""
+    val goalFingerprint: String = "",
+    val operationBinding: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("version", version)
@@ -49,6 +50,7 @@ internal data class OutcomeEvidence(
         put("reason", reason)
         put("detail", detail)
         put("goalFingerprint", goalFingerprint)
+        if (operationBinding.isNotEmpty()) put("operationBinding", operationBinding)
     }
 
     companion object {
@@ -77,7 +79,8 @@ internal data class OutcomeEvidence(
                     valid = json.optBoolean("valid", false),
                     reason = json.optString("reason", ""),
                     detail = json.optString("detail", ""),
-                    goalFingerprint = json.optString("goalFingerprint", "")
+                    goalFingerprint = json.optString("goalFingerprint", ""),
+                    operationBinding = json.optString("operationBinding", "")
                 )
             } catch (_: Exception) {
                 null
@@ -343,7 +346,8 @@ internal object OutcomeEvidencePolicy {
         // Source binding is part of the contract: a Termux step can only be proven
         // by an independent target probe, and a data change only by provider read.
         // This also rejects legacy records created before this hardening.
-        if (ToolRegistry.isTermuxBacked(step.action) && evidence.source != SOURCE_TERMUX_INDEPENDENT) return false
+        if (ToolRegistry.isTermuxBacked(step.action) &&
+            (evidence.source != SOURCE_TERMUX_INDEPENDENT || evidence.target != step.target)) return false
         if (outcomes.contains(GoalCoveragePolicy.RequiredOutcome.COMMIT) &&
             GoalCoveragePolicy.commitKind(goal, step) == GoalCoveragePolicy.CommitKind.DATA_CHANGE &&
             evidence.source != SOURCE_PERSISTENCE_PROVIDER
@@ -493,7 +497,7 @@ internal object OutcomeEvidencePolicy {
         if (state.stepId.isBlank() || state.stepId != base.stepId) {
             return base.copy(reason = "observasi target Termux berasal dari step lain atau tanpa step ID")
         }
-        if (normalize(state.targetIdentity) != normalize(plan.targetIdentity)) {
+        if (state.targetIdentity != plan.targetIdentity) {
             return base.copy(reason = "identitas target observasi tidak cocok dengan target aksi")
         }
         if (state.probeKind != plan.kind.name) {
@@ -509,10 +513,13 @@ internal object OutcomeEvidencePolicy {
         if (before.observedAt <= 0L || after.observedAt <= 0L || after.observedAt < before.observedAt) {
             return base.copy(reason = "waktu observasi target tidak sah")
         }
+        if (base.actionAt - before.observedAt > MAX_ACTION_TO_OBSERVATION_MS) {
+            return base.copy(reason = "observasi awal Termux kedaluwarsa")
+        }
         if (before.observedAt > base.actionAt + 5_000L) {
             return base.copy(reason = "observasi target sebelum aksi dilakukan setelah aksi dimulai")
         }
-        if (after.observedAt < base.actionAt - 5_000L) {
+        if (after.observedAt < base.actionAt || after.observedAt > base.observedAt + 5_000L) {
             return base.copy(reason = "observasi target setelah aksi mendahului aksi langkah ini")
         }
         if (after.observedAt - base.actionAt > MAX_ACTION_TO_OBSERVATION_MS) {
@@ -524,7 +531,10 @@ internal object OutcomeEvidencePolicy {
                     after.exists == false && after.exitCode == 1
             TermuxOutcomeObservationPolicy.Kind.WRITE_FILE ->
                 after.exists == true && after.exitCode == 0 &&
-                    after.value.isNotBlank() && after.value == plan.expectedHash
+                    after.value.isNotBlank() && after.value == plan.expectedHash &&
+                    ((before.exists == false && before.exitCode == 1) ||
+                        (before.exists == true && before.exitCode == 0 && before.value.isNotBlank() &&
+                            !before.value.equals(after.value, ignoreCase = true)))
             TermuxOutcomeObservationPolicy.Kind.GIT_COMMIT ->
                 before.exists == true && after.exists == true &&
                     before.exitCode == 0 && after.exitCode == 0 &&
@@ -856,6 +866,9 @@ internal object OutcomeEvidencePolicy {
             .distinct()
 
     private fun actionFingerprint(step: PlanStep): String =
+        if (ToolRegistry.isTermuxBacked(step.action)) MandateEvidence.sha256(
+            JSONArray(listOf(step.stepId,step.action,step.target,step.details,step.verifyText)).toString()
+        ) else
         normalize("${step.stepId}|${step.action}|${step.target}|${step.verifyText}")
 
     private fun goalFingerprint(goal: String): String {

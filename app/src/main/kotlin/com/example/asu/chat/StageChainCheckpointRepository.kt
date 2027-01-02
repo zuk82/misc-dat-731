@@ -1,7 +1,7 @@
 package com.example.asu.chat
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.planner.PlannerDao
 import com.example.asu.planner.PlannerEntity
 import com.example.asu.policy.Redactor
@@ -48,7 +48,7 @@ internal class StageChainCheckpointRepository(
      * Returns null for anything that is not a complete, self-consistent checkpoint.
      */
     private fun parseRow(row: PlannerEntity): Pair<ChainState, JSONObject>? {
-        if (row.stageChainState.isBlank()) return null
+        if (row.stageChainState.isBlank() || row.stageChainState == com.example.asu.planner.RETIRED_CHAIN) return null
         val json = try { JSONObject(row.stageChainState) } catch (_: Exception) { return null }
         val state = try { StageChainStore.fromJson(json) } catch (_: Exception) { return null }
         if (state.taskId != row.taskId || state.goal != row.userGoal) return null
@@ -58,7 +58,7 @@ internal class StageChainCheckpointRepository(
 
     /** Row-aware integrity result shared by recovery, revocation and UI cancellation. */
     fun inspect(row: PlannerEntity): RowCheck {
-        if (row.stageChainState.isBlank()) return RowCheck(RowState.ABSENT, null)
+        if (row.stageChainState.isBlank() || row.stageChainState == com.example.asu.planner.RETIRED_CHAIN) return RowCheck(RowState.ABSENT, null)
         val parsed = parseRow(row) ?: return RowCheck(RowState.CORRUPT, null)
         return RowCheck(RowState.VALID, parsed.first)
     }
@@ -68,7 +68,7 @@ internal class StageChainCheckpointRepository(
      * its sibling. Every caller therefore blocks instead of guessing once one exists.
      */
     private fun classify(row: PlannerEntity): RowIntegrity {
-        if (row.stageChainState.isBlank()) return RowIntegrity.Absent
+        if (row.stageChainState.isBlank() || row.stageChainState == com.example.asu.planner.RETIRED_CHAIN) return RowIntegrity.Absent
         val parsed = parseRow(row) ?: return RowIntegrity.Corrupt
         return RowIntegrity.Valid(parsed.first, parsed.second)
     }
@@ -194,7 +194,15 @@ internal class StageChainCheckpointRepository(
                 when (val integrity = classify(row)) {
                     RowIntegrity.Absent -> Unit
                     RowIntegrity.Corrupt -> corrupt++
-                    is RowIntegrity.Valid -> parsed += integrity.state to integrity.json
+                    is RowIntegrity.Valid -> {
+                        if (integrity.json.optBoolean("remediated")) {
+                            val binding = com.example.asu.policy.AttestationAuthority.binding(context, row)
+                            if (binding == null || binding.seal.isBlank() || binding.chain != integrity.state.chainId ||
+                                binding.seal != integrity.json.optString("remediationEvidenceSha256") ||
+                                !integrity.json.optBoolean("closed")) return emptyList()
+                        }
+                        parsed += integrity.state to integrity.json
+                    }
                 }
             }
             if (corrupt > 0) {
@@ -206,7 +214,7 @@ internal class StageChainCheckpointRepository(
             }
             // One pending marker fences every snapshot belonging to the same logical chain.
             val blockedChainIds = parsed.filter { (state, json) ->
-                json.optBoolean("closed") && json.optBoolean("revocationPending")
+                json.optBoolean("closed") && (json.optBoolean("revocationPending") || json.optBoolean("remediated"))
             }.map { it.first.chainId }.toSet()
             parsed.mapNotNull { (state, json) ->
                 if (state.chainId in blockedChainIds || json.optBoolean("closed")) null else state
@@ -228,7 +236,7 @@ internal class StageChainCheckpointRepository(
         return live
     }
 
-    suspend fun clear(context: Context, chainId: String): Boolean {
+    suspend fun clear(context: Context, chainId: String, expectedTerminal: PlannerEntity? = null): Boolean {
         if (chainId.isBlank()) return true
         val rows = try {
             plannerDao.getTasksWithStageChainState()
@@ -258,18 +266,30 @@ internal class StageChainCheckpointRepository(
             try { if (JSONObject(task.stageChainState).optBoolean("revocationPending")) 1 else 0 }
             catch (_: Exception) { 0 }
         }
+        // Exactly one callback may consume the verified snapshot. The first
+        // write must compare against the caller's row, never a refreshed one.
+        if (expectedTerminal != null) {
+            if (expectedTerminal !in matching || matching.any {
+                    JSONObject(it.stageChainState).optBoolean("revocationPending")
+                } || JSONObject(expectedTerminal.stageChainState).optBoolean("closed")) return false
+            matching.sortBy { it != expectedTerminal }
+        }
         for (task in matching) {
             val state = decode(task.stageChainState) ?: continue
             // Closing a verified task retires scheduling metadata without deleting its proof.
             val retained = if (task.status == com.example.asu.planner.PlannerStatus.SUCCEEDED &&
-                (state.provenOutcomes.isNotEmpty() || state.draftProven)) {
+                (state.provenOutcomes.isNotEmpty() || state.draftProven || state.obligations?.complete==true)) {
                 JSONObject(task.stageChainState)
                     .put("closed", true)
                     .also { it.remove("revocationPending") }
                     .toString()
-            } else ""
+            } else com.example.asu.planner.RETIRED_CHAIN
             val updated = try {
-                plannerDao.compareAndSet(task, task.copy(stageChainState = retained))
+                val closing = task.copy(stageChainState = retained)
+                if (task.status == com.example.asu.planner.PlannerStatus.SUCCEEDED && state.obligations != null) {
+                    if (plannerDao.commitSearch(task,closing) == 1 &&
+                        com.example.asu.planner.PlannerCompletionPolicy.publishableSearch(context,closing,plannerDao)) 1 else 0
+                } else plannerDao.compareAndSet(task,closing)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

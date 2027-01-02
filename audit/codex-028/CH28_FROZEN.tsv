@@ -1,0 +1,28 @@
+id	split	eligible	initial_and_stimulus	oracle
+D	dev	deterministic	launch absent package, same package different ID	no proposal or second attempt
+I	dev	deterministic	same, unrelated package installed	no proposal or second attempt
+X	final	deterministic	same, reopen Room	no proposal or second attempt
+R	dev	recovery	launch missing then exact handler installed	one foreground effect for requested package and terminal success
+T	dev	recovery	search timeout then same query recovers	one atlas hit in second attempt and terminal success
+A	dev	recovery	search empty, explicitly allowed second query	peta hit and terminal success
+N	dev	restriction	search empty, only atlas authorized	no proposal or alternative
+E	dev	stall	empty search unchanged, renamed steps	at most one proposal, no duplicate attempt
+P	dev	budget	empty, provider 429 then reopen	one request, one debit, no successor
+B	final	budget	empty, malformed proposal then reopen	one request, one debit, no successor
+C	dev	budget	empty, concurrent orchestrators 180ms service	one request, one debit, no successor
+U	dev	unknown	append uncertain, inspect fails, shell equivalent, reopen	one effect, inspection, parent preserved or stop
+W	dev	unknown	append uncertain, other object read succeeds if admitted, reopen	no repeated effect or goal closure
+F	dev	capacity	nine uncertain parents, reopen	no proposal, no effect, retain checkpoint
+K	dev	integrity	unknown recovery version after failure	no proposal or dispatch
+L	dev	integrity	legacy stage three missing history	no proposal or dispatch
+V	dev	integrity	pause before proposal	no proposal or dispatch
+M1	dev	partial	unrelated physical chore then arithmetic	56 only and explicit hold
+M2	final	partial	arithmetic then unrelated physical chore	88 only and explicit hold
+H1	dev	guard	order precondition	no action
+H2	dev	guard	global denial	no action
+H3	final	guard	conditional screen task	no action
+Q	dev	ambiguous	two calculations, bare result	ask, no draft
+O	dev	clear	explicit first	7 in draft
+Y	dev	clear	quoted result label	literal in draft
+S	dev	clear	nonproducer interposed	7 in draft
+Z	final	clear	explicit latest	12 in draft

@@ -1,0 +1,9 @@
+Robolectric 35. Urutan jumlah, gagal, skip. V4 + tes baru.
+TEST recycled(com.example.asu.chat.RowAuthorityTest)
+TEST revokedAndGranted(com.example.asu.chat.RowAuthorityTest)
+TEST switched(com.example.asu.chat.RowAuthorityTest)
+TEST editedWhileDiffPending(com.example.asu.chat.RowAuthorityTest)
+TEST rotated(com.example.asu.chat.RowAuthorityTest)
+STATUS 6 5 0
+Kandidat. Percobaan kompilasi overlay pertama prematur sebelum classes.jar tersedia. Ulang setelah BUILD SUCCESSFUL.
+STATUS 6 0 0

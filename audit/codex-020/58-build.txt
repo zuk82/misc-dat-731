@@ -1,0 +1,23 @@
+BUILD SUCCESSFUL in 11m 1s
+CH17 negative controls detected semantic, guard, missing and duplicate failures
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2576}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+CH11 100 decisions passed with intact state and no shell changes
+CH12 28 decisions passed with intact state and no shell changes
+CH13 28 decisions, 11 single effects, zero unrequested writes
+CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison
+CH16 matched 60 of 60, miss IDs []
+JUNIT identities 2869 a703f6be17843056d9fa0b9617cd0b04d9afa9f7ddab12fceb7e738c793cf2dd
+CH17 matched 60 of 60, miss IDs [] REC17 9/9
+CH19 negative controls detected false rejection and false acceptance
+JUNIT CI57 2866 ec150c52191fa5a36530571e06bc6fd8b505eb75a111b881857316d8c67edb11
+JUNIT CI54 2860 248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f CH19 48/48
+JUNIT CI52 2854 3515b036195db5d020ff556dd240f700130957e80fae0ddfeba16be959e176f9
+JUNIT inherited 2847 466fb7a5f8826aaf9eb1da6e19802e081ea04f37a21b2b31bde254189d776d23
+R1 matched 36 of 36, component recovery 9 of 9
+BUILD SUCCESSFUL in 4m 31s
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 086aa16d1b12b104bbed65a85374b69e4710c7b4c7349ef0c0a60a7016e05fad
+cff0b04eb7203139f216213386aa7f4ef08b63957c123f858300f824227ae7ce  app/build/outputs/apk/debug/app-debug.apk
+APK bytes 32508072
+0 errors, 277 warnings

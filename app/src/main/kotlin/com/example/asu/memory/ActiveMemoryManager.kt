@@ -233,12 +233,17 @@ class ActiveMemoryManager internal constructor(
             ?: factDao.clearProfileFactsAndRevoke(profileId, profileDigest, now)
     }
 
-    /**
-     * Mengambil memori aktif yang relevan berdasarkan query pengguna.
-     * Menggabungkan preferensi aktif, memori tugas terbaru, dan fakta yang cocok dengan kata kunci.
-     */
-    override suspend fun retrieveRelevantContext(query: String, limit: Int): String = withContext(Dispatchers.IO) {
-        if (!memoryPermitted()) return@withContext ""
+    override suspend fun retrieveRelevantContext(query: String, limit: Int) =
+        contextFor(query,limit,export=false)
+
+    override suspend fun retrieveForExport(query: String, limit: Int) =
+        contextFor(query,limit,export=true)
+
+    private suspend fun contextFor(query: String, limit: Int, export: Boolean): String = withContext(Dispatchers.IO) {
+        if (limit <= 0 || !memoryPermitted()) return@withContext ""
+        val consent = memoryControlDao?.selectConsentState()
+        if (consent != null && !consent.enabled) return@withContext ""
+        val generation = AuthorizationGeneration.snapshot()
         // One immutable snapshot establishes the owner for this entire retrieval. Reading
         // the scope twice would let a profile switch mix two owners in one result.
         val activeScope = currentHistoryScope()?.takeIf { it.profileId.isNotBlank() }
@@ -262,43 +267,49 @@ class ActiveMemoryManager internal constructor(
                 fact.confidence >= MIN_CONTEXT_CONFIDENCE &&
                 fact.verificationStatus == Verification.VERIFIED
 
+        fun words(text: String) = Regex("""[\p{L}\p{N}_]+""").findAll(text.lowercase(Locale.ROOT))
+            .map { it.value }.filter { it.length > 2 && it !in QUERY_STOP_WORDS }.toSet()
+        val queryTokens = words(cleanQuery).take(32).toSet()
+        fun relevant(text: String) = words(text).any(queryTokens::contains)
         val preferences = factDao.getFactsByCategory(profileId, Categories.PREFERENCE)
             .filter(::isContextEligible)
+            .filter { it.factKey in setOf("gaya","bahasa","gaya_bahasa") || relevant(it.factKey) }
             .take(5)
 
-        val taskMemories = factDao.getFactsByCategory(profileId, Categories.TASK_MEMORY)
+        // D/E1 authorizes local recall and owner inspection, not provider export.
+        val pendingMemories = if (export) emptyList() else factDao.getFactsByCategory(profileId, Categories.TASK_MEMORY)
             .filter(::isContextEligible)
-            .take(3)
 
-        // Abaikan kata umum agar retrieval tidak dipenuhi kecocokan yang lemah.
-        val queryTokens = cleanQuery.split(Regex("""[\s,?.!]+"""))
-            .filter { it.length > 2 && it !in QUERY_STOP_WORDS }
         val matchingFacts = mutableMapOf<String, FactEntity>()
 
         for (token in queryTokens) {
             val results = factDao.searchFacts(profileId, token, limit)
             for (fact in results) {
-                if (isContextEligible(fact) && fact.category == Categories.FACT) {
+                if (isContextEligible(fact) && fact.category == Categories.FACT &&
+                    (relevant(fact.factKey) || relevant(fact.factValue))) {
                     matchingFacts[fact.factKey] = fact
                 }
             }
             if (matchingFacts.size >= limit) break
         }
 
-        // Jika tidak ada kata kunci spesifik yang cocok, ambil fakta terbaru
-        if (matchingFacts.isEmpty()) {
-            val allFacts = factDao.getFactsByCategory(profileId, Categories.FACT)
-                .filter(::isContextEligible)
-                .take(4)
-            for (fact in allFacts) {
-                matchingFacts[fact.factKey] = fact
-            }
-        }
-
         duringContextRetrieval()
         // A profile/session switch or history reset invalidates everything read above.
         if (currentHistoryScope() != activeScope) return@withContext ""
 
+        val now = System.currentTimeMillis()
+        val taskMemories = mutableListOf<FactEntity>()
+        for (fact in pendingMemories) {
+            val row = dVerifiedMemoryWriteDao?.getExperienceEntity(fact.factKey) ?: continue
+            val target = row.targetSummary.trim().lowercase(Locale.ROOT)
+            if (target.isNotEmpty() && Regex("""(?<![\p{L}\p{N}_])${Regex.escape(target)}(?![\p{L}\p{N}_])""")
+                .containsMatchIn(cleanQuery) && row.verifiedAt in (now-30L*86_400_000)..now &&
+                trusted(row, profileId) && fact.factValue ==
+                Redactor.redact("Tujuan tindakan ${row.action} pada ${row.targetSummary} diverifikasi.")) {
+                taskMemories += fact
+                if (taskMemories.size == 3) break
+            }
+        }
         if (preferences.isEmpty() && taskMemories.isEmpty() && matchingFacts.isEmpty()) {
             return@withContext ""
         }
@@ -328,7 +339,8 @@ class ActiveMemoryManager internal constructor(
 
         // Batas keras agar memori tidak membanjiri prompt atau mengurangi ruang
         // untuk instruksi pengguna dan hasil perencanaan.
-        val stillAuthorized = memoryPermitted() && currentHistoryScope() == activeScope
+        val stillAuthorized = memoryPermitted() && currentHistoryScope() == activeScope &&
+            generation == AuthorizationGeneration.snapshot() && consent == memoryControlDao?.selectConsentState()
         return@withContext if (stillAuthorized) sb.toString().trim().take(MAX_CONTEXT_CHARS) else ""
     }
 
@@ -387,7 +399,7 @@ class ActiveMemoryManager internal constructor(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
+                com.example.asu.core.DiagnosticLog.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
                 false
             }
             if (written) {
@@ -525,7 +537,7 @@ class ActiveMemoryManager internal constructor(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            android.util.Log.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
+            com.example.asu.core.DiagnosticLog.e("aSuMemory", "D_EXPERIENCE_ATTESTED_WRITE_FAILED", error)
             return false
         }
         if (saved == null) {
@@ -617,6 +629,16 @@ class ActiveMemoryManager internal constructor(
             MemoryFactSummary(fact.factKey, fact.factValue, fact.category, fact.verificationStatus)
         }
 
+    private fun trusted(row: DVerifiedActionExperienceEntity, profile: String): Boolean {
+        val claim = AttestationAuthority.liveProjection(profile, row.evidenceDigest, row.verifiedAt, row.factKey)
+            ?: return false
+        return claim.authorizationGeneration == AuthorizationGeneration.snapshot() &&
+            claim.authorizationGeneration == row.authorizationGeneration &&
+            claim.action == row.action && Redactor.redact(claim.target).take(160) == row.targetSummary &&
+            claim.providerPackage == row.providerPackage && claim.providerVersion == row.providerVersion &&
+            claim.providerInstallTime == row.providerInstallTime && claim.targetPackage == row.targetPackage
+    }
+
     override suspend fun listDVerifiedExperiences(
         providerPackage: String?,
         providerInstallTime: Long?,
@@ -654,7 +676,7 @@ class ActiveMemoryManager internal constructor(
             } != false ||
             !memoryPermitted()
         ) return@withContext emptyList()
-        rows.map { row ->
+        rows.filter { trusted(it, scope.profileId) }.map { row ->
             com.example.asu.core.DVerifiedExperienceSummary(
                 action = row.action,
                 target = row.targetSummary,
@@ -702,7 +724,7 @@ class ActiveMemoryManager internal constructor(
         private val QUERY_STOP_WORDS = setOf(
             "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "ini", "itu",
             "saya", "aku", "kamu", "anda", "the", "and", "or", "for", "with", "from",
-            "this", "that", "please", "tolong", "bisa", "buat", "lakukan", "mohon"
+            "apa", "siapa", "jelaskan", "tentang", "bagaimana", "this", "that", "please", "tolong", "bisa", "buat", "lakukan", "mohon"
         )
 
         fun fromDatabase(

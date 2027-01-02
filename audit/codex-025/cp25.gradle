@@ -1,0 +1,5 @@
+allprojects {
+    tasks.withType(Test).configureEach {
+        doFirst { new File(rootDir,'../'+rootDir.name+'.cp').text=classpath.asPath }
+    }
+}

@@ -1,0 +1,14 @@
+case	layer	outcome	evidence
+R1	component	9/9	local.txt
+REC17	component	9/9	local.txt
+CH20 51-54	decision	4/4	CH20.tsv
+conditional continuation	local	unknown, low, equality, invalid held; sufficient accepted	PowerRecoveryTest
+session rotation	API33	effect once, no success projected	59-api33.txt
+process interrupted	API33	one receiver effect, caller unknown after recovery	59-api33.txt
+changed destination	API33	verified prefix not replayed, corrected destination verified	59-api33.txt
+yesterday	API29	pass #59	guard above 100 blocked without journal mutation, remaining read only once after reboot
+appdeath	API29	pass #59	RESULT_UNKNOWN no replay
+late	API29	failed #59	ambiguous shell held input
+revoke/provider	API29	blocked #59	stale FIFO guard held dispatch
+appdeath/late/revoke/provider	API29	pass 4/4 #60	60-api29.txt exact child before interruption, unknown after restart, no replay
+yesterday	API29	pass #60	ineligible threshold held, unsent read completed, repeated conditional request produced no new job

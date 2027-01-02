@@ -1,0 +1,254 @@
+diff --git a/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt b/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
+index dd03c51..abf6f18 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
+@@ -100,6 +100,7 @@ interface ChatOrchestratorListener {
+         when (channel) {
+             LocalChannel.USER -> onUserMessageAdded(text)
+             LocalChannel.CHAT -> onAiMessageAdded(text)
++            LocalChannel.UPDATE -> onAiMessageUpdated(text)
+             LocalChannel.SPEECH -> onSpeechRequested(text)
+         }
+         return true
+@@ -3690,13 +3691,13 @@ class AsuChatOrchestrator(
+             } else ""
+ 
+             val fullText = attribution + brainResponse.content
+-            withContext(Dispatchers.Main) {
+-                if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))) {
+-                    listener.onAiMessageUpdated(fullText)
+-                    listener.onSpeechRequested(fullText)
+-                }
+-            }
+-            if (currentTurn() && (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit)))
++            val responseWindow = DeliveryAuthority.window() ?: return@withContext
++            fun stillAllowed() = currentTurn() &&
++                (brainResponse.source == BrainSource.LOCAL || aiBrain.valid(initialPermit))
++            val response = LocalDelivery(responseWindow, listener, ::stillAllowed)
++            if (!response.send(LocalChannel.UPDATE, fullText)) return@withContext
++            if (!response.send(LocalChannel.SPEECH, fullText)) return@withContext
++            if (responseWindow.current() && stillAllowed())
+                 persistConversationMessage("ai", fullText,outbound.exportable)
+ 
+         } catch (cancelled: CancellationException) {
+diff --git a/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt b/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt
+index 0931a3d..1186a6b 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/ChatActivity.kt
+@@ -112,6 +112,8 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+         adapter = ChatAdapter()
+         recyclerView.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
+         recyclerView.adapter = adapter
++        // Replace the loading row in place so an empty holder cannot overlap the reply.
++        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+ 
+         loadHistory()
+ 
+@@ -314,14 +316,15 @@ class ChatActivity : AppCompatActivity(), ChatOrchestratorListener {
+     }
+ 
+     private fun sendMessage(text: String) {
+-        if (isAiProcessing) {
++        if (isAiProcessing || activeAiJob?.isActive == true) {
+             Toast.makeText(this, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
+             return
+         }
+         dismissModeActivation()
+         findViewById<EditText>(R.id.etMessage).setText("")
+-        if (RecoveryTurn.parse(text) == null && draftController.handle(text, this, this)) return
+         activeAiJob = lifecycleScope.launch {
++            if (RecoveryTurn.parse(text) == null &&
++                draftController.handle(text, this@ChatActivity, this@ChatActivity)) return@launch
+             orchestrator.handleMessage(text, applicationContext, this@ChatActivity)
+         }
+     }
+diff --git a/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt b/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt
+index eaa1936..bbfbeef 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/ChatFragment.kt
+@@ -226,6 +226,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+         adapter = ChatAdapter(onSpeak = { toggleSpeak(it) }, onCopy = { copyMessage(it) }, onShare = { shareMessage(it) })
+         recyclerView.layoutManager = LinearLayoutManager(ctx).apply { stackFromEnd = true }
+         recyclerView.adapter = adapter
++        // Replace the loading row in place so an empty holder cannot overlap the reply.
++        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+ 
+         loadHistory()
+         updateModeUi()
+@@ -670,7 +672,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+ 
+     private fun sendMessage(text: String, typed: Boolean = false) {
+         if (!isAdded || view == null || !isResumed) return
+-        if (isAiProcessing || consultingLocally) {
++        if (isAiProcessing || consultingLocally || activeAiJob?.isActive == true) {
+             Toast.makeText(context, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
+             return
+         }
+@@ -698,7 +700,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
+         consultingLocally = true
+         activeAiJob = viewLifecycleOwner.lifecycleScope.launch {
+             try {
+-                consultingLocally = withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
++                consultingLocally = !draftController.isPreview(text) &&
++                    withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
+                 if (!readyForResult() || !isAdded || view == null) return@launch
+                 if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return@launch
+                 setVoiceState("Berpikir...")
+diff --git a/app/src/main/kotlin/com/example/asu/chat/LocalDelivery.kt b/app/src/main/kotlin/com/example/asu/chat/LocalDelivery.kt
+index 793734b..2e298a9 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/LocalDelivery.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/LocalDelivery.kt
+@@ -8,7 +8,7 @@ import kotlinx.coroutines.ensureActive
+ import kotlinx.coroutines.withContext
+ import java.util.concurrent.atomic.AtomicReference
+ 
+-enum class LocalChannel { USER, CHAT, SPEECH }
++enum class LocalChannel { USER, CHAT, UPDATE, SPEECH }
+ 
+ /** A result is held by the sender until the synchronous Main recipient consumes it.
+  * Each channel has a distinct validation and a distinct one-use capability. */
+@@ -18,17 +18,18 @@ internal class LocalDelivery(
+     private val current: () -> Boolean
+ ) {
+     @OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
+-    suspend fun send(channel: LocalChannel, text: String): Boolean = withContext(Dispatchers.IO) {
++    suspend fun send(channel: LocalChannel, text: String): Boolean {
+         val job = currentCoroutineContext()[Job]!!
+         job.ensureActive()
+-        if (!window.current() || !current()) return@withContext false
+-        val offer = window.arm() ?: return@withContext false
++        // Resume the caller before entering Main.immediate. Only persistent validation needs IO.
++        if (!withContext(Dispatchers.IO) { window.current() && current() }) return false
++        val offer = window.arm() ?: return false
+         val payload = AtomicReference(text)
+         val cancel = job.invokeOnCompletion(onCancelling = true, invokeImmediately = true) {
+             offer.close()
+             payload.set(null)
+         }
+-        try {
++        return try {
+             withContext(Dispatchers.Main.immediate) {
+                 val thread = Thread.currentThread()
+                 var received = false
+diff --git a/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt b/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt
+index 781c862..c7ffad3 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/WhatsAppDraftController.kt
+@@ -72,18 +72,34 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
+         forget.run()
+     }
+ 
+-    fun handle(input: String, activity: Activity, owner: LifecycleOwner): Boolean {
++    private val preview = Regex("""(?i)jangan kirim(?: dulu)?[,]?\s+(?:tunjukkan|tampilkan) draf(?:nya)?[.!]?""")
++    fun isPreview(input: String) = preview.matches(input.trim())
++
++    suspend fun handle(input: String, activity: Activity, owner: LifecycleOwner): Boolean {
+         if (pending != null) {
+             if (input.trim().equals("batal", true)) cancel()
+             else status("Selesaikan atau batalkan draf sebelumnya dahulu.")
+             return true
+         }
+-        val preview = Regex("""(?i)jangan kirim(?: dulu)?[,]?\s+(?:tunjukkan|tampilkan) draf(?:nya)?[.!]?""")
+-        val ticket = com.example.asu.ExecutionControl.ticket(activity)
++        val edit = RecentDraft.localEdit(input)
++        val inspecting = isPreview(input)
++        val incomplete = if (edit || inspecting) null else WhatsAppDraft.incompleteSend(input)
++        val parsed = if (edit || inspecting) null else LocalCapabilityAdapter.localDraft(input) ?: incomplete
++        if (!edit && !inspecting && parsed == null) {
++            recent.clear()
++            return false
++        }
++        val window = com.example.asu.core.DeliveryAuthority.window() ?: return true
++        val (ticket, authorized) = withContext(Dispatchers.IO) {
++            val initial = com.example.asu.ExecutionControl.ticket(activity)
++            initial to com.example.asu.ExecutionControl.valid(activity, initial)
++        }
++        if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
++            activity.isFinishing || pending != null || window.arm()?.take() != true) return true
+         fun valid() = ticket.owner != null && com.example.asu.ExecutionControl.valid(activity, ticket)
+-        val last = if (valid()) recent.get(android.os.SystemClock.elapsedRealtime(), ticket)
++        val last = if (authorized && ticket.owner != null) recent.get(android.os.SystemClock.elapsedRealtime(), ticket)
+             else { forget.run(); null }
+-        if (RecentDraft.localEdit(input)) {
++        if (edit) {
+             if (last == null) status("Tidak ada draf terbaru dalam sesi ini. aSu tidak mengirim apa pun.")
+             else {
+                 val editor = EditText(activity).apply {
+@@ -109,28 +125,42 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
+             }
+             return true
+         }
+-        if (preview.matches(input.trim())) {
++        if (inspecting) {
+             if (last == null) status("Belum ada draf lokal terbaru. Sebutkan penerima dan isinya.")
+             else previewDialog = AlertDialog.Builder(activity).setTitle("Draf terakhir untuk " + last.draft.recipient)
+                 .setMessage(last.draft.payload).setPositiveButton("Tutup", null).show()
+             return true
+         }
+-        val incomplete = WhatsAppDraft.incompleteSend(input)
+-        val draft = LocalCapabilityAdapter.localDraft(input) ?: incomplete ?: run {
+-            recent.clear()
+-            return false
+-        }
++        val draft = requireNotNull(parsed)
+         val previous = if (draft.recipient.equals("kontak yang tadi saya pilih", true)) last else null
+         recent.clear()
+         // A first draft may precede the first ordinary chat message. Create only
+         // the enabled context's identity, never enable history or persist the body.
+-        if (ticket.owner == null && com.example.asu.ExecutionControl.valid(activity, ticket)) {
+-            runCatching { com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope() }
+-        } else if (!valid()) {
++        if (!authorized) {
+             status("Sesi atau kontrol berubah. Tinjau ulang draf.")
+             return true
+         }
+-        val review = Review(activity, owner, draft, previous, incomplete != null)
++        val reviewTicket = if (ticket.owner != null) ticket else {
++            // Creating the first identity retires the old epoch. There is no
++            // earlier draft to inherit. Bind only the identity just created,
++            // keeping the original control revision and checking it on IO.
++            val admission = withContext(Dispatchers.IO) {
++                if (!window.current()) return@withContext null
++                val scope = runCatching {
++                    com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope()
++                }.getOrElse { return@withContext null }
++                val expected = ticket.copy(owner = scope?.let {
++                    listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
++                })
++                val fresh = com.example.asu.core.DeliveryAuthority.window() ?: return@withContext null
++                if (!com.example.asu.ExecutionControl.valid(activity, expected)) return@withContext null
++                fresh to expected
++            } ?: return true
++            if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
++                activity.isFinishing || pending != null || admission.first.arm()?.take() != true) return true
++            admission.second
++        }
++        val review = Review(activity, owner, draft, previous, incomplete != null, reviewTicket)
+         pending = review
+         review.begin()
+         return true
+@@ -138,9 +168,9 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
+ 
+     private inner class Review(
+         val activity: Activity, val owner: LifecycleOwner, val initial: WhatsAppDraft,
+-        val previous: DraftMandate?, val incompleteSend: Boolean
++        val previous: DraftMandate?, val incompleteSend: Boolean,
++        private val ticket: com.example.asu.ExecutionControl.Ticket
+     ) {
+-        private val ticket = com.example.asu.ExecutionControl.ticket(activity)
+         private val unavailable = "WhatsApp atau WhatsApp Business tidak tersedia untuk membuka draf."
+         var mandate: DraftMandate? = null
+         private val current get() = requireNotNull(mandate)
+diff --git a/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt b/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt
+index da9df22..8959314 100644
+--- a/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt
++++ b/app/src/test/kotlin/com/example/asu/chat/Review005Test.kt
+@@ -32,7 +32,7 @@ class Review005Test {
+             val pkg = "com.whatsapp"
+             val command = "Siapkan pesan WhatsApp untuk +12025550101, isinya sudah & 😀"
+             val host = shadowOf(activity)
+-            fun handle(text:String) = assertTrue(controller.handle(text,activity,activity))
++            fun handle(text:String) = assertTrue(kotlinx.coroutines.runBlocking { controller.handle(text,activity,activity) })
+             fun button(which:Int) = ShadowAlertDialog.getLatestAlertDialog().getButton(which).performClick()
+             handle(command)
+             assertTrue(messages.last().contains("tidak tersedia"))

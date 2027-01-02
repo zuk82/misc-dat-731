@@ -1,0 +1,16 @@
+STATUS typedPriorities 1 0 0
+STATUS twice 1 0 0
+STATUS second 1 0 0
+STATUS regrant 1 0 0
+STATUS lateRead 1 0 0
+STATUS lateTake 1 0 0
+STATUS cancelSecond 1 0 0
+STATUS profile 1 0 0
+STATUS session 1 0 0
+STATUS export 1 0 0
+STATUS stop 1 0 0
+STATUS sharedChange 1 0 0
+STATUS sharedDelete 1 0 0
+STATUS retained 1 0 0
+STATUS expire 1 0 0
+STATUS priority 1 0 0

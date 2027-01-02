@@ -1,0 +1,42 @@
+BUILD SUCCESSFUL in 2m 34s
+PASS navigation
+PASS vision
+PASS restart bound pid=redacted
+PASS restart before pid=redacted
+PASS restart intent pid=redacted
+PASS restart between pid=redacted
+PASS restart sealed pid=redacted
+PASS restart committed pid=redacted
+PASS restart
+PASS board
+PASS URI still loading at caller death, receiver completed
+PASS receiver force-stop pid=redacted after URI receipt
+PASS approved substitute after rejection, one extra exact /katalog receipt, D and E1 revoked
+PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation
+PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay
+PASS explicit launch and delayed URI, exact target receipts, no duplicate
+PASS foreground handshake success
+PASS external success receipt=1 done
+PASS foreground handshake none
+PASS external none receipt=1 unchanged
+PASS foreground handshake wrong
+PASS external wrong receipt=1 wrong
+PASS foreground handshake delay
+PASS external delay receipt=1 done
+PASS foreground handshake cancel
+PASS external cancel receipt=0 ready
+PASS foreground handshake approval
+PASS external approval receipt=0 ready
+PASS foreground handshake rotate
+PASS external rotate receipt=1 done
+PASS foreground handshake disabled
+PASS external disabled receipt=1 done
+PASS foreground handshake stop
+PASS external stop receipt=0 ready
+PASS foreground handshake crash
+PASS external crash pid=redacted pending before kill, independently completed once, recovered unknown
+PASS external
+PASS restart storage pid=redacted
+PASS storage
+PASS restart between pid=redacted
+PASS reboot

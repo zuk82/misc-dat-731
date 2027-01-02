@@ -1,0 +1,189 @@
+{
+  "work_order": "WO-ASU-CODEX-026",
+  "status": "PARTIAL",
+  "branch": "codex/asu-takeover-001",
+  "base": "177086c571da696aa1c40ea4877edbc106c7fe10",
+  "freeze": "6d8143fdd66db644af5241779a93cb0a4c9ece40",
+  "local_source": "b2e668d9b1aafd5148cd1ad36829764ffc5ccc6a",
+  "workflow": {
+    "conclusion": "success",
+    "createdAt": "2026-12-29T03:14:58Z",
+    "databaseId": 52439440423,
+    "headSha": "9b656509b21fdedebdacf0600d89c2339255b22f",
+    "jobs": [
+      {
+        "databaseId": 162218566423,
+        "name": "build",
+        "startedAt": "2026-12-29T03:15:16Z",
+        "completedAt": "2026-12-29T03:28:28Z",
+        "conclusion": "success",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/job/162218566423"
+      },
+      {
+        "databaseId": 162218566808,
+        "name": "restart (29)",
+        "startedAt": "2026-12-29T03:15:04Z",
+        "completedAt": "2026-12-29T03:26:10Z",
+        "conclusion": "success",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/job/162218566808"
+      },
+      {
+        "databaseId": 162218566975,
+        "name": "restart (33)",
+        "startedAt": "2026-12-29T03:15:06Z",
+        "completedAt": "2026-12-29T03:21:38Z",
+        "conclusion": "success",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/job/162218566975"
+      },
+      {
+        "databaseId": 162218568209,
+        "name": "historical",
+        "startedAt": "2026-12-29T03:14:59Z",
+        "completedAt": "2026-12-29T03:14:59Z",
+        "conclusion": "skipped",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/job/162218568209"
+      }
+    ],
+    "number": 77,
+    "status": "completed",
+    "updatedAt": "2026-12-29T03:28:29Z",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423",
+    "attempt": 1
+  },
+  "quota": {
+    "authorized": 2,
+    "used": 1,
+    "remaining": 1,
+    "reruns": 0
+  },
+  "initial_local": {
+    "app": {
+      "tests": 2651,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "discovery": {
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "first_failure": "Challenge24Test.contracts H16 H17 H18, fixed at b2e668d",
+  "targeted_local_passed": 50,
+  "final_local": {
+    "app": {
+      "tests": 2651,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "discovery": {
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "ci": {
+    "app": {
+      "tests": 2651,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "discovery": {
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "suite_summary_sha256": "8bdf82ef433fe2744a50f68fbaef0ba069c5addf4d0d8be8055796b9ad50ace1",
+  "inherited_cases_verified": 2938,
+  "identities_sha256": "625a08f85ff722b0199865c5c9e1c120f96823c82162c61a4ba21bc750fdc094",
+  "sqlite_partitions": [
+    "isolated",
+    "remaining"
+  ],
+  "architecture": "PASS",
+  "brief_local": {
+    "positive": 80,
+    "negative": 30
+  },
+  "CH24": 48,
+  "CH25": 32,
+  "CH26": {
+    "contracts": [
+      7,
+      9,
+      11
+    ],
+    "full_turns": [
+      6,
+      9,
+      9
+    ],
+    "partial": [
+      "C1"
+    ],
+    "held": [
+      "C2"
+    ],
+    "final_verified_nodes": 16,
+    "final_held_nodes": 3,
+    "external_effects": "N/A",
+    "probe_pairs_without_then_with_memory": {
+      "battery": [
+        2,
+        1
+      ],
+      "storage": [
+        2,
+        1
+      ]
+    }
+  },
+  "lint": {
+    "local": {
+      "errors": 0,
+      "warnings": 268
+    },
+    "ci": {
+      "errors": 0,
+      "warnings": 279
+    },
+    "new_warning": "UsableSpace"
+  },
+  "api29": {
+    "termux": "0.118.3",
+    "interruptions_no_replay": 4,
+    "cold": "RESULT_UNKNOWN",
+    "force_stopped": "RESULT_UNKNOWN",
+    "fresh_read_after_foreground": "PASS",
+    "upgrade_rollback_reupgrade": "PASS"
+  },
+  "api33": {
+    "strategy_process_restart_synthetic_probes": "PASS",
+    "controlled_apps": "PASS",
+    "interrupted_prefix_replacement": "2/3 then canceled",
+    "external_replay_count": 0,
+    "reboot": "PASS"
+  },
+  "model_provider": "synthetic",
+  "paid_model_calls": 0,
+  "physical_device": "NOT_EXECUTED",
+  "continuous_24h": "NOT_EXECUTED",
+  "V12": "OWNER",
+  "A008": "NOT_STARTED",
+  "artifacts_verified": 6,
+  "apk": {
+    "filename": "aSu-WO026-debug.apk",
+    "sha256": "9dd01d788bcf8b06d269f0b693b0a5ed95d32c039bac0282334e08d747ef7803",
+    "bytes": 32871504,
+    "cert_sha256": "9940d55eb5fe4dc82871c66d72cbe9070b11294e47fff55ecc0f26850921ac6c",
+    "v2": true,
+    "zipalign": "PASS"
+  }
+}

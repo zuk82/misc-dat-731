@@ -1,0 +1,297 @@
+{
+  "id": 53107724082,
+  "run_number": 87,
+  "run_attempt": 1,
+  "head_sha": "eb6d44372d69a3e044dd0e87d46b55eeef85b8b3",
+  "head_branch": "codex/asu-takeover-001",
+  "status": "completed",
+  "event": "workflow_dispatch",
+  "conclusion": "success",
+  "created_at": "2027-01-01T07:35:34Z",
+  "updated_at": "2027-01-01T07:52:32Z",
+  "path": ".github/workflows/android-build.yml",
+  "html_url": "https://github.com/zuk82/misc-dat-731/actions/runs/53107724082",
+  "jobs": [
+    {
+      "id": 164454532240,
+      "name": "restart (33)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2027-01-01T07:35:38Z",
+      "completed_at": "2027-01-01T07:42:24Z",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-java@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Create temporary debug signing key",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check out the compatible prior debug source",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Build previous debug with this runner's temporary key",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Build target and test APKs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare isolated screenshot checks",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check startup, upgrade on API 29, and restart and external routes on API 33",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save disposable emulator screenshots and startup timings",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-java@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 164454532496,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2027-01-01T07:35:38Z",
+      "completed_at": "2027-01-01T07:52:32Z",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check out source",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up JDK 17",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stage pinned Robolectric native test runtime",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run unit and Robolectric regression tests",
+          "conclusion": "success"
+        },
+        {
+          "name": "Summarize both modules",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preserve CH24 measurements if another suite fails",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload sanitized test counts",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Create temporary debug signing key",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build debug APK",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify signed debug identity",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save lint rule locations without source snippets",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload debug APK",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up JDK 17",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Check out source",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 164454532535,
+      "name": "restart (29)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2027-01-01T07:35:57Z",
+      "completed_at": "2027-01-01T07:46:13Z",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-java@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Create temporary debug signing key",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check out the compatible prior debug source",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build previous debug with this runner's temporary key",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build target and test APKs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare isolated screenshot checks",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check startup, upgrade on API 29, and restart and external routes on API 33",
+          "conclusion": "success"
+        },
+        {
+          "name": "Save disposable emulator screenshots and startup timings",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Check out the compatible prior debug source",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-java@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 164454533704,
+      "name": "historical",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2027-01-01T07:35:36Z",
+      "completed_at": "2027-01-01T07:35:36Z",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "steps": []
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18389945267,
+      "name": "lint-index",
+      "digest": "sha256:af197b1a56093cc9bbde176b2d59a0d0c7321e54a0c90ddd6f2f7fc30820f7a7",
+      "size_in_bytes": 2166,
+      "created_at": "2027-01-01T07:52:27Z",
+      "expires_at": "2027-01-08T07:52:26Z"
+    },
+    {
+      "id": 18389756559,
+      "name": "test-summary",
+      "digest": "sha256:782dd94b0cdb5757ef98b35a71975492cc584cc5bfc57d65a8946bbd6d3821c7",
+      "size_in_bytes": 3963,
+      "created_at": "2027-01-01T07:48:43Z",
+      "expires_at": "2027-01-08T07:48:42Z"
+    },
+    {
+      "id": 18389527481,
+      "name": "ch24-candidate",
+      "digest": "sha256:b0da3cc12d4a33926b412479326edd615d4e540dcd8ee78b909d8a7e8f44d7da",
+      "size_in_bytes": 1415,
+      "created_at": "2027-01-01T07:48:44Z",
+      "expires_at": "2027-01-08T07:48:43Z"
+    },
+    {
+      "id": 18389136933,
+      "name": "device-proof-29",
+      "digest": "sha256:c33b613a466b2c18e5d5aaced48881995bd66dbc6666226dfad09abd42d27bb7",
+      "size_in_bytes": 1088900,
+      "created_at": "2027-01-01T07:46:09Z",
+      "expires_at": "2027-01-08T07:46:07Z"
+    },
+    {
+      "id": 18388688430,
+      "name": "misc-dat-731-debug-apk",
+      "digest": "sha256:1e0acca6cc769e9c6b586895e44f042325a23e03801b8a302d863bef6171a46f",
+      "size_in_bytes": 16836113,
+      "created_at": "2027-01-01T07:52:29Z",
+      "expires_at": "2027-01-04T07:52:27Z"
+    },
+    {
+      "id": 18387879943,
+      "name": "device-proof-33",
+      "digest": "sha256:8dfc31f24cce660043a06e7ea9f2ca6f9aa9617e8bd6d2a88f1b849ecaafec20",
+      "size_in_bytes": 589856,
+      "created_at": "2027-01-01T07:42:22Z",
+      "expires_at": "2027-01-08T07:42:21Z"
+    }
+  ]
+}

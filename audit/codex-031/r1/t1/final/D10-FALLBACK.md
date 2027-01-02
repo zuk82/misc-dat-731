@@ -1,0 +1,3 @@
+# Bukti tambahan di batas fallback
+
+Dalam v2/gates/open.jsonl.gz, kasus eksplorasi terbuka dev-harga mengirim klausa kedua ke model dan web, padahal objek pencarian hanya teh. Bentuk kata tidak cocok dengan syarat angka setelah verba. Tidak membuka D07 atau mempelajari nilai dari harga. Untuk klausa lokal yang tidak bisa diproyeksikan dengan aman, tahan sebelum model. Jaga jalur positif dan kata hitung sebagai topik pencarian. Uji tambahan memakai 8 bentuk tanpa rute, 5 variasi posisi perintah dengan penghubung yang telah ada, 6 kontrol positif termasuk topik web. Input sintetis. Tetap gunakan batas lama. Periksa lagi bank publik dan semua proyeksi. Setiap perubahan produksi mengharuskan pengukuran ulang.

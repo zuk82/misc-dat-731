@@ -91,6 +91,18 @@ class HomeFragment : Fragment() {
             showModeSelectionDialog(ctx)
         }
 
+        // The bottom tab strip is hidden. Expose both destinations to screen readers too.
+        val wordmark = view.findViewById<View>(R.id.homeWordmark)
+        androidx.core.view.ViewCompat.addAccessibilityAction(wordmark, getString(R.string.tab_chat)) { _, _ ->
+            val host = activity as? MainActivity ?: return@addAccessibilityAction false
+            host.navigateToPage(2)
+            true
+        }
+        androidx.core.view.ViewCompat.addAccessibilityAction(wordmark, getString(R.string.tab_activity)) { _, _ ->
+            val host = activity as? MainActivity ?: return@addAccessibilityAction false
+            host.navigateToPage(0)
+            true
+        }
         view.findViewById<View>(R.id.btnActionScan).setOnClickListener {
             (activity as? MainActivity)?.scanInSeconds(5)
         }

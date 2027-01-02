@@ -1,0 +1,16 @@
+JUnit version 4.13.2
+.....R21-WIRE count=6 bytes=18285,18351,18294,18273,18298,18273
+.R21 before calls= complete=false
+R21 revoke calls=G complete=false
+R21 aba calls=G complete=false
+R21 profile calls=G complete=false
+R21 cancel calls=G complete=false
+R21 partial calls=G complete=false
+R21 valid calls=G,Q complete=true
+R21 rate calls=G,Q complete=false
+R21 direct calls=G complete=true
+......
+Time: 11.599
+
+OK (12 tests)
+

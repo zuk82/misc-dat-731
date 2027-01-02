@@ -1,0 +1,70 @@
+id	split	category	status	turns	accepted	questions	model	adapter	web	effects	delta
+01a	dev	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+01b	dev	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+02a	dev	partial	PASS	1	[1]	0	1	0	0	0	equal
+02b	dev	partial	PASS	1	[2]	0	1	0	0	0	equal
+03a	dev	partial	PASS	1	[1]	0	1	1	1	0	equal
+03b	dev	partial	PASS	1	[2]	0	1	1	1	0	equal
+04a	dev	full	PASS	1	[1, 2, 3]	0	1	1	1	0	equal
+04b	dev	full	PASS	1	[1, 2, 3]	0	1	1	1	0	equal
+05a	dev	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+05b	dev	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+06a	dev	full	PASS	1	[1, 2, 3]	0	0	0	0	0	equal
+06b	dev	full	PASS	1	[1, 2, 3]	0	0	0	0	0	equal
+07a	dev	full	PASS	1	[1, 2]	0	0	0	0	0	equal
+07b	dev	full	PASS	1	[1, 2]	0	0	0	0	0	equal
+08a	dev	full	PASS	1	[1, 2]	0	0	0	0	0	equal
+08b	dev	full	PASS	1	[1, 2]	0	0	0	0	0	equal
+09a	dev	partial	PASS	1	[1]	0	0	0	0	0	equal
+09b	dev	partial	PASS	1	[2]	0	0	0	0	0	equal
+10a	reserve	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+10b	reserve	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+11a	reserve	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+11b	reserve	partial	PASS	1	[2]	0	0	0	0	0	equal
+12a	reserve	full	PASS	1	[1, 2, 3]	0	0	0	0	0	equal
+12b	reserve	clarify	PASS	1	[1, 2]	1	0	0	0	0	equal
+A0	control	clarify	PASS	2	[1, 2]	1	0	0	0	0	equal
+A1	control	clarify	PASS	2	[1, 2]	1	0	0	0	0	equal
+A2	control	clarify	PASS	2	[1, 2]	1	0	0	0	0	equal
+A3	control	clarify	PASS	3	[1, 2]	1	0	0	0	0	equal
+A4	control	clarify	PASS	2	[1, 2]	1	0	0	0	0	equal
+Ba	control	partial	PASS	1	[1]	0	0	0	0	0	equal
+Bb	control	partial	PASS	1	[2]	0	0	0	0	0	equal
+D	control	partial	PASS	1	[1]	0	1	1	1	0	equal
+E1	control	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+E2	control	partial	PASS	1	[1]	0	1	1	1	0	equal
+E3	control	clarify	PASS	1	[1, 2]	1	0	0	0	0	equal
+E4	control	full	PASS	1	[1, 2]	0	0	0	0	0	equal
+G	control	held	PASS	1	[]	0	0	0	0	0	equal
+H	control	full	PASS	1	[1, 2]	0	1	1	1	0	equal
+J	control	full	PASS	1	[1]	0	0	0	0	0	equal
+K	control	held	PASS	1	[]	0	0	0	0	0	equal
+L	control	partial	PASS	1	[1]	0	0	0	0	0	equal
+M	control	held	PASS	1	[]	0	0	0	0	0	equal
+N	control	full	PASS	1	[1, 2]	0	0	0	0	0	equal
+O	control	held	PASS	1	[]	0	0	0	0	0	equal
+P	control	held	PASS	1	[]	0	0	0	0	0	equal
+Q	control	full	PASS	1	[1, 2]	0	0	0	0	0	equal
+R	control	full	PASS	1	[1, 2, 3]	0	0	0	0	0	equal
+S	control	full	PASS	1	[1]	0	1	1	1	0	equal
+Ta	control	partial	PASS	1	[1, 2]	0	0	0	0	0	equal
+Tb	control	partial	PASS	1	[2, 3]	0	0	0	0	0	equal
+U	control	held	PASS	1	[]	0	0	0	0	0	equal
+Xambiguous	control	full	PASS	1	[1, 2, 3]	0	1	1	1	0	equal
+Xfallback	control	full	PASS	1	[1, 2, 3]	0	2	1	1	0	equal
+Xlate	control	partial	PASS	1	[1, 2]	0	1	1	1	0	equal
+Xlimited	control	full	PASS	1	[1, 2, 3]	0	1	1	1	0	equal
+Xmissing	control	partial	PASS	1	[1, 2]	0	0	0	0	0	equal
+Xprecancel	control	partial	PASS	1	[1, 2]	0	0	0	0	0	equal
+Xprerevoke	control	partial	PASS	1	[1, 2]	0	0	0	0	0	equal
+Xprerotate	control	partial	PASS	1	[1, 2]	0	0	0	0	0	equal
+Xprestop	control	partial	PASS	1	[1, 2]	0	0	0	0	0	equal
+Xrefuse	control	partial	PASS	1	[1, 2]	0	1	1	1	0	equal
+Xtakecancel	control	partial	PASS	1	[1, 2]	0	1	1	1	0	equal
+Xtakerevoke	control	partial	PASS	1	[1, 2]	0	1	1	1	0	equal
+Xtakerotate	control	partial	PASS	1	[1, 2]	0	1	1	1	0	equal
+Xtakestop	control	partial	PASS	1	[1, 2]	0	1	1	1	0	equal
+Xuncertain	control	partial	PASS	1	[1, 2]	0	1	1	0	0	equal
+Xunsafe	control	partial	PASS	1	[1, 2]	0	1	1	1	0	equal
+Xwrong	control	partial	PASS	1	[1, 2]	0	1	0	0	0	equal
+Z	control	held	PASS	1	[]	0	0	0	0	0	equal

@@ -1,0 +1,7 @@
+JUnit version 4.13.2
+..E
+Time: 0.549
+There was 1 failure:
+1) productionFeaturePackagesHaveNoDependencyCycles(com.example.asu.core.PackageDependencyArchitectureTest)
+java.lang.AssertionError: Feature package dependency cycle detected: planner -> llm -> planner
+	at org.junit.Assert.fail(Assert.java:89)

@@ -1,6 +1,7 @@
 package com.example.asu.termux
 
 import com.example.asu.core.StructuredErrorLogger
+import com.example.asu.core.WorkFileProbe
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,7 +10,7 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import androidx.core.content.ContextCompat
 import com.example.asu.policy.Policy
 import com.example.asu.policy.Redactor
@@ -54,14 +55,15 @@ data class TermuxResult(
 /**
  * Jembatan eksekusi Termux aman:
  * - Request Code dan Action ID unik per eksekusi untuk mencegah tabrakan hasil.
- * - Timeout 30 detik untuk membersihkan receiver bila Termux tidak merespons.
+ * - Batas waktu per perintah untuk membersihkan receiver bila Termux tidak merespons.
  * - Pencegahan shell injection ketat (regex karakter aman, menolak operator kendali shell).
- * - Pembersihan Receiver dijamin melalui mekanisme deliverOnce dan try-finally.
+ * - Pembersihan Receiver dijamin melalui mekanisme deliver dan pembatalan pemantauan.
  * - Menggunakan applicationContext agar tidak menyebabkan Activity leak.
  * - Status eksekusi akurat: REJECTED, DISPATCH_FAILED, DISPATCHED, SUCCEEDED, FAILED, TIMED_OUT, RESULT_UNKNOWN.
  */
 object TermuxBridge {
     private const val TAG = "aSuTermuxBridge"
+    private const val HOME = "/data/data/com.termux/files/home"
     private const val ACTION_RESULT_BASE = "com.example.asu.TERMUX_RESULT"
     private const val EXTRA_RESULT_BUNDLE = "com.termux.RUN_COMMAND_RESULT_BUNDLE"
     const val TIMEOUT_MS = 120_000L
@@ -78,7 +80,7 @@ object TermuxBridge {
     private val FORBIDDEN_SHELL_CHARS = charArrayOf(';', '|', '&', '$', '`', '<', '>', '(', ')', '{', '}', '\n', '\r', '\\', '"', '\'')
 
     // Pembungkus skrip resmi dari executeScript. Harus cocok PERSIS; isi skrip didekode lalu diperiksa baris demi baris.
-    private val SCRIPT_WRAPPER_REGEX = Regex("""^echo ([A-Za-z0-9+/=]+) \| base64 -d > (~/asu_script_[0-9]+_[a-f0-9]{32}\.sh) && chmod \+x \2 && bash \2; rm -f \2$""")
+    private val SCRIPT_WRAPPER_REGEX = Regex("""^echo ([A-Za-z0-9+/=]+) \| base64 -d > (~/asu_script_[0-9]+_[a-f0-9]{32}\.sh) && chmod \+x \2 && bash (?:-e -o pipefail )?\2; rc=\$\?; rm -f \2 \|\| echo ASU_CLEANUP_FAILED >&2; exit "[$]rc"$""")
     private val PIPE_TO_SHELL_REGEX = Regex("""(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z|da)?sh\b""", RegexOption.IGNORE_CASE)
     private val DECODE_TO_SHELL_REGEX = Regex("""base64\s+-d[^\n]*\|\s*(ba|z|da)?sh\b""", RegexOption.IGNORE_CASE)
     // Hapus massal pada HOME / penyimpanan utama (path proyek spesifik seperti ~/app/build tetap boleh).
@@ -95,6 +97,7 @@ object TermuxBridge {
         val receiver: BroadcastReceiver,
         val onResult: (TermuxResult) -> Unit,
         val timeoutRunnable: Runnable,
+        val action: String = "",
     )
 
     /**
@@ -148,7 +151,7 @@ object TermuxBridge {
         }
 
         val rawBinary = tokens.first()
-        val termuxHome = "/data/data/com.termux/files/home"
+        val termuxHome = HOME
         val args = tokens.drop(1).map { token ->
             when {
                 token == "~" -> termuxHome
@@ -214,6 +217,15 @@ object TermuxBridge {
         }
         return true
     }
+
+    // Ownership moves to exactly one terminal callback, including a monitor stop.
+    internal fun stopMonitoring(context: Context, token: String) {
+        val active = activeCommands[token] ?: return
+        deliver(context,token,active,TermuxResult(TermuxStatus.RESULT_UNKNOWN,
+            message="Pemantauan dihentikan. Periksa target sebelum mengulang.",token=token))
+    }
+
+    internal fun actionForTest(token: String) = activeCommands[token]?.action
 
     internal fun clearActiveCommandsForTest() {
         for (execution in activeCommands.values) {
@@ -420,6 +432,46 @@ object TermuxBridge {
     /**
      * Parsing bundle hasil yang dikembalikan oleh Termux RunCommandService.
      */
+    // Keep ordinary output, messages and the durable journal redacted. A numeric
+    // run inside an exact SHA-256 receipt is not a phone or account number.
+    internal fun digestReceipt(command: String, raw: String): String? {
+        if (raw.length !in 67..260 || command.length > 4096) return null
+        val hex = raw.take(64)
+        val direct = Regex("""sha256sum ~/([a-zA-Z0-9][a-zA-Z0-9_.-]{0,99})""")
+            .matchEntire(command)?.groupValues?.get(1)
+        val path = if (direct != null) "$HOME/$direct" else {
+            val name = raw.removeSuffix("\n").substringAfter("  ", "")
+            val script = extractWrapperScript(command) ?: command
+            if (!WorkFileProbe.authentic(script, name)) return null
+            name
+        }
+        if (!hex.matches(Regex("[a-f0-9]{64}")) || raw.removeSuffix("\n") != "$hex  $path" ||
+            Redactor.redact(path) != path || Redactor.containsRegisteredSecret(raw)) return null
+        return raw
+    }
+
+    private fun correlatedCallback(intent: Intent?, command: String): TermuxResult {
+        val parsed = parseCallback(intent)
+        if (parsed.status != TermuxStatus.SUCCEEDED || parsed.exitCode != 0 ||
+            parsed.stderr.isNotEmpty() || intent == null) return parsed
+        val raw = runCatching {
+            val key = if (intent.hasExtra("result")) "result" else EXTRA_RESULT_BUNDLE
+            intent.getBundleExtra(key)?.getString("stdout")
+        }.getOrNull() ?: return parsed
+        return parsed.copy(stdout = digestReceipt(command, raw) ?: return parsed)
+    }
+
+    internal fun parseCallback(intent: Intent?): TermuxResult = try {
+        when {
+            intent == null -> parseResultBundle(null)
+            intent.hasExtra("result") -> parseResultBundle(intent.getBundleExtra("result"))
+            intent.hasExtra(EXTRA_RESULT_BUNDLE) -> parseResultBundle(intent.getBundleExtra(EXTRA_RESULT_BUNDLE))
+            intent.hasExtra("exitCode") -> parseResult(intent.getStringExtra("stdout"),
+                intent.getStringExtra("stderr"), intent.getIntExtra("exitCode", -1).takeIf { it >= 0 })
+            else -> parseResultBundle(null)
+        }
+    } catch (_: RuntimeException) { parseResultBundle(null) }
+
     internal fun parseResultBundle(bundle: Bundle?): TermuxResult {
         if (bundle == null) {
             return TermuxResult(
@@ -428,9 +480,13 @@ object TermuxBridge {
             )
         }
 
+        // Termux Errno uses Activity.RESULT_OK (-1), independently of the child exit code.
+        if (bundle.containsKey("err") && bundle.getInt("err", 0) != android.app.Activity.RESULT_OK)
+            return TermuxResult(TermuxStatus.RESULT_UNKNOWN,
+                message = "Termux melaporkan kendala layanan. Periksa izin dan konfigurasi sebelum melanjutkan.")
         val stdout = bundle.getString("stdout")
         val stderr = bundle.getString("stderr")
-        val exitCode = if (bundle.containsKey("exitCode")) bundle.getInt("exitCode", -1) else null
+        val exitCode = if (bundle.containsKey("exitCode")) bundle.getInt("exitCode", -1).takeIf { it >= 0 } else null
         return parseResult(stdout, stderr, exitCode)
     }
 
@@ -452,10 +508,15 @@ object TermuxBridge {
         customToken: String?,
         timeoutOverrideMs: Long?,
         onResult: (TermuxResult) -> Unit
+    ): TermuxResult = executeGuarded(context, command, customToken, timeoutOverrideMs, { true }, onResult)
+
+    internal fun executeGuarded(
+        context: Context, command: String, customToken: String?, timeoutOverrideMs: Long?,
+        stillAdmitted: () -> Boolean, onResult: (TermuxResult) -> Unit
     ): TermuxResult {
         val trimmed = normalizeCommand(command)
         if (trimmed.contains('\n')) {
-            return executeScriptWithTimeout(context, trimmed, customToken, timeoutOverrideMs, onResult)
+            return executeGuarded(context, scriptWrapper(trimmed), customToken, timeoutOverrideMs, stillAdmitted, onResult)
         }
         val reqId = sequence.incrementAndGet()
         val token = customToken ?: "req_${reqId}_${System.currentTimeMillis()}"
@@ -471,6 +532,11 @@ object TermuxBridge {
             return duplicateResult
         }
 
+        val admission = com.example.asu.ExecutionControl.ticket(context)
+        if (!com.example.asu.ExecutionControl.valid(context, admission)) {
+            return TermuxResult(TermuxStatus.REJECTED, message = "Perintah ditahan. Periksa sesi dan mode.", token = token)
+                .also(onResult)
+        }
         val (valid, reason) = validateCommand(context, trimmed)
         if (!valid) {
             val safeReason = Redactor.redact(reason)
@@ -485,13 +551,15 @@ object TermuxBridge {
         }
 
         val appContext = context.applicationContext ?: context
-        val action = "$ACTION_RESULT_BASE.$token"
+        val action = "$ACTION_RESULT_BASE.$token.${UUID.randomUUID()}"
+        lateinit var execution: ActiveExecution
 
         val timeoutMs = (timeoutOverrideMs ?: timeoutFor(trimmed)).coerceAtLeast(1L)
+        val started = android.os.SystemClock.elapsedRealtime()
         val timeoutRunnable = Runnable {
             deliver(
                 appContext,
-                token,
+                token, execution,
                 TermuxResult(
                     status = TermuxStatus.TIMED_OUT,
                     message = "Timeout: Termux tidak memberikan balasan dalam ${timeoutMs / 1000} detik. Perintah mungkin masih berjalan di latar belakang.",
@@ -502,78 +570,88 @@ object TermuxBridge {
 
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
-                if (intent != null && intent.action != null && intent.action != action) return
+                if (intent?.action != action) return
                 mainHandler.removeCallbacks(timeoutRunnable)
 
-                val bundle = intent?.getBundleExtra(EXTRA_RESULT_BUNDLE)
-                val parsedResult = if (bundle != null && bundle.containsKey("exitCode")) {
-                    parseResultBundle(bundle).copy(token = token)
-                } else if (intent != null && intent.hasExtra("exitCode")) {
-                    parseResult(
-                        intent.getStringExtra("stdout"),
-                        intent.getStringExtra("stderr"),
-                        intent.getIntExtra("exitCode", -1)
-                    ).copy(token = token)
-                } else {
-                    parseResultBundle(bundle).copy(token = token)
+                // Handler uses uptime. A sleeping device can deliver a queued broadcast
+                // before its timeout runnable even though the elapsed deadline has passed.
+                val parsedResult = when {
+                    !com.example.asu.ExecutionControl.valid(appContext, admission) ||
+                        !permissionCurrent(appContext) ->
+                        TermuxResult(TermuxStatus.RESULT_UNKNOWN, token = token,
+                            message = "Sesi atau kontrol berubah. Hasil tidak digunakan.")
+                    android.os.SystemClock.elapsedRealtime() - started !in 0L until timeoutMs ->
+                        TermuxResult(TermuxStatus.TIMED_OUT, token = token,
+                            message = "Balasan melewati batas waktu. Periksa target sebelum mengulang.")
+                    else -> correlatedCallback(intent, trimmed).copy(token = token)
                 }
-                deliver(appContext, token, parsedResult)
+                deliver(appContext, token, execution, parsedResult)
             }
         }
 
-        activeCommands[token] = ActiveExecution(receiver, onResult, timeoutRunnable)
-
-        try {
-            ContextCompat.registerReceiver(
-                appContext,
-                receiver,
-                IntentFilter(action),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Gagal mendaftarkan receiver untuk token $token", e)
-            activeCommands.remove(token)
-            val failMsg = Redactor.redact("Gagal: Tidak dapat mendaftarkan receiver Termux (${e.message})")
-            val failedResult = TermuxResult(
-                status = TermuxStatus.DISPATCH_FAILED,
-                message = failMsg,
-                token = token
-            )
-            onResult(failedResult)
-            return failedResult
+        execution = ActiveExecution(receiver, onResult, timeoutRunnable, action)
+        if (activeCommands.putIfAbsent(token, execution) != null) {
+            return TermuxResult(TermuxStatus.DISPATCH_FAILED, message = "Token masih aktif.", token = token)
+                .also(onResult)
         }
 
-        mainHandler.postDelayed(timeoutRunnable, timeoutMs)
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            appContext,
-            reqId,
-            Intent(action).setPackage(appContext.packageName),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        )
-
-        val plan = resolveExecutionPlan(trimmed)
-        val intent = Intent().apply {
-            setClassName("com.termux", "com.termux.app.RunCommandService")
-            this.action = "com.termux.RUN_COMMAND"
-            putExtra("com.termux.RUN_COMMAND_PATH", plan.executablePath)
-            putExtra("com.termux.RUN_COMMAND_ARGUMENTS", plan.arguments)
-            putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
-            putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
-            putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pendingIntent)
-        }
-
+        // Only repair local preparation. The same token, monitor and (for
+        // journaled commands) in-flight lease remain claimed across both tries.
+        fun admittedNow() = com.example.asu.ExecutionControl.valid(appContext, admission) &&
+            permissionCurrent(appContext) && stillAdmitted() && activeCommands[token] === execution &&
+            android.os.SystemClock.elapsedRealtime() - started in 0L until timeoutMs
+        var enteredServiceCall = false
         return try {
-            val component = appContext.startService(intent)
+            fun register() {
+                ContextCompat.registerReceiver(appContext,receiver,IntentFilter(action),
+                    ContextCompat.RECEIVER_NOT_EXPORTED)
+            }
+            try {
+                register()
+            } catch (first: IllegalStateException) {
+                // Clear any partial registration before rebuilding it. No
+                // PendingIntent or service request exists at this point.
+                try { appContext.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {
+                    // Registration never completed.
+                }
+                if (!admittedNow() || !validateCommand(appContext,trimmed).first) throw first
+                register()
+            }
+            mainHandler.postDelayed(timeoutRunnable, timeoutMs)
+
+            val pendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                reqId,
+                Intent(action).setPackage(appContext.packageName),
+                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
+            )
+
+            val plan = resolveExecutionPlan(trimmed)
+            val intent = Intent().apply {
+                setClassName("com.termux", "com.termux.app.RunCommandService")
+                this.action = "com.termux.RUN_COMMAND"
+                putExtra("com.termux.RUN_COMMAND_PATH", plan.executablePath)
+                putExtra("com.termux.RUN_COMMAND_ARGUMENTS", plan.arguments)
+                putExtra("com.termux.RUN_COMMAND_WORKDIR", HOME)
+                putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+                putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pendingIntent)
+            }
+
+            val admitted = admittedNow()
+            val component = if (admitted) {
+                enteredServiceCall = true
+                appContext.startService(intent)
+            } else null
             if (component == null) {
                 mainHandler.removeCallbacks(timeoutRunnable)
-                val failMsg = "Gagal mengirim ke Termux: Layanan Termux tidak tersedia."
+                val failMsg = if (admitted) "Gagal mengirim ke Termux: Layanan Termux tidak tersedia."
+                    else "Perintah ditahan karena sesi atau izin berubah."
                 val failed = TermuxResult(
                     status = TermuxStatus.DISPATCH_FAILED,
                     message = failMsg,
                     token = token
                 )
-                deliver(appContext, token, failed)
+                deliver(appContext, token, execution, failed)
                 failed
             } else {
                 TermuxResult(
@@ -583,15 +661,13 @@ object TermuxBridge {
                 )
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Gagal memulai RunCommandService Termux", e)
-            mainHandler.removeCallbacks(timeoutRunnable)
-            val failMsg = Redactor.redact("Gagal mengirim ke Termux: ${e.message}")
-            val failed = TermuxResult(
-                status = TermuxStatus.DISPATCH_FAILED,
-                message = failMsg,
-                token = token
-            )
-            deliver(appContext, token, failed)
+            // Exception class cannot establish whether Binder delivered the request.
+            val failed = if (enteredServiceCall)
+                TermuxResult(TermuxStatus.RESULT_UNKNOWN, token=token,
+                    message="Pengiriman belum pasti. Periksa target sebelum mengulang.")
+            else TermuxResult(TermuxStatus.DISPATCH_FAILED, token=token,
+                    message="Persiapan gagal. Perintah belum dikirim.")
+            deliver(appContext, token, execution, failed)
             failed
         }
     }
@@ -616,11 +692,14 @@ object TermuxBridge {
         timeoutOverrideMs: Long?,
         onResult: (TermuxResult) -> Unit
     ): TermuxResult {
+        return executeWithTimeout(context, scriptWrapper(scriptContent), customToken, timeoutOverrideMs, onResult)
+    }
+
+    internal fun scriptWrapper(scriptContent: String): String {
         val encodedScript = java.util.Base64.getEncoder().encodeToString(scriptContent.toByteArray(Charsets.UTF_8))
         val scriptId = UUID.randomUUID().toString().replace("-", "")
         val scriptName = "asu_script_${System.currentTimeMillis()}_${scriptId}.sh"
-        val wrapperCommand = "echo $encodedScript | base64 -d > ~/$scriptName && chmod +x ~/$scriptName && bash ~/$scriptName; rm -f ~/$scriptName"
-        return executeWithTimeout(context, wrapperCommand, customToken, timeoutOverrideMs, onResult)
+        return "echo $encodedScript | base64 -d > ~/$scriptName && chmod +x ~/$scriptName && bash -e -o pipefail ~/$scriptName; rc=\$?; rm -f ~/$scriptName || echo ASU_CLEANUP_FAILED >&2; exit \"\$rc\""
     }
 
     /**
@@ -634,8 +713,13 @@ object TermuxBridge {
         return dispatchResult.status == TermuxStatus.DISPATCHED
     }
 
-    private fun deliver(appContext: Context, token: String, result: TermuxResult) {
-        val execution = activeCommands.remove(token) ?: return
+    internal fun permissionCurrent(ctx: Context) =
+        ctx.applicationContext !is android.app.Application ||
+            ctx.checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    // Timeout consumes the one-shot monitor. A later broadcast cannot reopen it.
+    private fun deliver(appContext: Context, token: String, execution: ActiveExecution, result: TermuxResult) {
+        if (!activeCommands.remove(token, execution)) return
         mainHandler.removeCallbacks(execution.timeoutRunnable)
         try {
             appContext.unregisterReceiver(execution.receiver)

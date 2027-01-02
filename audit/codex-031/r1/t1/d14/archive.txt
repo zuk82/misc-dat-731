@@ -1,0 +1,17 @@
+OK BASE.sha256 10
+OK FREEZE.sha256 10
+OK OBSERVERS.sha256 5
+OK P3.sha256 9
+OK t1/OBSERVED.sha256 5
+OK t1/relay/LOCK.sha256 8
+OK t1/kirim/BUILD.sha256 7
+OK t1/kirim/CH28.sha256 10
+OK t1/kirim/D14.sha256 4
+OK t1/kirim/DISABLED.sha256 3
+OK t1/kirim/FIRST.sha256 4
+OK t1/kirim/GATES.sha256 15
+OK t1/kirim/PRECLAIM.sha256 3
+OK t1/kirim/REG.sha256 11
+OK t1/kirim/RETEST.sha256 14
+OK t1/kirim/REVIEW.sha256 7
+OK t1/kirim/SECOND.sha256 3

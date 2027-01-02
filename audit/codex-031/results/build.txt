@@ -1,0 +1,22 @@
+LOCAL 2831849c745c5ac7bb68f85a0e43ea5c2eebd97d · build-local.py exit 0
+openjdk version "17.0.19" 2026-04-21
+OpenJDK Runtime Environment Temurin-17.0.19+10 (build 17.0.19+10)
+Gradle 8.7, Android SDK 34, build-tools 34.0.0
+Thu Dec 31 04:40:07 UTC 2026
+Thu Dec 31 04:58:37 UTC 2026
+WARNING: platform-tools package is not installed. Please accept the installation licence to continue
+> Task :app:assembleDebug
+> Task :testboard:assembleDebug
+> Task :secondboard:assembleDebug
+> Task :thirdboard:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+> Task :app:compileReleaseKotlin
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 18m 27s
+241 actionable tasks: 201 executed, 40 up-to-date
+lintDebug 0 errors, 268 warnings, identical index to local R4. No installation or device run.
+0ac03d629e9b959fe9df98a2226582982ba885464326352e7e8623222f4a313b  audit/codex-031/results/lint.tsv
+0ac03d629e9b959fe9df98a2226582982ba885464326352e7e8623222f4a313b  audit/codex-030/r4/lint.tsv
+b52fa307b684e6ac7b3369e5452296669e31d4c99fa5ff2b4b8a9cbc4df19f82  /workspace/proof31/final-build.log
+4be2950f60988991d0cad267e25504cdebe723c5cfef7956e63218233e8195c1  app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

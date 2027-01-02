@@ -18,7 +18,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.accessibilityservice.GestureDescription
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
@@ -190,11 +190,12 @@ class ASuAccessibilityService : AccessibilityService(), AccessibilityModeControl
         val screenOn = isScreenOn()
         val shouldRun = ShakePolicy.shouldRun(mode, prefs.shakeOn, screenOn, taskRunning)
         if (shouldRun) {
-            if (lastShakeShouldRun == true && shake != null) return
+            if (lastShakeShouldRun == true && shake?.isRunning() == true) return
             lastShakeShouldRun = true
             val detector = shake ?: ShakeDetector { onTriggered() }.also { shake = it }
             detector.start(this)
-            Log.i(TAG, "shake state changed: running=true")
+            lastShakeShouldRun = detector.isRunning()
+            Log.i(TAG, "shake state changed: running=$lastShakeShouldRun")
         } else {
             if (lastShakeShouldRun == false && shake == null) return
             lastShakeShouldRun = false
@@ -691,6 +692,10 @@ class ASuAccessibilityService : AccessibilityService(), AccessibilityModeControl
                                             className = nodeClassName,
                                             text = nodeText,
                                             contentComplete = readable,
+                                            progressPercent = if (nodeClassName == "android.widget.ProgressBar" && !nodeEditable)
+                                                runCatching { node.rangeInfo?.let { range ->
+                                                    com.example.asu.observe.ProgressVision.percent(range.min, range.max, range.current)
+                                                } }.getOrNull() else null,
                                             contentDescription = nodeDescription,
                                             resourceId = nodeResourceId,
                                             left = nodeBounds.left,
@@ -782,7 +787,7 @@ class ASuAccessibilityService : AccessibilityService(), AccessibilityModeControl
     }
 
     private fun dispatchGestureStroke(path: Path, durationMs: Long, onResult: (Boolean) -> Unit): Boolean {
-        if (!connected || durationMs <= 0L) return false
+        if (!connected || durationMs <= 0L || !com.example.asu.ExecutionControl.allowed(this)) return false
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, durationMs))
             .build()

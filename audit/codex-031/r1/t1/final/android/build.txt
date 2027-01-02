@@ -1,0 +1,6 @@
+> Task :app:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 5m 30s
+241 actionable tasks: 241 executed

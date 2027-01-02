@@ -1,0 +1,43 @@
+{
+  "run": 52264678690,
+  "artifacts": [
+    {
+      "digest": "sha256:498a51334f61cef0f95e4fe411f7ec98467cdab772b85c2e96cdeb555dad25d9",
+      "expires_at": "2026-12-31T09:32:23Z",
+      "id": 18039195233,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16557547,
+      "apk_sha256": "3002c2598ef163f55f4622af97b2eb3d6b5b45f236f8436c66ec3ea29ad8cbee",
+      "apk_v2": true
+    },
+    {
+      "digest": "sha256:d4455faf0d6b063adbd3708ab3c72ba503378b915763b725a097ef2860b62cfd",
+      "expires_at": "2027-01-04T09:29:42Z",
+      "id": 18038880251,
+      "name": "device-proof-29",
+      "size_in_bytes": 1095800
+    },
+    {
+      "digest": "sha256:9a9fb2b580a9e297e40f65e2fd53034276c9cf906e5e3d8e67a1578a9a9605ee",
+      "expires_at": "2027-01-04T09:32:23Z",
+      "id": 18038291876,
+      "name": "lint-index",
+      "size_in_bytes": 2122
+    },
+    {
+      "digest": "sha256:a822682119ff56096cdbef52b825626dcfc8eef210639210d9237cfc087c9dd9",
+      "expires_at": "2027-01-04T09:28:55Z",
+      "id": 18037608743,
+      "name": "test-summary",
+      "size_in_bytes": 3666
+    },
+    {
+      "digest": "sha256:65497a8bc6fedcc9b22e8e8cbfda2a1606c8cf8693af8ec4e2eb516f0123a3e6",
+      "expires_at": "2027-01-04T09:25:51Z",
+      "id": 18036164814,
+      "name": "device-proof-33",
+      "size_in_bytes": 591376
+    }
+  ],
+  "local_apk_sha256": "513ed551c43a731a587be693b43a856dd8050d9fa2057dc51e8824c029d965b5"
+}

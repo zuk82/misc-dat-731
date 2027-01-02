@@ -1,0 +1,38 @@
+--- a/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
+@@ -760,7 +760,7 @@
+             if (consumeTerminal && (!mayPublish() ||
+                 !stageChainCheckpoints.clear(context,chainId,publicationRow))) return
+             if (consumeTerminal && saved?.obligations!=null) {
+-                deliverSearch(context,publicationRow,true,listener,current=::mayPublish)
++                Unit // Emergency hold. Preserve terminal ownership and prevent generic success fallback.
+                 return
+             }
+             if (awaited) {
+@@ -796,7 +796,7 @@
+                 steps.all { it.status==PlannerStatus.SUCCEEDED } && !PlannerCompletionPolicy.needsVerification(steps,goal,taskId)
+             suspend fun partialSearch() {
+                 if (search!=null && !search.complete && !parentPending && publicationRow.status!=PlannerStatus.SUCCEEDED)
+-                    deliverSearch(context,publicationRow,false,listener,current=::mayPublish)
++                    Unit // Emergency hold. Preserve terminal ownership and prevent generic success fallback.
+             }
+             val kind = if (parentPending) {
+                 // A failed or inconclusive observation never becomes an action repair.
+@@ -2812,7 +2812,7 @@
+                     val ownsPublication = !claimSearch || (publishable() && completedRow!=null &&
+                         stageChainCheckpoints.clear(context,firstChain.chainId,completedRow))
+                     if (ownsPublication && claimSearch && completedRow!=null)
+-                        deliverSearch(context,completedRow,true,listener,speak=true,current=::publishable)
++                        Unit // Emergency hold. Preserve terminal ownership and prevent generic success fallback.
+                     else if (ownsPublication) postAi(listener, finalMsg, speak = true, current = ::publishable)
+                     if (ownsPublication && !claimSearch && goalVerified && publishable()) {
+                         val findings = plannerDao.getTask(task.taskId)?.parseSteps().orEmpty()
+@@ -2831,7 +2831,7 @@
+                     if (!needsFollowUp && !goalVerified && completedRow!=null &&
+                         SearchObligations.current(completedRow)?.complete==false &&
+                         planResult.status in setOf(PlannerStatus.BLOCKED,PlannerStatus.FAILED,PlannerStatus.RESULT_UNKNOWN))
+-                        deliverSearch(context,completedRow,false,listener,current=::publishable)
++                        Unit // Emergency hold. Preserve terminal ownership and prevent generic success fallback.
+                     if (needsFollowUp) {
+                         // Persist before handing the same reservation to the autonomous follow-up job.
+                         synchronized(initialRequestLock) {

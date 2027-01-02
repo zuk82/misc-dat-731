@@ -16,7 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.asu.core.AccessibilityModeControllerRegistry
@@ -220,7 +220,7 @@ class MonitorService : Service() {
             }
             try {
                 detector.start(applicationContext)
-                shakeDetector = detector
+                if (detector.isRunning()) shakeDetector = detector
             } catch (error: Exception) {
                 try {
                     detector.stop(applicationContext)

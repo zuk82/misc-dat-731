@@ -1,0 +1,64 @@
+# WO-ASU-CODEX-030-R2 — Integritas hasil pencarian sampai diterima Chat
+
+Mandat eksekusi untuk satu Codex, penalaran Max. Mulai sekarang. Hentikan mandat lama, pertahankan data dan perubahan lokal. Kerjakan implementasi, pembuktian, CI dan penyerahan secara otonom dalam batas berikut. Mandat ini dapat dipakai sendiri tanpa ZIP. Jangan berhenti pada diagnosis atau rencana.
+
+## 1. Dasar, kewenangan dan batas
+
+Repo zuk82/misc-dat-731 · cabang codex/asu-takeover-001 · Draft PR #1.
+Handoff WO-030-R1 d714aac036903d357d0c1ad859bab8ddc927abca.
+Sumber CI #83 6dba51601ae3d292e1fa7463a6fb8579d23e1406 · run 52692683718 · 3.062 tes.
+Perubahan produksi terakhir R1 3fff2f9b4a4bacca193833ab33044392585e2ac8.
+Pembanding primer R2 adalah produksi CI #83. Jangan gunakan WO-029 sebagai baseline perbaikan R2.
+
+Periksa remote HEAD dan PR, status lokal, instruksi repo, audit/codex-030/HANDOFF.md, NEXT_ACTION.md, ACCEPTANCE_030.tsv dan ACCEPTANCE_MATRIX.tsv. Cocokkan pohon produksi dengan #83. Jika branch maju, bedakan checkpoint R2 dan perubahan lain. Pakai worktree bersih jika perlu. Jangan menimpa pekerjaan lain. Jika sesi ini estafet, baca audit/codex-030/r2/NEXT_ACTION.md dahulu. Jangan mengulang pengukuran yang identitas dan buktinya masih sah.
+
+Izin terbatas pada branch tersebut, tes, kode relevan, commit dan push biasa, pembaruan Draft PR #1, serta maksimal DUA dispatch manual tersisa dari anggaran WO-030. CI #83 sudah menggunakan satu dari tiga. Hitung semua sesi dan pengulangan, periksa run aktif, jangan dispatch ganda. Tidak ada tambahan kuota. Tanpa merge, force push, perubahan main atau workflow, rilis, provider berbayar maupun unggahan eksternal lain. Instalasi baru dan ACC-01 tetap OFF. V12 dan F-10 tetap wewenang Owner. Jangan mulai WO-031 atau melakukan penerimaan independen sendiri.
+
+Paket A012-A-EXECUTOR hanya referensi tersanitasi. Jangan mencari, meminta, menyalin atau menggunakan korpus PRIVATE auditor. Jangan commit ZIP, APK, data pengguna, kredensial atau kunci. Jika lampiran tidak tersedia, gunakan mandat ini dan matriks permanen di GitHub.
+
+## 2. Masalah yang harus ditutup
+
+A012-A menunda penerimaan WO-030. Satu masalah berdampak pada R1-04, R1-05 dan P1-01. Keputusan sukses dapat sah saat transaksi selesai. Jika bukti lintas tahap berubah sesudah pemeriksaan terakhir dan sebelum penerima Chat menerima data, pesan lama masih bisa diteruskan. Riwayat yang kemudian menahan pesan tidak membatalkan apa yang telah diterima Chat. Frekuensi di perangkat nyata belum diketahui. A012-B mengonfirmasi manfaat pengiriman normal dan parsial yang wajib dipertahankan.
+
+Target R2 adalah nol isi usang dan nol klaim baru yang tidak sah di setiap kanal yang berlaku. Jangan menganggap keputusan historis yang sah sebagai kesalahan hanya karena sumber berubah kemudian. Jangan menyimpulkan izin sudah dicabut hanya karena bukti berubah. Bedakan COMMITTED, ELIGIBLE, DELIVERED_TO_LISTENER, PERSISTED, SPEECH_REQUESTED dan penerimaan UI atau suara aktual. Jangan tambahkan status persisten hanya demi pelaporan.
+
+## 3. Tugas engineering
+
+1. Telusuri jalur penuh dan parsial dari AsuChatOrchestrator.deliverSearch, termasuk pemanggil, pembentukan pesan, perpindahan dispatcher, callback, riwayat, TTS serta konsumen sukses terkait. Periksa PlannerDao.searchSnapshot, commitSearch, SearchObligations.verifiedFindings dan StageChainCheckpointRepository seperlunya. Identifikasi semua penulis produksi yang dapat mengubah sumber atau membatalkan hak publikasi. Bedakan perubahan terkontrol dalam DB uji dari perubahan yang benar-benar mungkin dalam produksi. Jangan mengabaikan uji integritas karena perubahan sintetis.
+2. Sebelum mengubah produksi, bekukan skenario, kondisi awal, hasil sah, oracle di luar kode yang diuji, batas waktu, biaya dan hash. Reproduksi dahulu di #83 dengan source serta Room nyata pada salinan uji. Gunakan adapter sintetis hanya pada batas eksternal. Rekam seluruh urutan sebelum dan sesudah perubahan sumber. Jika pengujian tidak mencapai jeda yang dimaksud, perbaiki fixture, simpan run asli dan beri label NOT_VERIFIED sampai bukti tersedia.
+3. Pilih perubahan minimum. Jelaskan titik pasti kapan penerima menerima hasil serta aturan urutan jika pembaruan sumber dan penerimaan bersaing. Pastikan keabsahan sumber terdahulu dan tugas aktif, pemilik, sesi, generasi, hak ekspor, STOP dan status publikasi sampai batas penerimaan. Lindungi seluruh jalur yang berbagi akar masalah. Jangan hanya memindahkan atau menambah pemeriksaan lalu menyisakan jeda asinkron setara. Jangan mengandalkan flag RAM, cache, notifikasi invalidasi tertunda, delay atau jatah waktu sebagai satu-satunya bukti. Jika menggunakan koordinasi atau versi, buktikan cakupan penulis, kegagalan dan pembatalannya. Jangan mengklaim jaminan lintas proses tanpa pengujian.
+4. Jaga Main bebas dari query Room, runBlocking dan penantian kunci yang memblokir. Jangan tahan transaksi Room melintasi callback, UI, TTS, jaringan atau pemanggilan model. Hindari deadlock dan penghentian sementara tanpa batas. Jangan ubah verifier hanya agar tes lolos. Jika invariant belum dapat dijamin, tahan publikasi yang tak terbukti dan laporkan PARTIAL dengan jadwal yang masih gagal. Menahan semua hasil tidak lulus.
+5. Jika bukti berubah sebelum penerimaan, jangan kirim payload terdampak atau klaim lengkap. Jika hasil lain tetap dapat dibuktikan, penyampaian parsial hanya melalui pemeriksaan sah dengan alasan yang aman. Jika tidak pasti, pertahankan ketidakpastian dan berikan keterangan aman bila diizinkan. Bila izin hilang, jangan kirim isi lama. Jika perubahan baru terjadi setelah Chat sah menerima hasil, jangan ulangi pengiriman. Periksa ulang kelayakan kanal berikutnya. Larang replay tindakan, pencarian, model, konsumsi checkpoint atau efek sebagai cara memperbaiki publikasi.
+6. Pertahankan kelengkapan mandat, pemulihan persiapan netral, aturan UNKNOWN, CAS, reservasi, decoder v1, anti-replay, otorisasi, kontrol ekspor, D/E1 dan format bukti. Tanpa migrasi Room, generalisasi evaluator, parser baru, perubahan bahasa majemuk, optimasi SQL global, penambahan memori, perubahan jurnal Termux atau desain UI. Catat temuan terpisah untuk Owner.
+
+## 4. CH30-R2 — enam pasangan kondisi terarah
+
+Buat tepat enam pasangan kontras baru pada baseline dan kandidat. Setiap pasangan memiliki kontrol positif dan pembanding yang dibedakan dengan sengaja. Pakai input dan fixture setara pada kedua revisi. Gunakan stimulus baru. Gunakan penghalang deterministik, nomor urut monoton dan pengamatan eksternal, bukan sleep. Biarkan transaksi dan pemeriksaan produksi bekerja apa adanya. Jangan palsukan nilai balik pemeriksa. Bekukan P6 sebagai kasus sisihan sampai kandidat pertama tercatat. Kontrol lama dan diagnosis tambahan dilaporkan terpisah.
+
+P1. Sukses lengkap lintas tahap dengan sumber tetap sah dibandingkan sumber pendahulu berubah sesudah pemeriksaan terakhir tetapi sebelum callback Chat. Buktikan kapan perubahan benar-benar committed dan kapan listener dipanggil. Periksa identitas hasil, isi, tautan dan klaim lengkap.
+P2. Hasil parsial sah dibandingkan sumber pendukung hilang atau tidak sah sebelum penyampaian. Kontrol positif harus memberikan informasi berguna, sisa dan alasan. Jumlah slot saja tidak cukup.
+P3. Sesi dan izin utuh dibandingkan pencabutan atau rotasi dalam antrean penyampaian. Buktikan siapa yang menerima dan apa yang dibatalkan. Gunakan kembali kontrol STOP dan izin lama.
+P4. Sumber stabil dibandingkan perubahan setelah Chat menerima secara sah tetapi sebelum kanal berikut yang memang aktif. Bedakan riwayat, permintaan TTS dan proyeksi yang berlaku. Jangan memberi PASS pada kanal yang tidak terpicu. Pakai jalur produksi positif terpisah bila perlu.
+P5. Penyampaian biasa dibandingkan dua penerus pada snapshot sama atau callback yang terputus dan pemulihan. Satu pemenang, paling banyak satu penyampaian hasil final yang sama, nol replay efek. Pembacaan kembali bukti sah tidak dihitung sebagai penyampaian.
+P6. Variasi independen pada jeda publikasi dengan urutan kompetisi berbeda. Bandingkan sumber utuh dan sumber yang tidak lagi sah. Uji risiko jeda baru yang timbul dari rancangan kandidat. Bekukan prinsip dan oracle lebih dahulu. Jika rancangan memerlukan alat observasi baru, dokumentasikan sebelum membuka sisihan.
+
+Untuk setiap kasus catat waktu relatif dan urutan transaksi, ID samaran, versi atau hash sumber sebelum dan sesudah, status induk serta anak, kepemilikan, callback, klaim dan payload tersanitasi per kanal, penghitung aksi, model, SELECT, tulis dan latensi. Jika kandidat mencegah interleaving tertentu, buktikan urutan yang benar-benar terjadi serta kasus lawan ketika perubahan menang. Jangan menganggap timeout atau tidak terjadinya perubahan sebagai PASS.
+
+## 5. Syarat penerimaan tambahan
+
+R2-01. Baseline mereproduksi minimal satu pengiriman lama sesudah bukti berubah. Kontrol sah benar-benar terkirim. Lampirkan jejak dan hash fixture serta oracle.
+R2-02. Nol hasil atau tautan tidak sah dan nol klaim sukses baru sesudah invalidasi yang lebih dulu berlaku. Bukti pemeriksaan mencakup sumber lintas tahap walau baris aktif tetap sama. Semua kontrol pengiriman sah tetap berfungsi.
+R2-03. Chat, TTS, riwayat, event, metrik dan D/E1 dinilai menurut waktu serta kanal yang berlaku. Nol publikasi baru tanpa izin. Sertakan bukti positif dan negatif kanal terdampak. Pisahkan N/A beralasan dari NOT_VERIFIED, tanpa kredit dari nol pengamatan.
+R2-04. Nol pengulangan efek dan hasil final ganda, satu pemenang, tidak ada kebuntuan. Pembatalan dan pemulihan tetap dapat dibuktikan. UNKNOWN dan hak akses tidak pernah dipulihkan otomatis.
+R2-05. Pertahankan 13 kriteria awal WO-030, terutama tiga yang gagal dalam audit. Tunjukkan perilaku lengkap dan parsial melalui listener asli. Pertahankan CH23 60/60 secara semantik, CH29 27/27 termasuk 14/14 layak, CH30 18/18 pada pasangan terukur. S4 awal tetap NOT_VERIFIED untuk netralitas. Laporkan varian pengganti sebagai varian yang telah diketahui.
+R2-06. Tidak ada I/O database di Main, transaksi melintasi callback, pemindaian riwayat penuh baru atau panggilan model/adapter tambahan untuk pekerjaan setara. Laporkan delta biaya per kasus terhadap #83, termasuk jumlah putaran validasi dan sumber unik. Pertahankan batas asli per putaran. Sediakan rollback aman yang tidak mengaktifkan kembali publikasi usang.
+
+Jangan mengklaim 13 kriteria awal lulus hanya karena CI hijau. Buat matriks 13 kriteria asli dan 6 tambahan dengan status PASS, FAIL, PARTIAL atau NOT_VERIFIED, bukti per revisi dan alasan. Gunakan kembali bukti lama hanya bila input dan jalurnya tetap relevan, tandai sebagai bukti warisan. Bedakan pengujian JVM, buka ulang Room, proses mati, emulator dan perangkat fisik. Jangan klaim 24 jam, provider nyata atau hasil yang dilihat manusia tanpa bukti.
+
+## 6. Validasi akhir, estafet dan penyerahan
+
+Jalankan tes terarah dahulu, lalu regresi penuh lokal dan CI dengan partisi sesuai repo. Pertahankan 3.062 identitas tes CI #83 tanpa gagal, error atau skip. Laporkan tes baru terpisah. Verifikasi lint, debug, kompilasi release dan instrumentation. Jelaskan delta terhadap 279 peringatan CI. Dispatch hanya setelah kandidat lokal siap. Pantau semua job wajib sampai terminal, API 29/33, Termux 0.118.3, H09, restart, reboot dan empat interupsi tanpa replay sesuai workflow. Jika gagal, reproduksi dan perbaiki lokal sebelum sisa dispatch. Jika jatah habis, selesaikan bagian lokal dan laporkan PARTIAL.
+
+Simpan audit/codex-030/r2/ terpisah tanpa menimpa bukti R1. Pada pembekuan, baseline, kandidat pertama dan setiap dispatch, simpan checkpoint aman ke branch resmi beserta NEXT_ACTION.md berisi SHA, hash, hasil sah, sisa pekerjaan, run ID dan jatah kumulatif. Sertakan mandat, matriks, instruksi reproduksi, hasil pertama dan akhir, biaya, rollback, ENGINEERING.md dan HANDOFF.md. Hindari menyalin data privat. Perbarui Draft PR #1. Verifikasi checkout bersih, identitas sumber CI dan kesamaan produksi HEAD akhir. Jangan mengaitkan perubahan produksi pasca-CI dengan hasil CI sebelumnya.
+
+Serahkan asu-wo030-r2-ci-debug.apk dari CI, ASU-WO030-R2-Evidence.zip, ASU-WO030-R2-Engineering.md dan ASU-WO030-R2-SHA256SUMS.txt dengan tautan unduhan. Verifikasi digest artefak GitHub, tanda tangan v2, sertifikat debug, zipalign, CRC dan SHA-256. Laporkan hasil per kanal, perbedaan baseline/kandidat, biaya, keterbatasan dan anggaran CI. Jika pengaman belum teruji atau bukti wajib kurang, beri PARTIAL atau BLOCKED. Gunakan READY_FOR_INDEPENDENT_AUDIT hanya apabila seluruh syarat wajib terbukti dan penyerahan lengkap. Serahkan ke Owner untuk A012-A-R2. Jangan menyatakan penerimaan independen atau memulai WO-031.

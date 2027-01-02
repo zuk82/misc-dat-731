@@ -22,7 +22,7 @@
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Kembali"
+            android:contentDescription="@string/asu_back"
             android:src="@drawable/ic_scan"
             android:rotation="180"
             app:tint="@color/asu_text_main" />
@@ -60,7 +60,7 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Bersihkan Arsip"
+            android:contentDescription="@string/asu_clear_archive"
             android:src="@android:drawable/ic_menu_delete"
             app:tint="@color/asu_status_error" />
     </RelativeLayout>
@@ -86,7 +86,7 @@
             <ImageView
                 android:layout_width="20dp"
                 android:layout_height="20dp"
-                android:contentDescription="Cari"
+                android:contentDescription="@string/asu_search"
                 android:src="@drawable/ic_scan"
                 app:tint="@color/asu_text_muted" />
 
@@ -297,7 +297,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:alpha="0.6"
-                android:contentDescription="Waveform"
+                android:contentDescription="@string/asu_waveform"
                 android:src="@drawable/ic_waveform"
                 app:tint="@color/asu_accent_mint" />
 

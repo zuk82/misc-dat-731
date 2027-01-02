@@ -9,7 +9,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
+import android.view.MotionEvent
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import android.widget.Toast
@@ -83,6 +85,51 @@ class MainActivity : AppCompatActivity() {
     var pendingApprovalPkg: String? = null
 
     private lateinit var viewPager: ViewPager2
+    private var homeDrag: HomeDrag? = null
+
+    // A nested scroll child can keep the events, or the pager can snap back when
+    // few MOVE samples reach it. Commit only a deliberate full horizontal drag
+    // originating on an idle Home page. Never translate a tap into navigation.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (!::viewPager.isInitialized) return super.dispatchTouchEvent(event)
+        val pager = viewPager
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            homeDrag = if (pager.currentItem == 1 && pager.isUserInputEnabled &&
+                pager.scrollState == ViewPager2.SCROLL_STATE_IDLE && pager.width > 0) {
+                val rect = android.graphics.Rect()
+                if (pager.getGlobalVisibleRect(rect) && rect.contains(event.x.toInt(), event.y.toInt()))
+                    HomeDrag(event.x, event.y, pager.width, event.downTime)
+                else null
+            } else null
+        }
+        val drag = homeDrag
+        if (drag != null) {
+            if (event.pointerCount != 1 || event.actionMasked == MotionEvent.ACTION_CANCEL ||
+                pager.currentItem != 1 || !pager.isUserInputEnabled || pager.width != drag.width ||
+                !drag.accepts(event.y, event.eventTime)) homeDrag = null
+            if (event.actionMasked == MotionEvent.ACTION_UP) {
+                val destination = homeDrag?.destination(event.x, pager.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+                homeDrag = null
+                if (destination != null) {
+                    // Cancel the original touch target before it can also perform a click.
+                    val cancel = MotionEvent.obtain(event)
+                    try {
+                        cancel.action = MotionEvent.ACTION_CANCEL
+                        super.dispatchTouchEvent(cancel)
+                    } finally { cancel.recycle() }
+                    pager.setCurrentItem(destination, true)
+                    return true
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onPause() {
+        homeDrag = null
+        super.onPause()
+    }
+
 
     private val chatFragment = ChatFragment()
     private val homeFragment = HomeFragment()
@@ -136,6 +183,9 @@ class MainActivity : AppCompatActivity() {
             val activeColor = ContextCompat.getColor(this, R.color.asu_nav_active_text)
             val inactiveColor = ContextCompat.getColor(this, R.color.asu_nav_inactive_text)
 
+            navTabActivity.isSelected = position == 0
+            navTabHome.isSelected = position == 1
+            navTabChat.isSelected = position == 2
             navTabActivity.background = if (position == 0) activeBg else inactiveBg
             navTabActivity.setTextColor(if (position == 0) activeColor else inactiveColor)
 
@@ -172,17 +222,18 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Set default page to Page 1 (Beranda / Home)
-        viewPager.setCurrentItem(1, false)
-        updateTabs(1)
-        viewPager.post {
-            viewPager.setCurrentItem(1, false)
-            updateTabs(1)
-        }
+        val initialPage = savedInstanceState?.getInt("activePage", 1)?.coerceIn(0, 2) ?: 1
+        viewPager.setCurrentItem(initialPage, false)
+        updateTabs(initialPage)
 
         scanScope.launch(Dispatchers.IO) {
             com.example.asu.data.TermuxJobManager.reconcileDanglingJobs(applicationContext)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("activePage", viewPager.currentItem)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {

@@ -1,0 +1,92 @@
+Version: 20261207.648
+Image: ubuntu-26.04
+Version: 20261214.36.1
+edcd4fc777dcc82acc9f52b2c991f918925e2f29
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 4m
+> Task :testboard:assembleDebug
+> Task :secondboard:assembleDebug
+> Task :thirdboard:assembleDebug
+> Task :app:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+BUILD SUCCESSFUL in 2m 49s
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+OK (1 test)
+OK (1 test)
+PASS T40 upgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+PASS T40 reupgrade 19 tasks and 19 shell journals
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+PASS persisted light setting
+OK (1 test)
+OK (1 test)
+PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch
+PASS upgrade
+PASS navigation
+OK (1 test)
+OK (1 test)
+PASS lease
+OK (1 test)
+OK (1 test)
+PASS legacy
+OK (1 test)
+OK (1 test)
+OK (1 test)
+OK (1 test)
+OK (1 test)
+OK (1 test)
+PASS E1 hidden across restart without RUN_COMMAND, exact identities verified after regrant
+OK (1 test)
+OK (1 test)
+PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot
+PASS workflow
+OK (1 test)
+OK (1 test)
+PASS cold26
+OK (1 test)
+OK (1 test)
+PASS stopped26
+OK (1 test)
+OK (1 test)
+PASS yesterday
+OK (1 test)
+OK (1 test)
+PASS terminal-r1
+OK (1 test)
+OK (1 test)
+PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay
+PASS appdeath
+OK (1 test)
+OK (1 test)
+PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay
+PASS late
+OK (1 test)
+OK (1 test)
+PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay
+PASS revoke
+OK (1 test)
+OK (1 test)
+PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay
+PASS provider
+OK (1 test)
+OK (1 test)
+PASS revoked
+PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job
+PASS provider
+SHA256 digest of uploaded artifact zip is 3652f544172a003394cd220de7a734ac1371fbb50061352bf890fa15017d1325
+Finalizing artifact upload
+Artifact device-proof-29.zip successfully finalized. Artifact ID 18292810986
+Artifact device-proof-29 has been successfully uploaded! Final size is 1090187 bytes. Artifact ID is 18292810986
+artifact_id 18292810986

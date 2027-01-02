@@ -1,0 +1,11 @@
+id	component	split	expected	baseline	first	candidate
+17	none	development	none	0	1	1
+18	none	held-out	none	1	1	1
+19	none	development	none	1	1	1
+20	none	held-out	none	1	1	1
+23	both	development	both	1	1	1
+24	both	held-out	both	1	1	1
+27	history	development	history	0	1	1
+28	history	held-out	history	0	1	1
+29	history	development	history	0	1	1
+30	history	held-out	history	0	1	1

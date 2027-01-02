@@ -1,0 +1,10 @@
+05e8ce1355237be3b2a29d136def5455b7180d2b51448174ec741a70b41dc2b9  ../aSu-WO025-H09-R1-debug.apk
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate DN: CN=Android Debug, O=Android, C=US
+Signer #1 certificate SHA-256 digest: 97e8fccf28f68d990e58c2144d76172390c509b68b5da06569f60dd9b979b8bd
+package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'29'
+targetSdkVersion:'33'
+zipalign PASS
+No errors detected in compressed data of ../aSu-WO025-H09-R1-debug.apk.

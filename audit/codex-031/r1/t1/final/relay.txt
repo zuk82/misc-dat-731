@@ -1,0 +1,43 @@
+3 preview 16bb45c44576aef3a2b8983ce49400f452a10a01 32 32 failed []
+3 bounds 16bb45c44576aef3a2b8983ce49400f452a10a01 12 12 failed []
+3 fallback 16bb45c44576aef3a2b8983ce49400f452a10a01 5 19 failed ['guard-0', 'guard-1', 'guard-2', 'guard-3', 'guard-4', 'guard-5', 'guard-6', 'guard-7', 'trailing-0', 'trailing-1', 'trailing-2', 'trailing-3', 'trailing-4', 'reverse']
+guard+trailing {'model': 6, 'web': 6, 'adapter': 1, 'effect': 0}
+3 edges cf90b9dfdbe966599b497ffa8fa34b5ee8c13d03 3 8 failed ['click-activity-operand', 'click-activity-tail', 'click-fragment-operand', 'click-fragment-tail', 'newline']
+3 official 756 outputs, histories, calls equal to v2
+3 equivalent 126 outputs, histories, calls equal to v2
+3 nestedCommit2 both schedules 101
+4 preview 8b72ed76ea240097a51c537e1afcf6f94040f910 32 32 failed []
+4 bounds 8b72ed76ea240097a51c537e1afcf6f94040f910 12 12 failed []
+4 fallback 8b72ed76ea240097a51c537e1afcf6f94040f910 18 19 failed ['reverse']
+guard+trailing {'model': 0, 'web': 0, 'adapter': 0, 'effect': 0}
+4 edges 8b72ed76ea240097a51c537e1afcf6f94040f910 8 8 failed []
+4 official 756 outputs, histories, calls equal to v2
+4 equivalent 126 outputs, histories, calls equal to v2
+4 nestedCommit2 both schedules 101
+partialRace 0 retry_us 24502 CAS 0+1, 101
+partialRace 1 retry_us 16804 CAS 0+1, 101
+target/target 56 max rounds 2 SQL Main 0 effects 0
+partialRollback1 101 ['kenari', 'nilam']
+partialRollback2 101 ['kenari', 'nilam']
+nestedCommit2 101 ['kenari']
+longWriter 000 ['kenari']
+unknown 000 []
+partialRace 101 ['kenari', 'nilam']
+off/rollback 56 max rounds 2 SQL Main 0 effects 0
+partialRollback1 101 ['kenari', 'nilam']
+partialRollback2 101 ['kenari', 'nilam']
+nestedCommit2 101 ['kenari']
+longWriter 000 ['kenari']
+unknown 000 []
+partialRace 101 ['kenari', 'nilam']
+v2 dev-harga {'model': 1, 'web': 1, 'adapter': 1, 'effect': 0} 2
+v4 dev-harga {'model': 0, 'web': 0, 'adapter': 0, 'effect': 0} 0
+net 9 8dcb2c93b056ce23f9fb6c418802a793aa93ec49
+rights 22 8dcb2c93b056ce23f9fb6c418802a793aa93ec49
+click 8 8dcb2c93b056ce23f9fb6c418802a793aa93ec49
+stress 14 8dcb2c93b056ce23f9fb6c418802a793aa93ec49
+extra 6 9e6c850fbea4cf5b8775dc4ddedc3670de543c38
+bytes 9 ed39d692969cfec9eca4788fe6172ff2b2f4a597
+p4 2 8dcb2c93b056ce23f9fb6c418802a793aa93ec49
+open bank 31, changed only dev-harga
+transport {'providers': 10, 'request': 1720, 'response': 336, 'partial': 1, 'http': 6, 'url': 286, 'html': 128}

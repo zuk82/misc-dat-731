@@ -35,7 +35,8 @@ data class UiElementSnapshot(
     val checked: Boolean = false,
     val selected: Boolean = false,
     // Local only. Never include source strings or evidence metadata in model output.
-    val contentComplete: Boolean = true
+    val contentComplete: Boolean = true,
+    val progressPercent: Int? = null
 ) {
     val centerX: Int get() = (left + right) / 2
     val centerY: Int get() = (top + bottom) / 2
@@ -52,6 +53,7 @@ internal fun resolveUiElementRole(className: String, editable: Boolean = false):
         simple.contains("radiobutton") -> "RADIO_BUTTON"
         simple.contains("switch") -> "SWITCH"
         simple.contains("button") -> "BUTTON"
+        simple == "progressbar" -> "PROGRESS"
         simple.contains("seekbar") -> "SEEK_BAR"
         simple.contains("spinner") -> "SPINNER"
         simple.contains("recyclerview") || simple.contains("listview") -> "LIST"
@@ -63,6 +65,9 @@ internal fun resolveUiElementRole(className: String, editable: Boolean = false):
 }
 
 /** Escape one value for the compact JSON observation contract. */
+private val taggedPackage = Regex("""^\[([^]]+)]\s*""")
+private val taggedText = Regex("""^\[([^]]+)]\s*(.*)$""")
+
 private fun jsonQuoted(value: String): String = buildString {
     append('"')
     value.forEach { character ->
@@ -107,7 +112,7 @@ data class ScreenDigest(
             .take(maxElements.coerceIn(0, 160))
             .toList()
         val otherPackagesJson = lines.mapNotNull { line ->
-            Regex("""^\[([^]]+)]\s*""").find(line.trim())?.groupValues?.get(1)
+            taggedPackage.find(line.trim())?.groupValues?.get(1)
         }.filter { it.isNotBlank() && !it.equals(packageName, ignoreCase = true) }
             .distinct()
             .take(12)
@@ -139,6 +144,7 @@ data class ScreenDigest(
             append(",\"longClickable\":").append(element.longClickable)
             append(",\"checkable\":").append(element.checkable)
             append(",\"checked\":").append(element.checked)
+            if (element.role == "PROGRESS" && !element.editable) element.progressPercent?.takeIf { it in 0..100 }?.let { append(",\"progressPercent\":").append(it) }
             append(",\"selected\":").append(element.selected)
             append("}}")
         }
@@ -162,14 +168,24 @@ data class ScreenDigest(
     }
 
     fun render(maxChars: Int = 8_000): String {
-        val safeLimit = maxChars.coerceAtLeast(512)
+        // Keep the raw multi-window snapshot local for ScreenGuard. A model should
+        // never receive background labels or the contents of an active editor.
+        val active = lines.asSequence().map { it.trimStart() }.filter {
+            !it.startsWith("[") || it.startsWith("[$packageName]")
+        }.take(48).toList()
+        if (packageName.isBlank() || ScreenGuard.assess(this).blocked ||
+            elements.any { it.visible && it.packageName == packageName && it.editable }) {
+            return "Isi layar dibatasi. Periksa layar secara langsung. Tidak ada gambar yang diambil."
+        }
+        val safeLimit = maxChars.coerceIn(512, 8000)
         val mapJson = structuredJson(maxChars = (safeLimit * 2 / 3).coerceAtLeast(512))
-        val header = "Aplikasi di depan: " + packageName.ifBlank { "(tidak diketahui)" } + "\n" +
+        val progress = ProgressVision.structured(this)?.let { "Indikator $it%. Hasil akhir perlu diverifikasi.\n" }.orEmpty()
+        val header = progress + ProgressVision.structureHints(this) + "Aplikasi di depan: " + packageName.ifBlank { "(tidak diketahui)" } + "\n" +
             "PETA_UI_JSON (hanya elemen package foreground yang boleh menjadi target aksi):\n" +
             mapJson + "\nTeks terlihat: "
         val remaining = (safeLimit - header.length).coerceAtLeast(0)
         return Redactor.redactLarge(
-            header + lines.take(48).joinToString(" | ").take(remaining)
+            header + active.joinToString(" | ").take(remaining)
         ).take(safeLimit)
     }
 }
@@ -200,7 +216,7 @@ object ScreenGuard {
         if (digest == null) return Verdict(false)
         val pkg = digest.packageName.lowercase(Locale.ROOT)
         val taggedLines = digest.lines.mapNotNull { line ->
-            val match = Regex("""^\[([^]]+)]\s*(.*)$""").matchEntire(line.trim()) ?: return@mapNotNull null
+            val match = taggedText.matchEntire(line.trim()) ?: return@mapNotNull null
             match.groupValues[1].lowercase(Locale.ROOT) to match.groupValues[2]
         }
         val visiblePackages = taggedLines.map { it.first }.toSet() + pkg
@@ -239,7 +255,7 @@ object ScreenGuard {
         // Snapshot dapat memuat beberapa window sekaligus. Label dari app di belakang
         // overlay tidak boleh menjadi bukti target ada pada window aktif.
         return digest.lines.any { line ->
-            val match = Regex("""^\[([^]]+)]\s*""").find(line.trim()) ?: return@any false
+            val match = taggedPackage.find(line.trim()) ?: return@any false
             if (!match.groupValues[1].equals(activePackage, ignoreCase = true)) return@any false
             val visible = line.trim().substring(match.range.last + 1)
                 .lowercase(Locale.ROOT).replace(Regex("""\s+"""), " ").trim()
@@ -259,7 +275,7 @@ object SystemUiQuickSettingsPolicy {
     fun isExpandedQuickSettings(digest: ScreenDigest?): Boolean {
         if (digest == null || !digest.packageName.equals(SYSTEM_UI_PACKAGE, ignoreCase = true)) return false
         val visibleText = digest.lines.joinToString(" ") { line ->
-            val tagged = Regex("""^\[([^]]+)]\s*(.*)$""").matchEntire(line.trim())
+            val tagged = taggedText.matchEntire(line.trim())
             if (tagged != null && tagged.groupValues[1].equals(SYSTEM_UI_PACKAGE, ignoreCase = true)) {
                 tagged.groupValues[2]
             } else line

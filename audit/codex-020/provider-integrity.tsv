@@ -1,0 +1,8 @@
+boundary	cases	evidence	limit
+provider selection and payload	33–44	CH20.tsv; 9/12 to 12/12	no network in decision harness
+information	45–46	2/2 accepted before and after	2 valid replies only
+unsupported action	47–50	4/4 rejected before and after	no UI parity inference
+quote boundary	privacyBoundary	outer ban, incomplete quote, document restriction, explicit provider	no original X4/Z0 text
+transport	Consent19Test, Turn18Test	session, stream, request boundary and fallback regression	synthetic fixtures only
+real cloud, all surfaces	0	NOT_EXECUTED	no paid provider or physical device
+Transport20	12 synthetic streams	transport.tsv, 12 calls total, no forbidden fallback, no history marker, 4 valid deliveries, 2 unsupported claims held	router only, excluded from CI suite totals

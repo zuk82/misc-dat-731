@@ -1,0 +1,6 @@
+Diagnostic at 059431a on production abecafb. No completed method. Stopped after stack inspection.
+at com.example.asu.chat.WriterFence30Test.exercise(WriterFence30Test.kt:22)
+at com.example.asu.chat.WriterFence30Test.twoHelpersOneThread(WriterFence30Test.kt:35)
+at android.database.sqlite.SQLiteConnectionPool.$$robo$$android_database_sqlite_SQLiteConnectionPool$waitForConnection(SQLiteConnectionPool.java:764)
+at android.database.sqlite.SQLiteSession.$$robo$$android_database_sqlite_SQLiteSession$beginTransactionUnchecked(SQLiteSession.java:312)
+at com.example.asu.chat.WriterFence30Test$twoHelpersOneThread$1.invokeSuspend(WriterFence30Test.kt:51)

@@ -1,0 +1,25 @@
+R1 planner=SUCCEEDED sends=1 effects=1 probes=4
+R1 reopened=SUCCEEDED claims=1 messages=1
+R1 negative target status=RESULT_UNKNOWN claims=0
+R1 negative process status=RESULT_UNKNOWN claims=0
+R1 negative failed status=RESULT_UNKNOWN claims=0
+R1 negative revision status=RESULT_UNKNOWN claims=0
+R1 negative expired status=RESULT_UNKNOWN claims=0
+R1 negative revoked status=RESULT_UNKNOWN claims=0
+R1 negative session status=RESULT_UNKNOWN claims=0
+R1 reused legacy bound=false
+R1 append rows=0 state=null
+R1 append adapter=REJECTED bridge=false
+H09 receipt running READY
+H09 receipt waiting READY
+H09 receipt changed RESULT_UNKNOWN
+H09 receipt stale RESULT_UNKNOWN
+H09 receipt rotated RESULT_UNKNOWN
+H09 storage before_submit rows=0 intents=0
+H09 rejected intents=0 checked_retry attempt=2 intents=1
+H09 simultaneous pairs=8 intents=8 replay=0 leases_released=8
+H09 storage after_result callback=RESULT_UNKNOWN reconciled=RESULT_UNKNOWN replay=0 lease_released=1
+R1 order=stop status=CANCELLED callbacks=1 replay=0 lease_free=true
+R1 order=result status=SUCCEEDED callbacks=1 replay=0 lease_free=true
+R1 order=race status=SUCCEEDED callbacks=1 replay=0 lease_free=true
+OK (6 tests)

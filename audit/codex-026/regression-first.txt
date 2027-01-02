@@ -1,0 +1,6 @@
+Source 1eb4f8e, local remaining partition. Challenge24Test.contracts failed.
+H15 expected P,B     observed P,B      PASS
+H16 expected P,B,B,V6 observed B,B,V6   FAIL
+H17 expected P,B     observed B        FAIL
+H18 expected P,B,T12 observed B,T12    FAIL
+P = PROPERTY, B = BROADCAST. Correct outputs, excessive cross-Chat reuse on untouched memory defaults.

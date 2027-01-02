@@ -1,0 +1,20 @@
+BATTERY+WORK+PLAN	60	Periksa baterai, lihat pekerjaan yang belum selesai, lalu susun prioritas untuk satu jam ke depan.
+BATTERY+WORK+PLAN	45	Tugas tertunda apa saja, cek baterai juga dan prioritaskan untuk 45 menit.
+BATTERY+PLAN	30	Saya punya setengah jam, tolong cek baterainya dan urutkan prioritas.
+WORK+PLAN	90	Lihat kerjaan yang belum beres kemudian atur agenda 90 menit.
+BATTERY+SHELL	-	Berapa sisa baterai dan bagaimana hasil job Termux tadi?
+SHELL	-	Periksa hasil pekerjaan Termux terakhir dan jelaskan apa yang benar-benar berhasil.
+WORK	-	Tampilkan tugas yang masih aktif dong.
+WORK	-	Rangkum pekerjaan yang terhenti.
+BATTERY+WORK	-	Tolong lihat baterai sekalian periksa tugas tertunda.
+BATTERY+PLAN	60	Cek baterai HP saya, lalu susun agenda sejam.
+BATTERY+WORK+PLAN	120	Dalam dua jam ke depan apa prioritas saya, bagaimana baterai dan pekerjaan yang tersisa?
+SHELL	-	Tolong cek status pekerjaan Termux terakhir.
+BATTERY	-	Berapa sisa baterai saya sekarang?
+NONE	-	Jangan cek baterai lalu susun agenda.
+NONE	-	Periksa tugas tertunda dan kirim daftar ke Rani.
+NONE	-	Pekerjaan yang mana?
+NONE	-	Periksa baterai dan urutkan prioritas satu jam atau dua jam.
+NONE	-	Batalkan tugas aktif dan hapus hasil Termux tadi.
+NONE	-	Cek hasil Termux tadi lalu ulangi perintahnya.
+NONE	-	Pilih sendiri lalu bayar.

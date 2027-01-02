@@ -1,0 +1,30 @@
+GUARD30|sourceReadBudget|obligations=3|retiredReceipts=2|distinctSources=1|sourceSELECT=1
+GUARD30|commit=valid|mutatedAtEvent=true|newClaims=0|hits=2
+GUARD30|summary=empty|provider=1|hits=2|delivery=1|history=1
+GUARD30|changedBeforeDispatch|hits=1|dependent=0|claims=0
+GUARD30|CAS|sameSnapshot=2|success=1|metrics=0|hits=2|readable=true
+GUARD30|summary=change|provider=1|hits=2|delivery=0|history=0
+GUARD30|summary=revoke|provider=1|hits=2|delivery=0|history=0
+SLOTS30|empty|required=[]|received=[]|matched=invalid
+SLOTS30|duplicate id|required=[A, A]|received=[op1]|matched=invalid
+SLOTS30|duplicate observation|required=[A, B]|received=[op1, op1]|matched=invalid
+SLOTS30|operation reused|required=[A, B]|received=[op1, op1]|matched=invalid
+SLOTS30|wrong target|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|unauthorized option|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|second option|required=[A, B]|received=[op1, other, op2]|matched=invalid
+SLOTS30|owner|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|prerequisite|required=[A, B]|received=[op2]|matched=invalid
+SLOTS30|order|required=[A, B]|received=[op1, op2]|matched=invalid
+SLOTS30|optional only|required=[A, B]|received=[op3]|matched=[]
+SLOTS30|partial|required=[A, B]|received=[op1, op3]|matched=[A]
+SLOTS30|complete|required=[A, B]|received=[op2, op1, op3]|matched=[A, B]
+CODEC30|self|index=0|VERIFIED, PLANNED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=1|VERIFIED, PLANNED|reserved=true|closed=false|wire=equal
+CODEC30|self|index=2|VERIFIED, VERIFIED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=3|VERIFIED, VERIFIED|reserved=false|closed=true|wire=equal
+CODEC30|cross|index=0|VERIFIED, PLANNED|reserved=false|closed=false|wire=equal
+CODEC30|cross|index=1|VERIFIED, PLANNED|reserved=true|closed=false|wire=equal
+CODEC30|cross|index=2|VERIFIED, VERIFIED|reserved=false|closed=false|wire=equal
+CODEC30|cross|index=3|VERIFIED, VERIFIED|reserved=false|closed=true|wire=equal
+CODEC30|reopen=ok|reservedRetained=true|dispatch=5|replay=0
+GUARD30|stopBeforeClaim|technical=0|hits=0|claims=0|steps=PLANNED

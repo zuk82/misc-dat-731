@@ -1,0 +1,15 @@
+case	gate_us	user	chat	model	adapter	web	cancel	result
+main-marker	15096	1	1	0	0	0	False	ok
+main-revision	15079	1	1	0	0	0	False	ok
+main-preference	15268	1	1	0	0	0	False	ok
+main-sql	15039	1	2	1	1	1	False	ok
+main-writer	26344	1	0	0	0	0	False	ok
+main-during	15198	1	0	0	0	0	True	ok
+main-queued	NA	0	0	0	0	0	True	ok
+worker-marker	15099	1	1	0	0	0	False	ok
+worker-revision	15379	1	1	0	0	0	False	ok
+worker-preference	15116	1	1	0	0	0	False	ok
+worker-sql	15099	1	2	1	1	1	False	ok
+worker-writer	22185	1	0	0	0	0	False	ok
+worker-during	15188	1	0	0	0	0	True	ok
+worker-queued	NA	0	0	0	0	0	True	ok

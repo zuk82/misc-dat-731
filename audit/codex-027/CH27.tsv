@@ -1,0 +1,8 @@
+id	input	plan	state	draft	timer
+A	Hitung 13 kali 3 dan cek daya lalu catat hasil hitung tadi lalu pasang timer 7 menit	CALC,POWER,NOTE,START	VVVV	39	7
+B	Cek baterai dan hitung 8 tambah 7 lalu catat persentase baterai tadi lalu pasang timer 4 menit	POWER,CALC,NOTE,START	VVVV	62%	4
+C	Hitung 11 tambah 8 lalu catat “hasil hitung tadi” lalu pasang timer 6 menit	CALC,NOTE,START	VVV	hasil hitung tadi	6
+D	Hitung 7 kali 6 dan hitung 8 kali 3 lalu catat hasil perhitungan tadi lalu pasang timer 3 menit dan hitung 9 kali 5	CALC,CALC,NOTE,START,CALC	VVHHV	-	0
+E	Cek daya lalu catat hasil perkalian lalu pasang timer 5 menit	POWER,NOTE,START	VHH	-	0
+F	Hitung 9 bagi 0 dan cek daya lalu catat hasil hitungan lalu pasang timer 2 menit dan hitung 9 kali 5	CALC,POWER,NOTE,START,CALC	HVHHV	-	0
+G	Hitung 8 kali 3 lalu catat hasilnya lalu pasang timer 3 menit	CALC,NOTE,START	VVV	24	3

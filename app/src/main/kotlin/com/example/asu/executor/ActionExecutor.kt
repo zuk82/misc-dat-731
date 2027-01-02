@@ -1,11 +1,12 @@
 package com.example.asu.executor
 
+import com.example.asu.core.FailureSignal
 import android.content.Context
 import com.example.asu.policy.OpenClaim
 import com.example.asu.policy.ActionApprovalRequest
 import com.example.asu.policy.TaskGrantStore
 import android.content.Intent
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.accessibility.ASuAccessibilityService
 import com.example.asu.accessibility.MediaSessionPlaybackProbe
 import com.example.asu.core.AsuMode
@@ -123,6 +124,8 @@ class ActionExecutor(
         target: String,
         consumeMonitorWebPage: Boolean = false
     ): ActionResult? {
+        if (!com.example.asu.ExecutionControl.allowed(context))
+            return ActionResult(ActionStatus.REJECTED, "Pengiriman ditahan. Periksa Aktivitas.", action, target)
         if (oneShotExecution.get() == true) {
             return if (ModeGate.isScreenInteractive(context)) null else ActionResult(
                 ActionStatus.REJECTED,
@@ -220,6 +223,7 @@ class ActionExecutor(
 
     /** Alat observeScreen untuk AI: hanya membaca dan mengikuti ModeGate. */
     fun executeObserveScreen(context: Context, expectedPackage: String? = null): ActionResult {
+        val admission = com.example.asu.ExecutionControl.ticket(context)
         modeGateResult(context, ToolRegistry.OBSERVE_SCREEN, "")?.let { return it }
         val digest = observeScreen()
             ?: return ActionResult(ActionStatus.FAILED, "Layar tidak dapat dibaca (layanan aksesibilitas tidak aktif atau layar kosong).", action = ToolRegistry.OBSERVE_SCREEN, target = "")
@@ -236,6 +240,8 @@ class ActionExecutor(
             Log.w(TAG, "MUSIC_SESSION_CHECK_FAILED", error)
             MusicPlaybackEvidence.PlaybackState.Unavailable
         }
+        if (!com.example.asu.ExecutionControl.valid(context, admission))
+            return ActionResult(ActionStatus.REJECTED, "Sesi observasi berubah.", ToolRegistry.OBSERVE_SCREEN)
         val observation = digest.render() +
             "\n" + MusicPlaybackEvidence.renderEvidence(playbackState)
         return ActionResult(
@@ -288,6 +294,8 @@ class ActionExecutor(
         deferOpen: Boolean = false,
         onDecision: (Policy.Decision) -> Unit = {}
     ): ActionResult? {
+        if (!com.example.asu.ExecutionControl.allowed(context))
+            return ActionResult(ActionStatus.REJECTED, "Pengiriman ditahan. Periksa Aktivitas.", action, target)
         if (packageName == null || !Policy.isValidPackageName(packageName)) {
             val safePkg = Redactor.redact(packageName ?: "(kosong)")
             return ActionResult(
@@ -547,6 +555,7 @@ class ActionExecutor(
                 modeGateDecision = ModeGateDecision.SCREEN_REQUIRED
             )
         }
+        val ticket = com.example.asu.ExecutionControl.ticket(context)
         val consumed = try { OneShotGrantStore(context).consume(grantId, action, target, details) }
             catch (_: Exception) { false }
         if (!consumed) {
@@ -560,7 +569,9 @@ class ActionExecutor(
         }
         oneShotExecution.set(true)
         return try {
-            executeAction(action, target, context, details, onAsyncResult = onAsyncResult)
+            com.example.asu.ExecutionControl.bound(ticket) {
+                executeAction(action, target, context, details, onAsyncResult = onAsyncResult)
+            }
         } finally {
             oneShotExecution.remove()
         }
@@ -602,6 +613,7 @@ class ActionExecutor(
         risk: String = text, active: () -> Boolean
     ): ActionResult {
         val action = ToolRegistry.OPEN_APP
+        val admission = com.example.asu.ExecutionControl.ticket(context)
         fun refused() = ActionResult(ActionStatus.REJECTED, "Ditolak. Izin atau tujuan berubah.", action, target)
         if (target.isBlank()) return ActionResult(ActionStatus.FAILED, "Nama aplikasi tidak boleh kosong.", action, target)
         modeGateResult(context, action, target)?.let { return it }
@@ -613,7 +625,7 @@ class ActionExecutor(
             val service = serviceProvider()
             val mode = modeProvider(context)
             val live = {
-                active() && !Thread.currentThread().isInterrupted && serviceProvider() === service &&
+                com.example.asu.ExecutionControl.valid(context, admission) && active() && !Thread.currentThread().isInterrupted && serviceProvider() === service &&
                     modeProvider(context) == mode && modeGateResult(context, action, target) == null
             }
             val direct = pinned ?: target.takeIf { legacy && Policy.isValidPackageName(it) }
@@ -639,15 +651,18 @@ class ActionExecutor(
                 active() && !Thread.currentThread().isInterrupted &&
                     modeProvider(context) == mode && modeGateResult(context, action, target) == null &&
                     (OpenClaim.snapshot() == claimRevision || finalCheck(id)) &&
-                    (approved?.let { ActionApprovalManager.claimStillValid(it, handler) } ?: true)
+                    (approved?.let { ActionApprovalManager.claimStillValid(it, handler) } ?: true) &&
+                    com.example.asu.ExecutionControl.valid(context, admission)
             }
             var claimGranted = false
             val claim: (Handler) -> Boolean = { handler ->
+                LaunchBoundary.reached("acquire")
                 val granted = OpenClaim.acquire(revision, { handler.isCurrentInstallation(context) }) {
                     approved?.let { ActionApprovalManager.claimOpen(it, handler) } ?: true
                 }
                 if (granted) {
                     claimGranted = true
+                    LaunchBoundary.reached("afterClaim")
                     // acquire() advances the revision exactly once on success.
                     // Any later OpenClaim.change() must force a fresh policy read.
                     claimRevision = revision + 1
@@ -686,7 +701,8 @@ class ActionExecutor(
             if (legacy && direct != null && launch.boundHandler == null && resume == null && active()) {
                 verifyPolicy(action, target, direct, context, details, task, step, risk)?.let { return it }
                 if (service == null && task.isNotBlank()) return ActionResult(ActionStatus.FAILED,
-                    "Service aksesibilitas tidak aktif dan aplikasi tujuan belum terlihat.", action, target, direct)
+                    "Service aksesibilitas tidak aktif dan aplikasi tujuan belum terlihat.", action, target, direct,
+                    missingBeforeLaunch = result.missingBeforeLaunch)
             }
             return result
         } catch (_: Exception) {
@@ -757,7 +773,9 @@ class ActionExecutor(
         riskContext: String = "",
         onAsyncResult: ((ActionResult) -> Unit)? = null
     ): ActionResult {
-        modeGateResult(context, action, target)?.let { return it }
+        modeGateResult(context, action, target)?.let {
+            return if (action==ToolRegistry.WEB_SEARCH) it.copy(failureSignal=FailureSignal.EXPORT_DENIED) else it
+        }
         return dispatchAction(action, target, context, details, taskId, stepId, onAsyncResult, riskContext)
     }
 
@@ -827,7 +845,7 @@ class ActionExecutor(
         if (action == ToolRegistry.CLICK_TEXT && !ScreenGuard.containsVisibleTarget(digest, target)) {
             return ActionResult(ActionStatus.FAILED,
                 "Teks \"$target\" tidak ditemukan pada layar aktif setelah observasi. Gunakan hanya label yang benar-benar terlihat.",
-                action = action, target = target, packageName = digest.packageName)
+                action = action, target = target, packageName = digest.packageName, failureSignal = FailureSignal.MISSING_LABEL)
         }
         return null
     }
@@ -858,7 +876,12 @@ class ActionExecutor(
         taskId: String = "",
         stepId: String = "",
         onAsyncResult: ((ActionResult) -> Unit)? = null
-    ): ActionResult = developerWorkspaceExecutor.executeAppend(path, content, context, taskId, stepId, onAsyncResult)
+    ): ActionResult = ActionResult(
+        ActionStatus.REJECTED,
+        "appendFile belum didukung oleh jalur Termux ini. Tidak ada perintah dikirim. " +
+            "Jika hasil sebelumnya belum pasti, periksa berkas dengan izin baca sebelum melanjutkan.",
+        action = ToolRegistry.APPEND_FILE, target = path
+    )
 
     fun executeDeveloperGit(
         workspace: String,
@@ -918,7 +941,7 @@ class ActionExecutor(
 
         if (!acquired) {
             Log.w(TAG, "Aksi dibatalkan: Traversal lock sedang digunakan aksi lain (timeout).")
-            return ActionResult(ActionStatus.FAILED, "Aksi dibatalkan: Antrean eksekusi sibuk (timeout lock).")
+            return ActionResult(ActionStatus.FAILED, "Aksi dibatalkan: Antrean eksekusi sibuk (timeout lock).", failureSignal = FailureSignal.BUSY)
         }
 
         try {

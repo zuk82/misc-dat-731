@@ -3,7 +3,7 @@ package com.example.asu.awareness
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.BatteryManager
+import com.example.asu.awareness.DeviceObservation.Use
 import com.example.asu.prefs.UserPrefs
 
 
@@ -27,18 +27,8 @@ fun androidSources(context: Context): List<Provider> {
         Provider("zone", Topic.ZONE, { true }) {
             Reading(java.time.ZoneId.systemDefault().id, System.currentTimeMillis(), 60_000)
         },
-        battery("battery", Topic.BATTERY) {
-            val level = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = it.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-            if (scale > 0 && level in 0..scale) (100L * level / scale).toString() else null
-        },
-        battery("charging", Topic.CHARGING) {
-            when (it.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
-                BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL -> "true"
-                BatteryManager.BATTERY_STATUS_DISCHARGING, BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "false"
-                else -> null
-            }
-        }
+        battery("battery", Topic.BATTERY) { DeviceFacts.decode(it).forUse(Use.REPORT)?.percent?.toString() },
+        battery("charging", Topic.CHARGING) { DeviceFacts.decode(it).forUse(Use.REPORT)?.charging?.toString() }
     )
 }
 
@@ -49,7 +39,7 @@ internal class DeviceAwareness(
     private val memory: com.example.asu.core.ActiveMemoryContext =
         com.example.asu.memory.ActiveMemoryManager.fromContext(context)
 ) : com.example.asu.core.DeviceAwarenessPort {
-    private val engine = SituationEngine(androidSources(context))
+    private val app = context.applicationContext
     private val prefs = UserPrefs(context.applicationContext)
 
     internal suspend fun conciseBatteryPreferred(): Boolean = try {
@@ -148,19 +138,36 @@ internal class DeviceAwareness(
         }
     }
 
-    override suspend fun batteryReply(): String {
-        val situation = engine.snapshot(
-            setOf(Topic.BATTERY, Topic.CHARGING),
-            setOf("battery", "charging")
-        )
-        val level = situation.known[Topic.BATTERY]?.reading?.value
-            ?: return "Baterai tidak tersedia."
-        if (conciseBatteryPreferred()) return "$level%"
-        val status = when (situation.known[Topic.CHARGING]?.reading?.value) {
-            "true" -> " Sedang mengisi daya."
-            "false" -> " Tidak mengisi daya."
-            else -> ""
+    override suspend fun batteryReply(): String = batteryReply(null, false)
+
+    internal suspend fun batteryReply(concise: Boolean?, suggest: Boolean): String =
+        batteryReport(concise,suggest).text
+
+    data class Report(val sample: DeviceObservation<DeviceFacts.Battery>, val text: String)
+    suspend fun batteryReport(concise: Boolean?, suggest: Boolean): Report {
+        val sample = try {
+            DeviceFacts.broadcast(app)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: RuntimeException) {
+            DeviceObservation<DeviceFacts.Battery>(DeviceObservation.Source.BATTERY_CHANGED,
+                DeviceObservation.Status.FAILED)
         }
-        return "Baterai $level%.$status"
+        val short = concise ?: conciseBatteryPreferred()
+        val battery = sample.forUse(Use.REPORT) ?: return Report(sample,"Baterai tidak tersedia.")
+        val level = battery.percent
+        val status = when (battery.charging) {
+            true -> " Sedang mengisi daya."
+            false -> " Tidak mengisi daya."
+            null -> ""
+        }
+        val report = if (short) "$level%" else "Baterai $level%.$status"
+        val advice = when {
+            !suggest -> ""
+            level < 15 && battery.charging == false -> " Tunda tugas berat sampai ponsel terhubung ke pengisi daya."
+            status.isEmpty() -> " Periksa sambungan daya sebelum memulai tugas panjang."
+            else -> " Untuk tugas panjang, pantau sisa daya selama proses berlangsung."
+        }
+        return Report(sample,report+advice)
     }
 }

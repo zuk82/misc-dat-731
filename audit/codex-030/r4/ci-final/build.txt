@@ -1,0 +1,56 @@
+Version: 20261207.648
+Image: ubuntu-26.04
+Version: 20261214.36.1
+edcd4fc777dcc82acc9f52b2c991f918925e2f29
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 3m 43s
+> Task :app:testDebugUnitTest
+> Task :discovery:testDebugUnitTest
+BUILD SUCCESSFUL in 8m 15s
+CH24 candidate 48 of 48
+app 308 suites 2868 cases
+discovery 14 suites 293 cases
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2868}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+JUNIT identities 3161 7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de
+JUNIT CI85 3102 3a1d7f319322a69bb28832cf67103e60ba0fd1251b5c93d15570775dd819e862 R4 59
+JUNIT CI84 3081 1afe59f19f3bbcba2a27164d713d915cd8bee6ac3995d947e95f4184a46ccb66
+JUNIT CI83 3062 bc9035397c5481c9b701ae95939485ff2e1a0b9994e2d0eacd3c544040af5eaa
+CH23 matched 60 contracts including 12 partial recovery cases
+CH28 internal 27/27, recovery bytes at 8 entries 1682
+CH29 internal 27/27. Recovery and obligations peak bytes 525 1170
+CH30 internal 18/18, paired oracle including held-out cases
+CH30-R2 12/12 conditions, 6 pairs, 7 additional controls
+CH30-R3 8/8 conditions, 4 pairs, 13 additional controls
+SHA256 digest of uploaded artifact zip is dbb16010cf717d85a13151841ae89b16dd6ce8b387d56c0101b100657d612e48
+Finalizing artifact upload
+Artifact test-summary.zip successfully finalized. Artifact ID 18292196629
+Artifact test-summary has been successfully uploaded! Final size is 3953 bytes. Artifact ID is 18292196629
+SHA256 digest of uploaded artifact zip is 18dc421114da0bb0b7d109c8fb5e827c57994aec989a0719a2a70a21e7a90bfb
+Finalizing artifact upload
+Artifact ch24-candidate.zip successfully finalized. Artifact ID 18292052012
+Artifact ch24-candidate has been successfully uploaded! Final size is 1396 bytes. Artifact ID is 18292052012
+> Task :app:assembleDebug
+> Task :discovery:compileReleaseKotlin
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 3m 12s
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: ca8ef88d7cc368138dda3f1989328f276c078f785010f1037ee4c2e3e52c3716
+1a7eaa3f036220f5cbd4e040e623c1ea807a33e12cc383a02fbe00c1c4750536  app/build/outputs/apk/debug/app-debug.apk
+APK bytes 33181088
+0 errors, 279 warnings
+SHA256 digest of uploaded artifact zip is b9bbf1aa5516f4ffa18d6af364b13b27b9c8c92241c25658e257c9cb48a6f102
+Finalizing artifact upload
+Artifact lint-index.zip successfully finalized. Artifact ID 18292550952
+Artifact lint-index has been successfully uploaded! Final size is 2162 bytes. Artifact ID is 18292550952
+SHA256 digest of uploaded artifact zip is 56c34b0935282452ffdc7cca98092c916daf3a57fed84462a1b15095a82cd517
+Finalizing artifact upload
+Artifact misc-dat-731-debug-apk.zip successfully finalized. Artifact ID 18292695701
+Artifact misc-dat-731-debug-apk has been successfully uploaded! Final size is 16783146 bytes. Artifact ID is 18292695701
+artifact_id 18292196629
+artifact_id 18292052012
+artifact_id 18292550952
+artifact_id 18292695701

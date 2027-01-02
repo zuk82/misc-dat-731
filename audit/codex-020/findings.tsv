@@ -1,0 +1,6 @@
+id	observation	disposition
+57	API29 cold start 747ms vs 827ms #56. Eight resumed=false. No foreground/lock/process/widget trace in failed run.	Root cause unresolved. Compare API29 logs below. Bootstrap, focus theft, emulator lifecycle or parser remain hypotheses.
+C5/C6/C9	Private original inputs absent. Replacements lost active timer references and timer+draft. At exact expiry extend revived stale timer.	Partial. Same ticket, live interval, mixed independent local draft preserved on timer conflict. No general cross-session reference or OS alarm.
+X4/Z0	Private inputs absent. Closed translation examples changed provider set in CH20 36–38.	Use only closed single sample in narrow language frame. Keep payload exclusions and outer provider consent.
+power	Explicit conditional continuation had no composed recovery path.	Only live Android level above threshold. Unknown blocks dependent reads. Preserve journal, stop, session and permission checks.
+scope	No private E corpus. Controlled targets already in branch.	Replacement scenarios declared before changes. E8 cannot be verified by original session after rotation.

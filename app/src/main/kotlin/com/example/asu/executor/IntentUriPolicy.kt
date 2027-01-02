@@ -1,6 +1,6 @@
 package com.example.asu.executor
 
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.policy.Redactor
 import java.net.URI
 import java.util.Locale

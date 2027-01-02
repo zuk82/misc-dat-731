@@ -1,0 +1,15 @@
+C1 PASS ['basalt'] ['basalt'] 2 - -
+C2 PASS ['delima', 'langsat'] ['delima', 'langsat'] 2 - -
+C3 PASS [] [] 0 - -
+C5 PASS ['sakura', 'lili'] ['sakura', 'lili'] 2 - -
+C6 PASS [] [] 0 - -
+C7 PASS [] [] 0 - -
+C8 PASS [] [] 0 - -
+S1 PASS ['damar', 'lontar'] ['damar', 'lontar'] 2 - -
+S2 PASS [] [] 0 - -
+S3 PASS ['gaharu'] ['gaharu'] 0 - -
+S5 PASS ['damar', 'lontar'] ['damar', 'lontar'] 2 - -
+S6 PASS ['pakis', 'lumut'] ['pakis'] 0 - -
+X1 PASS ['marmer', 'granit'] [] 1 SUCCEEDED SUCCEEDED/true
+X2 PASS ['kuarsa', 'gipsum'] [] 0 RESULT_UNKNOWN RESULT_UNKNOWN/false
+X3 PASS ['bauksit', 'tembaga'] [] 0 RESULT_UNKNOWN RESULT_UNKNOWN/false

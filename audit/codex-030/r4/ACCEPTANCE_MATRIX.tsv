@@ -1,0 +1,35 @@
+ID	verdict	variations	cases	evidence	source_SHA
+R4-01	PASS	1	voice	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-02	PASS	2	commit1,commit2	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz repeat.jsonl.gz baseRepeat.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-03	PASS	2	rollback1,rollback2	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz repeat.jsonl.gz baseRepeat.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-04	PASS	1	partial	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-05	PASS	2	partialCommit1,partialCommit2	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz repeat.jsonl.gz baseRepeat.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-06	PASS	2	partialRollback1,partialRollback2	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz repeat.jsonl.gz baseRepeat.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-07	PASS	1	priority	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-08	PASS	1	sourceRollback	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-09	PASS	1	speechGap	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-10	PASS	1	historyConflict	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-11	PASS	1	noHistory	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-12	PASS	1	replace	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-13	PASS	1	removePrior	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-14	PASS	1	replace2	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-15	PASS	2	sharedChange,sharedDelete	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-16	PASS	4	regrant,profile,session,export	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-17	PASS	3	stop,cancelSecond,expire	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz TIMING.tsv READS.tsv COST.tsv	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-18	PASS	1	voiceStale	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-19	PASS	1	historyOff	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-20	PASS	3	negative,thrown,cancelled	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz inspected.txt inspected.jsonl.gz fence.txt	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-21	PASS	2	absent,hollow	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-22	PASS	1	retained	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-23	PASS	1	speechUnknown	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-24	PASS	1	commitUnknown	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz inspected.txt inspected.jsonl.gz fence.txt	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-25	PASS	1	fullRace	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-26	PASS	1	partialRace	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-27	PASS	1	unknown	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-28	PASS	6	nestedCommit1,nestedCommit2,nestedOuter1,nestedOuter2,nestedChild1,nestedChild2	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz inspected.txt inspected.jsonl.gz fence.txt	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-29	PASS	4	twice,longWriter,lateRead,lateTake	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz TIMING.tsv READS.tsv COST.tsv	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-30	PASS	1	cancelWaiter	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz inspected.txt inspected.jsonl.gz fence.txt	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-31	PASS	1	endFailure	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz inspected.txt inspected.jsonl.gz fence.txt	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-32	PASS	3	quiet,neutral,overlap	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz TIMING.tsv READS.tsv COST.tsv	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-33	PASS	1	second	VARIATIONS.tsv score.py candidate.jsonl.gz regression.jsonl.gz TIMING.tsv READS.tsv COST.tsv	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-34	PASS	4	holdFull,holdStale,holdPartial,holdVoice	VARIATIONS.tsv score.py hold.jsonl.gz hold-gradle.jsonl.gz hold.patch hold-source.txt	c2861fe74298dedac8a835b9328d5506ff947ad5

@@ -1,0 +1,11 @@
+JUnit version 4.13.2
+.E
+Time: 0.136
+There was 1 failure:
+1) onlyOriginalTargetAndAction(com.example.asu.llm.ProposalAuthorityR21Test)
+java.lang.IllegalStateException: Check failed.
+	at com.example.asu.llm.ProposalAuthorityR21Test.onlyOriginalTargetAndAction(ProposalAuthorityR21Test.kt:10)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+

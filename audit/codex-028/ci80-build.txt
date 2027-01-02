@@ -1,0 +1,46 @@
+BUILD SUCCESSFUL in 2m 51s
+BUILD SUCCESSFUL in 7m 48s
+CH17 negative controls detected semantic, guard, missing and duplicate failures
+CH24 candidate 48 of 48
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2695}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+CH11 100 decisions passed with intact state and no shell changes
+CH12 28 decisions passed with intact state and no shell changes
+CH13 28 decisions, 11 single effects, zero unrequested writes
+CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison
+CH16 matched 60 of 60, miss IDs []
+JUNIT identities 2988 e36ce07956d894b834b08c86820f5f318e8c565743c689bb04befcc3c0225761
+CH17 matched 60 of 60, miss IDs [] REC17 9/9
+CH19 negative controls detected false rejection and false acceptance
+JUNIT CI79 2987 21e32204b879c96d16df059a627d05d6e269c2035923b35bc7c8247cf5882b92
+JUNIT CI78 2951 0f5963cb45a60908caa1c2d173fac92e42d502b6060cfdf80f44d15ee4fb115f
+JUNIT CI77 2944 625a08f85ff722b0199865c5c9e1c120f96823c82162c61a4ba21bc750fdc094
+JUNIT CI76 2938 3502a39aaeb1b76f32e6cba74dadc542d121d5a85726a323475223d1c448d07e
+JUNIT CI74 2935 f86789af013671e63988e09cde039f339e7ad894b393c12de830d546369385a6
+JUNIT CI72 2926 1b8e866eae12185dbd2e9f1d8d827b9e3e2af2cb68ada9c749454a0892565e90
+JUNIT CI68 2919 5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50
+JUNIT CI65 2904 44a3094256ad9bef8924173665efabc1708f319f457eaea78426ab45d9aafcbd
+JUNIT CI64 2891 9dd1ecad9f054f082c037d812f24aa225a433ed076d4994358e1f473b87e2ec9
+JUNIT CI62 2877 43564869597754d158295b3180b06cc9fabd2e6b1a271a54195a088938fc4d0e
+JUNIT CI60 2870 d835e70c4908c925767780103c1197b04d12dc3e687704ad4d3a98eeaa00ffa6
+JUNIT CI57 2866 ec150c52191fa5a36530571e06bc6fd8b505eb75a111b881857316d8c67edb11
+JUNIT CI54 2860 248076db885d76eb5a5961465335c0cda6887e3b14e0fef496e73c1ee7b8089f CH19 48/48
+JUNIT CI52 2854 3515b036195db5d020ff556dd240f700130957e80fae0ddfeba16be959e176f9
+JUNIT inherited 2847 466fb7a5f8826aaf9eb1da6e19802e081ea04f37a21b2b31bde254189d776d23
+CH20 decisions 60/60 including 30 held-out, no device effect inferred
+CH21 production Chat 60/60, local slots and mutation controls passed
+CH22 matched 54 frames, 26 controlled completions including 10 recovery cases
+CH23 matched 60 contracts including 12 partial recovery cases
+CH25 paired 32/32, forbidden body bytes 0 authorized body bytes 296
+CH26 11 internal contracts including partial recovery and mandatory method hold
+CH27 A-I matched, 8 adapter controls and 40 samples
+CH28 internal 27/27, recovery bytes at 8 entries 1682
+> Task :app:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 2m 35s
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 9666b14cc7feaaba02faeb963b469b51e5a9ad14177f7d42099cb3637f10b573
+0 errors, 279 warnings

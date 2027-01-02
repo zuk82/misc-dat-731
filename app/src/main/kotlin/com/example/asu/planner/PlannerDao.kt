@@ -8,6 +8,9 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+// Persist independently of D, even when no outcome proof needs to survive.
+internal const val RETIRED_CHAIN = "retired:v1"
+
 @Dao
 interface PlannerDao {
 
@@ -63,6 +66,12 @@ interface PlannerDao {
     @Query("SELECT * FROM planner_tasks ORDER BY updated_at DESC LIMIT :limit")
     suspend fun getRecentTasks(limit: Int = 5): List<PlannerEntity>
 
+    @Query("""SELECT * FROM planner_tasks WHERE stage_chain_state != '' AND stage_chain_state != 'retired:v1'
+        AND status NOT IN ('SUCCEEDED','CANCELLED') AND updated_at BETWEEN :start AND :end
+        ORDER BY CASE WHEN status IN ('RESULT_UNKNOWN','WAITING_RESULT') THEN 0 ELSE 1 END,
+        updated_at DESC, taskId LIMIT 50 OFFSET :offset""")
+    suspend fun reviewCandidates(start: Long = Long.MIN_VALUE, end: Long = Long.MAX_VALUE, offset: Int = 0): List<PlannerEntity>
+
     @Query("SELECT * FROM planner_tasks ORDER BY updated_at DESC")
     suspend fun getAllTasks(): List<PlannerEntity>
 
@@ -70,7 +79,7 @@ interface PlannerDao {
     suspend fun getTasksByStatus(status: String): List<PlannerEntity>
 
     /** Tasks carrying durable autonomous stage-chain recovery metadata. */
-    @Query("SELECT * FROM planner_tasks WHERE stage_chain_state != ''")
+    @Query("SELECT * FROM planner_tasks WHERE stage_chain_state != '' AND stage_chain_state != '$RETIRED_CHAIN'")
     suspend fun getTasksWithStageChainState(): List<PlannerEntity>
 
     @Query("UPDATE planner_tasks SET stage_chain_state = '' WHERE taskId = :taskId")
@@ -97,6 +106,27 @@ interface PlannerDao {
         return writeSnapshot(next)
     }
 
+    /** 0 = CAS loss, -1 = invalid predecessor, 1 = committed. Only Room reads
+     * and deterministic receipt checks belong inside this transaction. */
+    @Transaction
+    suspend fun commitSearch(expected: PlannerEntity, next: PlannerEntity): Int {
+        require(next.taskId == expected.taskId && next.userGoal == expected.userGoal &&
+            next.createdAt == expected.createdAt && next.status == PlannerStatus.SUCCEEDED)
+        if (getTask(expected.taskId) != expected) return 0
+        if (SearchObligations.verifiedFindings(next, this) == null) {
+            check(writeSnapshot(expected.invalidSource()) == 1)
+            return -1
+        }
+        return writeSnapshot(next)
+    }
+
+    /** A read-only validation round sees the same versions of all source rows. */
+    @Transaction
+    suspend fun searchSnapshot(expected: PlannerEntity, partial:Boolean=false): List<String>? {
+        if (getTask(expected.taskId) != expected) return null
+        return SearchObligations.verifiedFindings(expected, this, partial)
+    }
+
     @Update
     suspend fun writeSnapshot(next: PlannerEntity): Int
 
@@ -109,9 +139,9 @@ interface PlannerDao {
     /** A new stage cannot appear without retiring the exact predecessor. */
     @Transaction
     suspend fun advanceStage(expected: PlannerEntity, next: PlannerEntity): Boolean {
-        if (getTask(expected.taskId) != expected || expected.stageChainState.isBlank()) return false
+        if (getTask(expected.taskId) != expected || expected.stageChainState.isBlank() || expected.stageChainState == RETIRED_CHAIN) return false
         if (insertTaskIfAbsent(next) < 0L) return false
-        check(clearStageChainState(expected.taskId) == 1)
+        check(compareAndSet(expected, expected.copy(stageChainState = RETIRED_CHAIN)) == 1)
         return true
     }
 
@@ -432,4 +462,20 @@ interface PlannerDao {
 
     @Query("DELETE FROM planner_tasks")
     suspend fun clearAllTasks()
+}
+
+private fun PlannerEntity.invalidSource(): PlannerEntity {
+    val reason = "Bukti sumber pencarian berubah atau hilang. Periksa kembali tanpa mengulang tindakan."
+    return copy(status = PlannerStatus.RESULT_UNKNOWN, checkpoint = reason, errorSummary = reason)
+}
+
+/** A loser never adopts the winner's success or emits its notifications. */
+internal suspend fun PlannerDao.commitDecision(expected: PlannerEntity, next: PlannerEntity): PlannerEntity? {
+    if (next.status != PlannerStatus.SUCCEEDED || !SearchObligations.managed(next))
+        return next.takeIf { compareAndSet(expected, next) == 1 }
+    return when (commitSearch(expected, next)) {
+        1 -> next
+        -1 -> expected.invalidSource()
+        else -> null
+    }
 }

@@ -1,0 +1,18 @@
+4ba5f85c03c1f7677b5d69081fe9eb59c869a83e · local.sh regression
+Thu Dec 31 03:50:49 UTC 2026
+Thu Dec 31 04:08:18 UTC 2026
+3172 unique methods 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+app isolated 3 suites 10 0 0 0
+app remaining 307 suites 2869 0 0 0
+discovery remaining 14 suites 293 0 0 0
+#86 3161 matched, missing 0 new 11
+BUILD SUCCESSFUL in 2m 41s
+BUILD SUCCESSFUL in 14m 45s
+JUNIT CI86 3161 7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de WO31 11
+CH23 contract failed
+regression exit 1
+55b196495daa2554ff7cfec6673b2e3d68cd10f8238bff9b67ac32aa4731bdbc  /workspace/proof31/reg.log
+893278714fced95854dd1509cdd8011f9d540141107951eca1cbc2e859706f9c  /workspace/proof31/reg.jsonl
+
+CH23 55/60. Baris 15 (revisi timer), 51 dan 59 (batas privasi, draf dan hitungan), 54 dan 60 (batas privasi, baterai dan hitungan) dikenali oleh GoalFrame. Parser pilot mengambil alih mandat lokal yang sudah dipahami, memaksa planOnly dan kehilangan hasil serta suara. Tidak ada efek tidak aman. JUnit sendiri tidak memeriksa penanda CH23. Produksi perlu dikoreksi, oracle dipertahankan.
+CH31 ulang dalam regresi 69/69. Pemeriksa R4 56/56. Proses build-local.py untuk sumber lama yang dimulai setelah Gradle unit selesai dihentikan saat kegagalan semantik dikonfirmasi (wrapper 143, skrip Python 1). Tidak ada APK dari percobaan ini yang diserahkan.

@@ -1,0 +1,282 @@
+{
+  "order": "WO-ASU-CODEX-025-R3",
+  "source": "eefd4d779a90921e07c5a0e929c1b38b156d6d2a",
+  "app": "bcd3406a4c63b07f87f55057f0c4c7e51b0a97e1",
+  "additional_dispatches_used": 1,
+  "remaining": 0,
+  "run": {
+    "conclusion": "success",
+    "headSha": "eefd4d779a90921e07c5a0e929c1b38b156d6d2a",
+    "jobs": [
+      {
+        "completedAt": "2026-12-28T17:47:52Z",
+        "conclusion": "success",
+        "databaseId": 161913430674,
+        "name": "restart (33)",
+        "startedAt": "2026-12-28T17:39:09Z",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52349563277/job/161913430674"
+      },
+      {
+        "completedAt": "2026-12-28T17:50:53Z",
+        "conclusion": "success",
+        "databaseId": 161913431099,
+        "name": "restart (29)",
+        "startedAt": "2026-12-28T17:39:23Z",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52349563277/job/161913431099"
+      },
+      {
+        "completedAt": "2026-12-28T17:54:15Z",
+        "conclusion": "success",
+        "databaseId": 161913431230,
+        "name": "build",
+        "startedAt": "2026-12-28T17:39:08Z",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52349563277/job/161913431230"
+      },
+      {
+        "completedAt": "2026-12-28T17:39:02Z",
+        "conclusion": "skipped",
+        "databaseId": 161913433471,
+        "name": "historical",
+        "startedAt": "2026-12-28T17:39:02Z",
+        "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52349563277/job/161913433471"
+      }
+    ],
+    "number": 72,
+    "status": "completed"
+  },
+  "artifacts": [
+    {
+      "id": 18074585343,
+      "name": "test-summary",
+      "size_in_bytes": 3748,
+      "digest": "sha256:764b93e97e0a4a8405c53b9380495d57dfaba49a51eb150e10b5052861b5a27a",
+      "expires_at": "2027-01-04T17:50:59Z",
+      "expired": false
+    },
+    {
+      "id": 18074355623,
+      "name": "ch24-candidate",
+      "size_in_bytes": 1403,
+      "digest": "sha256:21c0c8a79ca3ec5700afccd3ff4955ccbc2da56c8b0e86b8761d7e993e8c7075",
+      "expires_at": "2027-01-04T17:50:59Z",
+      "expired": false
+    },
+    {
+      "id": 18073801584,
+      "name": "lint-index",
+      "size_in_bytes": 2140,
+      "digest": "sha256:35106eaaa20f71d4e3d7f352844b3c2320b46ef7977622f8b0405f2bf4f3a935",
+      "expires_at": "2027-01-04T17:54:09Z",
+      "expired": false
+    },
+    {
+      "id": 18072882800,
+      "name": "device-proof-33",
+      "size_in_bytes": 584175,
+      "digest": "sha256:2ca360436ba409f8418dbd5ea34151ae9f286abb99547e0dee46ad6476014def",
+      "expires_at": "2027-01-04T17:47:45Z",
+      "expired": false
+    },
+    {
+      "id": 18072054226,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16621856,
+      "digest": "sha256:f460ebbe11270a6dbe1f04d4b5f403142c57d47a505cf156a4b3c3c79e2e66e9",
+      "expires_at": "2026-12-31T17:54:10Z",
+      "expired": false
+    },
+    {
+      "id": 18071534651,
+      "name": "device-proof-29",
+      "size_in_bytes": 1090927,
+      "digest": "sha256:37475d9a6b7758e227020feac773cab7672c99fe04d1bba1122e0568c76db49f",
+      "expires_at": "2027-01-04T17:50:49Z",
+      "expired": false
+    }
+  ],
+  "local_controls": 53,
+  "local_junit_reused": {
+    "app": {
+      "suites": 283,
+      "tests": 2633,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "discovery": {
+      "suites": 14,
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "local_apk": {
+    "file": "aSu-WO-025-debug.apk",
+    "sha256": "f9d990de5a9b1c550801bee6e2150e91651d4be5b14da92bcf16653aabeb6edd",
+    "bytes": 33945556,
+    "v2": true,
+    "cert_sha256": "100f6482d4f6b7df415247b2233286faa798b9933a846b4457f516fa65717960"
+  },
+  "not_executed": [
+    "physical device",
+    "24h soak",
+    "owner V12",
+    "release"
+  ],
+  "ci_apk": {
+    "file": "ci-52349563277.apk",
+    "sha256": "28465722771e4d9d35a6a7cc3e4d5566e0601891c112a8d161fd711468270b2c",
+    "bytes": 32786852,
+    "v2": true,
+    "cert_sha256": "ee4ac6a26408325bb1d9049616aae7ad46b3e0e03b769c76e4a3117893997fe6"
+  },
+  "ci_junit": {
+    "app": {
+      "suites": 283,
+      "tests": 2633,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "discovery": {
+      "suites": 14,
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "suite_summary_matches_local": true,
+  "identities_match": true,
+  "identities": {
+    "inherited": 2919,
+    "sha256_inherited": "5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50",
+    "total": 2926,
+    "sha256": "1b8e866eae12185dbd2e9f1d8d827b9e3e2af2cb68ada9c749454a0892565e90",
+    "additions": [
+      "app\tcom.example.asu.chat.Android25Test\tcomposedChat",
+      "app\tcom.example.asu.chat.Challenge25Test\tpaired",
+      "app\tcom.example.asu.chat.Contract25Test\tunknownAndCancellation",
+      "app\tcom.example.asu.chat.Contract25Test\tsyntheticBodies",
+      "app\tcom.example.asu.chat.Contract25Test\tbindingAndMutationControls",
+      "app\tcom.example.asu.chat.Contract25Test\tmemoryAndExpiry",
+      "app\tcom.example.asu.chat.Mixed25Test\twiderStatus"
+    ]
+  },
+  "lint": {
+    "Warning": 278
+  },
+  "api29_assertions": [
+    "PASS persisted light setting",
+    "PASS T40 upgrade 19 tasks and 19 shell journals",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS T40 reupgrade 19 tasks and 19 shell journals",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS persisted light setting",
+    "PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch",
+    "PASS upgrade",
+    "PASS navigation",
+    "PASS lease",
+    "PASS legacy",
+    "PASS E1 hidden across restart without RUN_COMMAND, exact identities verified after regrant",
+    "PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot",
+    "PASS workflow",
+    "PASS yesterday",
+    "PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay",
+    "PASS appdeath",
+    "PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay",
+    "PASS late",
+    "PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+    "PASS revoke",
+    "PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay",
+    "PASS provider",
+    "PASS revoked",
+    "PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job",
+    "PASS provider"
+  ],
+  "api33_assertions": [
+    "PASS navigation",
+    "PASS vision",
+    "PASS restart bound pid=redacted",
+    "PASS restart before pid=redacted",
+    "PASS restart intent pid=redacted",
+    "PASS restart between pid=redacted",
+    "PASS restart sealed pid=redacted",
+    "PASS restart committed pid=redacted",
+    "PASS restart",
+    "PASS board",
+    "PASS URI still loading at caller death, receiver completed",
+    "PASS receiver force-stop pid=redacted after URI receipt",
+    "PASS approved substitute after rejection, one extra exact /katalog receipt, D and E1 revoked",
+    "PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation",
+    "PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay",
+    "PASS explicit launch and delayed URI, exact target receipts, no duplicate",
+    "PASS foreground handshake success",
+    "PASS external success receipt=1 done",
+    "PASS foreground handshake none",
+    "PASS external none receipt=1 unchanged",
+    "PASS foreground handshake wrong",
+    "PASS external wrong receipt=1 wrong",
+    "PASS foreground handshake delay",
+    "PASS external delay receipt=1 done",
+    "PASS foreground handshake cancel",
+    "PASS external cancel receipt=0 ready",
+    "PASS foreground handshake approval",
+    "PASS external approval receipt=0 ready",
+    "PASS foreground handshake rotate",
+    "PASS external rotate receipt=1 done",
+    "PASS foreground handshake disabled",
+    "PASS external disabled receipt=1 done",
+    "PASS foreground handshake stop",
+    "PASS external stop receipt=0 ready",
+    "PASS foreground handshake crash",
+    "PASS external crash pid=redacted pending before kill, independently completed once, recovered unknown",
+    "PASS external",
+    "PASS restart storage pid=redacted",
+    "PASS storage",
+    "PASS restart between pid=redacted",
+    "PASS reboot"
+  ],
+  "provider_files": {
+    "h09.txt": [
+      "PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job"
+    ],
+    "provider.txt": [
+      "PASS lease",
+      "PASS legacy",
+      "PASS workflow",
+      "PASS yesterday",
+      "PASS appdeath",
+      "PASS late",
+      "PASS revoke",
+      "PASS provider",
+      "PASS revoked"
+    ],
+    "effects.txt": [
+      "PASS H09 create update copy compare delete, precondition conflict, already satisfied, four D/E1 results, two restarts, recheck, revoke, three retained after reboot"
+    ],
+    "h09-interrupt.txt": [
+      "PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay",
+      "PASS H09 start-late child observed, restart RESULT_UNKNOWN, no replay",
+      "PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+      "PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay"
+    ],
+    "provider-stage.txt": [
+      "WO013 stage=link_denied exit=1"
+    ],
+    "consent.txt": [
+      "PASS E1 hidden across restart without RUN_COMMAND, exact identities verified after regrant"
+    ],
+    "t40-mixed.txt": [
+      "PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch"
+    ]
+  }
+}

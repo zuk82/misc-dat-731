@@ -1,0 +1,9 @@
+8b72ed76ea240097a51c537e1afcf6f94040f910
+5dc38a3b4383e0d7db6fd7edb16ffca7dad4fbce
+582fcc0b29d55204bda5298258dd0309152374e9
+com.example.asu.chat.Challenge21Test 1 0 0 0
+productionTurns True
+CH21|G15|-|0|true|true|true|false|true|true
+com.example.asu.chat.Outer30Test 1 0 0 0
+nestedCommit2 True
+nestedCommit2 101 0 0

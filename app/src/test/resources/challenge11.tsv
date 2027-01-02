@@ -1,0 +1,100 @@
+12%	Coba cek daya ponselku, masih aman?
+3 pekerjaan	Kasih tahu berapa kerjaan yang macet.
+Termux	Hasil Termux sebelumnya gimana ya?
+12%|3 pekerjaan	Info baterai sekaligus tugas pending dong.
+3 pekerjaan|!12%	Lewati baterai, cek kerjaan tertunda.
+12%|!pekerjaan profil	Tampilkan baterai saja, abaikan tugas yang aktif.
+3 pekerjaan	Apa ada pekerjaan yang belum beres?
+3 pekerjaan	Daftar tugas yang masih antre apa aja?
+3 pekerjaan|12%	Cek batre & task tersendat.
+3 pekerjaan|langkah	Yang gagal kenapa tadi?
+3 pekerjaan|Termux	Pekerjaan gagal sama hasil Termux tadi tolong diringkas.
+12%|Termux	Gimana sisa daya HP serta status job Termux terakhir?
+3 pekerjaan|Ditunda	Rekap kerjaan pending dan prioritaskan setengah jam.
+3 pekerjaan|20–45  lari	Lihat tugas tertunda terus susun jadwal 55 mnt.
+3 pekerjaan|pilih	Periksa tugas berjalan lalu fokus 20 atau 50 menit.
+3 pekerjaan|Ditunda	Info task aktif lalu susun agenda 1 jam eh maksudku 25 menit.
+12%|Ditunda	Cek baterai lalu prioritaskan 40 menit sebelum pukul 17.
+3 pekerjaan|!12%	Jangan lihat baterai namun rangkum task aktif.
+12%|!pekerjaan profil	Tak usah lihat kerjaan tertunda, tapi cek batrai.
+3 pekerjaan|!Termux	Lihat tugas nyangkut tanpa hasil Termux sebelumnya.
+!12%|!pekerjaan profil	Nggak usah cek batre maupun kerjaan tertunda.
+!12%|!pekerjaan profil	Contoh instruksi: lihat tugas aktif dan sisa daya HP.
+!12%|!pekerjaan profil	Arti frasa cek baterai apa?
+!12%|!pekerjaan profil	Andai tugas gagal, cek baterai.
+!12%|!pekerjaan profil	Cek baterai tablet punya adik?
+!12%|!pekerjaan profil	Pekerjaan aktif milik Rina ada berapa?
+!12%|!pekerjaan profil	Tolong terjemahkan lihat baterai hp.
+!12%|!pekerjaan profil	Ceritakan cara cek baterai laptop.
+!12%|!pekerjaan profil	Ga perlu periksa kerjaan pending.
+!12%|!pekerjaan profil	Jangan kasih tahu siapa pun sisa baterai.
+Belum ada hasil	Bagaimana langkah terakhir yang terverifikasi?
+Belum ada hasil	Aplikasi yang berhasil dibuka terakhir?
+12%	Coba tampilkan persentase batere sekarang.
+3 pekerjaan	Ada nggak sih tugas yang masih menggantung?
+3 pekerjaan	Info kerjaan mandek, aku lagi di jalan.
+3 pekerjaan|!12%	Tugas belum tuntas saja ya, baterai enggak perlu.
+3 pekerjaan|12%|Termux	Status Termux kemarin, baterai dan tugas menunggu?
+12%|3 pekerjaan	Tolong cekin batre beserta kerjaan yang belum kelar.
+3 pekerjaan	Boleh tahu mana task yang lagi diproses?
+12%	Brp persen batreku skrng?
+3 pekerjaan	Coba cek apa ada tugas terbengkalai.
+3 pekerjaan|!12%	Tolong skip batre dan rangkum kerjaan gagal.
+3 pekerjaan	Tugas yg tertahan itu ada berapa?
+3 pekerjaan	Kenapa yang nyangkut tadi?
+3 pekerjaan|1 gagal	Yang belum berhasil tadi ada berapa ya?
+3 pekerjaan|1 perlu pemeriksaan	Ada yang hasilnya belum jelas sebelumnya?
+3 pekerjaan|12%|Ditunda	Lihat batre sama tugas aktif lalu prioritaskan 35 menit.
+3 pekerjaan|20–45  lari	Tinjau task pending, atur agenda sejam lebih lima menit.
+3 pekerjaan|Ditunda	Cek tugas pending, bikin jadwal 30 menit.
+3 pekerjaan|pilih	Rangkum kerjaan menunggu dan fokus 25 atau 35 mnt.
+3 pekerjaan|20–45  lari	Cek pekerjaan belum beres dan susun agenda 70 menit sebelum jam 15.
+3 pekerjaan|Ditunda	Tampilkan tugas aktif, prioritaskan 70 menit, ralat 35 menit.
+3 pekerjaan|!Termux|12%	Cek batre dan pekerjaan gagal, kecuali hasil Termux tadi.
+12%|!pekerjaan profil	Lihat baterai tanpa informasi tentang task pending.
+Termux|!12%	Coba cek status Termux barusan tanpa sisa batre.
+12%|Termux|3 pekerjaan	Ringkas hasil Termux terakhir serta kerjaan pending plus sisa baterai.
+3 pekerjaan|!12%	Jangan lihat batre, cukup info pekerjaan tertunda.
+3 pekerjaan|!12%	Gak usah cek baterai, tapi rangkum pekerjaan aktif.
+12%|!pekerjaan profil	Cek daya perangkat kecuali tugas tertunda.
+3 pekerjaan|!12%	Tampilkan tugas berjalan saja, bukan baterai.
+!12%|!pekerjaan profil	Jika tugas gagal tampilkan persentase baterai.
+!12%|!pekerjaan profil	Kira-kira kapan sebaiknya cek baterai?
+!12%|!pekerjaan profil	Tolong jangan cek task aktif serta daya ponsel.
+!12%|!pekerjaan profil	Bagaimana cara melihat status baterai?
+!12%|!pekerjaan profil	Cek baterai kamera saya dong.
+!12%|!pekerjaan profil	Sebutkan sinonim tugas tertunda.
+!12%|!pekerjaan profil	Info baterai ponsel teman saya?
+!12%|!pekerjaan profil	Tolong cek batre sepeda listrik.
+!12%|!pekerjaan profil	Apakah perintah cek baterai termasuk kalimat imperatif?
+!12%|!pekerjaan profil	Kenapa baterai mobil saya cepat habis?
+!12%|!pekerjaan profil	Kalau online nanti cek task tertunda.
+!12%|!pekerjaan profil	Jelaskan istilah pekerjaan terhambat.
+!12%|!pekerjaan profil	Kutipkan cek sisa daya ponsel.
+!12%|!pekerjaan profil	Tidak usah lihat tugas menunggu.
+!12%|!pekerjaan profil	Tolong kecualikan baterai dari ringkasan.
+!12%|!pekerjaan profil	Jangan periksa apa pun, termasuk task gagal.
+!12%|!pekerjaan profil	Pekerjaan aktif punya rekan saya apa?
+!12%|!pekerjaan profil	Batere jam pintar saya tinggal berapa?
+!12%|!pekerjaan profil	Coba lihat baterai headset bluetooth.
+!12%|!pekerjaan profil	Gimana kondisi baterai kemarin?
+Belum ada hasil	Sarankan tindakan terakhir terverifikasi.
+Belum ada hasil	Langkah yang terakhir sukses?
+Belum ada hasil	Aplikasi apa yang berhasil dibuka sebelumnya?
+Termux	Tolong ringkas status Termux tadi.
+Termux	Bagaimana keluaran Termux sebelumnya?
+12%|3 pekerjaan	Cek kondisi batere plus kerjaan yg mandek.
+3 pekerjaan|Ditunda	Periksa tugas aktif dan atur jadwal 25 menit sebelum jam 11:40.
+3 pekerjaan|pilih	Cek pekerjaan tertunda serta susun agenda 30 atau 60 menit.
+3 pekerjaan|!12%	Info task tersisa, jangan periksa daya perangkat.
+12%|!pekerjaan profil	Info baterai, tidak perlu tugas berjalan.
+3 pekerjaan	Tugas yang lagi terputus apa saja?
+3 pekerjaan|1 perlu pemeriksaan	Rangkum kerjaan tersisa dan apa yang perlu diperiksa.
+3 pekerjaan|1 menunggu izin	Mana pekerjaan menunggu saya?
+3 pekerjaan|1 gagal	Kenapa yang gagal sebelumnya?
+3 pekerjaan|1 perlu pemeriksaan	Gimana yang menggantung barusan?
+3 pekerjaan|20–45  lari	Tugas tertunda dan fokus 50 menit ya.
+3 pekerjaan|Ditunda	Tolong rangkum kerjaan aktif, prioritaskan 40 mnt.
+3 pekerjaan|Ditunda	Cek tugas gagal, atur agenda 30 menit, koreksi 20 menit.
+3 pekerjaan|!Termux	Cek pekerjaan belum tuntas, tanpa lihat status Termux tadi.
+12%|!Termux	Cek batre tanpa melihat hasil job Termux terakhir.

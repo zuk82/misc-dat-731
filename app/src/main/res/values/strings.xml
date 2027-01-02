@@ -16,7 +16,23 @@
     
     <!-- Accessibility Labels -->
     <string name="asu_accessibility_label">aSu accessibility observer</string>
-    <string name="asu_accessibility_description">Observes visible UI only when explicitly enabled by the user. It does not perform automatic actions.</string>
+    <string name="asu_accessibility_description">Saat diaktifkan, aSu dapat membaca layar, mengetuk kontrol dan mengisi teks sesuai mode dan izin. Gunakan Stop darurat di Aktivitas untuk menahan tindakan baru.</string>
     <string name="asu_notification_listener_label">aSu notification observer</string>
     <string name="asu_notification_listener_description">Reads notification titles and text only while aSu is ON or a MONITOR session is active. Recent summaries stay temporarily in memory and are never written to storage or logs.</string>
+    <string name="dispatch_pause">Jeda</string>
+    <string name="dispatch_stop">Stop darurat</string>
+    <string name="dispatch_resume">Akhiri jeda</string>
+    <string name="dispatch_new">Izinkan tugas baru</string>
+    <string name="chat_paused">Dijeda</string>
+    <string name="chat_stopped">Stop darurat</string>
+    <string name="monitor_revision">Revisi %1$s. Status aktif berlaku selama layanan masih mengirim tanda aktif secara berkala.</string>
+    <string name="active_memory_label">Memori aktif</string>
+    <string name="shell_job">&gt;_ Perintah Termux: %1$s</string>
+    <string name="shell_exit">Kode keluar: %1$s · Status proses tidak membuktikan tujuan.</string>
+    <string name="shell_unknown">belum tersedia</string>
+    <string name="shell_title">Pekerjaan Termux</string>
+    <string name="shell_hidden">Detail tidak tersedia untuk sesi ini.</string>
+    <string name="shell_return">Kembali ke Aktivitas dan periksa sesi yang aktif.</string>
+    <string name="remote_context_consent">Izinkan pengiriman permintaan, riwayat, memori dan hasil alat ke Gemini/Groq yang dikonfigurasi, termasuk penyedia cadangan</string>
+    <string name="clear_remote_limits">Hapus batas penyedia profil dan sesi ini</string>
 </resources>

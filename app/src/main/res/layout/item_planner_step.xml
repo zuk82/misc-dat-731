@@ -58,7 +58,7 @@
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="Lihat bukti"
-        android:contentDescription="Lihat sumber dan status bukti langkah"
+        android:contentDescription="@string/asu_step_evidence"
         android:textSize="11sp"
         app:cornerRadius="12dp" />
 

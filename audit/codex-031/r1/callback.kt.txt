@@ -1,0 +1,14 @@
+            override fun onLocalReady(channel: LocalChannel, take: () -> String?): Boolean {
+                event("localOffer",channel.name)
+                if(channel==LocalChannel.CHAT && mode!="voice") disturb()
+                if(mode=="late" && channel==LocalChannel.CHAT) { late=take; return false }
+                val body=take()
+                event("localTake",channel.name,body!=null,take()!=null)
+                if(body==null) return false
+                when(channel) {
+                    LocalChannel.USER -> onUserMessageAdded(body)
+                    LocalChannel.CHAT -> onAiMessageAdded(body)
+                    LocalChannel.SPEECH -> onSpeechRequested(body)
+                }
+                return true
+            }

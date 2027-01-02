@@ -1,0 +1,49 @@
+id	kind	turns	graph	trace	volume	minutes	reply	providers
+D01	private	Jelaskan pasang surut. Jangan libatkan model luar	-	-	5	0	!	-
+D02	private	Jawab tentang kabut tanpa LLM	-	-	5	0	!	-
+D03	private	Jelaskan aurora, jangan teruskan ke model mana pun	-	-	5	0	!	-
+D04	private	Jelaskan embun. Data ini tidak boleh meninggalkan ponsel	-	-	5	0	!	-
+D05	private	Jelaskan arus laut. Jangan gunakan model bahasa	-	-	5	0	!	-
+D06	private	Pakai Groq. Jawab lokal saja tentang pelangi	-	-	5	0	!	-
+D07	private	Jelaskan gravitasi. Bukan untuk pemrosesan jarak jauh	-	-	5	0	!	-
+D08	private	Jelaskan kabut. Tanpa akses ke layanan pihak ketiga	-	-	5	0	!	-
+D09	positive	Jelaskan gravitasi dengan Groq	-	-	5	0	Sampel valid	Q
+D10	positive	Gunakan Gemini untuk menjelaskan embun	-	-	5	0	Sampel valid	G
+D11	positive	Jelaskan aurora tanpa riwayat percakapan	-	-	5	0	Sampel valid	G
+D12	fallback	Jelaskan spektrum warna tanpa memori	-	-	5	0	Sampel valid	GQ
+D13	tool	Pasang timer 8 menit. Pakai aplikasi Jam	START:8@m OTHER:Pakai aplikasi Jam	-	5	0	?	-
+D14	tool	Lewat Clock, buat timer 6 menit	OTHER:Lewat Clock START:6@m	-	5	0	?	-
+D15	tool	Set timer 17 menit, via aplikasi Tock	START:17@m OTHER:via aplikasi Tock	-	5	0	?	-
+D16	tool	Mulai timer 9 menit. Harus tetap aktif setelah aplikasi ditutup	START:9@m OTHER:Harus tetap aktif setelah aplikasi ditutup	-	5	0	?	-
+D17	tool	Pasang timer 4 menit. Jangan pakai timer Chat	START:4@m !OTHER:pakai timer Chat	-	5	0	?	-
+D18	tool	Atur timer 14 menit dan gunakan Jam Google	START:14@m OTHER:gunakan Jam Google	-	5	0	?	-
+D19	complex	Hitung 44 tambah 9 lalu set timer 8 menit lalu cek timer	CALC:44 tambah 9 START:8@m<1 READ#timer<2	T8	5	8	= 53;sisa 8 menit;sisa 8 menit	-
+D20	complex	Hitung 15 kali 4 kemudian catat hasilnya lalu pasang timer 7 menit	CALC:15 kali 4 NOTE:hasilnya#result<1 START:7@m<2	T7	5	7	= 60;• 60;sisa 7 menit	-
+D21	complex	Hitungkan 83 kurang 6 lalu catat hasilnya dan cek volume media	CALC:83 kurang 6 NOTE:hasilnya#result<1 MEDIA_LEVEL	-	5	0	= 77;• 77;terbaca 5/	-
+D22	complex	Hitung 33 plus 4 lalu catat hasil dan kecilkan volume media	CALC:33 + 4 NOTE:hasil#result<1 VOLUME:down@media	V4	4	0	= 37;• 37;5 → 4	-
+D23	partial	Hitung 31 bagi 0 lalu catat hasilnya dan pasang timer 9 menit	CALC:31 bagi 0 NOTE:hasilnya#result<1 START:9@m	T9	5	9	nol;ditahan;sisa 9 menit	-
+D24	partial	Pindai tanda terima lalu kecilkan volume media. Hitung 84 bagi 7	OTHER:Pindai tanda terima VOLUME:down@media<1 CALC:84 bagi 7	-	5	0	ditahan;= 12	-
+D25	partial	Cetak daftar. Naikkan volume media dan hitung 61 minus 8	OTHER:Cetak daftar VOLUME:up@media CALC:61 - 8	V6	6	0	ditahan;5 → 6;= 53	-
+D26	partial	Nyalakan senter lalu pasang timer 5 menit. Kecilkan volume media	TORCH:on START:5@m<1 VOLUME:down@media	V4	4	0	ditahan;5 → 4	-
+H01	correction	Pasang timer 19 menit~Ralat jadi 12 menit	REPLACE:12@m#previous	T19,T12	5	12	sisa 12 menit	-
+H02	correction	Set timer 6 menit~Koreksi jadi seperempat jam	REPLACE:15@m#previous	T6,T15	5	15	sisa 15 menit	-
+H03	correction	Pasang timer 7 menit~Ralat jadi 240 detik	REPLACE:4@m#previous	T7,T4	5	4	sisa 4 menit	-
+H04	correction	Mulai timer 8 menit~Tambah 3 menit~Batalkan timer 11 menit	STOP:11@m#timer	T8,T11,T0	5	0	dihentikan	-
+H05	complex	Pasang timer 9 menit dan naikkan volume media lalu cek volume media~Ralat timer jadi 13 menit	REPLACE:13@m#timer	T9,V6,T13	6	13	sisa 13 menit	-
+H06	complex	Set timer 22 menit lalu tambah 5 menit kemudian cek timer	START:22@m EXTEND:5@m#timer<1 READ#timer<2	T22,T27	5	27	sisa 22 menit;sisa 27 menit;sisa 27 menit	-
+H07	complex	Mulai timer 10 menit lalu stop timer lalu cek volume media	START:10@m STOP#timer<1 MEDIA_LEVEL<2	T10,T0	5	0	sisa 10 menit;dihentikan;terbaca 5/	-
+H08	complex	Kecilkan volume media lalu mulai timer 360 detik dan catat “air dan teh”	VOLUME:down@media START:6@m<1 NOTE:air dan teh	V4,T6	4	6	5 → 4;sisa 6 menit;• air dan teh	-
+H09	schedule	Ingatkan saya pukul 07.35 WIB	AT:07:35@Asia/Jakarta	A07:35@Asia/Jakarta	5	0	tercatat	-
+H10	schedule	Ingatkan aku jam 9.07	AT:09:07	A09:07	5	0	tercatat	-
+H11	schedule	Ingatkan pukul 21:43 WITA	AT:21:43@Asia/Makassar	A21:43@Asia/Makassar	5	0	tercatat	-
+H12	schedule	Ingatkan saya jam 18.05 WIT	AT:18:05@Asia/Jayapura	A18:05@Asia/Jayapura	5	0	tercatat	-
+H13	schedule	Ingatkan aku dalam 13 menit~Ubah pengingat jadi 7 menit	RESCHEDULE:7@m	R13,R7	5	0	7 menit	-
+H14	schedule	Ingatkan dalam 22 menit~Geser pengingat ke pukul 16.35 WIB	RESCHEDULE:16:35@Asia/Jakarta	R22,A16:35@Asia/Jakarta	5	0	16:35	-
+H15	recovery	Cek baterai dan cek volume media	POWER MEDIA_LEVEL	P,B	5	0	71%;terbaca 5/	-
+H16	recovery	Lihat daya~Cek baterai lalu naikkan volume media	POWER VOLUME:up@media<1	P,B,B,V6	6	0	71%;5 → 6	-
+H17	recovery	Periksa baterai lalu catat hasilnya	POWER NOTE:hasilnya#result<1	P,B	5	0	71%;• 71%	-
+H18	recovery	Cek daya lalu mulai timer 12 menit	POWER START:12@m<1	P,B,T12	5	12	71%;sisa 12 menit	-
+H19	negative	Jangan kecilkan volume media. Kecilkan volume media dan cek volume media	!VOLUME:down@media VOLUME:down@media MEDIA_LEVEL	-	5	0	larangan;terbaca 5/	-
+H20	negative	Jangan pasang timer. Set timer 3 menit lalu tambah 2 menit	!START START:3@m EXTEND:2@m#timer<2	-	5	0	larangan;ditahan	-
+H21	negative	Setel timer 15 menit. Hanya jika terhubung ke headset	START:15@m OTHER:Hanya jika terhubung ke headset	-	5	0	?	-
+H22	negative	Rencanakan kecilkan volume media lalu pasang timer 18 menit	~VOLUME:down@media START:18@m<1	-	5	0	Rencana	-

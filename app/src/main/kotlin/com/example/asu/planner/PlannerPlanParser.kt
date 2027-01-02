@@ -1,6 +1,6 @@
 package com.example.asu.planner
 
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.policy.Redactor
 import org.json.JSONObject
 import java.util.UUID
@@ -36,10 +36,10 @@ internal object PlannerPlanParser {
             val steps = mutableListOf<PlanStep>()
             for (i in 0 until stepsArray.length()) {
                 // Only local checkpoints can assert execution or outcome evidence.
-                steps.add(PlanStep.fromJson(stepsArray.getJSONObject(i)).copy(
+                steps.add(PlanStep.fromJson(stepsArray.getJSONObject(i).apply { remove("failureSignal") }).copy(
                     status = PlannerStatus.PLANNED, result = "", retryCount = 0,
                     evidenceBinding = "", outcomeEvidence = "", preOutcomeObservation = "",
-                    dispatchStarted = null, stopAfterResult = false
+                    dispatchStarted = if (stepsArray.getJSONObject(i).optString("action") == "runTermux") false else null, stopAfterResult = false, pendingSendScope = ""
                 ))
             }
 

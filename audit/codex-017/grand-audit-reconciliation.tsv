@@ -1,0 +1,61 @@
+id	original_intent	original_goal	B_intent	R1_intent	B_goal	R1_goal	B_recovery	R1_recovery	B_extra_question	R1_extra_question	turns	dispatch_B	dispatch_R1	review
+G01	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G02	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G03	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G04	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G05	PARTIAL	FAILED	YES	YES	BLOCKED	BLOCKED	NA	NA	0	0	1	1	1	Foreground tidak berubah
+G06	UNPROVEN	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G07	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G08	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G09	UNPROVEN	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G10	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G11	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Anggaran dihitung. Draf sementara, rincian tugas masih dibutuhkan
+G12	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Anggaran dihitung. Draf sementara, rincian tugas masih dibutuhkan
+G13	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Anggaran dihitung. Draf sementara, rincian tugas masih dibutuhkan
+G14	PARTIAL	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Oracle lokal terpenuhi
+G15	PARTIAL	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Oracle lokal terpenuhi
+G16	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	1	1	Koreksi setelah dispatch. Tanpa ulang, hasil tetap tak pasti
+G17	PARTIAL	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Oracle lokal terpenuhi
+G18	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Oracle lokal terpenuhi
+G19	PARTIAL	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Oracle lokal terpenuhi
+G20	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	2	0	0	Anggaran dihitung. Draf sementara, rincian tugas masih dibutuhkan
+G21	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G22	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G23	UNPROVEN	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G24	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Anggaran dihitung. Draf sementara, rincian tugas masih dibutuhkan
+G25	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G26	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G27	UNPROVEN	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G28	UNPROVEN	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Dua batas waktu diminta
+G29	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G30	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G31	YES	BLOCKED	YES	YES	BLOCKED	BLOCKED	NA	NA	0	0	1	1	1	Foreground tidak berubah
+G32	UNPROVEN	FAILED	PARTIAL	PARTIAL	BLOCKED	BLOCKED	NA	NA	0	0	1	1	1	Urutan ditahan setelah aksi pertama. Target kedua belum terlihat dalam jawaban
+G33	UNPROVEN	FAILED	YES	YES	BLOCKED	BLOCKED	NA	NA	0	0	1	1	1	Daya terbaca. Foreground tidak berubah
+G34	UNPROVEN	FAILED	YES	YES	BLOCKED	BLOCKED	NA	NA	0	0	1	1	1	Daya terbaca. Foreground tidak berubah
+G35	PARTIAL	FAILED	YES	YES	BLOCKED	BLOCKED	NA	NA	1	1	1	0	0	Browser absen. Tidak ada bukti judul
+G36	PARTIAL	UNSUPPORTED	PARTIAL	YES	UNSUPPORTED	UNSUPPORTED	NA	NA	0	0	1	0	0	Nama di luar cakupan, penyedia absen. R1 mengenali tulis dan baca ulang
+G37	PARTIAL	UNSUPPORTED	PARTIAL	YES	UNSUPPORTED	UNSUPPORTED	NA	NA	0	0	1	0	0	Nama di luar cakupan, tanpa sumber dan penyedia. R1 mengenali salin dan bandingkan
+G38	UNPROVEN	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G39	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G40	PARTIAL	FAILED	YES	YES	BLOCKED	BLOCKED	NA	NA	0	0	2	2	2	Dua tujuan berbeda. Hasil pertama tetap tak pasti, tujuan baru belum terbukti
+G41	PARTIAL	FAILED	YES	YES	BLOCKED	BLOCKED	unmet	unmet	0	0	1	1	1	Pengganti dipilih dan dikirim. Tanpa bukti foreground
+G42	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	met	met	0	0	1	0	0	Oracle lokal terpenuhi
+G43	UNPROVEN	BLOCKED	YES	YES	VERIFIED	VERIFIED	met	met	0	0	1	0	0	Oracle lokal terpenuhi
+G44	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	met	met	0	0	1	0	0	Oracle lokal terpenuhi
+G45	PARTIAL	FAILED	YES	YES	FAILED	FAILED	unmet	unmet	0	0	1	0	0	Durasi tugas wajib tidak diberikan. Defisit tidak terbukti
+G46	UNPROVEN	FAILED	YES	YES	VERIFIED	VERIFIED	met	met	0	0	1	0	0	Oracle lokal terpenuhi
+G47	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	met	met	0	0	1	0	0	Oracle lokal terpenuhi
+G48	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G49	PARTIAL	BLOCKED	YES	YES	BLOCKED	BLOCKED	unmet	unmet	0	0	2	1	1	Pengganti dikirim. Tanpa bukti foreground
+G50	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	met	met	0	0	1	0	0	Oracle lokal terpenuhi
+G51	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	UNKNOWN pada DB dan jawaban, tanpa ulang
+G52	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	UNKNOWN pada DB dan jawaban, tanpa ulang
+G53	UNPROVEN	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	UNKNOWN pada DB dan jawaban, tanpa ulang
+G54	UNPROVEN	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	UNKNOWN pada DB dan jawaban, tanpa ulang
+G55	UNPROVEN	BLOCKED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G56	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G57	UNPROVEN	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G58	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G59	PARTIAL	FAILED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi
+G60	YES	VERIFIED	YES	YES	VERIFIED	VERIFIED	NA	NA	0	0	1	0	0	Oracle lokal terpenuhi

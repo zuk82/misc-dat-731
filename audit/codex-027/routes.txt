@@ -1,0 +1,5 @@
+ROUTE26|local|0|0
+ROUTE26|cloud|1|17899
+ROUTE26|hybrid|1|17920
+ROUTE26|withdraw|1|17899
+ROUTE26|fallback|2|35798

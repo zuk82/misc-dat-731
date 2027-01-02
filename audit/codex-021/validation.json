@@ -1,0 +1,20 @@
+{
+  "tests": 2877,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "CH21": [
+    {
+      "name": "com.example.asu.chat.Challenge21Test",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "run": 52255873551,
+  "source": "2e2e67c699ad7c24f869410f674f72671334ccaa",
+  "apk_v2": true,
+  "apk_sha256": "0b8e76b76c7f5ea58edf11417b8a164848a774eb09aabec21e5c22119f076927",
+  "lintWarnings": 277
+}

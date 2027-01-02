@@ -1,0 +1,90 @@
+id	group	raw	label	alt	role	action	argument
+literal	R01	Buka My Music	My Music	Radio	M	plain	-
+prefix	R01	Buka aplikasi My Music	My Music	Radio	M	plain	-
+lowerWords	R01	buka my music	My Music	Radio	M	plain	-
+informal	R01	Bukain My Music dong	My Music	Radio	M	plain	-
+formal	R01	Tolong bukakan aplikasi My Music	My Music	Radio	M	plain	-
+english	R01	Please open My Music	My Music	Radio	M	plain	-
+quote	R01	Buka "My Music"	My Music	Radio	M	plain	-
+generic	R02	Buka musik	My Music	Radio	M	plain	-
+player	R02	Buka pemutar musik	My Music	Radio	M	plain	-
+play	R02	Putar musik	My Music	Radio	M	plain	-
+song	R02	Putar lagu Bunga	My Music	Radio	M	plain	-
+playNamed	R02	Putar musik lewat My Music	My Music	Radio	M	plain	-
+playContent	R02	Putar lagu Bunga lewat My Music	My Music	Radio	M	plain	-
+chainID	R02	Buka My Music lalu putar lagu Bunga	My Music	Radio	M	plain	-
+chainEN	R02	Open My Music then play song Bunga	My Music	Radio	M	plain	-
+find	R02	Cari Bunga di My Music	My Music	Radio	M	plain	-
+findEN	R02	Search for Bunga in My Music	My Music	Radio	M	plain	-
+findChain	R02	Buka My Music lalu cari Bunga	My Music	Radio	M	plain	-
+noPlayer	R02	Putar musik	My Music	Radio	-	plain	-
+confirmed	R03	Buka My Music	My Music	Radio	M	alias	My Music
+nick	R03	Buka Kawan	My Music	Radio	M	alias	Kawan
+same	R03	Buka t.full	My Music	Radio	M	alias	t.full
+singleAliasID	R03	Buka T.NOTREAL	My Music	Radio	M	alias	t.notreal
+lower	R03	Buka t.other	My Music	Radio	M	alias	t.other
+upper	R03	Buka T.OTHER	My Music	Radio	M	alias	t.other
+mix	R03	Buka t.OtHeR	My Music	Radio	M	alias	t.other
+width	R03	Buka Ｔ.ＯＴＨＥＲ	My Music	Radio	M	alias	t.other
+changedId	R03	Buka milik	My Music	Radio	M	rename	milik
+removed	R03	Buka milik	My Music	Radio	M	remove	milik
+reinstall	R03	Buka milik	My Music	Radio	M	reinstall	milik
+uid	R03	Buka milik	My Music	Radio	M	uid	milik
+staleID	R03	Buka T.OTHER	My Music	Radio	M	remove	t.other
+aliasLabel	R03	Buka Radio	My Music	Radio	M	alias	Radio
+aliasSpacing	R03	Buka radio	My Music	Radio	M	alias	Radio
+selectAlias	R03	Buka T.OTHER	My Music	Radio	M	chooseAlias	t.other
+selectID	R03	Buka T.OTHER	My Music	Radio	M	chooseID	t.other
+realId	R03	Buka t.other	My Music	Radio	M	plain	-
+caseNoAlias	R03	Buka T.OTHER	My Music	Radio	M	plain	-
+duplicates	R04	Buka My Music	My Music	My Music	M	plain	-
+preferred	R04	Buka My Music	My Music	My Music	M	default	-
+unique	R04	Buka My Music	My Music	Radio	M	genericDefault	-
+order	R04	Buka My Music	My Music	Radio	M	reverse	-
+noRole	R04	Buka My Music	My Music	Radio	-	plain	-
+bothMusic	R04	Buka My Music	My Music	Radio	MM	plain	-
+launchOnly	R04	Buka My Music	My Music	Radio	F	plain	-
+missingFull	R04	Buka My Music	Nada	Radio	M	plain	-
+missingFullNoRole	R04	Buka My Music	Nada	Radio	-	plain	-
+missingQualified	R04	Buka aplikasi My Nusa	Nada	Nusa	M	plain	-
+missingNamed	R04	Buka "Awan Baru"	My Music	Radio	M	plain	-
+newConflict	R04	Buka My Music	My Music	Radio	M	newConflict	-
+revoked	R05	Buka My Music	My Music	Radio	M	revoke	-
+cancel	R05	Buka My Music	My Music	Radio	M	cancel	-
+approval	R05	Buka My Music	My Music	Radio	M	approve	-
+wrongFocus	R05	Buka My Music	My Music	Radio	M	wrong	-
+noObserver	R05	Buka My Music	My Music	Radio	M	absent	-
+lostAck	R05	Buka My Music	My Music	Radio	M	lost	-
+lateCancel	R05	Buka My Music	My Music	Radio	M	late	-
+playApproved	R05	Buka My Music lalu putar lagu Bunga	My Music	Radio	M	approve	-
+name_browser	R06	Buka aplikasi My Browser	My Browser	Surf	B	plain	-
+name_camera	R06	Buka aplikasi My Camera	My Camera	Lens	C	plain	-
+name_files	R06	Buka aplikasi My Files	My Files	Files	-	plain	-
+name_maps	R06	Buka aplikasi The Maps	The Maps	Maps	-	plain	-
+name_notes	R06	Buka aplikasi A Notes	A Notes	Notes	-	plain	-
+name_gallery	R06	Buka aplikasi App Gallery	App Gallery	Gallery	-	plain	-
+name_message	R06	Buka aplikasi My Messages	My Messages	Inbox	-	plain	-
+name_web	R06	Buka aplikasi My Web Browser	My Web Browser	Browser	B	plain	-
+name_music	R06	Buka aplikasi The Music	The Music	Nada	M	plain	-
+name_mix	R06	Buka aplikasi My Pemutar Musik	My Pemutar Musik	Pita	M	plain	-
+name_multi	R06	Buka aplikasi Peta My Notes Nusantara	Peta My Notes Nusantara	Notes	-	plain	-
+name_accent	R06	Buka aplikasi Café Files	Café Files	Files	-	plain	-
+name_punct	R06	Buka aplikasi Catat! + Peta-7	Catat! + Peta-7	Peta	-	plain	-
+name_synthetic	R06	Buka aplikasi My Éter 81	My Éter 81	Éter 81	-	plain	-
+name_newSuffix	R06	Buka aplikasi Orion Music	Orion Music	Music	M	plain	-
+name_fileLocal	R06	Buka aplikasi My Kamera	My Kamera	Foto	C	plain	-
+accentFold	R06	Tolong buka CAFE Files	Café Files	Files	-	plain	-
+cameraGeneric	R06	Buka aplikasi kamera	Nusa	Lensa	C	plain	-
+englishBrowser	R06	Open my browser	Nusa	Surf	B	plain	-
+browserAmbiguity	R06	Open my browser	My Browser	Surf	B	plain	-
+spoof	R06	Buka t.missing	t.missing	Radio	-	plain	-
+quotedDotted	R06	Buka "Studio.Awan"	Studio.Awan	Awan	-	plain	-
+alternative	R06	Buka MyMusic	My Music	Radio	M	plain	-
+twoStageWrapper	R02	Buka App Layar lalu cari Bunga	App Layar	Layar	-	plain	-
+namedSearch	R02	Cari Bunga di App Layar	App Layar	Layar	-	plain	-
+genericWrapper	R02	Putar musik lewat aplikasi My Music	My Music	Radio	M	plain	-
+shortAlias	R03	Buka My Peta	Kota	Layar	-	alias	Peta
+qualified	R04	Buka App Layar	Nada	Layar	-	plain	-
+appTitle	R04	Buka App Music	App Music	Radio	M	plain	-
+wrapAlias	R03	Buka aplikasi T.OTHER	Kota	Layar	-	alias	aplikasi T.OTHER
+prefixedPlay	R02	Buka aplikasi My Music lalu putar lagu Bunga	My Music	Radio	M	plain	-

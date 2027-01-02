@@ -1,0 +1,28 @@
+A=4690d9d31e258899bb0ea80e9c436b7df784b00b C=5deb91bc71b66ff6056097655e0f70b7eaa7f4f3
+100644 blob 7a39ac449789597709fbd56bb5d7e75f9a4f2f5d	app/build.gradle.kts
+040000 tree 1958414f6269d4fd21df95441d8f92cf66499adc	app/src/androidTest
+040000 tree 733516b138fa9d33f464379fcfa6351c69319de4	app/src/debug
+040000 tree ab76cd141aa13883c80fcabcafe0982cfac05680	app/src/main
+040000 tree bdde38bf8b0a0b2aec50950832cf9ca4b488be80	audit/codex-030/r4
+100644 blob 87546a9e5368b7d43ad23c14db7d48bfd88ff25b	build.gradle.kts
+040000 tree 60665e4279435665dbb966d525a474eed0d1a718	discovery
+040000 tree 5b5c043a1606e7e9cf55f7502996e429b0f70e1f	gradle
+100644 blob 3cd067870da59f747dece0e6bc2b736a144713f0	settings.gradle.kts
+040000 tree f0ed2c95a4731e8f5d274a8ed1f4b84f771d1eee	tools
+100644 blob 7a39ac449789597709fbd56bb5d7e75f9a4f2f5d	app/build.gradle.kts
+040000 tree 1958414f6269d4fd21df95441d8f92cf66499adc	app/src/androidTest
+040000 tree 733516b138fa9d33f464379fcfa6351c69319de4	app/src/debug
+040000 tree ab76cd141aa13883c80fcabcafe0982cfac05680	app/src/main
+040000 tree bdde38bf8b0a0b2aec50950832cf9ca4b488be80	audit/codex-030/r4
+100644 blob 87546a9e5368b7d43ad23c14db7d48bfd88ff25b	build.gradle.kts
+040000 tree 60665e4279435665dbb966d525a474eed0d1a718	discovery
+040000 tree 5b5c043a1606e7e9cf55f7502996e429b0f70e1f	gradle
+100644 blob 3cd067870da59f747dece0e6bc2b736a144713f0	settings.gradle.kts
+040000 tree f0ed2c95a4731e8f5d274a8ed1f4b84f771d1eee	tools
+production and build config diff exit=0
+a9c4e215aa17fb045efbeb2f10f09a0e9e9f77268ea3506d3696f5a7213b884d  app/src/debug/kotlin/com/example/asu/ControlPeer31.kt
+4f514b382a20de1df87869f520ea57f2f8c82b157915077c56fec4841523515d  app/src/androidTest/kotlin/com/example/asu/Owner31Test.kt
+f54f5ca76a8fc70c63787069b9cb7e3a2f0bdbffc7e9e6a175962505c9a74692  app/src/debug/AndroidManifest.xml
+C tracked blobs checked= 825
+A tracked blobs checked= 5
+fixture peer, owner and manifest exact

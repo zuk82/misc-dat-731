@@ -1,5 +1,7 @@
 package com.example.asu.chat
 
+import com.example.asu.llm.TurnModality
+
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
@@ -17,7 +19,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -32,6 +34,8 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.asu.MainActivity
@@ -41,6 +45,7 @@ import com.example.asu.R
 import com.example.asu.files.FileReader
 import com.example.asu.memory.AppDatabase
 import com.example.asu.memory.ChatDao
+import com.example.asu.ExecutionControl
 import com.example.asu.core.AsuMode
 import com.example.asu.core.AccessibilityModeControllerRegistry
 import com.example.asu.monitor.ModeStore
@@ -78,6 +83,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     @Volatile private var isAiProcessing = false
     private var activeAiJob: Job? = null
+    @Volatile private var acceptingResults = false
+    override fun readyForResult() = acceptingResults
+    private var messageVersion = 0L
+    private var consultingLocally = false
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var etMessage: EditText
@@ -103,7 +112,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (result.resultCode == Activity.RESULT_OK) {
             val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
             if (!spokenText.isNullOrBlank()) {
-                setVoiceState("Memahami perintah: \"$spokenText\"")
+                setVoiceState("Memahami perintah suara.")
                 etMessage.setText(spokenText)
                 sendMessage(spokenText)
             } else {
@@ -125,16 +134,52 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         else Toast.makeText(requireContext(), "Izin mikrofon diperlukan", Toast.LENGTH_SHORT).show()
     }
 
+    private data class CropRequest(val owner: ExecutionControl.Ticket, val at: Long)
+    private var cropRequest: CropRequest? = null
+    private val progressPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val request = cropRequest ?: return@registerForActivityResult
+        cropRequest = null
+        val ctx = context?.applicationContext ?: return@registerForActivityResult
+        if (uri?.scheme != "content" || view == null) return@registerForActivityResult
+        fun age() = android.os.SystemClock.elapsedRealtime() - request.at
+        fun valid() = age() in 0L..120000L && ExecutionControl.valid(ctx, request.owner)
+        if (!valid()) return@registerForActivityResult
+        localJob?.cancel()
+        localJob = viewLifecycleOwner.lifecycleScope.launch {
+            val answer = withContext(Dispatchers.IO) {
+                withCancellationSafeFallback("Gambar tidak dapat dibaca. Pilih potongan yang lebih kecil.") {
+                    com.example.asu.observe.ProgressVision.inspect(null, age(), valid()) {
+                        ctx.contentResolver.openInputStream(uri)
+                    }
+                }
+            }
+            viewLifecycleOwner.lifecycle.withResumed {
+                if (!valid()) return@withResumed
+                localDialog?.dismiss()
+                localDialog = AlertDialog.Builder(requireContext()).setMessage(answer)
+                    .setPositiveButton(android.R.string.ok, null).create().apply {
+                        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                        show()
+                    }
+            }
+        }
+    }
+
+    private var documentRequest: CropRequest? = null
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        if (uri != null && isAdded && view != null) {
+        val request = documentRequest ?: return@registerForActivityResult
+        documentRequest = null
+        if (uri?.scheme == "content" && isAdded && view != null) {
             val ctx = context?.applicationContext ?: return@registerForActivityResult
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                val fileText = FileReader.extractText(ctx, uri)
+            if (!documentCurrent(ctx,request)) return@registerForActivityResult
+            localJob?.cancel()
+            localJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                val fileText = FileReader.readAttachment(ctx, uri)
                 withContext(Dispatchers.Main) {
-                    if (isAdded && view != null) {
-                        showAttachmentDialog(fileText)
+                    viewLifecycleOwner.lifecycle.withResumed {
+                        if (documentCurrent(ctx,request)) showAttachmentDialog(fileText,request)
                     }
                 }
             }
@@ -158,6 +203,13 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         chatDao = database.chatDao()
         orchestrator = (ctx.applicationContext as? AsuApplication)?.chatOrchestrator
             ?: AsuChatOrchestrator(database, prefs)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                orchestrator.readiness.monitor(ctx.applicationContext) { message ->
+                    if (isResumed && isVisible) Toast.makeText(ctx,message,Toast.LENGTH_LONG).show()
+                }
+            }
+        }
 
         recyclerView = view.findViewById(R.id.chatRecyclerView)
         etMessage = view.findViewById(R.id.etMessage)
@@ -173,9 +225,12 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         tvVoiceState = view.findViewById(R.id.tvVoiceState)
         ivWaveformVoice = view.findViewById(R.id.ivWaveformVoice)
 
-        adapter = ChatAdapter(onSpeak = { toggleSpeak(it) }, onCopy = { copyMessage(it) }, onShare = { shareMessage(it) })
+        adapter = ChatAdapter(onSpeak = ::toggleSpeak,
+            onCopy = ::copyMessage, onShare = ::shareMessage)
         recyclerView.layoutManager = LinearLayoutManager(ctx).apply { stackFromEnd = true }
         recyclerView.adapter = adapter
+        // Replace the loading row in place so an empty holder cannot overlap the reply.
+        (recyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
 
         loadHistory()
         updateModeUi()
@@ -185,7 +240,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         }
 
         btnSend.setOnClickListener {
-            if (isAiProcessing) {
+            if (consultingLocally && activeAiJob?.isActive == true) {
+                activeAiJob?.cancel()
+                updateLastMessage("Konsultasi dibatalkan. Tidak ada tindakan eksternal.")
+            } else if (isAiProcessing) {
                 showStopLimitNotice()
             } else {
                 val text = etMessage.text.toString().trim()
@@ -194,7 +252,28 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         }
 
         btnAttach.setOnClickListener {
-            filePickerLauncher.launch("*/*")
+            AlertDialog.Builder(ctx).setTitle("Lampiran")
+                .setItems(arrayOf("Baca dokumen", "Perkirakan progres dari gambar")) { _, which ->
+                    if (which == 0) {
+                        prefs.currentChatHistoryScope()
+                        val ticket = ExecutionControl.ticket(ctx)
+                        if (ticket.owner != null && ExecutionControl.valid(ctx,ticket)) {
+                            documentRequest = CropRequest(ticket,android.os.SystemClock.elapsedRealtime())
+                            filePickerLauncher.launch("*/*")
+                        } else Toast.makeText(ctx,"Periksa sesi dan kontrol.",Toast.LENGTH_SHORT).show()
+                    }
+                    else AlertDialog.Builder(ctx).setTitle("Indikator tanpa angka")
+                        .setMessage("Jika angka tidak tersedia, pilih potongan rapat satu batang horizontal atau vertikal, maksimal 2 MB. Hindari data pribadi. Analisis hanya di perangkat, tanpa menyimpan gambar atau jawaban.")
+                        .setNegativeButton("Batal", null)
+                        .setPositiveButton("Pilih potongan") { _, _ ->
+                            prefs.currentChatHistoryScope()
+                            val ticket = ExecutionControl.ticket(ctx)
+                            if (ticket.owner != null && ExecutionControl.valid(ctx, ticket)) {
+                                cropRequest = CropRequest(ticket, android.os.SystemClock.elapsedRealtime())
+                                progressPicker.launch("image/*")
+                            } else Toast.makeText(ctx, "Periksa sesi dan kontrol di Aktivitas.", Toast.LENGTH_SHORT).show()
+                        }.show()
+                }.show()
         }
 
         btnClearChat.setOnClickListener {
@@ -206,6 +285,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                         prefs.currentChatHistoryScope()?.let { scope ->
                             chatDao.clearMessagesForScope(scope.profileId, scope.sessionId)
                             prefs.rotateChatHistorySession()
+                            FileHistory(database).clear(ctx, scope)
                         }
                         withContext(Dispatchers.Main) {
                             if (isAdded) {
@@ -234,16 +314,35 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     override fun onResume() {
         super.onResume()
+        acceptingResults = true
+        val app = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            orchestrator.publishWaitingResults(app, this@ChatFragment)
+        }
         updateModeUi()
     }
 
     fun updateModeUi() {
         if (!isAdded || view == null || !::chatModeLabel.isInitialized || !::chatModeDot.isInitialized) return
         val ctx = context ?: return
-        val mode = modeStore.get()
-        chatModeLabel.text = mode.name
+        val app = ctx.applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (mode, admission) = withContext(Dispatchers.IO) {
+                modeStore.get() to ExecutionControl.state(app)
+            }
+            if (isAdded && view != null) renderMode(mode, admission)
+        }
+    }
 
-        val (dotColor, textColor) = when (mode) {
+    private fun renderMode(mode: AsuMode, admission: ExecutionControl.State) {
+        val ctx = context ?: return
+        chatModeLabel.text = when (admission) {
+            ExecutionControl.State.ACTIVE -> mode.name
+            ExecutionControl.State.PAUSED -> getString(R.string.chat_paused)
+            ExecutionControl.State.STOPPED -> getString(R.string.chat_stopped)
+        }
+
+        val (dotColor, textColor) = when (if (admission == ExecutionControl.State.ACTIVE) mode else AsuMode.OFF) {
             AsuMode.ON -> Pair(
                 ContextCompat.getColor(ctx, R.color.asu_status_on),
                 ContextCompat.getColor(ctx, R.color.asu_status_on)
@@ -262,18 +361,27 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         chatModeLabel.setTextColor(textColor)
     }
 
-    private fun showAttachmentDialog(fileContent: String) {
+    private fun documentCurrent(ctx: android.content.Context, request: CropRequest) =
+        ExecutionControl.valid(ctx,request.owner) &&
+            android.os.SystemClock.elapsedRealtime() - request.at in 0L..120000L
+
+    private fun showAttachmentDialog(fileContent: String, request: CropRequest) {
         val ctx = requireContext()
         val input = EditText(ctx).apply {
             hint = "Tambahkan instruksi (opsional)..."
             setPadding(24, 20, 24, 20)
         }
 
-        AlertDialog.Builder(ctx)
-            .setTitle("Lampiran File Terbaca")
-            .setMessage("File berhasil dipindai (${fileContent.take(120)}...).\nBeri instruksi untuk asisten:")
+        localDialog?.dismiss()
+        localDialog = AlertDialog.Builder(ctx)
+            .setTitle("Pratinjau dokumen")
+            .setMessage("Isi yang terbaca dapat dikirim ke penyedia AI saat kamu memilih Kirim. Periksa data pribadi.\n\n${fileContent.take(120)}…")
             .setView(input)
             .setPositiveButton("Kirim ke aSu") { _, _ ->
+                if (!documentCurrent(ctx,request)) {
+                    Toast.makeText(ctx,"Sesi atau izin berubah. Pilih dokumen lagi.",Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val userNote = input.text.toString().trim()
                 val prompt = if (userNote.isNotBlank()) {
                     "$userNote\n\n[Isi Dokumen Terlampir]:\n$fileContent"
@@ -283,11 +391,16 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                 sendMessage(prompt)
             }
             .setNegativeButton("Batal", null)
-            .show()
+            .create().apply {
+                window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                show()
+            }
     }
 
     private fun setVoiceState(stateText: String) {
         if (isAdded && view != null && ::tvVoiceState.isInitialized) {
+            if (tvVoiceState.text.toString() == stateText) return
+            tvVoiceState.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
             tvVoiceState.text = stateText
         }
     }
@@ -327,7 +440,10 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun updateSendButtonState(processing: Boolean) {
         if (!isAdded || view == null || !::btnSend.isInitialized) return
-        if (processing) {
+        if (processing && consultingLocally) {
+            btnSend.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+            btnSend.contentDescription = "Batalkan konsultasi lokal"
+        } else if (processing) {
             btnSend.setImageResource(android.R.drawable.ic_menu_info_details)
             btnSend.contentDescription = "Info penghentian; kontrol STOP engine tidak tersedia di Chat"
         } else {
@@ -338,6 +454,9 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun addMessage(message: ChatMessage) {
         if (!isAdded || view == null || !::adapter.isInitialized || !::recyclerView.isInitialized) return
+        messageVersion++
+        if (!message.binding.current()) return
+        messagesList.removeAll { !it.binding.current() }
         messagesList.add(message)
         adapter.submitList(messagesList.toList()) {
             if (messagesList.isNotEmpty() && isAdded && view != null) {
@@ -350,6 +469,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (isAdded && view != null && ::adapter.isInitialized && messagesList.isNotEmpty()) {
             val lastIdx = messagesList.size - 1
             val lastMsg = messagesList[lastIdx]
+            if (!lastMsg.binding.current()) return
             messagesList[lastIdx] = lastMsg.copy(text = newText)
             adapter.submitList(messagesList.toList()) {
                 if (messagesList.isNotEmpty() && isAdded) {
@@ -365,8 +485,13 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         adapter.submitList(emptyList())
     }
 
+    private val controlListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "state") updateModeUi()
+    }
+
     override fun onStart() {
         super.onStart()
+        requireContext().getSharedPreferences("dispatch_control", 0).registerOnSharedPreferenceChangeListener(controlListener)
         modeListener = modeStore.addListener {
             mainHandler.post {
                 if (!isAdded || view == null) return@post
@@ -379,11 +504,16 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     override fun onPause() {
+        acceptingResults = false
         dismissModeDialog()
         super.onPause()
     }
 
     override fun onStop() {
+        if (consultingLocally && activeAiJob?.isActive == true) {
+            activeAiJob?.cancel()
+            updateLastMessage("Konsultasi dibatalkan saat layar ditutup.")
+        }
         localJob?.cancel()
         localDialog?.dismiss()
         localDialog = null
@@ -393,6 +523,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         stopSpeechRecognition()
         releaseTts()
         stopWaveformAnimation()
+        context?.getSharedPreferences("dispatch_control", 0)?.unregisterOnSharedPreferenceChangeListener(controlListener)
         super.onStop()
     }
 
@@ -447,7 +578,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         try { engine?.shutdown() } catch (e: Exception) { Log.w(TAG, "TTS_SHUTDOWN_FAILED_DURING_FRAGMENT_RELEASE (${e.javaClass.simpleName})") }
     }
 
-    private fun toggleSpeak(text: String) {
+    private fun toggleSpeak(text: String, binding: MessageBinding) {
+        if (!readyForResult() || !binding.current()) return
         val engine = tts
         if (engine != null && engine.isSpeaking) {
             try { engine.stop() } catch (e: Exception) { Log.w(TAG, "TTS_STOP_FAILED_WHILE_TOGGLING (${e.javaClass.simpleName})") }
@@ -459,25 +591,29 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             return
         }
         val plain = text.replace(Regex("[*#`]+"), "").replace(Regex("\\s+"), " ").trim()
-        if (plain.isNotBlank()) speakSafely(plain)
+        if (plain.isNotBlank()) speakSafely(plain, binding)
     }
 
-    private fun copyMessage(text: String) {
+    private fun copyMessage(text: String, binding: MessageBinding) {
         val ctx = context ?: return
         val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Pesan aSu", text))
+        val clip = android.content.ClipData.newPlainText("Pesan aSu", text)
+        if (!readyForResult() || !binding.take()) return
+        clipboard.setPrimaryClip(clip)
         Toast.makeText(ctx, "Disalin", Toast.LENGTH_SHORT).show()
     }
 
-    private fun shareMessage(text: String) {
+    private fun shareMessage(text: String, binding: MessageBinding) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        startActivity(Intent.createChooser(send, "Bagikan pesan"))
+        val chooser = Intent.createChooser(send, "Bagikan pesan")
+        if (!readyForResult() || !binding.take()) return
+        startActivity(chooser)
     }
 
-    private fun speakSafely(text: String) {
+    private fun speakSafely(text: String, binding: MessageBinding) {
         if (!ttsReady || !isAdded) return
         val engine = tts ?: return
         try {
@@ -516,6 +652,8 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                 }
             })
 
+            if (!readyForResult() || tts !== engine || !ttsReady ||
+                engine.voice?.isNetworkConnectionRequired != false || !binding.take()) return
             engine.speak(truncated, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         } catch (e: Exception) {
             Log.w(TAG, "Gagal memutar TTS", e)
@@ -524,15 +662,17 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     private fun loadHistory() {
+        val version = messageVersion
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val scope = prefs.currentChatHistoryScope()
+            val binding = MessageBinding()
             val history = scope?.let { chatDao.getRecentMessagesForScope(it.profileId, it.sessionId, 30) }.orEmpty()
             val current = scope != null && prefs.isCurrentChatHistoryScope(scope)
             withContext(Dispatchers.Main) {
-                if (isAdded && current) {
+                if (isAdded && current && binding.current() && version == messageVersion) {
                     messagesList.clear()
                     history.reversed().forEach { msg ->
-                        messagesList.add(ChatMessage(msg.content, msg.role == "user"))
+                        messagesList.add(ChatMessage(msg.content, msg.role == "user", binding = binding))
                     }
                     adapter.submitList(messagesList.toList()) {
                         if (messagesList.isNotEmpty() && isAdded) {
@@ -546,14 +686,16 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
 
     private fun sendMessage(text: String, typed: Boolean = false) {
         if (!isAdded || view == null || !isResumed) return
-        if (isAiProcessing) {
+        if (isAiProcessing || consultingLocally || activeAiJob?.isActive == true) {
             Toast.makeText(context, "Harap tunggu, respon sebelumnya sedang diproses...", Toast.LENGTH_SHORT).show()
             return
         }
 
+        val admission = MessageBinding()
         val appCtx = context?.applicationContext ?: requireContext().applicationContext
         etMessage.setText("")
-        if (text.trimStart().startsWith("/memori", true) || text.trim().equals("/baterai", true)) {
+        val readOnly = TurnModality.localReply(text) != null
+        if (!readOnly && (text.trimStart().startsWith("/memori", true) || text.trim().equals("/baterai", true))) {
             localJob?.cancel()
             localDialog?.dismiss()
             localJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -561,7 +703,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                     try { com.example.asu.awareness.DeviceAwareness(appCtx).localReply(text, typed) }
                     catch (_: SecurityException) { "Akses lokal ditolak." }
                 } }
-                if (isResumed && isAdded && view != null) {
+                if (admission.current() && isResumed && isAdded && view != null) {
                     localDialog = AlertDialog.Builder(requireContext()).setMessage(reply)
                         .setPositiveButton(android.R.string.ok, null).create().apply {
                             window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
@@ -571,12 +713,22 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
             }
             return
         }
-        if (draftController.handle(text, requireActivity(), viewLifecycleOwner)) return
-        setVoiceState("Berpikir...")
-        updateSendButtonState(true)
-
+        consultingLocally = true
         activeAiJob = viewLifecycleOwner.lifecycleScope.launch {
-            orchestrator.handleMessage(text, appCtx, this@ChatFragment)
+            try {
+                consultingLocally = readOnly || !draftController.isPreview(text) &&
+                    withContext(Dispatchers.IO) { orchestrator.isLocalConsultation(text) }
+                if (!admission.current() || !readyForResult() || !isAdded || view == null) return@launch
+                if (!consultingLocally && draftController.handle(text, requireActivity(), viewLifecycleOwner)) return@launch
+                setVoiceState("Berpikir...")
+                updateSendButtonState(true)
+                orchestrator.handleMessage(text, appCtx, this@ChatFragment)
+            } finally {
+                if (consultingLocally) {
+                    consultingLocally = false
+                    if (view != null) onProcessingStateChanged(false)
+                }
+            }
             withContext(Dispatchers.Main) {
                 if (!isAdded || view == null) return@withContext
                 updateSendButtonState(false)
@@ -598,23 +750,29 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     override fun onUserMessageAdded(text: String) {
+        val binding = MessageBinding()
         activity?.runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (isAdded && view != null) {
-                addMessage(ChatMessage(text, true))
+                addMessage(ChatMessage(text, true, binding = binding))
             }
         }
     }
 
     override fun onAiMessageAdded(text: String) {
+        val binding = MessageBinding()
         activity?.runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (isAdded && view != null) {
-                addMessage(ChatMessage(text, false))
+                addMessage(ChatMessage(text, false, binding = binding))
             }
         }
     }
 
     override fun onAiMessageUpdated(text: String) {
+        val binding = MessageBinding()
         activity?.runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (isAdded && view != null) {
                 updateLastMessage(text)
             }
@@ -622,7 +780,9 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
     }
 
     override fun onSpeechRequested(text: String) {
+        val binding = MessageBinding()
         activity?.runOnUiThread {
+            if (!binding.current()) return@runOnUiThread
             if (isAdded) {
                 // Chat tidak membaca otomatis; gunakan tombol suara pada pesan.
             }
@@ -708,7 +868,7 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
                                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                                 val spokenText = matches?.firstOrNull()?.trim()
                                 if (!spokenText.isNullOrBlank()) {
-                                    setVoiceState("Memahami perintah: \"$spokenText\"")
+                                    setVoiceState("Memahami perintah suara.")
                                     etMessage.setText(spokenText)
                                     sendMessage(spokenText)
                                 } else {
@@ -810,12 +970,14 @@ class ChatFragment : Fragment(), ChatOrchestratorListener {
         if (::recyclerView.isInitialized) recyclerView.adapter = null
         draftController.clear()
         activeAiJob?.cancel()
+        consultingLocally = false
         stopSpeechRecognition()
         try { speechRecognizer?.destroy() } catch (e: Exception) { Log.w(TAG, "SPEECH_RECOGNIZER_DESTROY_FAILED (${e.javaClass.simpleName})") }
         speechRecognizer = null
         releaseTts()
         stopWaveformAnimation()
         mainHandler.removeCallbacksAndMessages(null)
+        cropRequest = null
         super.onDestroyView()
     }
 

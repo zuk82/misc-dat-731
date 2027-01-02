@@ -1,0 +1,4 @@
+all256+empty matched, every observed rendering identical, samples 10500
+range N old_cpu_ns std_cpu_ns old_alloc_B std_alloc_B
+all 10500 221769050 31011711 198991504 2715624
+after100 10400 210980855 29095644 196679944 2688272

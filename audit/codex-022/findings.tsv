@@ -1,0 +1,9 @@
+id	observasi	tindakan	batas
+22-01	Frame lama berhenti di teks	Countdown.execute memanggil DeviceRoutes dan executeLaunch	tidak semua jenis alat didukung
+22-02	Clock Intent tanpa bukti hasil	UNKNOWN dan blokir dependensi	konfirmasi aplikasi Jam diperlukan
+22-03	G13 tidak menjelaskan rencana tertahan saat kamera ditolak	perbaiki proyeksi tanpa mengubah assertion	izin tidak diminta otomatis
+22-04	Enam larangan lintas kanal atau objek sampai ke callback sintetis di kandidat awal	perluas pemeriksaan dan tambahkan Guard22Test	tata bahasa tertutup
+22-05	Tidak ada BOOT_COUNT dalam fixture awal	simulasikan boot 7 dan 8 tanpa mengendurkan tes	jam dinding fallback saat nomor boot hilang
+22-06	commons-codec 1.10 hanya ada POM di cache lokal	verifikasi JAR Maven dan gunakan repositori lokal eksklusif	tanpa perubahan versi
+22-07	Dua durasi bersaing memblokir draf independen	tahan mutasi timer saja	koreksi ambigu tidak dieksekusi
+22-08	UNKNOWN perangkat memblokir timer mandiri	batasi penahanan ke UNKNOWN timer	hasil tak pasti tidak diulang

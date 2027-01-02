@@ -1,0 +1,18 @@
+Gradle 8.7 offline, JDK 17. CP57 prod 057a52e. Identitas debug lokal temporer.
+Execution failed for task ':app:validateSigningDebug'.
+BUILD FAILED in 5m 43s
+> Task :app:validateSigningDebug
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
+> Task :app:lintDebug
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 3s
+126 actionable tasks: 6 executed, 120 up-to-date
+e0137b40d974200dbf941395e319e64a9576d434de40046a328f3a2adf887846  app/build/outputs/apk/debug/app-debug.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Signer #1 certificate SHA-256 digest: 987bac182b8d44e540c3a547119ba35222adc6afcddb9cbec731a9a2a9683a8e

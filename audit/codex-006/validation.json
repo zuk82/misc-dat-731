@@ -1,0 +1,192 @@
+{
+  "source": "938f1d7f6e2825d58bf096e72c2a8e044b2488e8",
+  "local_apk_sha256": "c72498f95b9e1527483542e55f0f04a873fa88c70334adf3a8c95591e0cec541",
+  "runs": [
+    {
+      "number": 21,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52043312220",
+      "source": "30c72fd107b46903cb0710293f54b78fef2ac561",
+      "conclusion": "success",
+      "jobs": {
+        "restart": [
+          160916916027,
+          "success"
+        ],
+        "build": [
+          160916916269,
+          "success"
+        ]
+      },
+      "results": {
+        "app": {
+          "classes": 221,
+          "tests": 2409,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "discovery": {
+          "classes": 14,
+          "tests": 293,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    },
+    {
+      "number": 22,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52046124264",
+      "source": "a8610b956bb89b95d29f49296c3e2ab45e797e73",
+      "conclusion": "success",
+      "jobs": {
+        "build": [
+          160926048062,
+          "success"
+        ],
+        "restart (29)": [
+          160926048353,
+          "success"
+        ],
+        "restart (33)": [
+          160926048449,
+          "success"
+        ]
+      },
+      "results": {
+        "app": {
+          "classes": 223,
+          "tests": 2426,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "discovery": {
+          "classes": 14,
+          "tests": 293,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    },
+    {
+      "number": 23,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52048134561",
+      "source": "d2ef9cef4fb209593e0eaacc8b1b26bc3754d958",
+      "conclusion": "failure",
+      "jobs": {
+        "restart (29)": [
+          160932512130,
+          "success"
+        ],
+        "restart (33)": [
+          160932512497,
+          "success"
+        ],
+        "build": [
+          160932512692,
+          "failure"
+        ]
+      },
+      "results": {
+        "app": {
+          "classes": 224,
+          "tests": 2428,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "discovery": {
+          "classes": 14,
+          "tests": 293,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    },
+    {
+      "number": 24,
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52048902689",
+      "source": "938f1d7f6e2825d58bf096e72c2a8e044b2488e8",
+      "conclusion": "success",
+      "jobs": {
+        "restart (33)": [
+          160934998271,
+          "success"
+        ],
+        "build": [
+          160934998648,
+          "success"
+        ],
+        "restart (29)": [
+          160934998666,
+          "success"
+        ]
+      },
+      "results": {
+        "app": {
+          "classes": 225,
+          "tests": 2429,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "discovery": {
+          "classes": 14,
+          "tests": 293,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17952075861,
+      "name": "device-proof-33",
+      "size_in_bytes": 448870,
+      "digest": "sha256:bc526dae38db0af30d2ee20b5fdf9a29dbd9dd8df5cf02fe3093bf2d793c7163",
+      "expires_at": "2027-01-03T03:16:20Z",
+      "expired": false
+    },
+    {
+      "id": 17952037726,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16230845,
+      "digest": "sha256:cd53a226fd1dc9b1f1d739804028367494b955d2e3c3173e64c1ceef32006f53",
+      "expires_at": "2026-12-30T03:22:22Z",
+      "expired": false
+    },
+    {
+      "id": 17951464510,
+      "name": "test-summary",
+      "size_in_bytes": 3282,
+      "digest": "sha256:5e2b0bded760f442166dae5f9c7fc21b25824639e6784134e74bf93bba0d534a",
+      "expires_at": "2027-01-03T03:18:13Z",
+      "expired": false
+    },
+    {
+      "id": 17951234000,
+      "name": "device-proof-29",
+      "size_in_bytes": 519431,
+      "digest": "sha256:cd8b3d9c50ac7d1c7a3e2576f33b4e5010b17530a8ba59c3404e973aba3a7a82",
+      "expires_at": "2027-01-03T03:16:50Z",
+      "expired": false
+    }
+  ],
+  "added_cases_vs_21": {
+    "com.example.asu.ExecutionControlTest": 6,
+    "com.example.asu.G003LifecycleTest": 1,
+    "com.example.asu.PolicyHistoryTest": 2,
+    "com.example.asu.awareness.DeviceAwarenessTest": 1,
+    "com.example.asu.chat.LocalAdviceTest": 1,
+    "com.example.asu.specialist.AdaptiveDraftTest": 5,
+    "com.example.asu.specialist.AgendaTest": 1,
+    "com.example.asu.specialist.ModeReasoningTest": 1,
+    "com.example.asu.web.WebSearchClientTest": 2
+  },
+  "lint": "0 errors, 304 warnings"
+}

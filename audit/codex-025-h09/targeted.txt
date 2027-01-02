@@ -1,0 +1,8 @@
+303a7f6 production with two regression methods · failures 2/2
+rollbackRace admissions=2
+unrelatedRead verification bypassed
+1e2fa9c standalone · H09ReliabilityTest + RoomMigration16Test + ReceiptProbe + EntitySchemaGuardTest
+H09 admission=1
+H09 watch=false reads=3 elapsedMs=4423
+H09 watch=true reads=1 elapsedMs=4427
+OK (21 tests)

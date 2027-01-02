@@ -1,0 +1,67 @@
+{
+  "source": "a71e2d4d688bde6557c8842bdc79bf52c5581efa",
+  "ci": {
+    "run": 52054692917,
+    "result": "success",
+    "cases": 2734,
+    "suites": 240,
+    "skipped": null,
+    "artifacts": [
+      {
+        "digest": "sha256:f3a435f46764d2eaad4065add21845b1402bcb40b5bcee9c0dae13419f997b3a",
+        "expired": false,
+        "expires_at": "2027-01-03T04:14:09Z",
+        "id": 17954460755,
+        "name": "device-proof-33",
+        "size_in_bytes": 392681
+      },
+      {
+        "digest": "sha256:3e1298c9f311b10991775d2cbcb478e8b9113a7902bb901a475db389c76f00e5",
+        "expired": false,
+        "expires_at": "2027-01-03T04:13:52Z",
+        "id": 17954251457,
+        "name": "device-proof-29",
+        "size_in_bytes": 581660
+      },
+      {
+        "digest": "sha256:e6d2f46263ad40adb62c3f8e19edd52033595fc7efa4904608a4f23d5642eaff",
+        "expired": false,
+        "expires_at": "2026-12-30T04:20:59Z",
+        "id": 17954237704,
+        "name": "misc-dat-731-debug-apk",
+        "size_in_bytes": 16235619
+      },
+      {
+        "digest": "sha256:0c634d5a6660fc932c15373aabfeec9d55a718eec21d42302ccc944257ffd272",
+        "expired": false,
+        "expires_at": "2027-01-03T04:17:48Z",
+        "id": 17954028206,
+        "name": "test-summary",
+        "size_in_bytes": 3299
+      }
+    ]
+  },
+  "local": {
+    "app": {
+      "tests": 2441,
+      "failures": 697,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 226,
+      "passed": 1744
+    },
+    "discovery": {
+      "tests": 293,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 14,
+      "passed": 293
+    }
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 303
+  },
+  "apk_sha256": "973371f229afdede3188ce879f9314b17df658e06850881f8353113fda130284"
+}

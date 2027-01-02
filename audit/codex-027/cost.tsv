@@ -1,0 +1,5 @@
+condition	memory	n	probes	strategy_checks	file_reads	file_writes	room_queries	min_ns	median_ns	max_ns	providers	request_bytes
+unavailable	true	10	10	20	20	0	20	798928	913828.0	1703277	0	0
+unavailable	false	10	20	0	0	0	0	49804	86902.0	346913	0	0
+restored	true	10	10	20	20	0	20	914834	1258001.5	2160276	0	0
+restored	false	10	10	0	0	0	0	44048	73692.5	343226	0	0

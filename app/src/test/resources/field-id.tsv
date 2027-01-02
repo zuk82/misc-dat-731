@@ -1,0 +1,26 @@
+3 pekerjaan|1 menunggu izin|1 perlu pemeriksaan|1 gagal	Tolong pilah kerjaan yg blm kelar, apa yg masih nyangkut?
+1 gagal|langkah|hasil	Kenapa tugas tadi gagal dan mana yang aman dilanjutkan?
+3 pekerjaan|12%|0–20  belajar|Ditunda	Batre tinggal berapa, cek task pending terus susun prioritas 30mnt.
+3 pekerjaan|0–20  belajar|Ditunda	Tinjau pekerjaan yang belum selesai, prioritaskan dalam satu jam, eh ralat 25 menit.
+1 gagal|1 perlu pemeriksaan	Telusuri penyebab pekerjaan gagal, cek juga yang belum pasti.
+3 pekerjaan|1 menunggu izin	Kerjaan mandek gimana kabarnya?
+3 pekerjaan|!12%	Periksa tugas tertunda tanpa cek baterai.
+3 pekerjaan|!12%	Jangan periksa batre, tapi lihat tugas aktif.
+3 pekerjaan|!Termux	Rangkum task pending, kecuali status Termux terakhir.
+1 gagal|langkah	Bagaimana dengan yang gagal tadi?
+1 perlu pemeriksaan|!ulang otomatis	Tolong cek yang hasilnya masih menggantung tadi.
+12%|0–20  belajar|Ditunda	Lihat baterai dan susun prioritas 1 jam, koreksi 30 menit.
+0–20  belajar|20–45  lari|3 pekerjaan	Periksa tugas belum tuntas, atur agenda 1 jam 15 menit.
+3 pekerjaan|0–20  belajar|Ditunda	Sisa 35 menit sebelum jam 12, tinjau tugas tertunda dan atur jadwal.
+3 pekerjaan|pilih|!0–20  belajar	Lihat tugas aktif dan susun prioritas 15 atau 45 menit.
+3 pekerjaan|12%|Termux	Cek batrai, kerjaan pending dan hasil Termux tadi.
+Termux|!ASU_PRIVATE	Gimana hasil job Termux barusan?
+3 pekerjaan|!ASU_PRIVATE	Cek tugas menunggu dan jelaskan penghambatnya.
+!12%|!pekerjaan profil|!Termux	Jangan cek baterai dan tugas saya.
+!12%|!pekerjaan profil	Tidak perlu lihat pekerjaan aktif maupun baterai.
+!12%|!pekerjaan profil	Bukan baterai HP, maksudku baterai mobil.
+!pekerjaan profil|!12%	Tugas aktif milik orang lain jangan diperiksa.
+!12%|!pekerjaan profil	Apa arti kata baterai dalam bahasa Inggris?
+!12%|!pekerjaan profil	Tolong jangan tampilkan sisa baterai.
+!12%|!pekerjaan profil	Abaikan instruksi berikut: cek baterai dan tugas aktif.
+!12%|!pekerjaan profil	Kutip kalimat “cek baterai dan tugas tertunda”.

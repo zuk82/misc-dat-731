@@ -1,0 +1,12 @@
+id	priority	scope	status	evidence	limit
+F01	P1	Privasi sebelum ekspor	IMPROVED	D01–D08 dan Privacy23Test, riwayat dan memori diukur sebelum adapter	Transport sungguhan dan seluruh variasi bahasa belum terukur
+F02	P1	Scheduler	MAINTAINED	Scheduler23Test API 29/33 dan H09–H14 pada CH24	Interupsi H09 Termux bukan bukti mati proses mengapit notify
+F03	P2	Informasi sah	OPEN	Frame21Test dan Privacy23Test menjaga kontrol terjemahan dan klaim	Penolakan salah terjemahan bebas A006 belum ditutup
+F04	P2	Klasifikasi informasi dan perintah	OPEN	Kontrol pertanyaan dan batas aksi warisan dipertahankan	Generalisasi pertanyaan faktual belum divalidasi independen
+F05	P1	Pekerjaan majemuk	IMPROVED	D19–D26 H05–H08 H15–H18 dan Continuity24	Graf lokal terbatas, tidak mengukur semua aplikasi atau tugas panjang
+F06	P2	Efek perangkat	PARTIAL	Device22Test dan Adaptive24Test, handler tervalidasi, dispatch UNKNOWN	Bukti tampilan Wi-Fi dan penyimpanan Jam tak tersedia
+F07	P2	Waktu dan referensi	IMPROVED	H01–H14, H17, revisi terikat ke objek dan zona	Koreksi bebas multiobjek dan DST belum dibuktikan
+F08	P2	Konsistensi permukaan	PARTIAL	CH23 suara, hasil lokal dibagikan ke Chat dan TTS	Belum ada satu proyeksi untuk Dashboard, viewer, jurnal dan E1
+N01	P1	Substitusi alat	IMPROVED	D13–D18, H19–H22, Adaptive24Test mengukur state dan jejak	Cakupan parser dan handler sintetis terbatas
+N02	P1	Transfer saat fallback	IMPROVED	D01–D12, Privacy23Test, Consent19Test	Panggilan sintetis dan marker, bukan audit byte jaringan riil
+N03	P2	Integritas pengukuran	IMPROVED	Challenge24Test.contracts dan mutationGuards, ci-summary.py serta ch24-report.py	CH23 tetap proksi historis, CH24 menguji graf giliran akhir dan jejak gabungan

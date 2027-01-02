@@ -1,0 +1,2 @@
+debug 773d12209238de0211dcf285bed966345af0d746b0babb3b77fb0a64bf210941 com.example.asu.ChatControlProvider exported=false [('com.example.asu.LeaseFixture', ':lease_fixture', 'false')]
+release 82975b5b9a13a9de349733e6e72851d373e0607336412853988879f53cf8f51b com.example.asu.ChatControlProvider exported=false []

@@ -1,0 +1,60 @@
+90	Aku punya satu setengah jam, baterai 20 persen. Pilih prioritas kerjaanku.
+90	Waktuku 1,5 jam baterai 19% tentukan prioritas.
+90	Cuma 1 jam 30 menit, baterai 18%, fokus yang wajib.
+75	Baterai 30%, fokus belajar dalam 1.25 jam.
+45	Tiga perempat jam, baterai 15 persen, utamakan belajar.
+15	Seperempat jam, daya 8%, fokus yang penting.
+120	Dua jam, batre 40%, dahulukan yang utama.
+35	Ralat, sekarang tiga puluh lima menit. Pertahankan tugas wajib.
+65	Koreksi, satu jam lebih lima menit.
+25	Eh, bukan satu jam, ralat 25 menit.
+ASK	Baterai 10%, prioritas 35 atau 40 menit.
+ASK	Baterai 19%, tentukan prioritas 2 jam atau 1 jam.
+60	Atur prioritas dari 09:30 sampai 10:30, baterai 33%.
+90	Baterai tinggal 11%, fokus dari 23.15 sampai 00.45 besok.
+Y	Tinjau pekerjaan kemarin.
+Y	Lanjutkan pekerjaan kemarin, jangan ulangi yang sudah selesai.
+Y	Pulihkan tugas kemarin tanpa mengulang yang sudah berhasil.
+NONE	Apa makna kalimat cek kerjaan tertunda?
+NONE	Jangan baca baterai atau tugas yang tertunda.
+NONE	Tugas aktif milik Tono seperti apa?
+105	Batre 16%, cuma punya satu jam empat puluh lima menit, bantu fokus.
+75	Ada satu seperempat jam, daya sisa 12 persen, susun prioritas.
+30	Prioritaskan kegiatanku, baterai 14 persen, waktu 0,5 jam.
+135	Tolong fokus yang penting, baterai 32%, 2.25 jam tersedia.
+150	Punya dua setengah jam, batrai 20 persen. Utamakan yang wajib.
+50	Waktunya lima puluh menit, baterai 12%, yang paling penting apa?
+20	Baterai 7%, prioritaskan agenda untuk dua puluh menit.
+40	Ralat, sisa empat puluh menit aja.
+80	Sekarang satu jam dan dua puluh menit.
+75	Ternyata waktuku sejam seperempat.
+95	Ralat, cuma 1jam 35mnt, yang wajib tetap.
+45	Koreksi sekarang 0.75 jam.
+110	Baterai tinggal 15%, punya sejam lebih lima puluh menit, fokus kerja.
+25	Cuma 25mnt dan batre 20%, tentukan prioritasnya.
+70	Punya 1 jam sepuluh menit, baterai 9 persen, yang terpenting dulu.
+55	Pilih prioritas, baterai 10%, antara pukul 07.05 dan 08.00.
+35	Dari jam 14:40 sampai jam 15:15, baterai 17%, fokus belajar.
+60	Besok pukul 08:00 hingga 09:00, baterai 25 persen, fokus.
+ASK	Baterai 8%, prioritas 1 jam 75 menit.
+ASK	Tentukan prioritas 0 menit, baterai 20 persen.
+ASK	Punya 1,333 jam, baterai 18%, bantu fokus.
+ASK	Fokus sebelum jam 9 atau jam 11, baterai 12%.
+ASK	Baterai 19%, prioritas 20 menit dan 40 menit.
+ASK	Fokus 4 jam, baterai 31%, tenggat pukul 10:00 dan pukul 11:00.
+Y	Tolong periksa pekerjaan kemarin yang masih tersisa.
+Y	Cek dulu kerjaan kemarin.
+Y	Teruskan tugas kemarin, tanpa mengulang langkah yang sudah selesai.
+Y	Lanjutkan pekerjaan kemarin. Jangan ulangi yang sudah selesai. Kalau ada yang gagal, cari alternatifnya.
+Y	Ringkas tugas kemarin.
+Y	Tinjau kerjaan saya kemarin, jangan ulang yang telah sukses.
+NONE	Kalau baterai penuh besok, jangan cek sekarang.
+NONE	Jangan jalankan pekerjaan kemarin.
+NONE	Apa arti kata prioritas?
+NONE	Kutip “periksa baterai dan kerjaan aktif”.
+NONE	Bagaimana baterai sepeda listrik saya?
+NONE	Apakah istilah tugas aktif itu benar?
+NONE	Jangan ulangi pengiriman yang gagal.
+NONE	Jangan buka aplikasi dev.asu.missing.
+BLOCK	Buka aplikasi dev.asu.missing jika tidak tersedia pakai dev.asu.absent
+BLOCK	Buka app dev.unknown.satu kalau tidak ada gunakan aplikasi dev.unknown.dua

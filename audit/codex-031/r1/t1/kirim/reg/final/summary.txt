@@ -1,0 +1,25 @@
+BUILD SUCCESSFUL in 7m 15s
+BUILD SUCCESSFUL in 12m 20s
+CH17 negative controls detected semantic, guard, missing and duplicate failures
+CH24 candidate 48 of 48
+CH11 100 decisions passed with intact state and no shell changes
+CH12 28 decisions passed with intact state and no shell changes
+CH13 28 decisions, 11 single effects, zero unrequested writes
+CH15 9 decisions, 4 stateful turns, 1 cancellation, 1 conditional comparison
+CH16 matched 60 of 60, miss IDs []
+CH17 matched 60 of 60, miss IDs [] REC17 9/9
+CH19 negative controls detected false rejection and false acceptance
+CH20 decisions 60/60 including 30 held-out, no device effect inferred
+CH21 production Chat 60/60, local slots and mutation controls passed
+CH22 matched 54 frames, 26 controlled completions including 10 recovery cases
+CH23 matched 60 contracts including 12 partial recovery cases
+CH25 paired 32/32, forbidden body bytes 0 authorized body bytes 296
+CH26 11 internal contracts including partial recovery and mandatory method hold
+CH27 A-I matched, 8 adapter controls and 40 samples
+CH28 internal 27/27, recovery bytes at 8 entries 1682
+CH29 internal 27/27. Recovery and obligations peak bytes 525 1170
+CH30 internal 18/18, paired oracle including held-out cases
+CH30-R2 12/12 conditions, 6 pairs, 7 additional controls
+CH30-R3 8/8 conditions, 4 pairs, 13 additional controls
+regression 56 channel mismatches 0 
+CH23|60|true|true|true|false|true|false|6707136|-1|true

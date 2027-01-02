@@ -1,0 +1,18 @@
+LOCAL · 2026-12-30T22:42:15Z · c2861fe74298dedac8a835b9328d5506ff947ad5
+Temurin 17.0.19 · Gradle 8.7 · Android SDK 34 · build-tools 34.0.0
+local.sh build · Kotlin release compiled in the preceding local invocation and up-to-date on the final build.
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :app:assembleDebug
+> Task :testboard:assembleDebug
+> Task :secondboard:assembleDebug
+> Task :thirdboard:assembleDebug
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 2m 49s
+241 actionable tasks: 43 executed, 198 up-to-date
+lintDebug 0 errors, 268 warnings. Identical rule, severity, path and line index to R3 local.
+0ac03d629e9b959fe9df98a2226582982ba885464326352e7e8623222f4a313b  audit/codex-030/r3/local-lint.tsv
+0ac03d629e9b959fe9df98a2226582982ba885464326352e7e8623222f4a313b  audit/codex-030/r4/lint.tsv
+Debug APK and androidTest APK built locally. No installation, device or emulator run.
+No release assembly, distribution or CI. CI R4 NOT_EXECUTED.

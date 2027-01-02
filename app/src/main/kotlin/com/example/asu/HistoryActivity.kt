@@ -26,7 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
-import java.util.Calendar
+
 import java.util.Date
 import java.util.Locale
 
@@ -248,31 +248,9 @@ class HistoryActivity : AppCompatActivity() {
     }
 
     private fun applyFiltersAndSearch() {
-        val now = System.currentTimeMillis()
-        val calendar = Calendar.getInstance()
+        val period = historyPeriod(currentPeriod)
+        var filtered = rawHistoryTasks.filter { it.updatedAt in period }
 
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfToday = calendar.timeInMillis
-
-        calendar.add(Calendar.DAY_OF_YEAR, -7)
-        val startOfWeek = calendar.timeInMillis
-
-        calendar.timeInMillis = startOfToday
-        calendar.add(Calendar.DAY_OF_YEAR, -30)
-        val startOfMonth = calendar.timeInMillis
-
-        var filtered = rawHistoryTasks
-
-        // 1. Period Filter
-        filtered = when (currentPeriod) {
-            "TODAY" -> filtered.filter { it.updatedAt >= startOfToday }
-            "WEEK" -> filtered.filter { it.updatedAt >= startOfWeek }
-            "MONTH" -> filtered.filter { it.updatedAt >= startOfMonth }
-            else -> filtered
-        }
 
         // 2. Status Filter
         filtered = when (currentStatus) {

@@ -1,0 +1,19 @@
+CP41 verify.py f646ac9ebfbc9af9d857c6269ffe3cbf6a0f780576c93a3ec82265ac0b7c095a race f277beb43f8a3bbadf898a72e9fbe3f848d88aaa1c90c6727ff68bb5ce9dbf9b
+exit 0 3172 metode historis unik, 324 suite cocok
+Digest identitas JUnit #89 cocok 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+routes 30168 groups 0 unknown API families
+CP37 {'outside': 414, 'source_only': 6, 'local': 15} components 19 callback classes incl. candidates 1701
+FunctionN 554 with candidates 478 with open origin 268
+Unclosed receiver origins 268 including no candidate 76
+Independent anchor, deletions rejected after local rehash: 69
+Integritas, matriks dan saksi konsisten. Mutasi ditolak 10
+remove [[1783326, 'ack', False, 13, 0, 0], [3469890, 'ack', True, 13, 0, 0]]
+mutated race 83288bea765ebbd6626ef46fe38d19c6ae83636e5548ed8b50d8ac2c9d3ab519 index 06ef06d1e19ae9ca5309f85ce1ea9380938b557200f558227eee67db17623aba manifest d8efe22e6b6b19de1201b683b8ff8b7b1151cdcc24fa8515e2bb82c9b1462bb6
+exit 0 3172 metode historis unik, 324 suite cocok
+Digest identitas JUnit #89 cocok 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+routes 30168 groups 0 unknown API families
+CP37 {'outside': 414, 'source_only': 6, 'local': 15} components 19 callback classes incl. candidates 1701
+FunctionN 554 with candidates 478 with open origin 268
+Unclosed receiver origins 268 including no candidate 76
+Independent anchor, deletions rejected after local rehash: 69
+Integritas, matriks dan saksi konsisten. Mutasi ditolak 10

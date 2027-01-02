@@ -1,6 +1,7 @@
 package com.example.asu.monitor
 
 import android.content.Context
+import com.example.asu.ExecutionControl
 import android.os.SystemClock
 import java.security.MessageDigest
 import java.util.UUID
@@ -45,7 +46,10 @@ class OneShotGrantStore(
             invalidateUnlocked()
             return@synchronized null
         }
-        if (mode != AsuMode.OFF || ModeGate.forTool(action) == ModeAction.UNKNOWN) {
+        val ticket = ExecutionControl.ticket(appContext)
+        if (!ExecutionControl.valid(appContext, ticket) ||
+            (taskId.isNotEmpty() && !ExecutionControl.allowedTask(appContext, taskId)) ||
+            mode != AsuMode.OFF || ModeGate.forTool(action) == ModeAction.UNKNOWN) {
             invalidateUnlocked()
             return@synchronized null
         }
@@ -66,7 +70,8 @@ class OneShotGrantStore(
                 .putLong(KEY_EXPIRES_AT, now + TTL_MS)
                 .commit()
         } catch (_: Exception) { false }
-        if (saved) {
+        if (saved && ExecutionControl.valid(appContext, ticket)) {
+            live = id to ticket
             AuthorizationGeneration.advance()
             id
         } else {
@@ -87,7 +92,9 @@ class OneShotGrantStore(
             invalidateUnlocked()
             return@synchronized false
         }
-        if (mode != AsuMode.OFF) {
+        val binding = live
+        if (binding == null || binding.first != grantId || binding.second != ExecutionControl.ticket(appContext) ||
+            !ExecutionControl.valid(appContext, binding.second) || mode != AsuMode.OFF) {
             invalidateUnlocked()
             return@synchronized false
         }
@@ -134,6 +141,7 @@ class OneShotGrantStore(
     } catch (_: Exception) { null }
 
     private fun clearUnlocked(): Boolean = try {
+        live = null
         prefs.edit()
             .remove(KEY_ID)
             .remove(KEY_ACTION)
@@ -151,6 +159,12 @@ class OneShotGrantStore(
     }
 
     companion object {
+        // The 10s approval is for one live call chain. A restored preference
+        // record alone can never confer authority after process loss or failed I/O.
+        // All access under ModeStore.LOCK.
+        private var live: Pair<String, ExecutionControl.Ticket>? = null
+        internal fun revokeLiveLocked() { live = null }
+
         const val TTL_MS = 10_000L
         const val KEY_ID = "one_shot_grant_id"
         const val KEY_ACTION = "one_shot_grant_action"

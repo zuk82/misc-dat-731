@@ -1,7 +1,8 @@
 package com.example.asu.prefs
 
+import com.example.asu.core.ControlWrite
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 
 import com.example.asu.policy.Redactor
 import com.example.asu.security.SecureCredentialStore
@@ -13,8 +14,47 @@ open class UserPrefs(
     context: Context,
     customCryptoEngine: SecureCredentialStore.CryptoEngine? = null
 ) {
+    private val ownerProcess = com.example.asu.ChatOwner.primary(context)
     private val prefs = context.applicationContext
         .getSharedPreferences("asu_user_prefs", Context.MODE_PRIVATE)
+
+    internal val remoteRevision: String get() = prefs.getString("remote.revision", "").orEmpty()
+
+    var remoteReasoning: Boolean
+        get() = prefs.getBoolean("remote.consent.${recoveryScope()?.profileId}", false)
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
+            val profile = recoveryScope()?.profileId ?: return
+            prefs.edit().putBoolean("remote.consent.$profile", value)
+                .putString("remote.revision", UUID.randomUUID().toString()).apply()
+        }
+
+    fun clearProviderLimits() = ControlWrite.changing {
+        if (!ownerProcess) return
+        synchronized(CHAT_HISTORY_LOCK) {
+            val owner = recoveryScope()
+            prefs.edit().remove("remote.profile.${owner?.profileId}")
+                .remove("remote.session.${owner?.sessionId}")
+                .putString("remote.revision", UUID.randomUUID().toString()).apply()
+        }
+    }
+
+    internal fun providerLimit(owner: ChatHistoryScope?): Set<String> {
+        val all = setOf("groq", "gemini")
+        fun read(key: String) = prefs.getString(key, null)?.split(",")?.toSet() ?: all
+        return all intersect read("remote.profile.${owner?.profileId}") intersect
+            read("remote.session.${owner?.sessionId}")
+    }
+
+    internal fun storeLimit(owner: ChatHistoryScope?, session: Boolean, limit: Set<String>) =
+        synchronized(CHAT_HISTORY_LOCK) {
+            if (!ownerProcess || owner != recoveryScope()) return@synchronized false
+            val key = if (session) "remote.session.${owner?.sessionId}" else "remote.profile.${owner?.profileId}"
+            ControlWrite.changing {
+                prefs.edit().putString(key, limit.joinToString(","))
+                    .putString("remote.revision", UUID.randomUUID().toString()).commit()
+            }
+        }
 
     val secureStore by lazy {
         SecureCredentialStore(context, customCryptoEngine).also { store ->
@@ -53,6 +93,17 @@ open class UserPrefs(
         ChatHistoryScope(profile, session, generation)
     }
 
+    // Reading an owner never enables history or creates a missing identity.
+    fun recoveryScope(): ChatHistoryScope? = synchronized(CHAT_HISTORY_LOCK) {
+        try {
+            prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) // Reject malformed storage, accept either preference.
+            val profile = UUID.fromString(prefs.getString(KEY_CHAT_HISTORY_PROFILE, null) ?: return@synchronized null)
+            val session = UUID.fromString(prefs.getString(KEY_CHAT_HISTORY_SESSION, null) ?: return@synchronized null)
+            val generation = prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L)
+            if (generation < 0) null else ChatHistoryScope(profile.toString(), session.toString(), generation)
+        } catch (_: Exception) { null }
+    }
+
     fun isCurrentChatHistoryScope(scope: ChatHistoryScope): Boolean = synchronized(CHAT_HISTORY_LOCK) {
         try {
             prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) &&
@@ -62,28 +113,36 @@ open class UserPrefs(
         } catch (_: Exception) { false }
     }
 
-    fun setChatHistoryContextPermission(enabled: Boolean): Boolean = synchronized(CHAT_HISTORY_LOCK) {
-        val current = try { prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) } catch (_: Exception) { return@synchronized false }
-        if (current == enabled) return@synchronized true
-        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return@synchronized false }
-        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return@synchronized false }
+    private inline fun changeScope(write: () -> Boolean): Boolean {
+        if (!ownerProcess) return false
+        val saved = ControlWrite.changing { synchronized(CHAT_HISTORY_LOCK) { write() } }
+        // SharedPreferences may already have changed in RAM even if disk commit failed.
+        com.example.asu.policy.ActionApprovalManager.clearAll()
+        return saved
+    }
+
+    fun setChatHistoryContextPermission(enabled: Boolean): Boolean = changeScope {
+        val current = try { prefs.getBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, true) } catch (_: Exception) { return false }
+        if (current == enabled) return true
+        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return false }
+        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return false }
         prefs.edit().putBoolean(KEY_CHAT_HISTORY_CONTEXT_ENABLED, enabled)
             .putString(KEY_CHAT_HISTORY_SESSION, UUID.randomUUID().toString())
             .putLong(KEY_CHAT_HISTORY_GENERATION, next).commit()
     }
 
-    fun rotateChatHistorySession(): Boolean = synchronized(CHAT_HISTORY_LOCK) {
-        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return@synchronized false }
-        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return@synchronized false }
+    fun rotateChatHistorySession(): Boolean = changeScope {
+        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return false }
+        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return false }
         prefs.edit().putString(KEY_CHAT_HISTORY_SESSION, UUID.randomUUID().toString())
             .putLong(KEY_CHAT_HISTORY_GENERATION, next).commit()
     }
 
-    fun selectChatHistoryProfile(profileId: String): Boolean = synchronized(CHAT_HISTORY_LOCK) {
-        val canonical = try { UUID.fromString(profileId).toString() } catch (_: Exception) { return@synchronized false }
-        if (prefs.getString(KEY_CHAT_HISTORY_PROFILE, null) == canonical) return@synchronized true
-        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return@synchronized false }
-        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return@synchronized false }
+    fun selectChatHistoryProfile(profileId: String): Boolean = changeScope {
+        val canonical = try { UUID.fromString(profileId).toString() } catch (_: Exception) { return false }
+        if (prefs.getString(KEY_CHAT_HISTORY_PROFILE, null) == canonical) return true
+        val generation = try { prefs.getLong(KEY_CHAT_HISTORY_GENERATION, 0L) } catch (_: Exception) { return false }
+        val next = try { Math.addExact(generation, 1L) } catch (_: ArithmeticException) { return false }
         prefs.edit().putString(KEY_CHAT_HISTORY_PROFILE, canonical)
             .putString(KEY_CHAT_HISTORY_SESSION, UUID.randomUUID().toString())
             .putLong(KEY_CHAT_HISTORY_GENERATION, next).commit()
@@ -92,8 +151,9 @@ open class UserPrefs(
     private fun readOrCreateHistoryUuidLocked(key: String): String? {
         val current = try { prefs.getString(key, null) } catch (_: Exception) { return null }
         if (current != null) return try { UUID.fromString(current).toString() } catch (_: Exception) { null }
+        if (!ownerProcess) return null
         val created = UUID.randomUUID().toString()
-        return if (prefs.edit().putString(key, created).commit()) created else null
+        return ControlWrite.changing { if (prefs.edit().putString(key, created).commit()) created else null }
     }
 
     /**
@@ -102,7 +162,13 @@ open class UserPrefs(
      */
     var activeMemoryEnabled: Boolean
         get() = prefs.getBoolean("active_memory_enabled", true)
-        set(value) = prefs.edit().putBoolean("active_memory_enabled", value).apply()
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
+            if (activeMemoryEnabled == value) return
+            // Invalidate already assembled payloads, including fallback after off/on.
+            prefs.edit().putBoolean("active_memory_enabled",value)
+                .putString("remote.revision",java.util.UUID.randomUUID().toString()).apply()
+        }
 
     /** API Key Gemini terenkripsi (dilindungi Android KeyStore / AES-256-GCM) */
     open var geminiApiKey: String
@@ -113,7 +179,8 @@ open class UserPrefs(
             if (key.isNotBlank()) Redactor.registerSecret(key)
             return key
         }
-        set(value) {
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
             val trimmed = value.trim()
             if (trimmed.isNotBlank()) {
                 Redactor.registerSecret(trimmed)
@@ -123,6 +190,7 @@ open class UserPrefs(
                 if (old.isNotBlank()) Redactor.unregisterSecret(old)
                 secureStore.removeGeminiApiKey()
             }
+            prefs.edit().putString("remote.revision", UUID.randomUUID().toString()).apply()
             if (prefs.contains("gemini_api_key")) {
                 prefs.edit().remove("gemini_api_key").apply()
             }
@@ -137,7 +205,8 @@ open class UserPrefs(
             if (key.isNotBlank()) Redactor.registerSecret(key)
             return key
         }
-        set(value) {
+        set(value) = ControlWrite.changing {
+            if (!ownerProcess) return
             val trimmed = value.trim()
             if (trimmed.isNotBlank()) {
                 Redactor.registerSecret(trimmed)
@@ -147,6 +216,7 @@ open class UserPrefs(
                 if (old.isNotBlank()) Redactor.unregisterSecret(old)
                 secureStore.removeGroqApiKey()
             }
+            prefs.edit().putString("remote.revision", UUID.randomUUID().toString()).apply()
             if (prefs.contains("groq_api_key")) {
                 prefs.edit().remove("groq_api_key").apply()
             }

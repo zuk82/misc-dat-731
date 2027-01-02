@@ -1,0 +1,10 @@
+5da8a7d481111cb3b671e65e0b58ecef76eeb1d9bfd337340156144ef54c342f
+Picked up JAVA_TOOL_OPTIONS: -Drobolectric.usePreinstrumentedJars=false
+STATUS 1 0 0
+STAMP different STOPPED stale=0
+STAMP malformed STOPPED stale=0
+STAMP truncated STOPPED stale=0
+STAMP extra STOPPED stale=0
+STAMP missing STOPPED stale=0
+STAMP marker STOPPED stale=0
+STAMP rotate stale=0 fresh=1 replay=0

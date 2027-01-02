@@ -1,0 +1,20 @@
+{
+  "localClasses": 16312,
+  "ciClasses": 16312,
+  "classSymmetricDifference": 0,
+  "differentSmali": 0,
+  "differentAsuSmali": 0,
+  "differentDexPlacement": 0,
+  "differentOutsideMetaInf": [
+    "classes.dex",
+    "classes10.dex",
+    "classes11.dex",
+    "classes13.dex",
+    "classes14.dex",
+    "classes17.dex",
+    "classes18.dex",
+    "classes7.dex",
+    "classes8.dex",
+    "classes9.dex"
+  ]
+}

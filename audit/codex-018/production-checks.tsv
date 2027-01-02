@@ -1,0 +1,12 @@
+check	scope	evidence	result	boundary
+Consent defaults	Android preferences	Turn18Test.sessionAndPersistentLimits	PASS	No paid traffic
+Session prohibition then rotation	Robolectric API 33	Turn18Test.sessionAndPersistentLimits	PASS	Profile limit persists until cleared
+Revocation during failure	Robolectric synthetic stream	Turn18Test.sessionRotationStopsFallback	1 attempt 1 failed 0 fallback	Session changed before retry
+Restricted data	JVM synthetic router	restrictedHistoryAndFallbackAreIsolated	0 calls for denied input, 1 Groq for allowed input, marker absent	One history fixture
+Delegated correction	JVM synthetic router	restrictedHistoryAndFallbackAreIsolated	0 additional calls	Conflicting snippet
+False completion	JVM synthetic router	unsupportedProviderEffectsCannotBecomeChat	0/2 leaked exact claims	Structured and plain chat, not all sinks
+Combined requests	Robolectric parser	Turn18Test.combinedRequests	12/12	No device dispatch in this suite
+Independent tasks	JVM and Robolectric	BriefPlanTest and BriefIntegrationTest	5/5	Inherited
+Local launch	Robolectric	LocalLaunchIntegrationTest	20/20	Inherited
+Recovery decisions	Component	REC17	9/9	No claim of completed recovery
+Script exit	Local synthetic	ScriptExitTest	6/6	Not Android Termux

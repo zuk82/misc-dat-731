@@ -1,0 +1,4 @@
+kirim/checks.sh p3 exit 1
+STATUS startup 1 0 0
+STATUS startup 1 0 0
+STATUS startup 1 0 0

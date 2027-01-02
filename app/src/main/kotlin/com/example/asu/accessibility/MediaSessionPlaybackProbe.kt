@@ -5,7 +5,7 @@ import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.observe.MusicPlaybackEvidence
 
 /**

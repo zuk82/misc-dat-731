@@ -3,7 +3,7 @@ package com.example.asu.integration
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.AsuApplication
 import com.example.asu.core.ApprovalReceiverContract
 import com.example.asu.core.AsuMode
@@ -189,6 +189,9 @@ class ActionApprovalReceiver : BroadcastReceiver() {
 
         val database = AppDatabase.getInstance(appContext)
         val plannerDao = database.plannerDao()
+        if (req.taskId.isNotBlank() && plannerDao.getTask(req.taskId)?.let {
+                !com.example.asu.chat.ManagedPlan.admitted(appContext, it)
+            } == true) return
         val chainStopped = application.chatOrchestrator.isTaskStopRequested(appContext, req.taskId)
         val preApproval = ApprovalLifecyclePolicy.validate(
             request = req,

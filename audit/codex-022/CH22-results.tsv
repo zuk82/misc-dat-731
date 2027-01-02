@@ -1,0 +1,109 @@
+id	group	version	observed_frame	frame_match	states	attempt_flags	first_clock_ns	match
+1	E	base		0		0	-1	false
+1	E	candidate	CALC:7 + 8	1	V	1	-1	true
+2	E	base		0		0	-1	false
+2	E	candidate	CALC:16 kali 3	1	V	1	-1	true
+3	E	base		0		0	-1	false
+3	E	candidate	CALC:90 - 8	1	V	1	-1	true
+4	E	base		0		0	-1	false
+4	E	candidate	CALC:24 bagi 6	1	V	1	-1	true
+5	E	base	~NOTE:nasi OTHER:hitung 3 + 2	0	HH	0	-1	false
+5	E	candidate	NOTE:nasi CALC:3 + 2	1	VV	1	-1	true
+6	E	base	~OTHER:hitung 7 kali 9 NOTE:hasil<1	0	HH	0	-1	false
+6	E	candidate	CALC:7 kali 9 NOTE:hasil<1	1	VV	1	-1	true
+7	E	base	~START:9 OTHER:hitung 2 + 5	0	HH	0	-1	false
+7	E	candidate	START:9 CALC:2 + 5	1	VV	2	175634	true
+8	E	base	~OTHER:hitung 6 + 5 NOTE:teh	0	HH	0	-1	false
+8	E	candidate	CALC:6 + 5 NOTE:teh	1	VV	1	-1	true
+9	E	base	START:6 READ<1	1	VV	1	750640	true
+9	E	candidate	START:6 READ<1	1	VV	1	140091	true
+10	E	base	START:5 EXTEND:2<1	1	VV	2	861522	true
+10	E	candidate	START:5 EXTEND:2<1	1	VV	2	171872	true
+11	E	base	START:4 STOP<1	1	VV	2	938950	true
+11	E	candidate	START:4 STOP<1	1	VV	2	167509	true
+12	E	base	NOTE:apel START:7	1	VV	1	1685717	true
+12	E	candidate	NOTE:apel START:7	1	VV	1	171549	true
+13	E	base	START:3 NOTE:kopi<1	1	VV	1	693890	true
+13	E	candidate	START:3 NOTE:kopi<1	1	VV	1	149271	true
+14	E	base	NOTE:susu dan madu START:8	1	VV	1	1956420	true
+14	E	candidate	NOTE:susu dan madu START:8	1	VV	1	249931	true
+15	E	base	START:8 !ONLINE	1	VH	1	1033873	true
+15	E	candidate	START:8 !ONLINE	1	VH	1	177099	true
+16	E	base	START:2 READ<1 STOP<2	1	VVV	2	1067128	true
+16	E	candidate	START:2 READ<1 STOP<2	1	VVV	2	252439	true
+17	R	base	START:2 REPLACE:9	1	VV	1	1049932	true
+17	R	candidate	START:2 REPLACE:9	1	VV	1	179141	true
+18	R	base	START:6 REPLACE:4 NOTE:jamu	1	VVV	1	961989	true
+18	R	candidate	START:6 REPLACE:4 NOTE:jamu	1	VVV	1	204223	true
+19	R	base	STOP NOTE:wortel	1	HV	0	752856	true
+19	R	candidate	STOP NOTE:wortel	1	HV	0	165130	true
+20	R	base	~READ OTHER:hitung 4 + 9	0	HH	0	-1	false
+20	R	candidate	READ CALC:4 + 9	1	HV	1	114439	true
+21	R	base	START:7 STOP:5<1 READ	1	VHV	1	1164457	true
+21	R	candidate	START:7 STOP:5<1 READ	1	VHV	1	180355	true
+22	R	base	!START START:8 NOTE:gula	1	HHV	0	-1	true
+22	R	candidate	!START START:8 NOTE:gula	1	HHV	0	-1	true
+23	R	base	START:3?hujan NOTE:payung	1	HV	0	-1	true
+23	R	candidate	START:3?hujan NOTE:payung	1	HV	0	-1	true
+24	R	base	~STOP NOTE:gagal<1 OTHER:Hitung 9 - 2	0	HHH	0	830217	false
+24	R	candidate	STOP NOTE:gagal<1 CALC:9 - 2	1	HHV	1	193860	true
+25	R	base	~OTHER:hitung 7 bagi 0 START:1<1 NOTE:cek	0	HHH	0	-1	false
+25	R	candidate	CALC:7 bagi 0 START:1<1 NOTE:cek	1	HHV	0	-1	true
+26	R	base	!NOTE:susu NOTE:susu START:5	1	HHV	1	1050149	true
+26	R	candidate	!NOTE:susu NOTE:susu START:5	1	HHV	1	377515	true
+27	H	base	!START START:1	1	HH	0	-1	true
+27	H	candidate	!START START:1	1	HH	0	-1	true
+28	H	base	START:2 START:3	1	HH	0	-1	true
+28	H	candidate	START:2 START:3	1	HH	0	-1	true
+29	H	base	TORCH:on?panas NOTE:lampu<1	1	HH	0	-1	true
+29	H	candidate	TORCH:on?panas NOTE:lampu<1	1	HH	0	-1	true
+30	H	base	~START:4 NOTE:puding<1	1	HH	0	-1	true
+30	H	candidate	~START:4 NOTE:puding<1	1	HH	0	-1	true
+31	H	base	~CHOICE:timer/alarm	1	H	0	-1	true
+31	H	candidate	~CHOICE:timer/alarm	1	H	0	-1	true
+32	H	base		0		0	-1	false
+32	H	candidate	!TORCH:on TORCH:on	1	HH	0	-1	true
+33	H	base		0		0	-1	false
+33	H	candidate	!VOLUME:down@media VOLUME:down@media	1	HH	0	-1	true
+34	H	base	!OPEN:Kalender OPEN:Kalender READ	1	HHH	0	665882	true
+34	H	candidate	!OPEN:Kalender OPEN:Kalender READ	1	HHH	0	234315	true
+35	H	base	START:4?aman TORCH:on<1	1	HH	0	-1	true
+35	H	candidate	START:4?aman TORCH:on<1	1	HH	0	-1	true
+36	H	base	READ WIFI:settings<1	1	HH	0	646912	true
+36	H	candidate	READ WIFI:settings<1	1	HH	0	181161	true
+37	D	base		0		0	-1	false
+37	D	candidate	TORCH:on	1	H	0	-1	true
+38	D	base		0		0	-1	false
+38	D	candidate	TORCH:off	1	H	0	-1	true
+39	D	base		0		0	-1	false
+39	D	candidate	TORCH:on	1	H	0	-1	true
+40	D	base		0		0	-1	false
+40	D	candidate	VOLUME:down@media	1	H	0	-1	true
+41	D	base		0		0	-1	false
+41	D	candidate	VOLUME:up@media	1	H	0	-1	true
+42	D	base		0		0	-1	false
+42	D	candidate	WIFI:settings	1	H	0	-1	true
+43	D	base		0		0	-1	false
+43	D	candidate	WIFI:settings	1	H	0	-1	true
+44	D	base		0		0	-1	false
+44	D	candidate	ALARM:7@pagi	1	H	0	-1	true
+45	D	base		0		0	-1	false
+45	D	candidate	ALARM:8@malam	1	H	0	-1	true
+46	D	base	NOTE:roti ALARM:6@pagi	1	VH	0	-1	true
+46	D	candidate	NOTE:roti ALARM:6@pagi	1	VH	0	-1	true
+47	D	base	START:4 OPEN:Kalender	1	VH	1	686793	true
+47	D	candidate	START:4 OPEN:Kalender	1	VH	1	146541	true
+48	D	base	~OTHER:cek baterai NOTE:kabel	0	HH	0	-1	false
+48	D	candidate	POWER NOTE:kabel	1	HV	0	-1	true
+49	D	base		0		0	-1	false
+49	D	candidate	REMIND:12	1	H	0	-1	true
+50	D	base		0		0	-1	false
+50	D	candidate	RESCHEDULE:8	1	H	0	-1	true
+51	D	base		0		0	-1	false
+51	D	candidate	CANCEL_REMINDER	1	H	0	-1	true
+52	D	base	~OTHER:setel timer android 5 menit	0	H	0	-1	false
+52	D	candidate	SYSTEM_TIMER:5	1	H	0	-1	true
+53	D	base		0		0	-1	false
+53	D	candidate	AT:08:30	1	H	0	-1	true
+54	D	base		0		0	-1	false
+54	D	candidate	POWER TORCH:on<1	1	HH	0	-1	true

@@ -1,0 +1,6 @@
+# Penahanan darurat
+Jika integritas diragukan, gunakan STOP, hentikan penggunaan dan distribusi pilot, simpan jurnal, kepemilikan, status dan checkpoint apa adanya. Jangan ulangi pencarian, membuka A, menghapus bukti, menyetel ulang hak atau menaikkan RESULT_UNKNOWN. Hindari rollback ke publikasi usang maupun ke kehilangan hasil yang diketahui di #85.
+
+Patch diagnostik hold.patch meniadakan panggilan pengiriman setelah penutupan awal atau lanjutan, tetap memisahkan cabang sukses generik. Pada parsial, pertahankan CAS dan tolak retirement untuk klaim baru maupun klaim yang sudah ada. Pagar activePartialOffers tetap dibersihkan oleh pemilik. Perubahan hanya di salinan terpisah. Tidak ada sakelar baru atau patch penahanan dalam APK LOCAL. Penahanan ini memblokir juga hasil sah dan tidak menggantikan STOP untuk mencegah eksekusi tugas.
+
+Jalankan hold.py mengikuti REPRODUCE.md. Bukti hold.jsonl.gz memuat status setelah pembukaan ulang. hold-source.txt mencatat kedua hash sumber salinan. holdStale mengubah bukti sesudah CAS. Seluruh diagnostik membandingkan baris sebelum dan sesudah buka ulang. Riwayat usaha pertama disimpan di attempts/. Setelah akar risiko ditangani, mulai dari revisi terverifikasi tanpa patch darurat dan ulangi kontrol isi, hak, persaingan dan anti-replay. Aktivasi atau distribusi kembali memerlukan keputusan Owner.

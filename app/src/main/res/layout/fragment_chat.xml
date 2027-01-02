@@ -27,7 +27,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="-0.02"
-                android:text="aSu"
+                android:text="@string/app_name"
                 android:textColor="@color/asu_text_main"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -78,10 +78,10 @@
 
             <ImageButton
                 android:id="@+id/btnClearChat"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Hapus Chat"
+                android:contentDescription="@string/asu_clear_chat"
                 android:src="@android:drawable/ic_menu_delete"
                 app:tint="@color/asu_text_muted" />
         </LinearLayout>
@@ -102,7 +102,7 @@
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:layout_marginEnd="8dp"
-            android:contentDescription="Waveform"
+            android:contentDescription="@string/asu_waveform"
             android:src="@drawable/ic_waveform"
             app:tint="@color/asu_primary" />
 
@@ -113,7 +113,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Siap. Ketik pesan atau gunakan suara."
+            android:text="@string/asu_voice_ready"
             android:textColor="@color/asu_text_muted"
             android:textSize="12sp" />
     </LinearLayout>
@@ -151,10 +151,10 @@
 
             <ImageButton
                 android:id="@+id/btnAttach"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Lampirkan File"
+                android:contentDescription="@string/asu_attach_file"
                 android:src="@android:drawable/ic_menu_add"
                 app:tint="@color/asu_primary" />
 
@@ -165,7 +165,7 @@
                 android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
-                android:hint="Tanya atau beri perintah ke aSu..."
+                android:hint="@string/asu_chat_hint"
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxLines="5"
                 android:paddingHorizontal="8dp"
@@ -176,19 +176,19 @@
 
             <ImageButton
                 android:id="@+id/btnMic"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Mikrofon"
+                android:contentDescription="@string/asu_microphone"
                 android:src="@android:drawable/ic_btn_speak_now"
                 app:tint="@color/asu_primary" />
 
             <ImageButton
                 android:id="@+id/btnSend"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Kirim atau Jeda"
+                android:contentDescription="@string/asu_send"
                 android:src="@android:drawable/ic_menu_send"
                 app:tint="@color/asu_primary" />
 

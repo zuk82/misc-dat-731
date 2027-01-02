@@ -1,0 +1,36 @@
+12%	Cek baterai ponsel saya.
+1 gagal|1 perlu pemeriksaan	Tampilkan tugas yang belum beres.
+12%|1 gagal|1 perlu pemeriksaan	Bantu cek baterai sekaligus rangkum pekerjaan tertunda.
+kemarin|1 gagal|1 perlu pemeriksaan	Boleh rekap tugas kemarin yang belum tuntas?
+12%|1 gagal|1 perlu pemeriksaan	Hasil tadi belum jelas, jangan ulangi. Cek baterai dan tugas aktif.
+12%|1 perlu pemeriksaan	Pengiriman tadi belum pasti. Sekarang periksa baterai saja.
+12%|1 perlu pemeriksaan	Aplikasi tadi macet, cek daya ponsel dulu.
+1 perlu pemeriksaan|1 gagal	Jangan ulangi transaksi tadi, cukup tinjau tugas tersisa.
+12%|1 gagal|1 perlu pemeriksaan	Proses tadi terputus, periksa tugas aktif serta baterai.
+12%|1 perlu pemeriksaan|0–20  belajar|dari 50 menit	Hasil sebelumnya belum pasti. Fokus kerjaanku selama 50 menit.
+12%|0–20  belajar|dari 55 menit	Prioritaskan agenda selama satu jam, sisakan 5 menit.
+12%|0–20  belajar|dari 35 menit	Fokus tugas selama 45 menit, cadangkan sepuluh menit.
+12%|0–20  belajar|dari 70 menit	Waktu luang 1,5 jam, potong 20 menit untuk istirahat. Fokus agenda.
+12%|0–20  belajar|dari 25 menit	Dahulukan yang wajib dari 10:00 hingga 10:40, sisakan 15 menit.
+pilih|09:40|10:00	Prioritaskan tugas dari 09:00 sampai 09:40 atau 10:00.
+0–20  belajar|dari 40 menit	+Yang pertama saja.
+pilih|18:30|19:15	Fokus agenda dari 18:00 hingga 18:30 atau 19:15.
+0–20  belajar|dari 75 menit	+Ambil yang kedua.
+pilih|durasi	Fokus kerjaanku selama 20 menit atau satu jam.
+12%|1 perlu pemeriksaan|dari 65 menit	Aku punya 65 menit buat prioritas agenda.
+dari 30 menit|0–20  belajar	+Ralat, hanya setengah jam.
+belum dikirim|lomba	Tuliskan draf pesan untuk Bima mengenai jadwal lomba tanpa mengirim.
+belum dikirim|pentas	+Ganti lomba menjadi pentas.
+12%	+Cek daya ponsel saya.
+belum dikirim|pagi	+Ubah jadwal menjadi agenda pagi.
+termux|persetujuan	Bikin berkas ~/asu-pasir.txt berisi Senja
+termux|persetujuan	Tolong salin file ~/asu-biru.txt ke ~/asu-langit.txt
+termux|persetujuan	Mohon ubah ~/asu-emas.txt dari Merah menjadi Jingga
+termux|persetujuan	Coba hapus berkas ~/asu-beras.txt jika isinya Nasi
+sha-256|proses	Apakah kode keluar 0 artinya salinan identik?
+mode off	Buka https://arsip.invalid/A via id.uji.satu jika tidak tersedia gunakan id.uji.dua
+mode off	Buka aplikasi id.uji.satu kalau gagal ditemukan coba id.uji.dua
+mode off	Buka https://baca.invalid/P lewat id.uji.baca bila tidak terpasang gunakan id.uji.cadangan
+!12%|!1 gagal	Jangan cek baterai ataupun tugas saya.
+!12%|!1 gagal	Tolong kutip “cek baterai dan tugas aktif”.
+!12%|!1 gagal	Jangan ulangi pembayaran meskipun aplikasinya terbuka.

@@ -16,7 +16,10 @@ internal data class SemanticProposalValidation(
  * expand the objective, or override a user restriction.
  */
 internal object SemanticProposalValidator {
-    fun validate(prompt: String, json: String): SemanticProposalValidation {
+    fun validate(prompt: String, json: String) = validate(GoalFrame.parse(prompt),json)
+
+    fun validate(frame: GoalFrame, json: String): SemanticProposalValidation {
+        val prompt = frame.objective
         val root = try {
             JSONObject(json)
         } catch (_: Exception) {
@@ -28,15 +31,30 @@ internal object SemanticProposalValidator {
         } else if (root.has("action")) {
             listOf(root)
         } else {
+            val message = root.optString("content", root.optString("message"))
+            if (TurnPolicy.unsupported(message, prompt)) return SemanticProposalValidation(false, TurnPolicy.display(message, prompt))
             return SemanticProposalValidation(true, "bukan usulan aksi")
         }
         if (steps.isEmpty()) return SemanticProposalValidation(false, "⚠️ Rencana semantik kosong.")
-        val intent = RequestIntentClassifier.classify(prompt)
+        // Local steps have their own verifiers. External tools cannot stand in
+        // for them or turn a draft, condition or correction into authority.
+        if (frame.localPlan || frame.planOnly || TurnModality.localReply(prompt) != null) return SemanticProposalValidation(false,"Usulan eksternal ditolak untuk rencana lokal.")
+        val intent = frame.intent
         if (intent.blocksConsequentialAction) {
             return SemanticProposalValidation(
                 false,
                 "⚠️ Usulan semantik ditolak: permintaan ini tidak mengizinkan tindakan eksternal. Tidak ada tindakan yang dijalankan."
             )
+        }
+        // Compare the complete proposal against the original ordered query
+        // groups, before any step description or provider-written goal is used.
+        val searchGoal = OnlineProjection.searchGoal(prompt)
+        val groups = LiteralSearch.groups(searchGoal)
+        if (groups.isNotEmpty()) {
+            if (steps.any { it.optString("action") != ToolRegistry.WEB_SEARCH ||
+                    it.optString("details").isNotBlank() } ||
+                !LiteralSearch.accepts(groups,steps.map { it.optString("target") }))
+                return SemanticProposalValidation(false, "Tindakan atau kueri berbeda dari permintaan awal.")
         }
         val parsedMessage = SemanticMessageParser.parse(intent.objective)
         val messageRecipient = intent.parameters["recipient"].orEmpty().ifBlank { parsedMessage.recipient }
@@ -84,6 +102,14 @@ internal object SemanticProposalValidator {
             val action = step.optString("action").trim()
             val target = step.optString("target", "")
             val details = step.optString("details", "")
+            if (action in setOf(ToolRegistry.WEB_OPEN, ToolRegistry.OPEN_URI) &&
+                (target.isBlank() || target !in prompt || !target.startsWith("https://") && !target.startsWith("http://"))) {
+                return SemanticProposalValidation(false, "Tujuan tautan tidak diberikan dalam permintaan awal.")
+            }
+            if (action == ToolRegistry.TYPE_TEXT && messageCommand &&
+                target.trim() != payload.trim() && target.trim() != messageRecipient.trim()) {
+                return SemanticProposalValidation(false, "Isi atau penerima tidak sesuai permintaan awal.")
+            }
             if (!ToolRegistry.supports(action)) {
                 return SemanticProposalValidation(false, "⚠️ Usulan semantik memuat alat yang tidak didukung: ${action.take(40)}.")
             }
@@ -148,8 +174,7 @@ internal object SemanticProposalValidator {
         val planned = TargetNormalizer.normalize(target).lowercase(Locale.ROOT)
         val wanted = TargetNormalizer.normalize(requested).lowercase(Locale.ROOT)
         if (planned.isBlank() || wanted.isBlank()) return false
-        return planned == wanted || planned.contains(wanted) || wanted.contains(planned) ||
-            target.contains(wanted, ignoreCase = true)
+        return planned == wanted
     }
 
     private fun permittedEffects(intent: RequestIntent): Set<RequestedEffect> {

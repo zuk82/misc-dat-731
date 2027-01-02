@@ -1,0 +1,46 @@
+{
+  "run": "52282723638",
+  "artifacts": [
+    {
+      "id": 18046350614,
+      "name": "device-proof-29",
+      "size_in_bytes": 1082236,
+      "expires_at": "2027-01-04T11:21:50Z",
+      "digest": "sha256:5d043c88916a6812a62ef726842aa4e3c051192f48354a36f3232efd5e1e62c8",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18046231252,
+      "name": "lint-index",
+      "size_in_bytes": 2141,
+      "expires_at": "2027-01-04T11:24:44Z",
+      "digest": "sha256:456692d74f643f085fd61a2f69ffe05f2531d9c8dbcff88b66c39ab16321bdda",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18045057686,
+      "name": "test-summary",
+      "size_in_bytes": 3694,
+      "expires_at": "2027-01-04T11:21:33Z",
+      "digest": "sha256:c1eff7fd9be291adcc3778348ae5c9f4229f4ccbeb539afb4f860855d9cbc0d3",
+      "retrieved_crc_sha256": "PASS"
+    },
+    {
+      "id": 18044848234,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16563989,
+      "expires_at": "2026-12-31T11:24:45Z",
+      "digest": "sha256:f7430ceec72dd8adf433ad310b9cf95ab0cfa8912e8a846ea990a44c8ecfde40",
+      "retrieved_crc_sha256": "PASS",
+      "apk_sha256": "331787f2d58888cfb166b6791362d462f157ebed6e9041d1be902ab618673efb"
+    },
+    {
+      "id": 18044524051,
+      "name": "device-proof-33",
+      "size_in_bytes": 580999,
+      "expires_at": "2027-01-04T11:18:25Z",
+      "digest": "sha256:94a4d864c296294b3183ddf77156867cbb3c850ad62513bd85ce7cba061af6b4",
+      "retrieved_crc_sha256": "PASS"
+    }
+  ]
+}

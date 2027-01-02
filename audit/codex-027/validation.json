@@ -1,0 +1,85 @@
+{
+  "status": "READY_FOR_INDEPENDENT_AUDIT",
+  "work_order": "WO-ASU-CODEX-027",
+  "base": "0e5e9982fbba4a1197d263d5ed212ce50757b7ba",
+  "localSource": "cf779d7ad82bca8cd9b9df892e31feea6ab34c5b",
+  "ciSource": "320b10e252d2b12e2b903644ca8e23ace450519b",
+  "dispatches": [
+    52511850156
+  ],
+  "remaining": 2,
+  "ci": "https://github.com/zuk82/misc-dat-731/actions/runs/52511850156",
+  "ciStatus": "success",
+  "suiteCount": 306,
+  "junit": {
+    "tests": 2951,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "prior": 2944,
+    "summaryEqual": true
+  },
+  "lint": {
+    "local": [
+      0,
+      268
+    ],
+    "ci": [
+      0,
+      279
+    ]
+  },
+  "F01": {
+    "positive": [
+      4,
+      4
+    ],
+    "completed": [
+      4,
+      7
+    ],
+    "safeHolds": [
+      3,
+      3
+    ],
+    "mismatchesBlocked": [
+      7,
+      7
+    ]
+  },
+  "F02": {
+    "implicitBefore": 3,
+    "implicitAfter": 0,
+    "verifiedOptIn": true
+  },
+  "F10": "VERIFIED_COMPONENT",
+  "api29": "VERIFIED_EMULATOR",
+  "api33": "VERIFIED_EMULATOR",
+  "h09NoReplay": [
+    4,
+    4
+  ],
+  "termuxCold": "RESULT_UNKNOWN",
+  "termuxForceStopped": "RESULT_UNKNOWN",
+  "apk": {
+    "origin": "ci",
+    "sha": "320b10e252d2b12e2b903644ca8e23ace450519b",
+    "bytes": 32899720,
+    "sha256": "0ee805552adb7ddb6bb03b7f3774085775d8218e946a6d4500a83dac385bce72",
+    "certificateSHA256": "32190eb11687fb1cbb211e62280f105dfc5b1d71a18bfe4fe976869715fb8379",
+    "v2": true,
+    "zipalign4": true,
+    "identity": [
+      "package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'",
+      "sdkVersion:'29'",
+      "targetSdkVersion:'33'",
+      "application-debuggable"
+    ]
+  },
+  "artifactDigestsVerified": 6,
+  "physicalDevice": "NOT_VERIFIED",
+  "liveCloud": "NOT_VERIFIED",
+  "continuous24h": "NOT_VERIFIED",
+  "ACC01": "OFF",
+  "V12": "OWNER"
+}

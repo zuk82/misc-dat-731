@@ -1,0 +1,8 @@
+a3a258fb83dd4a7ba41ac7978d7461d8499a1924f257c76015be88fbe5c027e3  app/src/main/kotlin/com/example/asu/chat/ClauseSearch.kt
+0a596d7814774af74ec69bd749f6612fcabef3925201f17210502b0fc48ce806  app/src/main/kotlin/com/example/asu/llm/ConversationClauses.kt
+STATUS 1 0 0
+DISABLED31 extra=4 held=4 history=0 afterResume=6
+DISABLED31 mixed=held ambiguous=held planner=0 model=0 web=0
+TEST partialRace(com.example.asu.chat.Outer30Test)
+Caused by: java.lang.IllegalStateException: partialRace received 000 expected 101
+STATUS 56 1 0

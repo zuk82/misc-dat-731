@@ -1,0 +1,6 @@
+module	partition	suite	tests	failures	errors	skipped
+app	remaining	com.example.asu.chat.Challenge23Test	1	0	0	0
+app	remaining	com.example.asu.chat.Challenge30Test	19	0	0	0
+app	remaining	com.example.asu.chat.Conversation31Test	8	0	0	0
+app	remaining	com.example.asu.core.PackageDependencyArchitectureTest	2	0	0	0
+app	remaining	com.example.asu.planner.SearchEvaluationTest	1	0	0	0

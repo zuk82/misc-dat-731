@@ -33,7 +33,8 @@ import kotlinx.coroutines.withContext
 internal class WhatsAppDraftController(caller: ActivityResultCaller, private val status: (String) -> Unit) {
     private val recent = RecentDraft()
     private val expiry = android.os.Handler(android.os.Looper.getMainLooper())
-    private val forget = Runnable { recent.clear() }
+    private var previewDialog: AlertDialog? = null
+    private val forget = Runnable { recent.clear(); previewDialog?.dismiss(); previewDialog = null }
     private var pending: Review? = null
     private var dialog: AlertDialog? = null
     private var picking: Review? = null
@@ -41,7 +42,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
     private val picker = caller.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         val review = picking ?: return@registerForActivityResult
         picking = null
-        if (pending !== review) return@registerForActivityResult
+        if (pending !== review || !review.currentOwner()) return@registerForActivityResult
         if (it.resultCode != Activity.RESULT_OK) cancel()
         else {
             val uri = it.data?.data
@@ -52,7 +53,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
     private val permission = caller.registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         val review = requesting ?: return@registerForActivityResult
         requesting = null
-        if (pending !== review) return@registerForActivityResult
+        if (pending !== review || !review.currentOwner()) return@registerForActivityResult
         if (it) review.lookup() else review.manual()
     }
 
@@ -68,31 +69,98 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         picking = null
         requesting = null
         expiry.removeCallbacks(forget)
-        recent.clear()
+        forget.run()
     }
 
-    fun handle(input: String, activity: Activity, owner: LifecycleOwner): Boolean {
+    private val preview = Regex("""(?i)jangan kirim(?: dulu)?[,]?\s+(?:tunjukkan|tampilkan) draf(?:nya)?[.!]?""")
+    fun isPreview(input: String) = preview.matches(input.trim())
+
+    suspend fun handle(input: String, activity: Activity, owner: LifecycleOwner): Boolean {
         if (pending != null) {
             if (input.trim().equals("batal", true)) cancel()
             else status("Selesaikan atau batalkan draf sebelumnya dahulu.")
             return true
         }
-        val preview = Regex("""(?i)jangan kirim(?: dulu)?[,]?\s+(?:tunjukkan|tampilkan) draf(?:nya)?[.!]?""")
-        val last = recent.get(android.os.SystemClock.elapsedRealtime())
-        if (preview.matches(input.trim())) {
-            if (last == null) status("Belum ada draf lokal terbaru. Sebutkan penerima dan isinya.")
-            else dialog = AlertDialog.Builder(activity).setTitle("Draf terakhir untuk " + last.draft.recipient)
-                .setMessage(last.draft.payload).setPositiveButton("Tutup", null).show()
-            return true
-        }
-        val incomplete = WhatsAppDraft.incompleteSend(input)
-        val draft = LocalCapabilityAdapter.localDraft(input) ?: incomplete ?: run {
+        val edit = RecentDraft.localEdit(input)
+        val inspecting = isPreview(input)
+        val incomplete = if (edit || inspecting) null else WhatsAppDraft.incompleteSend(input)
+        val parsed = if (edit || inspecting) null else LocalCapabilityAdapter.localDraft(input) ?: incomplete
+        if (!edit && !inspecting && parsed == null) {
             recent.clear()
             return false
         }
+        val window = com.example.asu.core.DeliveryAuthority.window() ?: return true
+        val (ticket, authorized) = withContext(Dispatchers.IO) {
+            val initial = com.example.asu.ExecutionControl.ticket(activity)
+            initial to com.example.asu.ExecutionControl.valid(activity, initial)
+        }
+        if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
+            activity.isFinishing || pending != null || window.arm()?.take() != true) return true
+        fun valid() = ticket.owner != null && com.example.asu.ExecutionControl.valid(activity, ticket)
+        val last = if (authorized && ticket.owner != null) recent.get(android.os.SystemClock.elapsedRealtime(), ticket)
+            else { forget.run(); null }
+        if (edit) {
+            if (last == null) status("Tidak ada draf terbaru dalam sesi ini. aSu tidak mengirim apa pun.")
+            else {
+                val editor = EditText(activity).apply {
+                    isSaveEnabled = false
+                    setText(last.draft.payload)
+                    setSelection(text.length)
+                }
+                previewDialog = AlertDialog.Builder(activity).setTitle("Sunting draf lokal")
+                    .setMessage("Tidak ada pengiriman dari aSu. Periksa sendiri aplikasi yang sudah terbuka. Perubahan hanya berlaku di sini.")
+                    .setView(editor).setNegativeButton("Tutup", null)
+                    .setPositiveButton("Simpan sementara") { _, _ ->
+                        val body = editor.text.toString().trim()
+                        if (!valid() || recent.get(android.os.SystemClock.elapsedRealtime(), ticket) !== last ||
+                            body.isBlank() || body.length > 4000) {
+                            status("Draf tidak diubah. Periksa sesi, isi dan masa berlaku.")
+                        } else {
+                            // A reviewed destination cannot be inherited from a cancelled send.
+                            val local = DraftMandate(last.draft.edit(body), last.pkg)
+                            recent.replace(last, local)
+                            status("Draf diperbarui sementara. Tersisa peninjauan penerima dan isi. Tidak ada pengiriman.")
+                        }
+                    }.show()
+            }
+            return true
+        }
+        if (inspecting) {
+            if (last == null) status("Belum ada draf lokal terbaru. Sebutkan penerima dan isinya.")
+            else previewDialog = AlertDialog.Builder(activity).setTitle("Draf terakhir untuk " + last.draft.recipient)
+                .setMessage(last.draft.payload).setPositiveButton("Tutup", null).show()
+            return true
+        }
+        val draft = requireNotNull(parsed)
         val previous = if (draft.recipient.equals("kontak yang tadi saya pilih", true)) last else null
         recent.clear()
-        val review = Review(activity, owner, draft, previous, incomplete != null)
+        // A first draft may precede the first ordinary chat message. Create only
+        // the enabled context's identity, never enable history or persist the body.
+        if (!authorized) {
+            status("Sesi atau kontrol berubah. Tinjau ulang draf.")
+            return true
+        }
+        val reviewTicket = if (ticket.owner != null) ticket else {
+            // Creating the first identity retires the old epoch. There is no
+            // earlier draft to inherit. Bind only the identity just created,
+            // keeping the original control revision and checking it on IO.
+            val admission = withContext(Dispatchers.IO) {
+                if (!window.current()) return@withContext null
+                val scope = runCatching {
+                    com.example.asu.prefs.UserPrefs(activity).currentChatHistoryScope()
+                }.getOrElse { return@withContext null }
+                val expected = ticket.copy(owner = scope?.let {
+                    listOf(it.profileId, it.sessionId, it.generation).joinToString("/")
+                })
+                val fresh = com.example.asu.core.DeliveryAuthority.window() ?: return@withContext null
+                if (!com.example.asu.ExecutionControl.valid(activity, expected)) return@withContext null
+                fresh to expected
+            } ?: return true
+            if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
+                activity.isFinishing || pending != null || admission.first.arm()?.take() != true) return true
+            admission.second
+        }
+        val review = Review(activity, owner, draft, previous, incomplete != null, reviewTicket)
         pending = review
         review.begin()
         return true
@@ -100,7 +168,8 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
 
     private inner class Review(
         val activity: Activity, val owner: LifecycleOwner, val initial: WhatsAppDraft,
-        val previous: DraftMandate?, val incompleteSend: Boolean
+        val previous: DraftMandate?, val incompleteSend: Boolean,
+        private val ticket: com.example.asu.ExecutionControl.Ticket
     ) {
         private val unavailable = "WhatsApp atau WhatsApp Business tidak tersedia untuk membuka draf."
         var mandate: DraftMandate? = null
@@ -108,13 +177,16 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         private val draft get() = current.draft
         private val target get() = current.pkg
 
+        private val binding = MessageBinding()
+        fun currentOwner() = pending === this && binding.current() && !activity.isFinishing && !activity.isDestroyed
+
         private fun finish(message: String) {
             cancel()
             status(message)
         }
 
         private fun show(builder: AlertDialog.Builder) {
-            if (pending !== this || activity.isFinishing || activity.isDestroyed) return
+            if (!currentOwner()) return
             dialog = builder.setNegativeButton("Batal") { _, _ -> cancel() }
                 .setOnCancelListener { cancel() }.show()
         }
@@ -122,6 +194,10 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
         private fun intent(url: String, pkg: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
 
         private fun allowed(start: Boolean): Boolean {
+            if (!currentOwner() || !com.example.asu.ExecutionControl.valid(activity, ticket)) {
+                finish("Akses atau sesi berubah. Tinjau ulang draf.")
+                return false
+            }
             val decision = runCatching {
                 val mode = ModeStore(activity).get()
                 val session = InteractionSession(activity)
@@ -219,7 +295,9 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
 
         fun lookup(uri: Uri? = null) {
             owner.lifecycleScope.launch {
+                if (!currentOwner()) return@launch
                 val choices = withContext(Dispatchers.IO) {
+                    if (!binding.current()) return@withContext emptyList<ContactRow>()
                     runCatching {
                         val rows = mutableListOf<ContactRow>()
                         activity.contentResolver.query(uri ?: Phone.CONTENT_URI,
@@ -232,7 +310,7 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
                         rows
                     }.getOrNull().orEmpty()
                 }
-                if (pending !== this@Review || activity.isFinishing || activity.isDestroyed) return@launch
+                if (!currentOwner()) return@launch
                 val options = current.candidates(choices, uri != null)
                 when (options.size) {
                     0 -> manual()
@@ -274,9 +352,10 @@ internal class WhatsAppDraftController(caller: ActivityResultCaller, private val
                 current.edit(body)
                 try {
                     if (!current.open(choice, body, target) { action, pkg, url ->
+                        check(currentOwner() && com.example.asu.ExecutionControl.valid(activity, ticket))
                         activity.startActivity(Intent(action, Uri.parse(url)).setPackage(pkg))
                     }) return@setOnClickListener finish("Draf berubah. Tinjau ulang penerima.")
-                    recent.remember(current, android.os.SystemClock.elapsedRealtime())
+                    if (ticket.owner != null) recent.remember(current, android.os.SystemClock.elapsedRealtime(), ticket)
                     expiry.removeCallbacks(forget)
                     expiry.postDelayed(forget, 120_001L)
                     pending = null

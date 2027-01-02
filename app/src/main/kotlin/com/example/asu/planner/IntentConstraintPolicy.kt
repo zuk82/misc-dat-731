@@ -96,8 +96,7 @@ internal object IntentConstraintPolicy {
         val planned = TargetNormalizer.normalize(target).lowercase(Locale.ROOT)
         val wanted = TargetNormalizer.normalize(requested).lowercase(Locale.ROOT)
         if (planned.isBlank() || wanted.isBlank()) return false
-        return planned == wanted || planned.contains(wanted) || wanted.contains(planned) ||
-            target.contains(wanted, ignoreCase = true)
+        return planned == wanted
     }
 
     fun violation(

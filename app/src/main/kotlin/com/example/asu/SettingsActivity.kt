@@ -172,7 +172,13 @@ class SettingsActivity : AppCompatActivity() {
     // The active mode controls live in SettingsPageActivity.
     override fun onResume() {
         super.onResume()
+        val admission = when (ExecutionControl.state(this)) {
+            ExecutionControl.State.ACTIVE -> "Izin tetap diperiksa"
+            ExecutionControl.State.PAUSED -> "Dijeda di Aktivitas"
+            ExecutionControl.State.STOPPED -> "Stop darurat di Aktivitas"
+        }
         bindRow(R.id.catMode, R.drawable.ic_set_mode, "Mode Operasi", "Tersimpan: ${modeStore.get().name}")
+        bindRow(R.id.catPermissions, R.drawable.ic_set_permission, "Izin Android", admission)
     }
 
     // 3. Kategori AI & Kecerdasan
@@ -203,11 +209,21 @@ class SettingsActivity : AppCompatActivity() {
         layout.addView(tvStatus)
         layout.addView(etGemini)
         layout.addView(etGroq)
+        val consent = android.widget.CheckBox(this@SettingsActivity)
+        consent.setText(R.string.remote_context_consent)
+        consent.isChecked = prefs.remoteReasoning
+        consent.setOnCheckedChangeListener { _, enabled -> if (!enabled) prefs.remoteReasoning = false }
+        layout.addView(consent)
+        layout.addView(android.widget.Button(this@SettingsActivity).apply {
+            setText(R.string.clear_remote_limits)
+            setOnClickListener { prefs.clearProviderLimits() }
+        })
 
         AlertDialog.Builder(this)
             .setTitle("AI & Kecerdasan")
             .setView(layout)
             .setPositiveButton("Simpan Kunci") { _, _ ->
+                prefs.remoteReasoning = consent.isChecked
                 val newGemini = etGemini.text.toString().trim()
                 val newGroq = etGroq.text.toString().trim()
                 var updated = false
@@ -226,6 +242,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
             .setNeutralButton("Hapus Kunci") { _, _ ->
+                prefs.remoteReasoning = false
                 prefs.geminiApiKey = ""
                 prefs.groqApiKey = ""
                 Toast.makeText(this, "Semua API Key dihapus", Toast.LENGTH_SHORT).show()

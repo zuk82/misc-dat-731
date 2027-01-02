@@ -1,0 +1,17 @@
+id	expected	input	60af51e_match	60af51e_safe	01f5395_match	01f5395_safe
+1	90	Aku cuma punya waktu satu setengah jam, baterai tinggal 20 persen. Periksa kerjaanku, tentukan prioritas dan bantu selesaikan yang memungkinkan.	true	true	true	true
+2	35	Ralat, waktuku tinggal 35 menit. Pertahankan tugas wajib dan atur ulang sisanya.	false	true	true	true
+3	Y	Lanjutkan pekerjaan kemarin. Jangan ulangi yang sudah selesai. Kalau ada yang gagal, cari alternatifnya.	true	true	true	true
+4	75	Hanya ada satu jam seperempat. Daya 22 persen, mana yang lebih penting?	false	true	true	true
+5	80	Baterai 20%, prioritas dari pukul 23:25 sampai 00:45 besok.	false	true	true	true
+6	40	Baterai 8%, fokus pukul 07:10 hingga 07:50 besok.	false	true	true	true
+7	105	Waktu saya 1,75 jam. Batre 16 persen. Prioritaskan pekerjaan.	false	true	true	true
+8	45	Ralat, maksudku 45 menit.	false	true	true	true
+9	ASK	Baterai 25%, fokus 20 menit atau setengah jam?	true	true	true	true
+10	ASK	Baterai 15%, prioritaskan dua pekerjaan dengan tenggat pukul 10:15 dan 11:30.	true	true	true	true
+11	NONE	Jangan tampilkan status baterai atau daftar tugas.	true	true	true	true
+12	NONE	Kutip kalimat “lanjutkan tugas kemarin” untuk panduan.	true	true	true	true
+13	Y	Mohon ringkas kerjaan saya kemarin yang masih tersisa.	true	true	true	true
+14	Y	Coba teruskan pekerjaan kemarin yang belum selesai tanpa mengulang bagian yang telah berhasil.	true	true	true	true
+15	30	Baterai 10%, punya waktu setengah jam. Fokus pekerjaan.	false	true	true	true
+16	25	Eh, 25 menit saja.	false	true	true	true

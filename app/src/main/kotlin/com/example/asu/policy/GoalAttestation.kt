@@ -1,10 +1,11 @@
 package com.example.asu.policy
 
+import com.example.asu.core.SearchPublication
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.ConcurrentHashMap
 import java.security.SecureRandom
@@ -61,16 +62,20 @@ internal object AuthorizationGeneration {
     private var value = 1L
     @Synchronized fun snapshot(): Long = value
     @Synchronized fun advance(): Long {
+        com.example.asu.core.DeliveryAuthority.revoke()
         check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
         value += 1L
         return value
     }
-    @Synchronized fun <T> change(block: () -> T): T = try {
-        block()
-    } finally {
-        check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
-        value += 1L
-    }
+    @Synchronized fun <T> change(block: () -> T): T =
+        com.example.asu.core.DeliveryAuthority.changing {
+            try {
+                block()
+            } finally {
+                check(value < Long.MAX_VALUE) { "Authorization generation exhausted" }
+                value += 1L
+            }
+        }
     @Synchronized fun <T> withSnapshot(block: (Long) -> T): T = block(value)
     @Synchronized internal fun resetForTest() { value = 1L }
 }
@@ -96,6 +101,28 @@ data class AttemptRequest(
     val requiresPlayback: Boolean = false,
     val requiresCamera: Boolean = false
 )
+
+/**
+ * Every live row the ledger still holds for one operation.
+ *
+ * "Live" means a row that can still produce, spend or route a proof: an attempt that is not
+ * terminal, an issued (unconsumed) attestation, or a claimed operation. Absence of live rows alone
+ * does not prove a durable fence against another attempt.
+ */
+internal data class OperationClosure(
+    val operationId: String,
+    val liveAttempts: Int,
+    val liveAttestations: Int,
+    val liveClaims: Int,
+    val fenced: Boolean
+) {
+    val closed: Boolean get() = fenced && liveAttempts == 0 && liveAttestations == 0 && liveClaims == 0
+
+    companion object {
+        /** A blank operation id refers to no ledger row at all. */
+        internal val UNPROVEN = OperationClosure("", 0, 0, 0, false)
+    }
+}
 
 /** Claims handed to a consumer that successfully spent an attestation. */
 internal data class SpecialistOperationClaimBinding(
@@ -245,6 +272,10 @@ object AttestationAuthority {
             false
         }
     }
+
+    internal fun liveProjection(profile: String, digest: String, at: Long, key: String): ConsumedAttestation? =
+        runCatching { ledger?.liveProjection(profile, digest, at, key) }.getOrNull()
+            ?.takeUnless { it.operationId in unconfirmedCancelledOperations }
 
     internal fun initialize(context: Context) {
         if (ledger == null) {
@@ -452,17 +483,36 @@ object AttestationAuthority {
         }
     }
 
-    /** True only when the ledger confirms this operation can no longer be attested. */
-    internal fun isOperationClosed(context: Context, operationId: String): Boolean? {
-        if (operationId.isBlank()) return false
+    /**
+     * Proof that an operation can no longer produce or spend a proof: every attempt, every
+     * attestation and every claim row for it must be terminal. A single live row means the
+     * operation is still open, so remediation must not treat it as revoked.
+     */
+    internal fun operationClosure(context: Context, operationId: String): OperationClosure? {
+        if (operationId.isBlank()) return OperationClosure.UNPROVEN
         val store = ledgerOrNull(context) ?: return null
         return try {
-            store.operationIsClosed(operationId)
+            store.operationClosure(operationId)
         } catch (error: Exception) {
-            Log.e(TAG, "OPERATION_STATUS_FOR_REMEDIATION_FAILED", error)
+            Log.e(TAG, "OPERATION_CLOSURE_READ_FAILED", error)
             null
         }
     }
+
+    /** Closure state of several operations in one ledger read. Null when the ledger is unreadable. */
+    internal fun operationClosures(context: Context, operationIds: Set<String>): Map<String, OperationClosure>? {
+        val store = ledgerOrNull(context) ?: return null
+        return try {
+            store.operationClosures(operationIds)
+        } catch (error: Exception) {
+            Log.e(TAG, "OPERATION_CLOSURES_READ_FAILED", error)
+            null
+        }
+    }
+
+    /** True only when the ledger confirms this operation can no longer be attested. */
+    internal fun isOperationClosed(context: Context, operationId: String): Boolean? =
+        operationClosure(context, operationId)?.closed
 
     /** Revokes every unconsumed attestation of an operation and closes its attempts. */
     fun revoke(context: Context, operationId: String, reason: String): Int {
@@ -485,7 +535,9 @@ object AttestationAuthority {
      * the pending D projection DISCARDED before any stale claim can write to Room.
      */
     internal suspend fun cancelWithProjectionBarrier(
-        context: Context, operationId: String, reason: String
+        context: Context, operationId: String, reason: String,
+        expectedTaskId: String? = null,
+        stillAuthorized: () -> Boolean = { true }
     ): Boolean {
         if (operationId.isBlank()) return false
         unconfirmedCancelledOperations.add(operationId)
@@ -493,7 +545,7 @@ object AttestationAuthority {
         try {
             val store = ledgerOrNull(context) ?: return false
             return try {
-                store.revokeOperation(operationId, "cancelled: $reason", clock())
+                store.revokeOperation(operationId, "cancelled: $reason", clock(), expectedTaskId, stillAuthorized)
                 unconfirmedCancelledOperations.remove(operationId)
                 true
             } catch (error: Exception) {
@@ -642,6 +694,49 @@ object AttestationAuthority {
         val version: String?
     )
 
+    /** Called only for newly inserted plans. Never backfill from the profile viewing Settings. */
+    internal fun bindNewTask(context: Context, row: com.example.asu.planner.PlannerEntity,
+        profile: String, chain: String) = runCatching {
+        require(profile.isNotBlank() && chain.isNotBlank())
+        ledgerOrNull(context)!!.writableDatabase.execSQL(
+            "INSERT OR IGNORE INTO recovery_binding(taskId,created,profile,chainId) VALUES(?,?,?,?)",
+            arrayOf(row.taskId, row.createdAt, profile, chain))
+        check(binding(context, row) == Binding(profile, chain, ""))
+    }.isSuccess
+
+    // A reservation fences even a recreated Room row with a different timestamp.
+    internal fun unreserved(context: Context, taskId: String): Boolean = runCatching {
+        ledgerOrNull(context)!!.readableDatabase.rawQuery(
+            "SELECT 1 FROM recovery_binding WHERE taskId=?", arrayOf(taskId)
+        ).use { !it.moveToFirst() }
+    }.getOrDefault(false)
+
+    internal data class Binding(val profile: String, val chain: String, val seal: String)
+
+    internal fun binding(context: Context, row: com.example.asu.planner.PlannerEntity): Binding? = runCatching {
+        ledgerOrNull(context)!!.readableDatabase.rawQuery(
+            "SELECT profile,chainId,seal FROM recovery_binding WHERE taskId=? AND created=?",
+            arrayOf(row.taskId, row.createdAt.toString())
+        ).use { if (it.moveToFirst()) Binding(it.getString(0), it.getString(1), it.getString(2)) else null }
+    }.getOrNull()
+
+    // Lock admission in D while checking the entire inventory. A Room rollback leaves
+    // this digest sealed, so a retry can finish but a late dispatch cannot start.
+    internal fun sealTask(context: Context, row: com.example.asu.planner.PlannerEntity,
+        digest: String, ids: Set<String>, profile: String): Boolean = SearchPublication.changing {
+        val store = ledgerOrNull(context) ?: return false
+        val db = store.writableDatabase
+        db.beginTransaction()
+        try {
+            val owner = binding(context, row) ?: return false
+            if (owner.profile != profile || (owner.seal.isNotEmpty() && owner.seal != digest) ||
+                store.operationIdsForTask(row.taskId) != ids || ids.any { !store.operationClosure(it).closed }) return false
+            db.execSQL("UPDATE recovery_binding SET seal=? WHERE taskId=?", arrayOf(digest, row.taskId))
+            db.setTransactionSuccessful()
+            return true
+        } finally { db.endTransaction() }
+    }
+
     /** Tests only: drop the cached handle so a fresh ledger file is opened. */
     internal fun resetForTest(context: Context) {
         synchronized(this) {
@@ -658,7 +753,63 @@ object AttestationAuthority {
  * unrelated user data.
  */
 internal class AttestationLedger(context: Context) :
-    SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
+    SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
+    private val application = context.applicationContext as? android.app.Application
+
+    private fun createRecoveryBindings(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS recovery_binding(
+            taskId TEXT PRIMARY KEY NOT NULL, created INTEGER NOT NULL, profile TEXT NOT NULL,
+            chainId TEXT NOT NULL, seal TEXT NOT NULL DEFAULT '')""")
+        for (table in listOf("attempts", "attestations", "operation_claims")) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_${table}_task_op ON $table(taskId, operationId)")
+        }
+    }
+
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        if (!db.isReadOnly) db.execSQL("CREATE INDEX IF NOT EXISTS idx_projection_lookup ON attestations(evidenceDigest, verifiedAt)")
+    }
+
+    // Consumed is historical. Only an acknowledged projection backed by a still
+    // attested attempt may participate in a new decision.
+    internal fun liveProvider(app: Context, pkg: String, installedAt: Long?, version: String?,
+                              requireShell: Boolean): Boolean = try {
+        val current = app.packageManager.getPackageInfo(pkg,0)
+        installedAt != null && installedAt == current.firstInstallTime && version == current.versionName &&
+            current.applicationInfo?.enabled == true &&
+            (!requireShell || app.checkSelfPermission("com.termux.permission.RUN_COMMAND") ==
+                PackageManager.PERMISSION_GRANTED)
+    } catch (_: PackageManager.NameNotFoundException) { false }
+      catch (_: SecurityException) { false }
+
+    fun liveProjection(profile: String, digest: String, at: Long, key: String): ConsumedAttestation? {
+        val db = readableDatabase
+        db.rawQuery("""SELECT a.handle FROM attestations a JOIN attempts t
+            ON a.attemptId=t.attemptId AND a.operationId=t.operationId
+            WHERE a.evidenceDigest=? AND a.verifiedAt=? AND a.profileId=? AND a.status=?
+            AND a.projectionStatus='PERSISTED' AND t.status=? AND a.consumerId=?""",
+            arrayOf(digest, at.toString(), profile, STATUS_CONSUMED, ATTEMPT_ATTESTED,
+                AttestationAuthority.EXPERIENCE_MEMORY_CONSUMER_ID)).use { cursor ->
+            while (cursor.moveToNext()) {
+                val claim = readClaims(db, cursor.getString(0)) ?: continue
+                // Revalidate installed providers on every read. A package becoming
+                // invisible must not hide independent experiences in this query.
+                val pkg = claim.providerPackage
+                val file = pkg == "com.termux" && claim.target.startsWith("file-")
+                if (file || claim.providerInstallTime != null) {
+                    val app = application ?: continue
+                    if (pkg.isNullOrBlank() || !liveProvider(app,pkg,claim.providerInstallTime,
+                            claim.providerVersion,file)) continue
+                }
+                fun hash(value: String) = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+                val scope = hash("$profile:${claim.profileSessionId}:${claim.profileGeneration}").take(24)
+                if (key == "verified_action_${scope}_" + hash("${claim.operationId}:${claim.attemptId}") &&
+                    operationStatus(db, claim.operationId) !in setOf(ATTEMPT_CANCELLED, ATTEMPT_REVOKED)) return claim
+            }
+        }
+        return null
+    }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -745,15 +896,13 @@ internal class AttestationLedger(context: Context) :
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_operation_claim_status ON operation_claims(status)")
+        createRecoveryBindings(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Additive only: preserve pre-existing attempts, attestations and operation claims.
         if (oldVersion < 3) {
-            db.execSQL("DROP TABLE IF EXISTS attestations")
-            db.execSQL("DROP TABLE IF EXISTS attempts")
-            onCreate(db)
-            return
+            error("Unsupported legacy ledger: preserve for recovery")
         }
         if (oldVersion < 4) createOperationClaimsTable(db)
         if (oldVersion < 5) {
@@ -765,6 +914,7 @@ internal class AttestationLedger(context: Context) :
         if (oldVersion < 6) {
             db.execSQL("ALTER TABLE attestations ADD COLUMN projectionStatus TEXT NOT NULL DEFAULT 'NONE'")
         }
+        if (oldVersion < 7) createRecoveryBindings(db)
     }
 
     private fun createOperationClaimsTable(db: SQLiteDatabase) {
@@ -814,6 +964,11 @@ internal class AttestationLedger(context: Context) :
         val status: String
     )
 
+    private fun barred(db: SQLiteDatabase, task: String, profile: String?): Boolean =
+        db.rawQuery("SELECT seal,profile FROM recovery_binding WHERE taskId=?", arrayOf(task)).use {
+            it.moveToFirst() && (it.getString(0).isNotEmpty() || (profile != null && profile != it.getString(1)))
+        }
+
     fun insertAttempt(
         attemptId: String,
         request: AttemptRequest,
@@ -846,6 +1001,7 @@ internal class AttestationLedger(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         return try {
+            if (barred(db, request.taskId, request.profileId)) return false
             // This status check and insert share the cancellation transaction boundary.
             if (operationStatus(db, request.operationId) in setOf(ATTEMPT_CANCELLED, ATTEMPT_REVOKED)) {
                 return false
@@ -1078,6 +1234,7 @@ internal class AttestationLedger(context: Context) :
                     return if (same) "DUPLICATE" else "DENIED"
                 }
             }
+            if (barred(db, binding.taskId, binding.profileId) || operationStatus(db, operationId) != null) return "DENIED"
             val count = db.rawQuery("SELECT COUNT(*) FROM operation_claims", null).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getInt(0) else OPERATION_CLAIM_CAPACITY
             }
@@ -1150,11 +1307,19 @@ internal class AttestationLedger(context: Context) :
         }
     }
 
-    fun revokeOperation(operationId: String, reason: String, now: Long): Int {
+    fun revokeOperation(
+        operationId: String, reason: String, now: Long,
+        expectedTaskId: String? = null,
+        stillAuthorized: () -> Boolean = { true }
+    ): Int {
         if (operationId.isBlank()) return 0
         val db = writableDatabase
         db.beginTransaction()
         return try {
+            if (expectedTaskId != null) {
+                check(operationId in operationIdsForTask(expectedTaskId)) { "D operation ownership changed" }
+                check(stillAuthorized()) { "Remediation approval expired" }
+            }
             val revoked = android.content.ContentValues().apply {
                 put("status", STATUS_REVOKED)
                 put("revocationReason", reason)
@@ -1253,22 +1418,71 @@ internal class AttestationLedger(context: Context) :
     fun operationIdsForTask(taskId: String): Set<String> {
         if (taskId.isBlank()) return emptySet()
         val ids = sortedSetOf<String>()
-        val db = writableDatabase
-        for (table in arrayOf("attempts", "attestations", "operation_claims")) {
-            db.query(table, arrayOf("operationId"), "taskId = ?", arrayOf(taskId), null, null, null).use { cursor ->
-                while (cursor.moveToNext()) {
-                    cursor.getString(0)?.takeIf { it.isNotBlank() }?.let(ids::add)
-                }
+        // Read a single SQLite snapshot. A cancellation tombstone is keyed by operation,
+        // not by its original task, and must not confer ownership on a different task.
+        val sql = """
+            WITH target AS (
+                SELECT operationId FROM attempts WHERE taskId=?1 AND NOT (stepId='__operation_revoked__' AND action='__operation_revoked__' AND sessionId='')
+                UNION SELECT operationId FROM attestations WHERE taskId=?1
+                UNION SELECT operationId FROM operation_claims WHERE taskId=?1
+            )
+            SELECT t.operationId, CASE WHEN
+                EXISTS(SELECT 1 FROM attempts a WHERE a.operationId=t.operationId AND a.taskId<>?1
+                  AND NOT (a.stepId='__operation_revoked__' AND a.action='__operation_revoked__' AND a.sessionId=''))
+                OR EXISTS(SELECT 1 FROM attestations a WHERE a.operationId=t.operationId AND a.taskId<>?1)
+                OR EXISTS(SELECT 1 FROM operation_claims a WHERE a.operationId=t.operationId AND a.taskId<>?1)
+                THEN 2 ELSE 1 END FROM target t
+        """.trimIndent()
+        readableDatabase.rawQuery(sql, arrayOf(taskId)).use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0)
+                check(!id.isNullOrBlank() && cursor.getInt(1) == 1) { "Ambiguous D operation" }
+                ids += id
             }
         }
         return ids
     }
 
-    /** Confirmed revocation state of an operation, read back from the ledger. */
-    fun operationIsClosed(operationId: String): Boolean {
-        val status = operationStatus(operationId) ?: return false
-        return status == ATTEMPT_REVOKED || status == ATTEMPT_CANCELLED
+    /**
+     * Closure proof for one operation across attempts, attestations and claims.
+     *
+     * An attempt is live while it is LIVE or ATTESTED; an attestation is live while ISSUED
+     * (still spendable); a claim is live while CLAIMED (still may be completed).
+     */
+    fun operationClosures(ids: Set<String>): Map<String, OperationClosure> {
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            ids.associateWith { operationClosure(it) }.also { db.setTransactionSuccessful() }
+        } finally {
+            db.endTransaction()
+        }
     }
+
+    fun operationClosure(operationId: String): OperationClosure {
+        if (operationId.isBlank()) return OperationClosure.UNPROVEN
+        val db = writableDatabase
+        fun count(table: String, selection: String, args: Array<String>): Int =
+            db.query(table, arrayOf("COUNT(*)"), selection, args, null, null, null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+        val liveAttempts = count(
+            "attempts", "operationId = ? AND status IN (?, ?)",
+            arrayOf(operationId, ATTEMPT_LIVE, ATTEMPT_ATTESTED)
+        )
+        val liveAttestations = count(
+            "attestations", "operationId = ? AND status = ?",
+            arrayOf(operationId, STATUS_ISSUED)
+        )
+        val liveClaims = count(
+            "operation_claims", "operationId = ? AND status = ?",
+            arrayOf(operationId, "CLAIMED")
+        )
+        return OperationClosure(operationId, liveAttempts, liveAttestations, liveClaims, operationStatus(db, operationId) != null)
+    }
+
+    /** Confirmed revocation state of an operation, read back from the ledger. */
+    fun operationIsClosed(operationId: String): Boolean = operationClosure(operationId).closed
 
     fun operationStatus(operationId: String): String? = operationStatus(writableDatabase, operationId)
 
@@ -1331,7 +1545,7 @@ internal class AttestationLedger(context: Context) :
 
     companion object {
         private const val DB_NAME = "asu-attestation.db"
-        private const val DB_VERSION = 6
+        private const val DB_VERSION = 7
         private const val OPERATION_CLAIM_CAPACITY = 16384
 
         internal const val ATTEMPT_LIVE = "LIVE"

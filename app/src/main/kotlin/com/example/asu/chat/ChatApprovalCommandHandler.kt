@@ -34,7 +34,11 @@ internal class ChatApprovalCommandHandler(
     private val latestChainStates: suspend (Context) -> List<ChainState>,
     private val launchChain: (ChainState, String, Context, ChatOrchestratorListener, GoalExecutionState?) -> Unit,
     private val removeActiveInitialChainReservation: (String) -> Unit,
-    private val inspectExpiredTask: suspend (PlannerEntity, Context, ChatOrchestratorListener, ChainState?) -> Unit
+    private val inspectExpiredTask: suspend (PlannerEntity, Context, ChatOrchestratorListener, ChainState?) -> Unit,
+    private val verifiedLaunch: (suspend (Context, LaunchPlan, com.example.asu.policy.ActionApprovalRequest) ->
+        com.example.asu.executor.ActionResult)? = null,
+    private val verifiedLink: (suspend (Context, com.example.asu.policy.ActionApprovalRequest) ->
+        com.example.asu.executor.ActionResult)? = null
 ) {
     suspend fun handleApprovalCommand(
         trimmed: String,
@@ -54,7 +58,7 @@ internal class ChatApprovalCommandHandler(
 
         if (pendingList.isEmpty()) {
             // Permintaan tindakan berada di RAM; setelah proses mati, pulihkan konteks dari task Room.
-            val waitingTasks = plannerDao.getTasksByStatus(PlannerStatus.WAITING_APPROVAL)
+            val waitingTasks = plannerDao.getTasksByStatus(PlannerStatus.WAITING_APPROVAL).filter { ManagedPlan.admitted(context, it) }
             when (val match = ApprovalCommandResolver.resolveTask(waitingTasks, explicitId)) {
                 is ApprovalTaskMatch.Single -> {
                     resumeWaitingTaskAfterRecoveredApproval(match.task, context, listener)
@@ -137,6 +141,10 @@ internal class ChatApprovalCommandHandler(
             return
         }
 
+        if (targetReq.taskId.isNotBlank() && plannerDao.getTask(targetReq.taskId)?.let { !ManagedPlan.admitted(context, it) } == true) {
+            withContext(Dispatchers.Main) { listener.onAiMessageAdded("Persetujuan ditahan. Periksa profil pemilik.") }
+            return
+        }
         val approvalChain = latestChainStates(context).firstOrNull { it.taskId == targetReq.taskId }
         val chainStopped = approvalChain?.let { stageChainJobs.isStopRequested(it.chainId) } == true
         val preApproval = ApprovalLifecyclePolicy.validate(
@@ -282,7 +290,14 @@ internal class ChatApprovalCommandHandler(
         }
 
         // Aksi standalone yang eksplisit tetap berjalan langsung.
-        val result = if (targetReq.action == "openApp") actionExecutor.resumeOpen(context, targetReq)
+        val launch = LaunchPlan.approved(targetReq)
+        val result = if (LinkSequence.TAG in targetReq.details) {
+            verifiedLink?.invoke(context, targetReq) ?: com.example.asu.executor.ActionResult(
+                com.example.asu.executor.ActionStatus.REJECTED, "Rangkaian tidak tersedia.")
+        } else if (launch != null && verifiedLaunch != null &&
+            com.example.asu.prefs.UserPrefs(context).currentChatHistoryScope() != null)
+            verifiedLaunch.invoke(context, launch, targetReq)
+        else if (targetReq.action == "openApp") actionExecutor.resumeOpen(context, targetReq)
         else actionExecutor.executeAction(
             action = targetReq.action,
             target = targetReq.target,
@@ -291,7 +306,9 @@ internal class ChatApprovalCommandHandler(
             taskId = targetReq.taskId,
             stepId = targetReq.stepId
         ) { asyncResult ->
-            val asyncMsg = "Hasil: ${asyncResult.message}"
+            val asyncMsg = if (asyncResult.action in setOf("runTermux", "runTermuxScript"))
+                ChatExecutionFeedback.asyncResult(asyncResult, true)
+            else "Hasil: ${asyncResult.message}"
             listener.onAiMessageAdded(asyncMsg)
             listener.onSpeechRequested(asyncMsg)
         }

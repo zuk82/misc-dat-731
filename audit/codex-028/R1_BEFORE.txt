@@ -1,0 +1,9 @@
+CI 79 / run 52560064146 / job 162624650711 / ProviderDeviceTest.kt:278
+java.lang.IllegalStateException: R1 stored=SUCCEEDED probes=4 mutations=1 publications=0
+FAIL terminal-r1 rc=1
+Local b6618a8 / Robolectric 33 / ManagedPlan.publish, planner and runStageFollowUp
+R1 planner=SUCCEEDED sends=1 effects=1 probes=4
+R1 stored=SUCCEEDED saved=0 supplied=1 publications=0
+R1 concurrent publications=2
+Expected exactly one publication for two concurrent deliveries with matching identity.
+Diagnostic direct insert without ownership: BLOCKED, sends=0. Excluded from the managed comparison.

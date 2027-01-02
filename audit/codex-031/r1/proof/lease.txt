@@ -1,0 +1,3 @@
+ownerPID 4968 contenderPID 4987 lease=false
+races=2000 takeFirst=60 revokeFirst=1940 stale=0
+ownerPID 4968 contenderPID 5032 lease=true

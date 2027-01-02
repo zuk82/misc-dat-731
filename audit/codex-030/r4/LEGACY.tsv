@@ -1,0 +1,24 @@
+ID	status_R4_local	source_SHA	evidence	scope
+R1-01	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	../FREEZE.sha256 FREEZE.md PLAN.tsv CH30.txt	Paket lama dibekukan sebelumnya. S4 historis tetap tidak terverifikasi untuk netralitas.
+R1-02	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH30.txt CH30.jsonl	C1–C8 membedakan hasil wajib, usulan pendek dan klarifikasi.
+R1-03	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	controls.txt CH30.txt	SLOTS30 tetap memeriksa ID, asal, dependensi serta kardinalitas.
+R1-04	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH30.jsonl controls.txt	X1 tanpa dispatch ulang. X2–X4 tidak menulis sukses dan tidak naik saat resume.
+R1-05	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH30.jsonl R2.txt controls.txt candidate.jsonl.gz	Konflik tidak membuat klaim sukses baru. Ukur callback dan klaim secara terpisah.
+R1-06	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH30.txt CH30.jsonl ../PAIRS.tsv	Warisan pasangan S dan varian S4 yang sudah diketahui.
+R1-07	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH28.tsv CH29.tsv controls.txt	Kelanjutan kerja bebas tetap dibatasi oleh hasil tidak pasti, slot dan izin.
+R1-08	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	controls.txt R2.txt VARIATIONS.tsv	STOP, pencabutan, ekspor berubah, sumber usang dan memori diuji.
+R1-09	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	controls.txt CH30.jsonl	CODEC30 dan X mempertahankan reservasi, checkpoint serta anti-replay.
+R1-10	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH29.tsv controls.txt regression-suites.tsv	27 kondisi, 14 penyelesaian layak dan nol sukses palsu pada 13 lainnya.
+R1-11	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH28.tsv CH29.tsv legacy-cost.tsv READS.tsv	Tanpa skema baru. Batas payload, operasi eksternal dan per sumber dipertahankan.
+P1-01	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH30.txt R2.txt R3.txt controls.txt candidate.jsonl.gz	Hasil parsial, bagian tersisa dan alasan diperiksa persis.
+P1-02	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH30.jsonl CH30.txt	Hitungan C6/C7 dan klarifikasi tetap diperiksa oleh oracle.
+R2-01	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	../r2/PAIRS.tsv ../r2/FREEZE.sha256 R2.txt	Reproduksi historis R2 memakai #83. Fixture lama tidak diubah.
+R2-02	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	R2.txt R3.txt VARIATIONS.tsv	Tiga Chat usang dan satu TTS usang tertahan. Pengiriman sah sesudah satu transaksi dipulihkan.
+R2-03	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	R2.jsonl R3.jsonl candidate.jsonl.gz	Peristiwa, metrik, proyeksi dan pesan dipisah. Tidak ada bukti pemutaran fisik.
+R2-04	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	controls.txt candidate.jsonl.gz	fullRace, partialRace dan unknown menilai CAS, resume dan ketidakpastian.
+R2-05	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	CH23.txt CH29.tsv CH30.txt R2.txt	60 semantik CH23, 27 CH29, 18 CH30 dan 12 R2. S4 awal tetap NOT_VERIFIED.
+R2-06	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	R2-cost-vs83.tsv READS.tsv COST.tsv ROLLBACK.md	Biaya per kasus lawan #83 dan #85, penahanan terpisah.
+R3-01	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	../r3/PAIRS.tsv R3.txt R3.jsonl candidate.jsonl.gz	A1/B1, prioritas dan rollback sah. Penambahan R4 meliputi multi-SQL.
+R3-02	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	../r2/PAIRS.tsv R2.txt R3.txt controls.txt VARIATIONS.tsv	P1B/P2B/P6B dan P4B, C1, perubahan hak, STOP dan kedaluwarsa.
+R3-03	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	R3.txt candidate.jsonl.gz controls.txt	Satu klaim dan satu pengambilan per kanal termasuk setelah buka ulang.
+R3-04	PASS	c2861fe74298dedac8a835b9328d5506ff947ad5	legacy-cost.tsv COST.tsv READS.tsv TIMING.tsv ../r3/D1.md	D1 awal tetap NOT_VERIFIED untuk biaya. Atribusi baru terpisah.

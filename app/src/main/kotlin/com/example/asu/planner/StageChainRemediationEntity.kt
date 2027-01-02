@@ -4,8 +4,9 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 
 /**
  * Durable audit record of one owner-initiated remediation of a corrupt stage-chain checkpoint.
@@ -28,13 +29,17 @@ data class StageChainRemediationEntity(
     @ColumnInfo(name = "state") val state: String,
     @ColumnInfo(name = "actor") val actor: String,
     @ColumnInfo(name = "reason") val reason: String,
-    /** JSON array of the authoritative D operation identities for this task. */
+    /** Authoritative operation identities as first discovered. */
     @ColumnInfo(name = "operationIds") val operationIds: String,
+    /** Authoritative operation identities as re-read most recently. */
+    @ColumnInfo(name = "latestIds", defaultValue = "[]") val latestIds: String = "[]",
     /** JSON array of identities whose revocation the ledger confirmed. */
     @ColumnInfo(name = "revokedIds") val revokedIds: String,
     /** JSON array of identities that could not be confirmed and must be retried. */
     @ColumnInfo(name = "failedIds") val failedIds: String,
     @ColumnInfo(name = "blockedReason", defaultValue = "") val blockedReason: String = "",
+    /** Append-only audit trail of transitions and inventory changes. */
+    @ColumnInfo(name = "transitionLog", defaultValue = "") val transitionLog: String = "",
     @ColumnInfo(name = "createdAt") val createdAt: Long,
     @ColumnInfo(name = "updatedAt") val updatedAt: Long
 )
@@ -42,8 +47,9 @@ data class StageChainRemediationEntity(
 @Dao
 interface StageChainRemediationDao {
 
-    @Upsert
-    suspend fun upsert(record: StageChainRemediationEntity)
+    /** Never replaces an existing audit row: a newer transition must not be overwritten. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(record: StageChainRemediationEntity): Long
 
     @Query("SELECT * FROM stage_chain_remediations WHERE taskId = :taskId AND evidenceSha256 = :evidenceSha256 LIMIT 1")
     suspend fun get(taskId: String, evidenceSha256: String): StageChainRemediationEntity?
@@ -61,24 +67,34 @@ interface StageChainRemediationDao {
     @Query("""
         UPDATE stage_chain_remediations
         SET state = :nextState,
+            latestIds = :latestIds,
             revokedIds = :revokedIds,
             failedIds = :failedIds,
             blockedReason = :blockedReason,
+            transitionLog = :transitionLog,
             updatedAt = :updatedAt
         WHERE taskId = :taskId
           AND evidenceSha256 = :evidenceSha256
           AND state = :expectedState
           AND revokedIds = :expectedRevokedIds
+          AND latestIds = :expectedLatestIds
+          AND failedIds = :expectedFailedIds
+          AND transitionLog = :expectedLog
     """)
     suspend fun compareAndSetState(
         taskId: String,
         evidenceSha256: String,
         expectedState: String,
         expectedRevokedIds: String,
+        expectedLatestIds: String,
+        expectedFailedIds: String,
+        expectedLog: String,
         nextState: String,
+        latestIds: String,
         revokedIds: String,
         failedIds: String,
         blockedReason: String,
+        transitionLog: String,
         updatedAt: Long
     ): Int
 }

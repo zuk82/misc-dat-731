@@ -1,0 +1,9 @@
+case	scope	evidence	reuse_limit
+H16	satu Chat, tiket dan otorisasi sama	CH24 trace P,B,B,V6 dan hasil baca 71%	metode B dipakai ulang, volume ditulis satu kali
+changedValuesAndBoundedRetry	API 29 dan 33, jam monotonic uji	37/50 menjadi 74%, pada +59999 ms B memberi 19% ke draf, +60000 ms P memberi 81%, lalu P memberi 0%	angka lama tidak dipakai, batas dihitung dari kegagalan P
+fallbackFailureAndPartialRecovery	API 29 dan 33	P dan B invalid menahan timer, V6 independen, P dan B memulihkan T5, B invalid lalu P memberi 26%	tidak mengulang V6, tidak menyimpan kegagalan sebagai keberhasilan
+scopeAndRevocation	tiket baru dan generasi baru	P,B sesudah perubahan sesi dan profil, OFF tanpa pembacaan, ON kembali P,B	ruang lama tidak memberi otorisasi
+permissionAndCapabilityBoundaries	metode dibatasi per permintaan	izin ditolak, API tidak tersedia, gagal runtime, kondisi sementara, alternatif lalu hanya P yang diizinkan	metode lintas keluarga dan alternatif yang tidak diizinkan tidak dipanggil
+cancellationAndRevocation	otorisasi berubah di tengah probe	hasil dibuang, pembatalan diteruskan	tanpa percobaan lanjutan
+wifiLookupNeverRetriesDispatch	resolusi per tujuan, dua permintaan pengguna terpisah	PANEL tidak tersedia lalu SETTINGS valid, SETTINGS diselesaikan ulang pada permintaan kedua, target lain ditahan	setiap dispatch UNKNOWN menahan timer, tidak menjadi pengalaman sukses membuka layar
+D/E1	otoritas atestasi tetap terpisah	tes D/E1 dan H09, pencabutan dan pemeriksaan ulang setelah restart	tidak ada penulisan D/E1 dari catatan metode baca

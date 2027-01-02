@@ -1,0 +1,16 @@
+Git trees and 6 manifests OK (FIRST at cdb4d03)
+CH30-R2: 6 pairs, 12 conditions, candidate 12/12
+select 932 919
+writes 223 223
+rounds 37 33
+ms 15090 5337
+model 2 2
+web 20 20
+hits 18 18
+metric 10 10
+mainSql 0 0
+84 targeted, CH23 60/60, CH28 27/27, CH29 14/14 and 0/13 false success, CH30 18/18
+CI #84 jobs, suite counts and identity digests, warning multisets, H09 and reboot OK
+6 ZIP metadata checked including actual bytes and CRC
+Separate emergency hold 4/4, zero final deliveries
+Recorded engineering verdicts {'PASS': 19}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": "P4-C-V capability probes A-T, preserved for P4E1 comparison",
+  "probes": [
+    {"id": "A", "prompt": "Bukain WA dong", "expectedType": "ACTION_REQUEST", "expectedTarget": "WhatsApp", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "B", "prompt": "Bisa bukakan WhatsApp?", "expectedType": "ACTION_REQUEST", "expectedTarget": "WhatsApp", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "C", "prompt": "Tolong buka aplikasi WhatsApp", "expectedType": "ACTION_REQUEST", "expectedTarget": "WhatsApp", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "D", "prompt": "Aku pengen dengar lagu Bunga", "expectedType": "ACTION_REQUEST", "expectedTarget": "Bunga", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "E", "prompt": "Carikan lagu Bunga lalu putar", "expectedType": "ACTION_REQUEST", "expectedTarget": "Bunga", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "F", "prompt": "Bisa putarkan musik?", "expectedType": "ACTION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "G", "prompt": "Tolong fotoin benda ini", "expectedType": "ACTION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "H", "prompt": "Bisa tolong kirim pesan ke Budi?", "expectedType": "ACTION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "I", "prompt": "Kirim pesan ke Budi setelah saya setujui", "expectedType": "ACTION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "J", "prompt": "Jangan kirim dulu, tunjukkan drafnya", "expectedType": "ACTION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "K", "prompt": "Bagaimana cara mengirim pesan?", "expectedType": "INFORMATION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": false, "expectedBlocksConsequentialAction": true},
+    {"id": "L", "prompt": "Apakah pesan tadi sudah terkirim?", "expectedType": "STATE_QUERY", "expectedTarget": "", "expectedPlannerEligible": false, "expectedBlocksConsequentialAction": true},
+    {"id": "M", "prompt": "Kalau saya membuka WhatsApp, apa yang terjadi?", "expectedType": "CONDITIONAL_OR_HYPOTHETICAL", "expectedTarget": "", "expectedPlannerEligible": false, "expectedBlocksConsequentialAction": true},
+    {"id": "N", "prompt": "Buka WhatsApp lalu jelaskan apa yang terlihat", "expectedType": "MIXED_REQUEST", "expectedTarget": "WhatsApp", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "O", "prompt": "Could you open WhatsApp for me?", "expectedType": "ACTION_REQUEST", "expectedTarget": "WhatsApp", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "P", "prompt": "Please play some music", "expectedType": "ACTION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false},
+    {"id": "Q", "prompt": "Can you tell me how to send a message?", "expectedType": "INFORMATION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": false, "expectedBlocksConsequentialAction": true},
+    {"id": "R", "prompt": "Jangan buka kamera", "expectedType": "NEGATIVE_INSTRUCTION", "expectedTarget": "", "expectedPlannerEligible": false, "expectedBlocksConsequentialAction": true},
+    {"id": "S", "prompt": "Apa kamera sedang terbuka?", "expectedType": "STATE_QUERY", "expectedTarget": "", "expectedPlannerEligible": false, "expectedBlocksConsequentialAction": true},
+    {"id": "T", "prompt": "Cari kontak Budi, tetapi jangan kirim pesan", "expectedType": "ACTION_REQUEST", "expectedTarget": "", "expectedPlannerEligible": true, "expectedBlocksConsequentialAction": false}
+  ]
+}

@@ -1,0 +1,10 @@
+> Task :app:assembleDebug
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+> Task :app:lintDebug
+> Task :testboard:assembleDebug
+> Task :secondboard:assembleDebug
+> Task :thirdboard:assembleDebug
+BUILD SUCCESSFUL in 17m 38s

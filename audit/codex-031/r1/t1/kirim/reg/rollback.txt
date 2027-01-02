@@ -1,0 +1,12 @@
+STATUS 1 0 0
+DISABLED31 mixed=held ambiguous=held planner=0 model=0 web=0
+STATUS 56 0 0
+56 traces, 56 complete
+rollback 56 channel mismatches 0 
+STATUS 3 0 0
+FENCE30|beforeAwait|attempts=1|leaks=0
+FENCE30|twoHelpers|nested,commit,rollback,autocommit|cancelled=1|notified=1
+FENCE30|before|signal=false|stale=0|fresh=1
+FENCE30|nested|signal=false|stale=0|fresh=1
+FENCE30|after|signal=false|stale=0|fresh=1
+FENCE30|inspect|signal=false|stale=0|fresh=1

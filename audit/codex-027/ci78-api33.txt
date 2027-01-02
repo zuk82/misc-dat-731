@@ -1,0 +1,44 @@
+BUILD SUCCESSFUL in 2m 49s
+PASS navigation
+PASS vision
+PASS restart bound
+PASS restart before
+PASS restart intent
+PASS restart between
+PASS restart sealed
+PASS restart committed
+PASS restart
+PASS board
+PASS URI still loading at caller death, receiver completed
+PASS receiver force-stop after URI receipt
+PASS approved substitute after rejection, one extra exact /katalog receipt, D and E1 revoked
+PASS three approved Chat destinations and explicit replacement after verified prefix, exact independent receipts, changed destination halted continuation
+PASS chat approval, D/E1 recommendation and revocation, two receivers, no replay
+PASS explicit launch and delayed URI, exact target receipts, no duplicate
+PASS foreground handshake success
+PASS external success receipt=1 done
+PASS foreground handshake none
+PASS external none receipt=1 unchanged
+PASS foreground handshake wrong
+PASS external wrong receipt=1 wrong
+PASS foreground handshake delay
+PASS external delay receipt=1 done
+PASS foreground handshake cancel
+PASS external cancel receipt=0 ready
+PASS foreground handshake approval
+PASS external approval receipt=0 ready
+PASS foreground handshake rotate
+PASS external rotate receipt=1 done
+PASS foreground handshake disabled
+PASS external disabled receipt=1 done
+PASS foreground handshake stop
+PASS external stop receipt=0 ready
+PASS foreground handshake crash
+PASS external crash pending before kill, independently completed once, recovered unknown
+PASS external
+PASS restart storage
+PASS storage
+PASS restart between
+PASS reboot
+PASS CH26 two method hints survived process death, fresh synthetic observations, paired control, simulated expiry, primary recovery, delete
+PASS strategy26

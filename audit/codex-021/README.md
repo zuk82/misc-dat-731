@@ -1,0 +1,3 @@
+# WO-021 · rekonsiliasi
+
+[CI #62](https://github.com/zuk82/misc-dat-731/actions/runs/52255873551) selesai 3/3 pada sumber di validation.json. Lima arsip di evidence_manifest.json diunduh, SHA-256 cocok, APK lolos apksigner verify --verbose (v2). Ringkasan dua modul mencatat 2.877 tes bersih. Challenge21Test lulus kedua metode termasuk loop wajib 60 baris tanpa miss. Hash korpus cocok. Log lokal per baris tidak tersedia. Indeks lint berisi 277 peringatan, nol error. Kendala resolusi commons-codec lokal tidak terjadi di CI. Cache lokal memuat JAR 1.11 dan 1.15, bukan 1.10. Tidak ada perubahan dependensi baseline.

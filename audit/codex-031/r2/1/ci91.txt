@@ -1,0 +1,7 @@
+com.example.asu.core.PackageDependencyArchitectureTest > productionFeaturePackagesHaveNoDependencyCycles FAILED
+2890 tests completed, 1 failed
+app 318 suites 2900 cases
+discovery 14 suites 293 cases
+JUnit verification failed in app
+JUNIT app {"errors": 0, "failures": 1, "skipped": 0, "tests": 2900}
+CH24 candidate 48 of 48

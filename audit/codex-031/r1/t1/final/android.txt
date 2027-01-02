@@ -1,0 +1,26 @@
+R1 52dced9507668b5c9cbf1a6caeb88b36afa0d199e86e3f8cb489ce2757fd5b39 internal 28 PASS
+ControlPeer31.kt a9c4e215aa17fb045efbeb2f10f09a0e9e9f77268ea3506d3696f5a7213b884d
+Owner31Test.kt 4f514b382a20de1df87869f520ea57f2f8c82b157915077c56fec4841523515d
+debug manifest f54f5ca76a8fc70c63787069b9cb7e3a2f0bdbffc7e9e6a175962505c9a74692
+boot 39c2ec69a8a0351baf6f1fb7c0f8d8d0524adc1b8d4d7968fa8ccd4c5d1de4f0
+build 19a5fa5be6afa56d5fed6c58f33cc9fe065d938632cd1dd514bd4ad3daf2f102
+source daf149cd7559828d0894648ed1b31d6d22214314497c2a97690ae4e50e5c3d21
+verification de9fdce1ca4c33d8dc67940f9f6ef6119070d31947d4830d41cc29fae13bc4bb
+live 48a6eb6757002f1cf5a32625aba0832e1a764d583fea558ee109f7a5c6742d66
+live-events 61c810502e33881b30960201b572ed583d65b3d134a0ab46a3387a175558bc72
+restart de1851c8f39b7df54a031c38185e62eeccb804c4e9dddd4c7e28f72039389b10
+restart-events f2239782613df5aa8f309018fda88397cbef128dc76f759a2caaf0f07e90dc15
+cleanup 071a5428c528fe0e13d479417ac9ab97521d6340d8398b1ea84068d2140c3fda
+loopback TCP OK, no external interface
+Network is unreachable
+boot_seconds=248 sys.boot_completed=1 pm=OK qemu=1 api=34 abi=x86_64 net=lo
+no prior packages
+START live
+OK (1 test)
+force-stop com.example.asu.qxpdjj exit=0
+START restart
+OK (1 test)
+D11 done, same Android boot
+live [3371, 3401] uid=10141 ['IPC31 code=31 owner=3371 peer=3401', 'IPC31 code=32 owner=3371 peer=3401', 'IPC31 code=34 owner=3371 peer=3401']
+restart [3501] uid=10141 ['IPC31 code=31 owner=3371 peer=3401', 'IPC31 code=32 owner=3371 peer=3401', 'IPC31 code=34 owner=3371 peer=3401', 'IPC31 restart stopped stale=0']
+cleanup verified, emulator_exit=137 after tests

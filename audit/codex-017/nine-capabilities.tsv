@@ -1,0 +1,10 @@
+id	capability	status	implementation	evidence	limit
+1	Proactive Intelligence	PARTIAL	ReadyReminder	Challenge17Test, RecoveryR1Test 7, G48	Sinyal dalam sesi Chat. Tanpa jaminan pengiriman latar belakang
+2	Self-healing	PARTIAL	RecoveryTurn, LaunchHistory, YesterdayWork	G41–47 G49–50, JournalRecoveryTest	6/9 asli. Bukti eksternal diperlukan
+3	Isolated Self-improvement	PARTIAL	tools/evaluate-strategy.py	CH17 subset 40/40, REC17 9/9	HOLD. Tanpa promosi otomatis
+4	Local, Cloud and Hybrid Reasoning	PARTIAL	TwoBrainRouter, BriefPlan	TransferR1Test, MeterProbeTest	Lokal dan provider sintetis. Cloud nyata NOT_EXECUTED
+5	Authorized Adaptive Provider Switching	PARTIAL	LaunchPlan, LinkSequence	RecoveryR1Test 3–4, ExternalBoardTest	Pengganti eksplisit sebelum dispatch. Tidak ada substitusi diam-diam
+6	Independent Parallel Execution	PARTIAL	BriefPlan, RecoveryTurn	RecoveryR1Test 8, Integrated17Test	Baca terbatas. UI eksklusif, tidak ada jaminan paralel lintas semua rute
+7	Experience Memory Rollback	PARTIAL	AttestationLedger, ActiveMemoryManager	DAttestationMemoryIntegrationTest, RecoveryBoundaryTest	Validasi profil, versi dan waktu instalasi terikat. Belum ada rollback versi strategi umum
+8	Resource and Cost Management	PARTIAL	ProviderMeter, ProviderUsage	MeterProbeTest, Integrated17Test	Percobaan, gagal, batal dan fallback. Token dan biaya tanpa metadata tetap null
+9	Termux Continuity up to 24 hours	PARTIAL	TermuxJobManager, FileGoal, YesterdayWork	H09.tsv, ProviderDeviceTest, JournalRecoveryTest	Usia sintetis. Pengamatan berhenti tidak menjamin proses anak berhenti. Belum ada soak 24 jam

@@ -52,7 +52,7 @@ internal class LocalLaunch(
             val resolution = resolve()
             val selected = resolution.selected?.handler ?: return when {
                 resolution.match == Match.MISSING ->
-                    result(ActionStatus.FAILED, "Aplikasi tujuan belum terlihat. Periksa nama dan aksesnya.")
+                    result(ActionStatus.FAILED, "Aplikasi tujuan belum terlihat. Periksa nama dan aksesnya.").copy(missingBeforeLaunch = true)
                 else -> result(ActionStatus.FAILED, "Tujuan belum pasti. Sebutkan nama paket aplikasi yang dimaksud.")
             }
             val id = selected.component.pkg
@@ -68,7 +68,7 @@ internal class LocalLaunch(
             }
             val launch = LaunchPlanner(
                 Goal.Open(id), AndroidCapabilityDiscovery(context),
-                AndroidLaunchPort(context, observer, finalGuard),
+                AndroidLaunchPort(context, observer) { LaunchBoundary.reached("launch"); finalGuard() },
                 live, SystemClock::elapsedRealtime, requireApproval = false, bound = selected,
                 beforeIssue = { recheck(id) && resolve().selected?.handler?.sameInstallation(selected) == true && live() &&
                     claim(selected) && selected.isCurrentInstallation(context) && finalGuard() },
@@ -77,14 +77,19 @@ internal class LocalLaunch(
             planner = launch
             launch.start()
             dispatchState = launch.dispatchState
+            if (dispatchState == Dispatch.DISPATCHED) LaunchBoundary.reached("afterDispatch")
             if (launch.dispatchState == Dispatch.NONE) {
                 return if (!live()) stopped() else result(ActionStatus.FAILED, "Tujuan atau akses berubah. Aplikasi tidak dibuka.")
             }
             if (service == null || launch.dispatchState != Dispatch.DISPATCHED) return unknown()
             // Worker thread only. A fresh observation may follow a slow Android transition.
-            repeat(3) {
+            // A cold launch can outlive the first window transition. Inspect the same
+            // receipt only, without another startActivity or an extra grant.
+            val deadline = SystemClock.elapsedRealtime() + 3000L
+            repeat(20) { poll ->
+                if (SystemClock.elapsedRealtime() >= deadline) return unknown()
                 if (!live()) return unknown()
-                Thread.sleep(80)
+                Thread.sleep(if (poll < 3) 80L else 160L)
                 if (launch.inspect() == Phase.VERIFIED && launch.evidence == Evidence.TARGET_VISIBLE && resolve().selected?.handler?.sameInstallation(selected) == true && live()) {
                     return result(ActionStatus.SUCCEEDED, "Aplikasi tujuan terlihat aktif.")
                 }

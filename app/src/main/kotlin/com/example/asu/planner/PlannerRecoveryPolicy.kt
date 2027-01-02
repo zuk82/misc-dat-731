@@ -81,7 +81,7 @@ internal object PlannerRecoveryPolicy {
                 GoalCoveragePolicy.provenOutcomes(task.userGoal, projectedSteps, task.taskId)
             val outcomeFailedClosed = missingOutcomes.isNotEmpty()
             val chainWantsContinue = stageChainWantsContinue(task.stageChainState)
-            val verificationMissing = PlannerCompletionPolicy.needsVerification(projectedSteps)
+            val verificationMissing = PlannerCompletionPolicy.needsVerification(projectedSteps,task.userGoal,task.taskId)
             val failedClosed = projected.status == PlannerStatus.RESULT_UNKNOWN ||
                 outcomeFailedClosed || chainWantsContinue || verificationMissing
             val outcomeMessage = if (outcomeFailedClosed) {
@@ -181,14 +181,21 @@ internal object PlannerRecoveryPolicy {
         val index = steps.indexOfFirst { it.status == PlannerStatus.WAITING_RESULT }
         if (index < 0) return null
         val step = steps[index]
-        return when (job?.status) {
+        // Only a coherent process receipt can feed the separate outcome policy.
+        val receipt = job?.takeIf {
+            it.token.isNotBlank() && it.jobId.isNotBlank() && it.updatedAt >= it.createdAt &&
+                "ASU_CLEANUP_FAILED" !in it.stderr &&
+                ((it.status == "SUCCEEDED" && it.exitCode == 0) ||
+                    (it.status == "FAILED" && it.exitCode != null && it.exitCode != 0))
+        }
+        return when (receipt?.status) {
             TermuxStatus.SUCCEEDED.name -> {
                 val completed = step.copy(
                     status = PlannerStatus.SUCCEEDED,
-                    result = "Pekerjaan Termux selesai saat aSu tidak aktif (exit code ${job.exitCode ?: 0})."
+                    result = "Pekerjaan Termux selesai saat aSu tidak aktif (exit code ${receipt.exitCode})."
                 )
-                val actionAt = job.createdAt
-                val observedAt = maxOf(job.updatedAt, actionAt)
+                val actionAt = receipt.createdAt
+                val observedAt = receipt.updatedAt
                 val evidence = OutcomeEvidencePolicy.assess(
                     taskId = task.taskId,
                     goal = task.userGoal,
@@ -231,7 +238,7 @@ internal object PlannerRecoveryPolicy {
             TermuxStatus.FAILED.name -> {
                 steps[index] = step.copy(
                     status = PlannerStatus.FAILED,
-                    result = "Pekerjaan Termux gagal: ${job.summary}"
+                    result = "Pekerjaan Termux gagal: ${receipt.summary}"
                 )
                 task.copy(
                     status = PlannerStatus.FAILED,

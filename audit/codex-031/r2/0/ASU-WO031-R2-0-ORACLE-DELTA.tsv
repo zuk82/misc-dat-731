@@ -1,0 +1,15 @@
+id	stimulus	V4 pembanding	R2
+clean	tanpa writer	terima sekali	terima sekali
+fast	writer B prioritas sebelum take 1, jeda 20ms	revalidasi	terima sekali
+slow	seperti fast, dispatcher tertahan 1665ms	1663–1687 ms historis	tolak take >1500ms
+relevant	writer A sumber berubah	snapshot tak setara	tolak
+twice	dua writer independen B lalu C	000	pertahankan 000 historis, uji terpisah bukti independensi
+second	konflik kedua	000	000 tanpa kesempatan ketiga
+failed	transaksi gagal	finality batal	tolak
+unknown	asal tidak diketahui	konflik	anggap relevan
+lost	ready palsu sebelum take	STOP	PENDING bila belum arm
+after	take sukses ACK negatif	STOP	AMBIGUOUS
+H1	konflik lalu take dan ACK positif, tahan Main 1650ms	uji false walau diterima	jangan ulang
+A3	keluar proses setelah CAS sebelum take	uji sisa marker	RESERVED pulih jika belum HANDED
+B1	marker angka 832741/16/832725, Flora928, Tunas684, Sawo314	ukur prompt dan sistem per sumber	nol ekspor privat, kontrol publik berhasil
+B2	bank prefix/suffix/neg/quote/mixed/choice vs web	ukur model web dan tombol	nol model HTTP web kirim mutasi TTS, rencana informatif

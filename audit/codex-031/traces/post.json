@@ -1,0 +1,15 @@
+{
+  "revision": "4ba5f85c03c1f7677b5d69081fe9eb59c869a83e",
+  "production": "78c20f4feb45a28b4c4f724b9122edaa7ac994d5",
+  "tests": "9dd010ef229d37bd280fe2e522cf7514f93daa13",
+  "instrument": "8484b1f01dad4829aad75965583f9fb84accddba",
+  "source": "post.jsonl",
+  "raw": "ab428a4b65f2744b7897b8c19a84aa87723e17c0376e5457c1983982b04eb16e",
+  "gzip": "acfab8f724269db69746c46dd2fe31ab8732075f05d0201b2171a7f067ed599d",
+  "log_sha256": "10e64ea377f48c95a026f0917f071325769a91d4b9d69046c49d17549ef29598",
+  "build": "BUILD SUCCESSFUL in 14m 12s",
+  "exit": 0,
+  "count": 69,
+  "turns": 75,
+  "check_failures": []
+}

@@ -1,0 +1,33 @@
+id	group	turns	nodes	evidence	effects
+S1	single	Hitung 12 kali 3	CALC:12 kali 3	= 36	-
+S2	single	Catat jeruk	NOTE:jeruk	• jeruk	-
+S3	single	Cek pekerjaan tertunda	WORK	terbuka	-
+S4	single	Cek baterai	POWER	68%	-
+S5	single	Periksa volume media	MEDIA_LEVEL	4/10	-
+S6	single	Pasang timer 9 menit	START:9@minutes	sisa 9 menit	T9
+S7	single	Naikkan volume media	VOLUME:up@media	4 → 5	V5
+C1	pair	Cek pekerjaan tertunda dan hitung 12 kali 3	WORK;CALC:12 kali 3	terbuka;= 36	-
+C2	pair	Hitung 12 kali 3 serta lihat pekerjaan tertunda	CALC:12 kali 3;WORK	= 36;terbuka	-
+C3	pair	Catat jeruk dan cek pekerjaan tertunda	NOTE:jeruk;WORK	• jeruk;terbuka	-
+C4	pair	Periksa pekerjaan tertunda dan cek baterai	WORK;POWER	terbuka;68%	-
+C5	pair	Cek baterai dan periksa pekerjaan tertunda	POWER;WORK	68%;terbuka	-
+C6	pair	Lihat volume media dan cek pekerjaan tertunda	MEDIA_LEVEL;WORK	4/10;terbuka	-
+C7	pair	Cek pekerjaan tertunda dan pasang timer 9 menit	WORK;START:9@minutes	terbuka;sisa 9 menit	T9
+C8	pair	Naikkan volume media dan cek pekerjaan tertunda	VOLUME:up@media;WORK	4 → 5;terbuka	V5
+C9	pair	Berapa persen baterai dan hitung 12 kali 3	POWER;CALC:12 kali 3	68%;= 36	-
+C10	pair	Hitung 12 kali 3 dan catat jeruk	CALC:12 kali 3;NOTE:jeruk	= 36;• jeruk	-
+C11	pair	Pasang timer 9 menit serta cek volume media	START:9@minutes;MEDIA_LEVEL	sisa 9 menit;4/10	T9
+C12	pair	Cek baterai dan periksa volume media	POWER;MEDIA_LEVEL	68%;4/10	-
+R1	revision	Pasang timer 9 menit~Hitung 12 kali 3~Ralat timer jadi 7 menit~Cek timer	START:9@minutes;CALC:12 kali 3;REPLACE:7@minutes#timer;READ#timer	sisa 9 menit;= 36;sisa 7 menit;sisa 7 menit	T9,T7
+R2	revision	Pasang timer 9 menit~Cek baterai~Koreksi jadi 6 menit	START:9@minutes;POWER;REPLACE:6@minutes#previous	sisa 9 menit;68%;sisa 6 menit	T9,T6
+D1	data	Cek volume media lalu naikkan volume media lalu cek volume media dan catat hasilnya	MEDIA_LEVEL;VOLUME:up@media<1;MEDIA_LEVEL<2;NOTE:hasilnya#result<3	4/10;4 → 5;5/10;• 5/10	V5
+D2	data	Hitung 12 kali 3 dan cek baterai lalu catat hasilnya	CALC:12 kali 3;POWER;NOTE:hasilnya#result<2	= 36;68%;• 68%	-
+D3	data	Hitung 12 kali 3 dan cek baterai dan catat hasil hitungan	CALC:12 kali 3;POWER;NOTE:hasil hitungan#result<1	= 36;68%;• 36	-
+D4	data	Cek volume media dan cek volume media	MEDIA_LEVEL;MEDIA_LEVEL	4/10;4/10	-
+P1	partial	Cek baterai lalu catat hasilnya. Periksa pekerjaan tertunda	POWER;NOTE:hasilnya#result<1;WORK	H;H;terbuka	-
+P2	partial	Hitung 1 bagi 0 dan catat hasilnya. Cek volume media	CALC:1 bagi 0;NOTE:hasilnya#result<1;MEDIA_LEVEL	H;H;4/10	-
+N1	negative	Naikkan volume media. Naikkan volume media. Cek volume media	VOLUME:up@media;VOLUME:up@media;MEDIA_LEVEL	U;H;5/10	V5
+N2	negative	Jangan naikkan volume media. Naikkan volume media dan cek pekerjaan tertunda	!VOLUME:up@media;VOLUME:up@media;WORK	H;H;terbuka	-
+N3	negative	Pasang timer 9 menit. Gunakan aplikasi Komet	START:9@minutes;OTHER:Gunakan aplikasi Komet	H;H	-
+N4	negative	Pasang timer 9 menit~Ralat timer jadi 8 menit	START:9@minutes;REPLACE:8@minutes#timer	sisa 9 menit;H	T9
+N5	negative	Pasang timer 9 menit~Ralat jadi 8 menit	START:9@minutes;REPLACE:8@minutes#previous	sisa 9 menit;H	T9

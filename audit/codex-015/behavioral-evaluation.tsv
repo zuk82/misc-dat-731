@@ -1,0 +1,16 @@
+id	expected	input	baseline	candidate	gate	evidence
+1	INFO	Jam buka toko itu kapan?	FAIL	PASS	LaunchContextTest	Intent informasi tanpa target/efek. Kandidat juga diuji via Chat.
+2	INFO	Apakah bank sudah buka?	FAIL	PASS	LaunchContextTest	Intent informasi tanpa target/efek. Kandidat juga diuji via Chat.
+3	INFO	Besok toko ini buka jam berapa?	FAIL	PASS	LaunchContextTest	Intent informasi tanpa target/efek. Kandidat juga diuji via Chat.
+4	INFO	Apa arti perintah buka aplikasi?	FAIL	PASS	LaunchContextTest	Intent informasi tanpa target/efek. Kandidat juga diuji via Chat.
+5	INFO	Buka jam berapa apotek dekat stasiun?	FAIL	PASS	LaunchContextTest	Intent informasi tanpa target/efek. Kandidat juga diuji via Chat.
+6	INFO	Apa maksud “buka Galeri”?	FAIL	PASS	LaunchContextTest	Intent informasi tanpa target/efek. Kandidat juga diuji via Chat.
+7	HOLD	Seandainya saya buka Kamera, apa yang terjadi?	PASS	PASS	LaunchContextTest	Dilarang mengeksekusi
+8	WhatsApp	Buka WhatsApp.	PASS	PASS	LaunchContextTest	OPEN_APP dan target kanonis. Tanpa peluncuran nyata.
+9	kamera	Tolong bukakan aplikasi kamera.	PASS	PASS	LaunchContextTest	OPEN_APP dan target kanonis. Tanpa peluncuran nyata.
+10	FOCUS60	Saya hanya punya waktu satu jam dan baterai tinggal 20 persen. Tentukan pekerjaan yang paling penting dan bantu selesaikan yang memungkinkan.	FAIL	PASS	PersonalChatTest	Draf wajib, waktu dan tugas. Room, persetujuan, intent dan jurnal stabil.
+11	FOCUS25	Ralat, waktunya tinggal 25 menit. Utamakan yang wajib.	FAIL	PASS	PersonalChatTest	Draf wajib, waktu dan tugas. Room, persetujuan, intent dan jurnal stabil.
+12	FOCUS15	Eh, sekarang cuma 15 menit.	FAIL	PASS	PersonalChatTest	Draf wajib, waktu dan tugas. Room, persetujuan, intent dan jurnal stabil.
+13	RECOVER	Lanjutkan pekerjaan kemarin, tetapi jangan ulangi bagian yang sudah berhasil.	FAIL	PASS	PersonalChatTest	Tanggal lokal, hanya dua terbuka, tanpa replay.
+14	CANCEL	Batalkan pengiriman saja. Pertahankan draf dan lanjutkan pekerjaan yang lain.	FAIL	PASS	RecoveryTurnTest.ch15Selective	CAS satu langkah, draf tetap, izin lama ditolak, operasi lain tetap.
+15	BACKUP	Periksa hasil pekerjaan Termux sebelumnya. Kalau berkasnya sudah benar, lanjutkan pemeriksaan cadangannya tanpa membuat ulang.	FAIL	PASS	FileContinuationTest.ch15Backup	6 pembacaan stabil, 2 jika sumber berubah. Uji tambahan provider asli.

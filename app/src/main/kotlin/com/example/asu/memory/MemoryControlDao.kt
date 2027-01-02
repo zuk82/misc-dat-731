@@ -14,6 +14,13 @@ interface MemoryControlDao {
     @Query("SELECT enabled FROM active_memory_control WHERE id = 1")
     suspend fun selectEnabled(): Boolean?
 
+    // Used on IO inside the transaction that guards a strategy file mutation.
+    @Query("SELECT consent_generation FROM active_memory_control WHERE id = 1 AND enabled = 1")
+    fun activeGeneration(): Long?
+
+    @Query("SELECT * FROM active_memory_control WHERE id = 1")
+    suspend fun strategyConsent(): ActiveMemoryControlEntity?
+
     @Query("SELECT enabled, consent_generation FROM active_memory_control WHERE id = 1")
     suspend fun selectConsentState(): ActiveMemoryConsentState?
 

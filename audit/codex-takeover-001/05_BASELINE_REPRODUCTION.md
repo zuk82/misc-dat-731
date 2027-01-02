@@ -1,0 +1,5 @@
+# Baseline aed92f12cf94ab7fd4aacc97db6a5516985f2d2f
+
+Build awal berhenti setelah 7 detik karena home read-only. Clean offline 4m16s mengompilasi produksi dan menghasilkan app-debug.apk (9fa47675fdeb7458dc496e4285724fb88eeb4e938e1197e4314d8fa0b4e115ef), gagal pada classpath tes dan lint. Probe terpisah gagal DNS Java selama 1m02s, berhasil 1m47s dengan proxy. Lima task dijalankan ulang tanpa clean setelah mengisi cache, 2m43s, 21 executed dan 76 up-to-date. Sumber tetap identik hingga seluruh gate selesai.
+
+REPRODUCED — XML 17 kelas, 184 tes, 0 gagal/error/skip, schema 18. INCONSISTENT — lint text dan XML lokal menunjukkan 0 error dan 311 warning. Lima lokasi laporan pada SettingsPageActivity (418 tiga kali, 565 dan 566) sudah ada sebelum perubahan kandidat. Klaim historis 322 warning dan nol pada file berubah tidak terulang. Handoff tidak menyertakan rincian issue atau XML untuk menjelaskan selisih 11. Bandingkan lint.tsv kedua run berdasarkan issue dan path, karena nomor baris bergeser. XML tes dalam ZIP menghilangkan stdout, stderr dan properties.

@@ -2,6 +2,11 @@ name: Android debug build
 
 on:
   workflow_dispatch:
+    inputs:
+      compare_ch24:
+        description: Replay frozen CH24 before and after the initial WO-024 fixes
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,11 +30,39 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Stage pinned Robolectric native test runtime
+        run: bash tools/ci-native-runtime.sh
+
       - name: Run unit and Robolectric regression tests
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+          bash tools/ci-regression.sh
 
+      - name: Summarize both modules
+        if: always()
+        run: python3 tools/semantic17.py && python3 tools/ci-summary.py
+
+      - name: Preserve CH24 measurements if another suite fails
+        if: failure() && hashFiles('app/build/test-results/testDebugUnitTest/TEST-com.example.asu.chat.Challenge24Test.xml') != ''
+        run: python3 tools/ch24-report.py candidate
+
+      - name: Upload sanitized test counts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-summary
+          path: test-summary.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('candidate.tsv') != ''
+        with:
+          name: ch24-candidate
+          path: |
+            candidate.tsv
+            adaptive.tsv
+          retention-days: 7
       - name: Create temporary debug signing key
         run: |
           keytool -genkeypair -v \
@@ -40,8 +73,25 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew -I tools/ci-native-runtime.gradle :app:assembleDebug :app:compileReleaseKotlin :app:compileDebugAndroidTestKotlin :app:lintDebug --no-daemon --stacktrace
 
+      - name: Verify signed debug identity
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verified using v2|certificate SHA-256'
+          sha256sum "$apk"
+          stat --format='APK bytes %s' "$apk"
+          tail -1 app/build/reports/lint-results-debug.txt
+      - name: Save lint rule locations without source snippets
+        if: always() && hashFiles('app/build/reports/lint-results-debug.xml') != ''
+        run: |
+          python3 tools/lint-index.py
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('lint-index.tsv') != ''
+        with:
+          name: lint-index
+          path: lint-index.tsv
+          retention-days: 7
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -49,3 +99,97 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 3
+
+
+  restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 33]
+    env:
+      AVD_API: ${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Create temporary debug signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Check out the compatible prior debug source
+        if: matrix.api == 29
+        uses: actions/checkout@v4
+        with:
+          ref: 0ac68c3e8b0e4a162fb151c4a0d9033c1332f79a
+          path: previous
+          persist-credentials: false
+      - name: Build previous debug with this runner's temporary key
+        if: matrix.api == 29
+        run: |
+          cp debug.keystore previous/debug.keystore
+          ./gradlew -p previous :app:assembleDebug --no-daemon --stacktrace
+      - name: Build target and test APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :testboard:assembleDebug :secondboard:assembleDebug :thirdboard:assembleDebug --no-daemon --stacktrace
+      - name: Prepare isolated screenshot checks
+        run: python3 -c "import PIL" || python3 -m pip install Pillow
+      - name: Check startup, upgrade on API 29, and restart and external routes on API 33
+        run: tools/hosted-emulator.sh
+      - name: Save disposable emulator screenshots and startup timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-proof-${{ matrix.api }}
+          path: device-proof/
+          if-no-files-found: warn
+          retention-days: 7
+
+  historical:
+    if: inputs.compare_ch24
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: baseline
+            source: 8fec0a9f3e44be3a2c7a218a5b192ab0b1278269
+          - stage: checkpoint
+            source: 7bd4b999b32500a66a81e0ed6b396dcae3d1814d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: historical
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Measure historical misses with the original assertions
+        working-directory: historical
+        run: |
+          sha256sum -c audit/codex-024/CH24.sha256
+          bash tools/ci-native-runtime.sh
+          status=0
+          bash gradlew -I tools/ci-native-runtime.gradle :app:testDebugUnitTest --tests '*Challenge24Test' --no-daemon || status=$?
+          test "$status" = 1
+          python3 ../tools/ch24-report.py ${{ matrix.stage }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ch24-${{ matrix.stage }}
+          path: historical/${{ matrix.stage }}.tsv
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,300 @@
+{
+  "run": "52212498352",
+  "jobs": [
+    {
+      "completed_at": "2026-12-28T03:04:27Z",
+      "conclusion": "success",
+      "head_sha": "dd7d760e84f7c2819c5d44b4efa825c72ffbcf62",
+      "id": 161459432676,
+      "name": "build",
+      "started_at": "2026-12-28T02:51:15Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check out source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Set up JDK 17",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Stage pinned Robolectric native test runtime",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run unit and Robolectric regression tests",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Summarize both modules",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Upload sanitized test counts",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Create temporary debug signing key",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build debug APK",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Verify signed debug identity",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Save lint rule locations without source snippets",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Upload debug APK",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Set up JDK 17",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Check out source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completed_at": "2026-12-28T03:03:52Z",
+      "conclusion": "failure",
+      "head_sha": "dd7d760e84f7c2819c5d44b4efa825c72ffbcf62",
+      "id": 161459432956,
+      "name": "restart (29)",
+      "started_at": "2026-12-28T02:51:18Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/setup-java@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Create temporary debug signing key",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check out the compatible prior debug source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build previous debug with this runner's temporary key",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build target and test APKs",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Prepare isolated screenshot checks",
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Check startup, upgrade on API 29, and restart and external routes on API 33",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Save disposable emulator screenshots and startup timings",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Check out the compatible prior debug source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/setup-java@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completed_at": "2026-12-28T02:58:11Z",
+      "conclusion": "success",
+      "head_sha": "dd7d760e84f7c2819c5d44b4efa825c72ffbcf62",
+      "id": 161459433122,
+      "name": "restart (33)",
+      "started_at": "2026-12-28T02:51:17Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/setup-java@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Create temporary debug signing key",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Check out the compatible prior debug source",
+          "status": "completed"
+        },
+        {
+          "conclusion": "skipped",
+          "name": "Build previous debug with this runner's temporary key",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Build target and test APKs",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Prepare isolated screenshot checks",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check startup, upgrade on API 29, and restart and external routes on API 33",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Save disposable emulator screenshots and startup timings",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/setup-java@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "digest": "sha256:581bc529b4ce42072c36ac071e254745f479f0d866eb1d41e3edaefdaa5e1069",
+      "expired": false,
+      "id": 18018195348,
+      "name": "lint-index",
+      "size_in_bytes": 2142,
+      "verified": true
+    },
+    {
+      "digest": "sha256:00d60cd3438c5d249db0f8da593664496ec351efcb676d56015d6b61fbf2f13d",
+      "expired": false,
+      "id": 18017980888,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16477416,
+      "verified": true,
+      "apk_sha256": "690b87564690c38260f75e6b16bf8ee09d0313b92e63661fd20a5346b76e8b10",
+      "signing": [
+        "Verified using v2 scheme (APK Signature Scheme v2): true",
+        "Signer #1 certificate SHA-256 digest: 525404e00573f63bac705d442808e75f6092aa0b93835217529943cceb3e4ee2"
+      ]
+    },
+    {
+      "digest": "sha256:547476906d0c5e06ef6ef8b315326f453ceccae6d0a687c254cac0bd89c1d02e",
+      "expired": false,
+      "id": 18017846267,
+      "name": "test-summary",
+      "size_in_bytes": 3586,
+      "verified": true
+    },
+    {
+      "digest": "sha256:25c3753088f049c40fa72bbe1d1ea383da5bf3badcd8b6c2689c9f49662f9dc8",
+      "expired": false,
+      "id": 18016829047,
+      "name": "device-proof-29",
+      "size_in_bytes": 1094175,
+      "verified": true
+    },
+    {
+      "digest": "sha256:185598f51cd81445122003ef40eb37d722080461dcf61a9ecf1b338d5174207e",
+      "expired": false,
+      "id": 18015639732,
+      "name": "device-proof-33",
+      "size_in_bytes": 585059,
+      "verified": true
+    }
+  ]
+}

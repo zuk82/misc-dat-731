@@ -1,0 +1,152 @@
+{
+  "order": "WO-ASU-CODEX-025-H09",
+  "verdict": "PARTIAL",
+  "independent_audit": "PENDING",
+  "owner_acceptance": false,
+  "branch": "codex/asu-takeover-001",
+  "baseline": "303a7f6",
+  "protocol": "d6367bc",
+  "r3_reference": "35f590a",
+  "source_ci": "1e2fa9c9656f5574629c21e393a4dd53e328e264",
+  "dispatches": {
+    "limit": 2,
+    "used": 2,
+    "reruns": 0,
+    "remaining": 0,
+    "details": "runs.json"
+  },
+  "local": {
+    "source": "78c43fb0c1345bc52a7f34531538eb794831a573",
+    "delta_from_ci": "Phase4CoreFunctionalityTest teardown plus audit files",
+    "ci_retested_teardown": false,
+    "initial_failures": [
+      "mixed schema run EntitySchemaGuardTest",
+      "Phase4 test13 saw DISPATCHED instead of RESULT_UNKNOWN"
+    ],
+    "callback_teardown_overlap_per_1900_cases": [
+      141,
+      0
+    ],
+    "final_regression": "PASS",
+    "lint": {
+      "errors": 0,
+      "warnings": 267
+    },
+    "outside_denominator": {
+      "receipt_cases": 5,
+      "goal_cases": 7,
+      "concurrent_pairs": 8,
+      "service_intents_for_pairs": 8,
+      "storage_faults": 2,
+      "bootstrap_checks": 14
+    },
+    "quiet_room": {
+      "threshold_ms": 4250,
+      "reads": [
+        3,
+        1
+      ],
+      "elapsed_ms": [
+        4423,
+        4427
+      ],
+      "stop_check_ms": 200
+    }
+  },
+  "regression": {
+    "totals": {
+      "app": {
+        "tests": 2642,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      },
+      "discovery": {
+        "tests": 293,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      }
+    },
+    "identity_sets": {
+      "identities": {
+        "tests": 2935,
+        "sha256": "f86789af013671e63988e09cde039f339e7ad894b393c12de830d546369385a6"
+      },
+      "CI72": {
+        "tests": 2926,
+        "sha256": "1b8e866eae12185dbd2e9f1d8d827b9e3e2af2cb68ada9c749454a0892565e90"
+      },
+      "CI68": {
+        "tests": 2919,
+        "sha256": "5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50"
+      }
+    },
+    "sqlite_isolated_suites": 3,
+    "architecture_checks": 2,
+    "CH24": 48,
+    "CH25": 32,
+    "forbidden_body_bytes": 0,
+    "authorized_body_bytes": 296,
+    "brief_positive": 80,
+    "brief_negative_routing": 30,
+    "inventory_only": [
+      142,
+      147,
+      28,
+      9
+    ]
+  },
+  "ci74": {
+    "mandatory_passed": 3,
+    "historical": "skipped",
+    "lint": {
+      "errors": 0,
+      "warnings": 278
+    },
+    "release_compile": true,
+    "debug_apk": true,
+    "android_test_compile": true,
+    "api29": {
+      "platform": "AVD",
+      "termux": "0.118.3",
+      "upgrade_reupgrade": [
+        19,
+        19
+      ],
+      "mixed": [
+        7,
+        7
+      ],
+      "revocation": true,
+      "files": true,
+      "interruptions": 4,
+      "unknown": 4,
+      "replays_observed": 0,
+      "am_kill": 1
+    },
+    "api33": {
+      "platform": "AVD",
+      "external_routes": true,
+      "restart": true,
+      "reboot": true
+    }
+  },
+  "distribution": {
+    "artifact": 18081752420,
+    "apk_sha256": "e9716ecdd27240cfbc412fd856253e8bc868334356c47a02267d5243f78b4a02",
+    "v2": true,
+    "certificate_sha256": "3d8067fd63aa15605bd8d4c9ad42339357b2e7fe864586dead7f17c09edb5ae7",
+    "artifacts_verified": 6
+  },
+  "unverified": [
+    "unrestricted goal semantics and all output channels",
+    "physical kill between masked callback and planner checkpoint",
+    "physical storage interruption",
+    "continuous physical 24h",
+    "global duplicate prevention across new task identifiers"
+  ],
+  "fresh_install": "OFF",
+  "V12": "OWNER",
+  "WO026": "NOT_STARTED"
+}

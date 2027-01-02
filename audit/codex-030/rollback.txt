@@ -1,0 +1,19 @@
+commit 364aab19a35c44408b3b6bffd965aafa9ea04e28
+app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt
+app/src/main/kotlin/com/example/asu/planner/SearchObligations.kt
+05b24862d32cd90558251dbcfdf7d51485d19c6cbac9fdde3cd96f2ccdc44a39  -
+C8 [] - - 0 0 ([], [], 0)
+S1 ['damar'] - - 0 0 (['calls', 'hits', 'terminal', 'channels', 'delivered'], ['damar'], 0)
+S5 ['damar', 'lontar'] - - 1 1 ([], ['damar', 'lontar'], 2)
+X1 ['marmer', 'granit'] SUCCEEDED SUCCEEDED/true 1 0 ([], [], 1)
+X2 ['kuarsa', 'gipsum'] RESULT_UNKNOWN RESULT_UNKNOWN/false 0 0 ([], [], 0)
+X3 ['bauksit', 'tembaga'] RESULT_UNKNOWN RESULT_UNKNOWN/false 0 0 ([], [], 0)
+CODEC30|self|index=0|VERIFIED, PLANNED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=1|VERIFIED, PLANNED|reserved=true|closed=false|wire=equal
+CODEC30|self|index=2|VERIFIED, VERIFIED|reserved=false|closed=false|wire=equal
+CODEC30|self|index=3|VERIFIED, VERIFIED|reserved=false|closed=true|wire=equal
+CODEC30|cross|index=0|VERIFIED, PLANNED|reserved=false|closed=false|wire=equal
+CODEC30|cross|index=1|VERIFIED, PLANNED|reserved=true|closed=false|wire=equal
+CODEC30|cross|index=2|VERIFIED, VERIFIED|reserved=false|closed=false|wire=equal
+CODEC30|cross|index=3|VERIFIED, VERIFIED|reserved=false|closed=true|wire=equal
+CODEC30|reopen=ok|reservedRetained=true|dispatch=5|replay=0

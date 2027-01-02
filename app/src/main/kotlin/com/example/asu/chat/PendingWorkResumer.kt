@@ -2,18 +2,22 @@ package com.example.asu.chat
 
 import android.content.Context
 import com.example.asu.AsuApplication
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.memory.AppDatabase
 import com.example.asu.prefs.UserPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Listener kosong untuk pekerjaan latar belakang tanpa UI (pesan tetap tersimpan di database chat). */
+/** Startup has no visible recipient and cannot grant permission to write history. */
 object NoopChatListener : ChatOrchestratorListener {
+    override fun readyForResult() = false
+    override fun onSearchReady(speech: Boolean, take: () -> String?) = false
     override fun onUserMessageAdded(text: String) {}
     override fun onAiMessageAdded(text: String) {}
     override fun onAiMessageUpdated(text: String) {}
@@ -30,14 +34,23 @@ object PendingWorkResumer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private const val TAG = "PendingWorkResumer"
 
+    /** Wait for the already launched recovery scan. Never start, cancel or claim work here. */
+    internal suspend fun awaitCurrentScan() {
+        requireNotNull(scope.coroutineContext[Job]).children.toList().joinAll()
+    }
+
     fun runOnce(appContext: Context) {
+        if (!com.example.asu.ExecutionControl.allowed(appContext)) return
         if (!started.compareAndSet(false, true)) return
-        scope.launch {
+        val ticket = com.example.asu.ExecutionControl.ticket(appContext)
+        scope.launch(com.example.asu.ExecutionControl.element(ticket)) {
             var completed = false
             try {
                 val db = AppDatabase.getInstance(appContext)
                 val orchestrator = (appContext.applicationContext as? AsuApplication)?.chatOrchestrator
                     ?: AsuChatOrchestrator(db, UserPrefs(appContext))
+                com.example.asu.data.TermuxJobManager.reconcileDanglingJobs(appContext)
+                if (!com.example.asu.ExecutionControl.valid(appContext, ticket)) return@launch
                 val recovered = orchestrator.recoverInterruptedTasks(appContext)
                 if (recovered.isNotEmpty()) Log.w(TAG, "Pemulihan planner: ${recovered.size} tugas dipulihkan")
                 // Reuse the chat-time outbox path so a D-verified experience that was
@@ -53,8 +66,9 @@ object PendingWorkResumer {
                 } catch (error: Exception) {
                     Log.e(TAG, "D_EXPERIENCE_OUTBOX_RECOVERY_DEFERRED", error)
                 }
+                if (!com.example.asu.ExecutionControl.valid(appContext, ticket)) return@launch
                 orchestrator.resumePendingWork(appContext, NoopChatListener)
-                completed = true
+                completed = com.example.asu.ExecutionControl.valid(appContext, ticket)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

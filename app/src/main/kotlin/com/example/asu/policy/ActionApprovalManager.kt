@@ -1,6 +1,6 @@
 package com.example.asu.policy
 
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.discovery.sameInstallation
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -421,6 +421,12 @@ object ActionApprovalManager {
 
     @Synchronized fun clearAll() {
         if (requests.isNotEmpty()) AuthorizationGeneration.advance()
+        requests.values.forEach { req ->
+            synchronized(req) {
+                if (req.status == ApprovalRequestStatus.PENDING || req.status == ApprovalRequestStatus.APPROVED)
+                    req.status = ApprovalRequestStatus.REJECTED
+            }
+        }
         requests.clear()
     }
 }

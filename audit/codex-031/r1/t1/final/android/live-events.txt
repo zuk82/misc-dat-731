@@ -1,0 +1,13 @@
+01-01 01:45:10.834   539   571 I am_proc_start: [0,3371,10141,com.example.asu.qxpdjj,added application,com.example.asu.qxpdjj]
+01-01 01:45:15.953   539   571 I am_proc_start: [0,3401,10141,com.example.asu.qxpdjj:lease_fixture,service,{com.example.asu.qxpdjj/com.example.asu.ControlPeer31}]
+01-01 01:45:18.742   539   863 I am_kill : [0,3401,com.example.asu.qxpdjj:lease_fixture,905,stop com.example.asu.qxpdjj due to finished inst]
+01-01 01:45:18.805   539   863 I am_kill : [0,3371,com.example.asu.qxpdjj,0,stop com.example.asu.qxpdjj due to finished inst]
+01-01 01:45:10.642   539  2764 I ActivityManager: Force stopping com.example.asu.qxpdjj appid=10141 user=0: start instr
+01-01 01:45:10.840   539   571 I ActivityManager: Start proc 3371:com.example.asu.qxpdjj/u0a141 for added application com.example.asu.qxpdjj
+01-01 01:45:15.954   539   571 I ActivityManager: Start proc 3401:com.example.asu.qxpdjj:lease_fixture/u0a141 for service {com.example.asu.qxpdjj/com.example.asu.ControlPeer31}
+01-01 01:45:18.715   539   863 I ActivityManager: Force stopping com.example.asu.qxpdjj appid=10141 user=0: finished inst
+01-01 01:45:18.742   539   863 I ActivityManager: Killing 3401:com.example.asu.qxpdjj:lease_fixture/u0a141 (adj 905): stop com.example.asu.qxpdjj due to finished inst
+01-01 01:45:18.805   539   863 I ActivityManager: Killing 3371:com.example.asu.qxpdjj/u0a141 (adj 0): stop com.example.asu.qxpdjj due to finished inst
+01-01 01:45:18.213  3371  3391 I System.out: IPC31 code=31 owner=3371 peer=3401
+01-01 01:45:18.447  3371  3391 I System.out: IPC31 code=32 owner=3371 peer=3401
+01-01 01:45:18.618  3371  3391 I System.out: IPC31 code=34 owner=3371 peer=3401

@@ -1,0 +1,15 @@
+scenario	layer	result	evidence
+historical_register	inherited	28 identities, unchanged	../codex-019/H09.tsv
+readiness	local	40/40 incl depth 2, foreign ancestors, dialogs, duplicates	readiness-tests.txt
+bootstrap	API29 #60	held on dialog without widget, then exactly one candidate and one widget	60-api29.txt
+file effects	API29 #60	create update copy compare delete, digest, exit, conflicting precondition, already satisfied	ProviderDeviceTest workflow, 60-api29.txt
+evidence	API29 #60	4 retained identities, hidden after revoke, 3 after withdrawal and reboot	60-api29.txt
+yesterday	API29 #60	100% strict guard denied, remaining step once, >0% on completed task no new entry	ProviderDeviceTest resume-read
+app death	API29 #60	RESULT_UNKNOWN, no replay	60-api29.txt
+late write	API29 #60	2 wrapper shells, independent late digest, RESULT_UNKNOWN, no replay	60-api29.txt
+revoke	API29 #60	RESULT_UNKNOWN, no replay, revoked job held	60-api29.txt
+provider termination	API29 #60	RESULT_UNKNOWN, no replay	60-api29.txt
+duplicates	Robolectric	callback and dispatch blocked	TermuxReliabilityPhase4Test test6/test9
+session change	API33 #60	rotation invalidates approval and verification	ExternalBoardTest, not physical Termux profile switching
+24h synthetic	local	age boundary and +1ms	ResumePolicyTest
+24h continuous	real	NOT_EXECUTED	no uninterrupted soak

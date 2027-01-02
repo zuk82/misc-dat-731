@@ -1,0 +1,40 @@
+PASS single
+PASS empty
+PASS foreign
+PASS disabled
+PASS hidden
+PASS duplicate
+PASS dialog
+PASS corrupt
+PASS focused-component
+PASS owned-session-title
+PASS missing
+PASS wrong-user
+PASS wrong-owner
+PASS different-window
+PASS dialog-focus
+PASS ambiguous
+PASS activities True
+PASS activities False
+PASS activities False
+PASS activities False
+PASS top True
+PASS top False
+PASS top False
+PASS process True
+PASS process False
+PASS process False
+PASS screen False
+PASS reader ownership True
+PASS reader ownership False
+PASS reader ownership False
+PASS reader ownership False
+PASS reader ownership False
+PASS reader ownership True
+PASS wrapper depth True
+PASS wrapper depth True
+PASS wrapper depth False
+PASS wrapper depth False
+PASS wrapper depth False
+PASS wrapper depth False
+PASS wrapper depth False

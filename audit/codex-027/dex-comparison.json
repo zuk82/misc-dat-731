@@ -1,0 +1,17 @@
+{
+  "localClasses": 16488,
+  "ciClasses": 16488,
+  "classSymmetricDifference": 0,
+  "differentEntriesOutsideMETA_INF": [
+    "classes.dex",
+    "classes10.dex",
+    "classes11.dex",
+    "classes13.dex",
+    "classes14.dex",
+    "classes17.dex",
+    "classes18.dex",
+    "classes7.dex",
+    "classes8.dex",
+    "classes9.dex"
+  ]
+}

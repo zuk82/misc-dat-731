@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.policy.Redactor
 import java.security.KeyStore
 import java.security.SecureRandom

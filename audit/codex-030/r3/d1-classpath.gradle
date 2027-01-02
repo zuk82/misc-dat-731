@@ -1,0 +1,10 @@
+// Resolve the same compiled classes as the ordinary Android unit test task.
+gradle.projectsEvaluated {
+    def p = gradle.rootProject.project(':app')
+    p.tasks.register("printD1Classpath") {
+        doLast {
+            def t = p.tasks.named("testDebugUnitTest").get()
+            new File(System.getenv("RUNNER_TEMP"),"d1-classpath").text = t.classpath.asPath
+        }
+    }
+}

@@ -1,0 +1,496 @@
+job	path	warning
+164474699583	app/src/main/kotlin/com/example/asu/AppPickerActivity.kt	No cast needed
+164474699583	app/src/main/kotlin/com/example/asu/MainActivity.kt	Parameter 'visitedNodes' is never used, could be renamed to _
+164474699583	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt	No cast needed
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/awareness/AdaptiveMemory.kt	Parameter 'event' is never used
+164474699583	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'elapsedMs' is never used
+164474699583	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'expected' is never used
+164474699583	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'receipt' is never used
+164474699583	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'session' is never used
+164474699583	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Condition 'result != null' is always 'true'
+164474699583	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Unnecessary safe call on a non-null receiver of type PlannerEntity?
+164474699583	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Variable 'isPlannerStatusCmd' is never used
+164474699583	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Variable 'isTermuxStatusCmd' is never used
+164474699583	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	Name shadowed: expected
+164474699583	app/src/main/kotlin/com/example/asu/chat/StageChainCheckpointRepository.kt	Destructured parameter 'state' is never used
+164474699583	app/src/main/kotlin/com/example/asu/chat/StageChainCheckpointRepository.kt	Destructured parameter 'state' is never used
+164474699583	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'content' is never used
+164474699583	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'context' is never used
+164474699583	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'onAsyncResult' is never used
+164474699583	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'policyPrechecked' is never used
+164474699583	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'stepId' is never used
+164474699583	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'taskId' is never used
+164474699583	app/src/main/kotlin/com/example/asu/executor/ScreenObservationExecutor.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/executor/ScreenObservationExecutor.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/llm/SemanticConstraintPolicy.kt	Parameter 'target' is never used
+164474699583	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	Condition 'taskMemoryPrefix != null' is always 'true'
+164474699583	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	Unnecessary safe call on a non-null receiver of type MemoryControlDao?
+164474699583	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	'VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java
+164474699583	app/src/main/kotlin/com/example/asu/planner/GoalCoveragePolicy.kt	Parameter 'goal' is never used
+164474699583	app/src/main/kotlin/com/example/asu/planner/GoalCoveragePolicy.kt	Parameter 'goal' is never used
+164474699583	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Name shadowed: onAsyncResult
+164474699583	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Name shadowed: onExecutionEvent
+164474699583	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Name shadowed: onStepProgress
+164474699583	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	The value 'uncertainResult' assigned to 'var lastResult: com.example.asu.executor.ActionResult? /* = com.example.asu.core.ActionResult? */ defined in com.example.asu.planner.MultiStepPlanner.executePlanInternal.`<anonymous>`' is never used
+164474699583	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Variable 'postActionLinesForEvidence' initializer is redundant
+164474699583	app/src/main/kotlin/com/example/asu/policy/ActionApprovalManager.kt	There is more than one label with such a name in this scope
+164474699583	app/src/main/kotlin/com/example/asu/policy/Policy.kt	Parameter 'packageName' is never used
+164474699583	app/src/main/kotlin/com/example/asu/policy/Policy.kt	Parameter 'packageName' is never used
+164474699583	app/src/main/kotlin/com/example/asu/specialist/DraftReasoning.kt	Name shadowed: line
+164474699583	app/src/main/kotlin/com/example/asu/trigger/ShakePolicy.kt	Parameter 'screenOn' is never used
+164474699583	app/src/main/kotlin/com/example/asu/trigger/ShakePolicy.kt	Parameter 'taskRunning' is never used
+164474699583	app/src/test/kotlin/com/example/asu/G003DialogTest.kt	'updateResult(String): Unit' is deprecated. Use a display generation and an already redacted projection
+164474699583	app/src/test/kotlin/com/example/asu/G003DialogTest.kt	'updateResult(String): Unit' is deprecated. Use a display generation and an already redacted projection
+164474699583	app/src/test/kotlin/com/example/asu/Phase4CoreFunctionalityTest.kt	Variable 'prefs' is never used
+164474699583	app/src/test/kotlin/com/example/asu/SettingsPageRecoveryTest.kt	'setIsInteractive(Boolean): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/awareness/DeviceAwarenessTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Adaptive24Test.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Adaptive24Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Android25Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Android25Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Parameter 'expect' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Parameter 'expect' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/BriefOutcomeTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge16Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge17Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge23Test.kt	Variable 'alarms' is never used
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge23Test.kt	Variable 'reply' initializer is redundant
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge23Test.kt	Variable 'voice' initializer is redundant
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge24Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge26Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge26Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge26Test.kt	Variable 'reply' initializer is redundant
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge27Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge27Test.kt	Variable 'chat' initializer is redundant
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge27Test.kt	Variable 'reply' initializer is redundant
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge28Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Challenge29Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/ChallengeChatTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/ChatProbe22Test.kt	Variable 'reply' initializer is redundant
+164474699583	app/src/test/kotlin/com/example/asu/chat/ChatProbe22Test.kt	Variable 'voice' initializer is redundant
+164474699583	app/src/test/kotlin/com/example/asu/chat/Codec30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Consent27Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Continuity28Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Controls26Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Device22Test.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/ExpiredInspectionCasTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/FieldChatTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Guard29Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Guard30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Handoff30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/K06K12ChatFinalizationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/K06K12ReceiverFinalizationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/LocalLaunchIntegrationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/OuterSql30.kt	Unsafe use of a nullable receiver of type Int?
+164474699583	app/src/test/kotlin/com/example/asu/chat/OuterSql30.kt	Unsafe use of a nullable receiver of type Int?
+164474699583	app/src/test/kotlin/com/example/asu/chat/OuterSql30.kt	Unsafe use of a nullable receiver of type Int?
+164474699583	app/src/test/kotlin/com/example/asu/chat/OwnerRemediationApprovalTest.kt	'setIsInteractive(Boolean): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/PersonalChatTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/PublicationGuard30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/R1BoundaryTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/R1TerminalTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/Review005Test.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/StageFollowUpConclusionGateTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/chat/TransferR1Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/diagnostics/P4CTruthfulApprovalDiagnosticsTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/executor/ActionExecutorSecurityTest.kt	Variable 'actionResult' is never used
+164474699583	app/src/test/kotlin/com/example/asu/executor/ActionExecutorSecurityTest.kt	Variable 'executor' is never used
+164474699583	app/src/test/kotlin/com/example/asu/executor/AppResolverRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/executor/K01ResolutionCallerTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/executor/K01ResolutionCallerTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/executor/K01ResolutionCallerTest.kt	'versionCode: Int' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/executor/P02CUriTargetGuardTest.kt	'versionCode: Int' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/executor/UriHandlerResolutionRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/executor/UriHandlerResolutionRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/memory/DAttestationMemoryIntegrationTest.kt	Variable 'claim' is never used
+164474699583	app/src/test/kotlin/com/example/asu/observe/CameraOpaqueUiPolicyRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/observe/CameraOpaqueUiPolicyRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/planner/ApprovalOwnershipTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/planner/CheckpointOwnershipTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/planner/CodexProbeTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/planner/EvidenceContinuationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Parameter 'dispatched' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'executedActions' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164474699583	app/src/test/kotlin/com/example/asu/planner/P4E1FCompatibility006Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/planner/Send005Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/planner/TerminalCompletionIntegrityTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/policy/ActionApprovalSecurityPhase3ATest.kt	Variable 'result' is never used
+164474699583	app/src/test/kotlin/com/example/asu/policy/R3AuthorizationIdentityTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/policy/R3UidIdentityRaceTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/policy/TaskGrantStoreTest.kt	Variable 'e' is never used
+164474699583	app/src/test/kotlin/com/example/asu/policy/TaskGrantStoreTest.kt	Variable 'e' is never used
+164474699583	app/src/test/kotlin/com/example/asu/security/SecureCredentialsPhase3BTest.kt	Variable 'provider' is never used
+164474699583	app/src/test/kotlin/com/example/asu/specialist/BriefIntegrationTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	app/src/test/kotlin/com/example/asu/specialist/ContractTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164474699583	app/src/test/kotlin/com/example/asu/specialist/ContractTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164474699583	app/src/test/kotlin/com/example/asu/specialist/ContractTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164474699583	app/src/test/kotlin/com/example/asu/specialist/GateReplayTest.kt	'constructor ProposalGate(OperationScope, Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164474699583	app/src/test/kotlin/com/example/asu/specialist/GateReplayTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164474699583	app/src/test/kotlin/com/example/asu/specialist/ModeReasoningTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164474699583	discovery/src/main/kotlin/com/example/asu/discovery/AndroidCapabilityDiscovery.kt	'versionCode: Int' is deprecated. Deprecated in Java
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/FreshInventoryTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/FreshInventoryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/FreshInventoryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164474699583	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	Unnecessary non-null assertion (!!) on a non-null receiver of type Work
+164803289107	app/src/main/kotlin/com/example/asu/AppPickerActivity.kt	No cast needed
+164803289107	app/src/main/kotlin/com/example/asu/MainActivity.kt	Parameter 'visitedNodes' is never used, could be renamed to _
+164803289107	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt	No cast needed
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/accessibility/ASuAccessibilityService.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/awareness/AdaptiveMemory.kt	Parameter 'event' is never used
+164803289107	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'elapsedMs' is never used
+164803289107	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'expected' is never used
+164803289107	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'receipt' is never used
+164803289107	app/src/main/kotlin/com/example/asu/awareness/Projection.kt	Parameter 'session' is never used
+164803289107	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Condition 'result != null' is always 'true'
+164803289107	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Unnecessary safe call on a non-null receiver of type PlannerEntity?
+164803289107	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Variable 'isPlannerStatusCmd' is never used
+164803289107	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	Variable 'isTermuxStatusCmd' is never used
+164803289107	app/src/main/kotlin/com/example/asu/chat/Countdown.kt	Name shadowed: expected
+164803289107	app/src/main/kotlin/com/example/asu/chat/StageChainCheckpointRepository.kt	Destructured parameter 'state' is never used
+164803289107	app/src/main/kotlin/com/example/asu/chat/StageChainCheckpointRepository.kt	Destructured parameter 'state' is never used
+164803289107	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'content' is never used
+164803289107	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'context' is never used
+164803289107	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'onAsyncResult' is never used
+164803289107	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'policyPrechecked' is never used
+164803289107	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'stepId' is never used
+164803289107	app/src/main/kotlin/com/example/asu/executor/ActionExecutor.kt	Parameter 'taskId' is never used
+164803289107	app/src/main/kotlin/com/example/asu/executor/ScreenObservationExecutor.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/executor/ScreenObservationExecutor.kt	'recycle(): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/llm/SemanticConstraintPolicy.kt	Parameter 'target' is never used
+164803289107	app/src/main/kotlin/com/example/asu/llm/TwoBrainRouter.kt	Parameter 'history' is never used
+164803289107	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	Condition 'taskMemoryPrefix != null' is always 'true'
+164803289107	app/src/main/kotlin/com/example/asu/memory/ActiveMemoryManager.kt	Unnecessary safe call on a non-null receiver of type MemoryControlDao?
+164803289107	app/src/main/kotlin/com/example/asu/monitor/MonitorService.kt	'VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java
+164803289107	app/src/main/kotlin/com/example/asu/planner/GoalCoveragePolicy.kt	Parameter 'goal' is never used
+164803289107	app/src/main/kotlin/com/example/asu/planner/GoalCoveragePolicy.kt	Parameter 'goal' is never used
+164803289107	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Name shadowed: onAsyncResult
+164803289107	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Name shadowed: onExecutionEvent
+164803289107	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Name shadowed: onStepProgress
+164803289107	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	The value 'uncertainResult' assigned to 'var lastResult: com.example.asu.executor.ActionResult? /* = com.example.asu.core.ActionResult? */ defined in com.example.asu.planner.MultiStepPlanner.executePlanInternal.`<anonymous>`' is never used
+164803289107	app/src/main/kotlin/com/example/asu/planner/MultiStepPlanner.kt	Variable 'postActionLinesForEvidence' initializer is redundant
+164803289107	app/src/main/kotlin/com/example/asu/policy/ActionApprovalManager.kt	There is more than one label with such a name in this scope
+164803289107	app/src/main/kotlin/com/example/asu/policy/Policy.kt	Parameter 'packageName' is never used
+164803289107	app/src/main/kotlin/com/example/asu/policy/Policy.kt	Parameter 'packageName' is never used
+164803289107	app/src/main/kotlin/com/example/asu/specialist/DraftReasoning.kt	Name shadowed: line
+164803289107	app/src/main/kotlin/com/example/asu/trigger/ShakePolicy.kt	Parameter 'screenOn' is never used
+164803289107	app/src/main/kotlin/com/example/asu/trigger/ShakePolicy.kt	Parameter 'taskRunning' is never used
+164803289107	app/src/test/kotlin/com/example/asu/G003DialogTest.kt	'updateResult(String): Unit' is deprecated. Use a display generation and an already redacted projection
+164803289107	app/src/test/kotlin/com/example/asu/G003DialogTest.kt	'updateResult(String): Unit' is deprecated. Use a display generation and an already redacted projection
+164803289107	app/src/test/kotlin/com/example/asu/Phase4CoreFunctionalityTest.kt	Variable 'prefs' is never used
+164803289107	app/src/test/kotlin/com/example/asu/SettingsPageRecoveryTest.kt	'setIsInteractive(Boolean): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/awareness/DeviceAwarenessTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Adaptive24Test.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Adaptive24Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Android25Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Android25Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Parameter 'expect' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTest.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Parameter 'expect' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/AuditIndependentTestR2A.kt	Variable 'comp' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/BriefOutcomeTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge16Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge17Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge23Test.kt	Variable 'alarms' is never used
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge23Test.kt	Variable 'reply' initializer is redundant
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge23Test.kt	Variable 'voice' initializer is redundant
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge24Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge26Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge26Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge26Test.kt	Variable 'reply' initializer is redundant
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge27Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge27Test.kt	Variable 'chat' initializer is redundant
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge27Test.kt	Variable 'reply' initializer is redundant
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge28Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Challenge29Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/ChallengeChatTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/ChatProbe22Test.kt	Variable 'reply' initializer is redundant
+164803289107	app/src/test/kotlin/com/example/asu/chat/ChatProbe22Test.kt	Variable 'voice' initializer is redundant
+164803289107	app/src/test/kotlin/com/example/asu/chat/Codec30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Consent27Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Continuity28Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Controls26Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Device22Test.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/ExpiredInspectionCasTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/FieldChatTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Guard29Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Guard30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Handoff30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/K06K12ChatFinalizationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/K06K12ReceiverFinalizationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/LocalLaunchIntegrationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/OuterSql30.kt	Unsafe use of a nullable receiver of type Int?
+164803289107	app/src/test/kotlin/com/example/asu/chat/OuterSql30.kt	Unsafe use of a nullable receiver of type Int?
+164803289107	app/src/test/kotlin/com/example/asu/chat/OuterSql30.kt	Unsafe use of a nullable receiver of type Int?
+164803289107	app/src/test/kotlin/com/example/asu/chat/OwnerRemediationApprovalTest.kt	'setIsInteractive(Boolean): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/PersonalChatTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/PublicationGuard30Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/R1BoundaryTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/R1TerminalTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/Review005Test.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/StageFollowUpConclusionGateTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/chat/TransferR1Test.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/diagnostics/P4CTruthfulApprovalDiagnosticsTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/executor/ActionExecutorSecurityTest.kt	Variable 'actionResult' is never used
+164803289107	app/src/test/kotlin/com/example/asu/executor/ActionExecutorSecurityTest.kt	Variable 'executor' is never used
+164803289107	app/src/test/kotlin/com/example/asu/executor/AppResolverRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/executor/K01ResolutionCallerTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/executor/K01ResolutionCallerTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/executor/K01ResolutionCallerTest.kt	'versionCode: Int' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/executor/P02CUriTargetGuardTest.kt	'versionCode: Int' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/executor/UriHandlerResolutionRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/executor/UriHandlerResolutionRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/memory/DAttestationMemoryIntegrationTest.kt	Variable 'claim' is never used
+164803289107	app/src/test/kotlin/com/example/asu/observe/CameraOpaqueUiPolicyRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/observe/CameraOpaqueUiPolicyRobolectricTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/planner/ApprovalOwnershipTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/planner/CheckpointOwnershipTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/planner/CodexProbeTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/planner/EvidenceContinuationTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Parameter 'dispatched' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'executedActions' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'planner' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/MultiStepPlannerTest.kt	Variable 'result' is never used
+164803289107	app/src/test/kotlin/com/example/asu/planner/P4E1FCompatibility006Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/planner/Send005Test.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/planner/TerminalCompletionIntegrityTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/policy/ActionApprovalSecurityPhase3ATest.kt	Variable 'result' is never used
+164803289107	app/src/test/kotlin/com/example/asu/policy/R3AuthorizationIdentityTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/policy/R3UidIdentityRaceTest.kt	'LEGACY' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/policy/TaskGrantStoreTest.kt	Variable 'e' is never used
+164803289107	app/src/test/kotlin/com/example/asu/policy/TaskGrantStoreTest.kt	Variable 'e' is never used
+164803289107	app/src/test/kotlin/com/example/asu/security/SecureCredentialsPhase3BTest.kt	Variable 'provider' is never used
+164803289107	app/src/test/kotlin/com/example/asu/specialist/BriefIntegrationTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	app/src/test/kotlin/com/example/asu/specialist/ContractTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164803289107	app/src/test/kotlin/com/example/asu/specialist/ContractTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164803289107	app/src/test/kotlin/com/example/asu/specialist/ContractTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164803289107	app/src/test/kotlin/com/example/asu/specialist/GateReplayTest.kt	'constructor ProposalGate(OperationScope, Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164803289107	app/src/test/kotlin/com/example/asu/specialist/GateReplayTest.kt	'constructor ProposalGate(Proposal, AuthorizedBroker)' is deprecated. Inject the primary OperationScope and D OperationClaimAuthority; this overload fails closed
+164803289107	app/src/test/kotlin/com/example/asu/specialist/ModeReasoningTest.kt	'sendStickyBroadcast(Intent!): Unit' is deprecated. Deprecated in Java
+164803289107	discovery/src/main/kotlin/com/example/asu/discovery/AndroidCapabilityDiscovery.kt	'versionCode: Int' is deprecated. Deprecated in Java
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/DiscoveryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/FreshInventoryTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/FreshInventoryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/FreshInventoryTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'addResolveInfoForIntent(Intent!, ResolveInfo!): Unit' is deprecated. Deprecated in Java
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	'inventory(Target, Boolean, SimulationSelection?): Inventory' is deprecated. Only for immutable grants. Use StaticAccess or a live mayAccess predicate.
+164803289107	discovery/src/test/kotlin/com/example/asu/discovery/InstallationApprovalTest.kt	Unnecessary non-null assertion (!!) on a non-null receiver of type Work

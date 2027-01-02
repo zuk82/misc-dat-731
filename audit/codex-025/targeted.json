@@ -1,0 +1,100 @@
+[
+  {
+    "suite": "com.example.asu.chat.BriefPlanTest",
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.Challenge20Test",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.Challenge22Test",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.Challenge25Test",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.Contract25Test",
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.Frame21Test",
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.Guard22Test",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.LocalAdviceTest",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.Mixed25Test",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.PowerRecoveryTest",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.chat.ReadStrategyTest",
+    "tests": 3,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.llm.AiBrainFallbackMessageTest",
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.llm.TwoBrainAdaptiveTest",
+    "tests": 18,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  {
+    "suite": "com.example.asu.memory.ActiveMemoryTest",
+    "tests": 6,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  }
+]

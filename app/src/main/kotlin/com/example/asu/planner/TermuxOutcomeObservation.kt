@@ -1,7 +1,7 @@
 package com.example.asu.planner
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.TermuxProbeSnapshot
 import com.example.asu.executor.ActionResult
 import com.example.asu.executor.ActionStatus
@@ -42,13 +42,18 @@ internal object TermuxOutcomeObservationPolicy {
 
     fun planFor(goal: String, step: PlanStep): Plan? {
         if (GoalCoveragePolicy.RequiredOutcome.COMMIT !in GoalCoveragePolicy.requiredOutcomes(goal)) return null
-        return when (step.action) {
+        val plan = when (step.action) {
             ToolRegistry.WRITE_FILE -> writePlan(step)
             ToolRegistry.RUN_TERMUX -> termuxPlan(step)
             ToolRegistry.RUN_TERMUX_SCRIPT -> scriptPlan(step)
             ToolRegistry.GIT -> gitPlan(step)
             else -> null
-        }
+        } ?: return null
+        // Explicit paths in the user mandate override any model-supplied labels.
+        val targets = Regex("""(?:~/|/storage/|/sdcard/|/data/data/com[.]termux/files/home/)[^\s,;"'“”]+""")
+            .findAll(goal).map { it.value.trimEnd('.','!','?') }.toSet()
+        if (targets.isNotEmpty() && targets != setOf(plan.targetIdentity)) return null
+        return plan
     }
 
     fun isAllowedProbeCommand(command: String, plan: Plan): Boolean = when (plan.kind) {
@@ -206,31 +211,21 @@ internal class TermuxOutcomeObserver(
                 }
             }
             TermuxOutcomeObservationPolicy.Kind.WRITE_FILE -> {
-                if (exit != 0) {
-                    TermuxProbeSnapshot(exists = false, value = "", exitCode = exit, observedAt = observedAt)
-                } else {
-                    val hash = result.stdout.trim().lineSequence()
-                        .firstOrNull()
-                        ?.split(Regex("\\s+"))
-                        ?.firstOrNull()
-                        ?.takeIf { it.matches(Regex("[0-9a-fA-F]{64}")) }
-                    if (hash == null) null else TermuxProbeSnapshot(
-                        exists = true,
-                        value = hash.lowercase(Locale.ROOT),
-                        exitCode = exit,
-                        observedAt = observedAt
-                    )
+                // An unreadable file isn't known to be absent. Demand a single exact target receipt.
+                if (exit != 0 || !result.isSuccess || result.stderr.isNotBlank()) return null
+                val target = plan.targetIdentity.let {
+                    if (it.startsWith("~/")) com.example.asu.executor.ReadPathPolicy.TERMUX_HOME + it.drop(1) else it
                 }
+                val line = result.stdout.removeSuffix("\n").removeSuffix("\r")
+                val hash = line.take(64)
+                if (!hash.matches(Regex("[a-fA-F0-9]{64}")) || line != "$hash  $target") return null
+                TermuxProbeSnapshot(true, hash.lowercase(Locale.ROOT), exit, observedAt)
             }
             TermuxOutcomeObservationPolicy.Kind.GIT_COMMIT -> {
-                val head = result.stdout.trim().lineSequence()
-                    .lastOrNull { it.matches(Regex("[0-9a-fA-F]{7,64}")) }
-                TermuxProbeSnapshot(
-                    exists = exit == 0 && head != null,
-                    value = head?.lowercase(Locale.ROOT).orEmpty(),
-                    exitCode = exit,
-                    observedAt = observedAt
-                )
+                val head = result.stdout.removeSuffix("\n").removeSuffix("\r")
+                if (!result.isSuccess || exit != 0 || result.stderr.isNotBlank() ||
+                    !head.matches(Regex("[0-9a-fA-F]{40}|[0-9a-fA-F]{64}"))) return null
+                TermuxProbeSnapshot(true, head.lowercase(Locale.ROOT), exit, observedAt)
             }
         }
     }

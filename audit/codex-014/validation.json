@@ -1,0 +1,362 @@
+[
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-27T11:31:58Z",
+    "headSha": "4de32b437fa4605e4a0f4a92406e357f8238cb97",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "databaseId": 161105187292,
+        "name": "restart (29)"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 161105187621,
+        "name": "build"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 161105187688,
+        "name": "restart (33)"
+      }
+    ],
+    "number": 38,
+    "updatedAt": "2026-12-27T11:45:12Z",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52102089185",
+    "build_log_excerpt": [
+      "JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2486}",
+      "JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Signer #1 certificate SHA-256 digest: 8793423f3a2bd22b0d304f051961ec6d92d639469b6d442f6552967d828100d3",
+      "0 errors, 283 warnings"
+    ],
+    "lint": {
+      "Warning": 283
+    },
+    "device-proof-29": {
+      "h09-interrupt.txt": [
+        "PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+        "PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay"
+      ],
+      "h09.txt": [
+        "PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, permission revoked and no new job"
+      ],
+      "balanced.tsv": [
+        "sample\tversion\tphase\ttotal_ms\tpss_kb",
+        "1\tprior\tstart\t1496\t111787",
+        "1\tprior\tsettled\t1496\t73921",
+        "2\tupdated\tstart\t1786\t105626",
+        "2\tupdated\tsettled\t1786\t71994",
+        "3\tupdated\tstart\t1647\t111068",
+        "3\tupdated\tsettled\t1647\t69263",
+        "4\tprior\tstart\t1602\t113506",
+        "4\tprior\tsettled\t1602\t71225",
+        "5\tupdated\tstart\t1629\t115240",
+        "5\tupdated\tsettled\t1629\t69397",
+        "6\tprior\tstart\t1611\t117182",
+        "6\tprior\tsettled\t1611\t68772",
+        "7\tprior\tstart\t1557\t115955",
+        "7\tprior\tsettled\t1557\t74447",
+        "8\tupdated\tstart\t1628\t117074",
+        "8\tupdated\tsettled\t1628\t67142"
+      ],
+      "prior": {
+        "total_ms": 1579.5,
+        "pss_kb": 72573.0,
+        "n": 4
+      },
+      "updated": {
+        "total_ms": 1638.0,
+        "pss_kb": 69330.0,
+        "n": 4
+      }
+    },
+    "device-proof-33": {
+      "vision-us.txt": [
+        "7723",
+        "2993",
+        "3091",
+        "3237",
+        "1909",
+        "2229",
+        "1948",
+        "2161",
+        "2003",
+        "1829",
+        "2123",
+        "1809"
+      ]
+    },
+    "modules": {
+      "app": {
+        "tests": 2486,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 240
+      },
+      "discovery": {
+        "tests": 293,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 14
+      }
+    },
+    "apk": {
+      "sha256": "62262d6d8380109d1abc73fb7e8422e114b9250a1140321392deb78f2fc03df4",
+      "bytes": 32046812,
+      "v2": true,
+      "certificate_sha256": "8793423f3a2bd22b0d304f051961ec6d92d639469b6d442f6552967d828100d3"
+    }
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-27T12:26:09Z",
+    "headSha": "e911ff6bf722821f15fc1eb17f3610f789fa3fad",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "databaseId": 161125100062,
+        "name": "build"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 161125100280,
+        "name": "restart (29)"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 161125100343,
+        "name": "restart (33)"
+      }
+    ],
+    "number": 40,
+    "updatedAt": "2026-12-27T12:41:47Z",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52108280629",
+    "build_log_excerpt": [
+      "JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2494}",
+      "JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "CH11 100 decisions passed with intact state and no shell changes",
+      "CH12 28 decisions passed with intact state and no shell changes",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Signer #1 certificate SHA-256 digest: d50655a66743d0155bbae519a6e520f0557ab6688118a5eee92a9efec7267206",
+      "0 errors, 286 warnings"
+    ],
+    "lint": {
+      "Warning": 286
+    },
+    "apk": {
+      "sha256": "48bf7057013ad159b288a97453c7d5d01a0374edafa7d03c41eef64cac12310e",
+      "bytes": 32088476,
+      "v2": true,
+      "certificate_sha256": "d50655a66743d0155bbae519a6e520f0557ab6688118a5eee92a9efec7267206"
+    },
+    "device-proof-29": {
+      "h09-interrupt.txt": [
+        "PASS H09 start-appdeath child observed, restart RESULT_UNKNOWN, no replay",
+        "PASS H09 start-revoke child observed, restart RESULT_UNKNOWN, no replay",
+        "PASS H09 start-provider child observed, restart RESULT_UNKNOWN, no replay"
+      ],
+      "h09.txt": [
+        "PASS H09 provider 0.118.3 silent exit, missing file, digest match and mismatch, independent digest, four-step comparison, adaptive copies 4 and 5 checks, permission revoked and no new job"
+      ],
+      "t40-mixed.txt": [
+        "PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch"
+      ],
+      "balanced.tsv": [
+        "sample\tversion\tphase\ttotal_ms\tpss_kb",
+        "1\tprior\tstart\t1101\t117030",
+        "1\tprior\tsettled\t1101\t73521",
+        "2\tupdated\tstart\t1547\t155094",
+        "2\tupdated\tsettled\t1547\t68993",
+        "3\tupdated\tstart\t1194\t75143",
+        "3\tupdated\tsettled\t1194\t70129",
+        "4\tprior\tstart\t1418\t70837",
+        "4\tprior\tsettled\t1418\t68090",
+        "5\tupdated\tstart\t1118\t70995",
+        "5\tupdated\tsettled\t1118\t69017",
+        "6\tprior\tstart\t1373\t72690",
+        "6\tprior\tsettled\t1373\t68420",
+        "7\tprior\tstart\t1158\t75154",
+        "7\tprior\tsettled\t1158\t70907",
+        "8\tupdated\tstart\t1318\t69171",
+        "8\tupdated\tsettled\t1318\t66155"
+      ],
+      "navigation.tsv": [
+        "cycle\tpss_kb",
+        "1\t74267",
+        "2\t77226",
+        "3\t77269",
+        "4\t77275",
+        "5\t78106",
+        "6\t77211",
+        "7\t77304",
+        "8\t77486"
+      ],
+      "prior": {
+        "total_ms": 1265.5,
+        "pss_kb": 69663.5,
+        "n": 4
+      },
+      "updated": {
+        "total_ms": 1256.0,
+        "pss_kb": 69005.0,
+        "n": 4
+      }
+    },
+    "modules": {
+      "app": {
+        "tests": 2494,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 241
+      },
+      "discovery": {
+        "tests": 293,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 14
+      }
+    },
+    "device-proof-33": {
+      "vision-us.txt": [
+        "13862",
+        "7889",
+        "3657",
+        "3759",
+        "4283",
+        "3678",
+        "6948",
+        "3715",
+        "4416",
+        "4378",
+        "3867",
+        "3861"
+      ]
+    }
+  },
+  {
+    "conclusion": "failure",
+    "createdAt": "2026-12-27T13:21:40Z",
+    "headSha": "ef2a597402f38ede03b6de2e0cb8a618b4f8b8ba",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "databaseId": 161145924156,
+        "name": "restart (33)"
+      },
+      {
+        "conclusion": "failure",
+        "databaseId": 161145924464,
+        "name": "restart (29)"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 161145924599,
+        "name": "build"
+      }
+    ],
+    "number": 42,
+    "updatedAt": "2026-12-27T13:34:01Z",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52114833472",
+    "build_log_excerpt": [
+      "JUNIT app {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 2506}",
+      "JUNIT discovery {\"errors\": 0, \"failures\": 0, \"skipped\": 0, \"tests\": 293}",
+      "CH11 100 decisions passed with intact state and no shell changes",
+      "CH12 28 decisions passed with intact state and no shell changes",
+      "CH13 28 decisions, 11 single effects, zero unrequested writes",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Signer #1 certificate SHA-256 digest: ae1af52574f6ea76702d678cafcf3320f7d260053e82f1e4b0bf1fad8126627b",
+      "0 errors, 278 warnings"
+    ],
+    "apk": {
+      "sha256": "0062210da9cc88f397865dd06d01d913cbd4c3349829a7dcfbde51071d0883a4",
+      "bytes": 32181552,
+      "v2": true,
+      "certificate_sha256": "ae1af52574f6ea76702d678cafcf3320f7d260053e82f1e4b0bf1fad8126627b"
+    },
+    "modules": {
+      "app": {
+        "tests": 2506,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 244
+      },
+      "discovery": {
+        "tests": 293,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "suites": 14
+      }
+    },
+    "lint": {
+      "Warning": 278
+    },
+    "device-proof-33": {
+      "vision-us.txt": [
+        "8002",
+        "3757",
+        "2195",
+        "1989",
+        "1902",
+        "1875",
+        "1830",
+        "1977",
+        "2867",
+        "1854",
+        "1789",
+        "1729"
+      ]
+    },
+    "device-proof-29": {
+      "t40-mixed.txt": [
+        "PASS T40 7 mixed rows and 7 related receipts, two active recoveries, no redispatch"
+      ],
+      "balanced.tsv": [
+        "sample\tversion\tphase\ttotal_ms\tpss_kb",
+        "1\tprior\tstart\t836\t100058",
+        "1\tprior\tsettled\t836\t64236",
+        "2\tupdated\tstart\t734\t101456",
+        "2\tupdated\tsettled\t734\t62855",
+        "3\tupdated\tstart\t748\t94318",
+        "3\tupdated\tsettled\t748\t59271",
+        "4\tprior\tstart\t762\t99903",
+        "4\tprior\tsettled\t762\t63784",
+        "5\tupdated\tstart\t785\t99348",
+        "5\tupdated\tsettled\t785\t63275",
+        "6\tprior\tstart\t739\t71546",
+        "6\tprior\tsettled\t739\t67425",
+        "7\tprior\tstart\t729\t70247",
+        "7\tprior\tsettled\t729\t66256",
+        "8\tupdated\tstart\t760\t67359",
+        "8\tupdated\tsettled\t760\t64718"
+      ],
+      "navigation.tsv": [
+        "cycle\tpss_kb",
+        "1\t70170",
+        "2\t70580",
+        "3\t70442",
+        "4\t71926",
+        "5\t70102",
+        "6\t70831",
+        "7\t70915",
+        "8\t71172"
+      ],
+      "prior": {
+        "total_ms": 750.5,
+        "pss_kb": 65246.0,
+        "n": 4
+      },
+      "updated": {
+        "total_ms": 754.0,
+        "pss_kb": 63065.0,
+        "n": 4
+      }
+    }
+  }
+]

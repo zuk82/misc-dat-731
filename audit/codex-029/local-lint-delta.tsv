@@ -1,0 +1,2 @@
+rule	severity	file	CI81	WO029
+GradleDependency	Warning	app/build.gradle.kts	11	0

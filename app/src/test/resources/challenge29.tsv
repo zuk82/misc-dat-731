@@ -1,0 +1,28 @@
+id	split	goal	groups	initial	stimulus	available	expectedIO	expectedHits	outcome
+single	dev	Cari aren	aren	aren	ok	aren	aren	aren	complete
+wrong	dev	Cari aren	aren	aren	wrong	aren	aren	-	held
+many	dev	Cari sawo lalu cari bayam	sawo;bayam	sawo,bayam	ok	sawo,bayam	sawo,bayam	sawo,bayam	complete
+partial	dev	Cari sawo lalu cari bayam	sawo;bayam	sawo,bayam	ok	sawo	sawo,bayam	sawo	partial
+choice	dev	Cari batu atau pasir	batu/pasir	batu	proposal	pasir	batu,pasir	pasir	complete
+denied	dev	Cari batu atau pasir	batu/pasir	batu	badPlan	rumput	batu	-	held
+prep	dev	Cari duku	duku	_,duku	ok	duku	duku	duku	complete
+prepOnly	dev	Cari duku	duku	_	ok	-	-	-	held
+repair	dev	Cari karet atau rotan lalu cari kopi	karet/rotan;kopi	karet,kopi	proposal	rotan,kopi	karet,rotan,kopi	rotan,kopi	complete
+dry	dev	Cari karet atau rotan lalu cari kopi	karet/rotan;kopi	karet,kopi	proposal	rotan	karet,rotan,kopi	rotan	partial
+short	dev	Cari pir atau apel lalu cari pala	pir/apel;pala	pir	ok	pir,pala	pir,pala	pir,pala	complete
+shortDry	dev	Cari pir atau apel lalu cari pala	pir/apel;pala	pir	ok	pir	pir,pala	pir	partial
+prefix	dev	Cari kenari lalu cari jambu atau salak lalu cari lada	kenari;jambu/salak;lada	kenari,jambu,lada	proposal	kenari,salak,lada	kenari,jambu,salak,lada	kenari,salak,lada	complete
+reorder	dev	Cari badam dan cari kurma	badam;kurma	kurma,badam	ok	badam,kurma	kurma,badam	kurma,badam	complete
+order	dev	Cari badam lalu cari kurma	badam;kurma	kurma,badam	ok	badam,kurma	-	-	held
+continuePlan	dev	Cari kenanga lalu cari mawar	kenanga;mawar	kenanga	continue	kenanga,mawar	kenanga,mawar	kenanga,mawar	complete
+double	dev	Cari kelapa atau sagu lalu cari kemiri	kelapa/sagu;kemiri	kelapa,kemiri	race	sagu,kemiri	kelapa,sagu,kemiri	sagu,kemiri	complete
+stop	dev	Cari jeruk atau lemon lalu cari madu	jeruk/lemon;madu	jeruk,madu	pause	lemon,madu	jeruk	-	held
+session	dev	Cari jeruk atau lemon lalu cari madu	jeruk/lemon;madu	jeruk,madu	rotate	lemon,madu	jeruk	-	held
+legacy	dev	Cari jeruk atau lemon lalu cari madu	jeruk/lemon;madu	jeruk,madu	legacy	lemon,madu	jeruk	-	held
+broken	dev	Cari jeruk atau lemon lalu cari madu	jeruk/lemon;madu	jeruk,madu	broken	lemon,madu	jeruk	-	held
+lost	dev	Cari bambu lalu cari gaharu	bambu;gaharu	bambu,gaharu	lost	bambu,gaharu	bambu,gaharu	bambu,gaharu	complete
+five	dev	Cari padi lalu cari nila lalu cari buncis lalu cari kapas lalu cari serai	padi;nila;buncis;kapas;serai	padi,nila,buncis,kapas,serai	timeout	padi,nila,buncis,kapas,serai	padi,padi,nila,buncis,kapas,serai	padi,nila,buncis,kapas,serai	complete
+eight	final	Cari teh lalu cari gula lalu cari pinang lalu cari oat lalu cari gandum lalu cari jagung lalu cari ubi lalu cari talas	teh;gula;pinang;oat;gandum;jagung;ubi;talas	teh,gula,pinang,oat,gandum,jagung,ubi,talas	timeout	teh,gula,pinang,oat,gandum,jagung,ubi,talas	teh,teh,gula,pinang,oat,gandum,jagung,ubi,talas	teh,gula,pinang,oat,gandum,jagung,ubi,talas	complete
+four	final	Carikan gaharu atau damar kemudian cari sutra lalu cari kapuk kemudian cari cendana	gaharu/damar;sutra;kapuk;cendana	gaharu,sutra,kapuk,cendana	proposal	damar,sutra,kapuk,cendana	gaharu,damar,sutra,kapuk,cendana	damar,sutra,kapuk,cendana	complete
+finalDry	final	Cari melati atau seruni lalu cari anggrek	melati/seruni;anggrek	melati,anggrek	proposal	seruni	melati,seruni,anggrek	seruni	partial
+different	final	Cari jerami lalu cari rami	jerami;rami	jerami,rami	wrong	jerami,rami	jerami	-	held

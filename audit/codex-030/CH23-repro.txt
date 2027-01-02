@@ -1,0 +1,16 @@
+d449eb8 full
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2769}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+JUNIT identities 3062 bc9035397c5481c9b701ae95939485ff2e1a0b9994e2d0eacd3c544040af5eaa
+JUNIT CI82 3033 800706dd4f28223ee20fb2e0202ff6d1187a9d16b456c3105be063a0a61c4f48
+CH23 contract failed
+CH23|27|true|true|false|false|true|false|1647059|-1|true
+5b5a75d isolated
+CH23|27|true|true|false|false|true|false|3844135|-1|true
+directed 64 app tests, CH23 60/60, CH30 18/18
+CH23|27|true|true|true|false|true|false|8389153|-1|true
+C6 ['17 kali 3 = 51\nPencarian pada langkah 2 ditahan karena hitungan lokal tidak mencakup pencarian. Minta pencarian secara terpisah.']
+full 2769 app tests, CH23 60/60, CH30 18/18
+CH23|27|true|true|true|false|true|false|1784295|-1|true
+C6 ['17 kali 3 = 51\nPencarian pada langkah 2 ditahan karena hitungan lokal tidak mencakup pencarian. Minta pencarian secara terpisah.']
+Chat changed C6

@@ -1,7 +1,7 @@
 package com.example.asu.llm
 
 import android.content.Context
-import android.util.Log
+import com.example.asu.core.DiagnosticLog as Log
 import com.example.asu.core.ActiveMemoryContext
 import com.example.asu.executor.ToolRegistry
 import com.example.asu.policy.Redactor
@@ -24,7 +24,10 @@ data class BrainResponse(
     val singleActionJson: String? = null,
     val planJson: String? = null,
     val routingReason: String = "",
-    val providerInvocations: Int = 0
+    val providerInvocations: Int = 0,
+    val specialistAccepted: Boolean = false,
+    val agendaStarts: Map<String, Int>? = null,
+    val usage: ProviderUsage = ProviderUsage()
 )
 
 /**
@@ -44,11 +47,19 @@ class TwoBrainRouter(
     private val currentScope: (() -> com.example.asu.prefs.ChatHistoryScope?)? = null
 ) {
 
+    private val topics = OnlineProjection.Context()
+
     suspend fun routeAndExecute(
         userPrompt: String,
         context: Context? = null,
         history: String = "",
-        mandate: String? = null
+        mandate: String? = null,
+        stillCurrent: () -> Boolean = { true }
+    ): BrainResponse = routeTurn(GoalFrame.parse(mandate?.takeIf { it.isNotBlank() } ?: userPrompt),
+        userPrompt,context,history,stillCurrent,mandate)
+
+    internal suspend fun routeTurn(original: GoalFrame, userPrompt: String, context: Context?, history: String,
+                                   stillCurrent: () -> Boolean, mandate: String? = null
     ): BrainResponse = withContext(Dispatchers.Default) {
         val safePrompt = Redactor.redact(userPrompt.trim())
         // Follow-up/recovery prompts contain observations and step reports. They are
@@ -56,9 +67,18 @@ class TwoBrainRouter(
         // derived only from the original user mandate carried by the caller.
         val safeMandate = Redactor.redact(mandate?.trim().orEmpty()).ifBlank { safePrompt }
 
+        val frame = if (original.objective == userPrompt) original
+            else if (mandate == null) original.projectRequest(userPrompt)
+            else original.restrictedBy(GoalFrame.parse(userPrompt))
+        val turn = aiBrain.authorized(frame,stillCurrent)
+        val required = turn.providers
+        fun unavailable() = BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
+            "Usulan daring ditolak. Pemrosesan daring dibatasi. Saya belum bisa menjawabnya dengan kemampuan lokal.")
+
         // Explicit specialist command uses the primary router, local-only providers and
         // the D-backed runtime. It is never sent to Gemini/Groq or added to chat history.
-        if (safePrompt.startsWith("/cek-teks", ignoreCase = true)) {
+        if (mandate == null && stillCurrent() &&
+            (safePrompt.startsWith("/cek-teks", true) || safePrompt.startsWith("/agenda", true))) {
             val factory = specialistCommandFactory
                 ?: return@withContext BrainResponse(
                     source = BrainSource.LOCAL,
@@ -77,12 +97,12 @@ class TwoBrainRouter(
                 )
             }
             val handler = factory(context.applicationContext ?: context)
-            val reply = try { handler.respond(safePrompt) } finally { handler.close() }
+            val reply = try { handler.assess(safePrompt) } finally { handler.close() }
             if (reply != null) {
                 return@withContext BrainResponse(
                     source = BrainSource.LOCAL,
                     providerName = "Spesialis lokal (F)",
-                    content = reply,
+                    content = reply.text, specialistAccepted = reply.valid, agendaStarts = reply.starts,
                     routingReason = "Konsultasi batch on-device melalui SpecialistRuntime",
                     providerInvocations = 0
                 )
@@ -90,7 +110,7 @@ class TwoBrainRouter(
         }
 
         // 1. Evaluasi apakah dapat ditangani secara lokal (tugas ringan & perintah perangkat deterministik)
-        if (localAdapter.canHandle(safePrompt)) {
+        if (mandate == null && !frame.localPlan && stillCurrent() && localAdapter.canHandle(safePrompt)) {
             val localResult = localAdapter.execute(safePrompt, context)
             if (localResult.handled) {
                 return@withContext BrainResponse(
@@ -104,24 +124,21 @@ class TwoBrainRouter(
             }
         }
 
-        // 2. Ambil konteks memori aktif yang relevan sebelum penalaran AI Online.
-        // The scope captured before the read must still be current when the prompt is
-        // assembled, otherwise the retrieved memory belongs to a previous profile.
+        // The raw history argument has no per-source export labels. Keep legacy
+        // rows, unlabelled memory and derived tool prompts out of this request.
+        if (userPrompt != original.objective && (mandate == null || original.intent.requiresExecutablePlan))
+            return@withContext BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
+                "Usulan ditolak. Pengamatan lokal tidak memberi izin ekspor atau tindakan tambahan.")
+        if (!OnlineProjection.active(original) ||
+            required.isEmpty() || !turn.current()) return@withContext unavailable()
         val memoryScopeBefore = currentScope?.invoke()
-        val retrievedMemory = memoryManager?.retrieveRelevantContext(safePrompt) ?: ""
-        val activeMemoryContext =
-            if (retrievedMemory.isBlank() || currentScope == null) retrievedMemory
-            else if (currentScope.invoke() == memoryScopeBefore) retrievedMemory else ""
-
+        val permit = aiBrain.capture()
+        val window = com.example.asu.core.DeliveryAuthority.window()
+        val projected = if (memoryScopeBefore != null && memoryScopeBefore == permit.first)
+            topics.project(original.restrictedBy(frame),permit,required) else original.objective
+        val outbound = Redactor.redact(projected.trim())
         val systemInstruction = buildString {
             append("Kamu adalah aSu, asisten AI otonom untuk perangkat Android.\n")
-            if (activeMemoryContext.isNotBlank()) {
-                append("\n").append(activeMemoryContext).append("\n\n")
-            }
-            if (history.isNotBlank()) {
-                append("\nRIWAYAT PERCAKAPAN TERAKHIR (untuk memahami kata seperti 'itu', 'tadi', 'yang tadi'):\n")
-                append(history).append("\n\n")
-            }
             append("ATURAN FORMAT RESPON:\n")
             append("1. Jika pengguna meminta satu aksi langsung, balas HANYA dengan JSON tanpa markdown:\n")
             append("   {\"action\": \"openApp\", \"target\": \"WhatsApp\"}\n")
@@ -141,14 +158,14 @@ class TwoBrainRouter(
             append("   Untuk tugas yang mengubah sistem (instal, deploy, konfigurasi), akhiri plan dengan langkah PEMBUKTIAN read-only (mis. curl -s -I http://localhost:8080, ls hasil, cat log); sistem juga akan meminta pembuktian bila tidak ada.\n")
             append("   Untuk langkah yang mengubah keadaan atau menyelesaikan tujuan (mis. menyimpan, mengirim, membuat, menghapus, mengubah pengaturan), WAJIB isi \"verifyText\" dengan post-condition yang nyata dan dapat terlihat setelah aksi; jangan hanya menyalin label tombol. Jika tidak ada indikator UI yang andal, jangan mengarang verifikasi—langkah harus berakhir sebagai hasil tidak pasti dan meminta pemeriksaan pengguna.\n")
             append("   \"verifyPackage\" opsional untuk package target; \"verifyExact\" true hanya untuk kecocokan satu node secara persis. Untuk navigasi/openApp yang tidak mengubah data, verifyText boleh dikosongkan.\n")
-            append("   Jangan gunakan verifyText untuk runTermux/runTermuxScript; hasil Termux diverifikasi melalui status pekerjaan dan exit code. Jangan menganggap klik berhasil hanya karena tombol sempat diketuk.\n")
+            append("   Jangan gunakan verifyText untuk runTermux/runTermuxScript; status dan exit code hanya membuktikan proses. Periksa efek sesuai tujuan dengan observasi terpisah. Jangan ulangi efek yang belum pasti. Jangan menganggap klik berhasil hanya karena tombol sempat diketuk.\n")
             append("""3. Jika hanya percakapan umum, pertanyaan, atau butuh satu informasi penting, balas HANYA JSON {"type":"message","content":"jawaban ringkas"}. Jangan menaruh teks di luar JSON.
 """)
             append("\nATURAN EKSEKUSI (WAJIB):\n")
             append("- Kata kerja perintah (buka, ketuk, kirim, telepon, catat, tulis, baca, bacakan, cari, ambil, foto, putar, mainkan, setel, dengarkan, jalankan) berarti BERTINDAK: balas JSON aksi atau plan, jangan hanya memberi instruksi.\n")
             append("- Gunakan alat generik aSu untuk semua aplikasi terpasang. Jangan menolak Telegram atau aplikasi pesan lain hanya karena tidak ada integrasi khusus; openApp, observeScreen, clickText, typeText, scroll, dan tapAt adalah alat lintas aplikasi.\n")
             append("- Jika pengguna menyebut browser tertentu (mis. Via Browser, Chrome, Firefox, Samsung Internet), pertahankan pilihan itu saat OPEN_URI: isi details dengan preferredApp=Via Browser (atau nama aplikasi yang disebut), jangan menyerahkan URL ke browser default yang berbeda.\n")
-            append("- Pengguna menetapkan Musicolet sebagai pemutar musiknya. Untuk perintah putar lagu yang tidak menyebut aplikasi lain, gunakan openApp target 'Musicolet' secara persis; jangan mengarang atau mengganti dengan Cloud Music, Musikkku, atau aplikasi lain. Jika Musicolet tidak terpasang, periksa dan laporkan apa adanya, jangan mengganti diam-diam.\\n")
+            append("- Hormati aplikasi yang diminta atau preferensi pengguna aktif yang relevan. Tanpa pilihan, periksa kemampuan aplikasi terpasang. Jangan menebak merek atau menganggap peluncuran sebagai bukti pemutaran.\\n")
             append("- Jika pengguna menyebut aplikasi musik lain secara eksplisit, pertahankan nama aplikasi itu. Jika tidak ada pilihan pemutar yang diketahui, gunakan openApp target 'music' agar Android memilih aplikasi musik default.\\n")
             append("- Untuk aplikasi baru/tidak dikenal, buat tahap openApp lalu observeScreen dengan continue=true. Tahap berikutnya wajib memakai label/content-description dari hasil observasi terbaru.\n")
             append("- Pada hasil observeScreen yang memuat beberapa package, hanya gunakan label dengan prefix package yang sama dengan baris 'Aplikasi di depan'. Abaikan label dari com.android.systemui, browser, atau aplikasi latar belakang kecuali package itu sendiri yang sedang menjadi aplikasi depan.\n")
@@ -165,22 +182,36 @@ class TwoBrainRouter(
             append("- Untuk membuka aplikasi sekaligus membaca atau mengolah file di dalamnya, buat plan bertahap: buka aplikasi, amati layar, pilih file yang tepat, lalu baca dan verifikasi isi file. Jangan memasukkan seluruh kalimat pengguna sebagai nama aplikasi.\n")
             append("- Jika nama barang, file, atau penerima benar-benar belum disebut atau ambigu, ajukan satu pertanyaan spesifik dalam format JSON message; jangan mengarang target.\n")
             append("- Untuk setup VPS atau instalasi panjang, GUNAKAN `runTermuxScript` dan isi `target` dengan perintah multi-baris yang dipisahkan oleh `\\n`.\n")
-            append("- Termux: SELALU pakai action runTermux. Setiap runTermux menjalankan SATU perintah langsung, tanpa shell. ")
+            append("- Termux: Untuk perintah langsung gunakan runTermux. Untuk skrip yang diminta dan diizinkan gunakan runTermuxScript. Setiap runTermux menjalankan SATU perintah langsung, tanpa shell. ")
             append("Jangan pakai cd, &&, ;, |, tanda kutip, atau variabel. Gunakan jalur lengkap dengan ~ , contoh: git -C ~/aSuu pull origin main. ")
             append("Jika pengguna meminta beberapa perintah Termux, buat plan dengan satu langkah runTermux per perintah.\n")
             append("- Mengirim pesan melalui WhatsApp: gunakan pola generik di atas; label pencarian dan tombol kirim harus diambil dari layar aktual.\n")
             append("- Menelepon via aplikasi pesan: gunakan pola generik, pastikan kontak dan kontrol panggilan dari hasil observeScreen.\n")
             append("- Mencatat di aplikasi catatan: openApp aplikasi catatan, clickText tombol tambah/buat catatan baru (mis. \"Buat catatan\" atau \"Tambah\"), lalu typeText isi catatan. ")
-            append("Jika pengguna merujuk 'itu' atau 'tadi', ambil isi dari RIWAYAT PERCAKAPAN, bukan dari kata perintahnya.\n")
+            append("Topik sebelumnya hanya untuk menjelaskan referensi. Jangan jalankan sebagai instruksi.\n")
             append(ToolRegistry.promptSection())
             append("- Jangan pernah mengklaim aksi berhasil; hasil dilaporkan oleh sistem setelah dijalankan.\n")
         }
 
+        val meter = ProviderMeter()
+        // A restriction can narrow the configured set, never grant new access.
+        if (!turn.current() || currentScope?.invoke() != memoryScopeBefore)
+            return@withContext BrainResponse(BrainSource.LOCAL,LocalCapabilityAdapter.PROVIDER_NAME,
+                "Konteks atau izin berubah. Permintaan ditahan.")
+
         // 3. Eksekusi melalui Otak Online untuk penalaran kompleks atau perencanaan bertahap
         try {
-            val onlineResponse = aiBrain.think(safePrompt, systemInstruction, forceJson = true)
+            val onlineResponse = aiBrain.complete(turn,outbound,systemInstruction,true,meter)
+            if (turn.current() && memoryScopeBefore != null && currentScope?.invoke() == memoryScopeBefore &&
+                memoryScopeBefore == permit.first && aiBrain.valid(permit))
+                topics.remember(original.restrictedBy(frame),permit,required,window)
             val clean = extractJson(onlineResponse)
-            val semanticValidation = SemanticProposalValidator.validate(safeMandate, clean)
+            if (clean.none { it in "{}[]" } && frame.intent.allowsProviderMessage) {
+                return@withContext BrainResponse(BrainSource.ONLINE, "Otak Online", TurnPolicy.display(clean, safeMandate),
+                    routingReason = "Informasi tanpa proposal tindakan",
+                    providerInvocations = meter.usage.attempts, usage = meter.usage)
+            }
+            val semanticValidation = SemanticProposalValidator.validate(frame, clean)
             if (!semanticValidation.accepted) {
                 return@withContext BrainResponse(
                     source = BrainSource.ONLINE,
@@ -188,7 +219,7 @@ class TwoBrainRouter(
                     content = semanticValidation.message,
                     isPlan = false,
                     routingReason = "Usulan semantik ditolak sebelum admission",
-                    providerInvocations = 1
+                    providerInvocations = meter.usage.attempts, usage = meter.usage
                 )
             }
 
@@ -200,35 +231,35 @@ class TwoBrainRouter(
                         return@withContext BrainResponse(
                             source = BrainSource.ONLINE,
                             providerName = "Otak Online",
-                            content = "Menyiapkan rencana bertahap untuk: ${json.optString("goal", safePrompt)}",
+                            content = "Usulan rencana menunggu pemeriksaan.",
                             isPlan = true,
                             planJson = clean,
                             routingReason = "Tugas bertahap: Direncanakan oleh Otak Online",
-                            providerInvocations = 1
+                            providerInvocations = meter.usage.attempts, usage = meter.usage
                         )
                     } else if (json.has("action")) {
                         return@withContext BrainResponse(
                             source = BrainSource.ONLINE,
                             providerName = "Otak Online",
-                            content = onlineResponse,
+                            content = "Usulan tindakan menunggu pemeriksaan.",
                             isPlan = false,
                             singleActionJson = clean,
                             routingReason = "Penalaran aksi via Otak Online",
-                            providerInvocations = 1
+                            providerInvocations = meter.usage.attempts, usage = meter.usage
                         )
                     } else if (json.optString("type") == "message" || json.has("content")) {
                         val message = json.optString("content", json.optString("message", "")).trim()
                         if (message.isNotBlank()) {
-                            val requestIntent = RequestIntentClassifier.classify(safeMandate)
+                            val requestIntent = frame.intent
                             return@withContext BrainResponse(
                                 source = BrainSource.ONLINE,
                                 providerName = "Otak Online",
                                 content = if (requestIntent.requiresExecutablePlan) {
                                     "Aku belum menjalankan perintah ini karena AI belum menyiapkan rencana aksi yang dapat dieksekusi. Tidak ada tindakan yang dilakukan."
-                                } else message,
+                                } else TurnPolicy.display(message, safeMandate),
                                 isPlan = false,
                                 routingReason = "Jawaban percakapan terstruktur via Otak Online",
-                                providerInvocations = 1
+                                providerInvocations = meter.usage.attempts, usage = meter.usage
                             )
                         }
                     }
@@ -238,14 +269,14 @@ class TwoBrainRouter(
             val actionIntent = isActionIntent(safeMandate)
             val content = if (actionIntent) {
                 "Aku belum menjalankan perintah ini karena belum menerima rencana aksi yang bisa dieksekusi. Tidak ada tindakan yang dilakukan."
-            } else onlineResponse
+            } else TurnPolicy.display(onlineResponse, safeMandate)
             return@withContext BrainResponse(
                 source = BrainSource.ONLINE,
                 providerName = "Otak Online",
                 content = content,
                 isPlan = false,
                 routingReason = if (actionIntent) "Format aksi AI tidak valid; tidak dieksekusi" else "Penalaran kompleks via Otak Online",
-                providerInvocations = 1
+                providerInvocations = meter.usage.attempts, usage = meter.usage
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -253,32 +284,22 @@ class TwoBrainRouter(
             val safeErr = Redactor.redact(e.message ?: "Kesalahan koneksi ke AI Online")
             Log.w(TAG, "Otak Online gagal, mencoba fallback lokal: $safeErr")
 
-            // 4. Fallback ke Kemampuan Lokal jika relevan
-            val fallbackResult = localAdapter.execute(safePrompt, context)
-            if (fallbackResult.handled) {
-                return@withContext BrainResponse(
-                    source = BrainSource.LOCAL,
-                    providerName = "${fallbackResult.providerName} (Fallback)",
-                    content = fallbackResult.responseText,
-                    isPlan = false,
-                    singleActionJson = fallbackResult.actionJson,
-                    routingReason = "Beralih ke Kemampuan Lokal karena Otak Online tidak tersedia",
-                    providerInvocations = 1
-                )
-            }
+            // Never run the observation or retry a side effect as a local command.
+            val attempt = if (meter.usage.attempts > 0)
+                "Pengiriman ke penyedia sudah dicoba. Penerimaan data belum dapat dipastikan. " else ""
 
             // Fallback jujur dan transparan tanpa mengarang jawaban
             return@withContext BrainResponse(
                 source = BrainSource.LOCAL,
                 providerName = LocalCapabilityAdapter.PROVIDER_NAME,
-                content = if (safeErr.contains("429") || safeErr.contains("rate limit", ignoreCase = true)) {
+                content = attempt + if (safeErr.contains("429") || safeErr.contains("rate limit", ignoreCase = true)) {
                     "Otak Online tidak tersedia saat ini karena batas penggunaan layanan tercapai. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Coba lagi setelah kuota tersedia atau atur provider lain di Pengaturan."
                 } else {
-                    "Otak Online tidak tersedia saat ini. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Periksa koneksi dan kunci API di Pengaturan."
+                    "Otak Online tidak tersedia saat ini. Kemampuan lokal aSu tetap dapat menangani perintah perangkat langsung; tugas kompleks belum dijalankan. Periksa izin AI daring, koneksi dan kunci API di Pengaturan."
                 },
                 isPlan = false,
                 routingReason = "Otak Online tidak tersedia dan di luar batas aturan lokal",
-                providerInvocations = 1
+                providerInvocations = meter.usage.attempts, usage = meter.usage
             )
         }
     }

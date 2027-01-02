@@ -91,7 +91,8 @@ internal object GoalCoveragePolicy {
         if (PhotoIntentPolicy.isPhotoCaptureRequest(goal)) {
             outcomes += RequiredOutcome.PHOTO_CAPTURE
         }
-        if (IntentContextMatcher.hasPositiveIntent(goal, DESTRUCTIVE_VERBS, DESTRUCTIVE_OBJECTS) ||
+        if (IntentContextMatcher.hasPositiveIntent(goal, "buat|buatkan|create|salin|copy|pindah|pindahkan|move|timpa|overwrite", "file|berkas|folder|direktori") ||
+            IntentContextMatcher.hasPositiveIntent(goal, DESTRUCTIVE_VERBS, DESTRUCTIVE_OBJECTS) ||
             IntentContextMatcher.hasPositiveIntent(goal, PAYMENT_VERBS, PAYMENT_OBJECTS) ||
             IntentContextMatcher.hasPositiveIntent(goal, PUBLISH_VERBS, PUBLISH_OBJECTS) ||
             IntentContextMatcher.hasPositiveIntent(goal, CHANGE_VERBS, CHANGE_OBJECTS)

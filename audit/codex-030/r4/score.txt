@@ -1,0 +1,15 @@
+baseline 56 channel mismatches 21 cancelWaiter,commit1,commit2,fullRace,nestedChild1,nestedChild2,nestedCommit1,nestedCommit2,nestedOuter1,nestedOuter2,neutral,noHistory,overlap,partialCommit1,partialCommit2,partialRace,partialRollback1,partialRollback2,rollback1,rollback2,speechGap
+baseRepeat 8 channel mismatches 8 commit1,commit2,partialCommit1,partialCommit2,partialRollback1,partialRollback2,rollback1,rollback2
+candidate 56 channel mismatches 0
+repeat 8 channel mismatches 0
+hold 4 channel mismatches 0
+regression 56 channel mismatches 0
+targeted 56 channel mismatches 0
+negative rejected chat
+negative rejected voice
+negative rejected history
+negative rejected actions
+negative rejected web
+negative rejected effects
+negative rejected closed
+negative rejected mainSql

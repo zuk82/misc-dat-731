@@ -1,0 +1,5 @@
+## work
+16182d3eb13f8f624b888010059ce021ef139f11
+AVD directory absent
+Active processes adb/qemu/netsim/Gradle 7834:
+Ephemeral signing files:

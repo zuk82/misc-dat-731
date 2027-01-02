@@ -31,7 +31,7 @@ object PlannerResultSemantics {
             return GoalExecutionState.UNCERTAIN_DISPATCH
         }
         return when {
-            PlannerCompletionPolicy.needsVerification(steps) -> GoalExecutionState.VERIFICATION_PENDING
+            PlannerCompletionPolicy.needsVerification(steps,task.userGoal,task.taskId) -> GoalExecutionState.VERIFICATION_PENDING
             stageChainWantsContinue(task.stageChainState) ->
                 GoalExecutionState.STAGE_COMPLETED_PENDING_CONTINUATION
             else -> GoalExecutionState.UNCERTAIN_DISPATCH
@@ -47,8 +47,9 @@ object PlannerResultSemantics {
         if (task == null || task.status != PlannerStatus.RESULT_UNKNOWN) return false
         val steps = task.parseStepsStrict() ?: return false
         if (steps.isEmpty() || steps.any { it.status != PlannerStatus.SUCCEEDED }) return false
-        return stageChainWantsContinue(task.stageChainState) ||
-            PlannerCompletionPolicy.needsVerification(steps)
+        return SearchObligations.current(task)?.complete==false ||
+            stageChainWantsContinue(task.stageChainState) ||
+            PlannerCompletionPolicy.needsVerification(steps,task.userGoal,task.taskId)
     }
 
     fun hasUncertainDispatch(task: PlannerEntity?): Boolean {

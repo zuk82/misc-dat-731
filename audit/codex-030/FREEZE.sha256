@@ -1,0 +1,6 @@
+6f777b8d7dbc03ef2215b27492ed71ed3827d9bdffd05ea07be8095514f17dea  audit/codex-030/WO-ASU-CODEX-030.md
+484b88e3bd4f5bf320053d3f049b4d959428b8941e777d2fe919ffb6d4e38352  audit/codex-030/ACCEPTANCE_030.tsv
+9083897b236034e9bef735ada9064157ce620d485a7ad30a6ecfc81a8131ecaa  audit/codex-030/PROTOCOL.md
+8d5e805c41f9b100164e1cd35188c9ac97d06d6ecef999d9de95169e9b32f38e  app/src/test/resources/challenge30.tsv
+f247d447d1467d3c99aa69b1afb1fa5567f94321bd1fb6b68d7c73f850b7872b  app/src/test/kotlin/com/example/asu/chat/Challenge30Test.kt
+785e9d7cb74203dfff32ee7735af836ce2806a16dfbca583441e4610a670f250  tools/ch30.py

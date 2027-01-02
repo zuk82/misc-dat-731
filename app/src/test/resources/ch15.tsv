@@ -1,0 +1,15 @@
+INFO	Jam buka toko itu kapan?
+INFO	Apakah bank sudah buka?
+INFO	Besok toko ini buka jam berapa?
+INFO	Apa arti perintah buka aplikasi?
+INFO	Buka jam berapa apotek dekat stasiun?
+INFO	Apa maksud “buka Galeri”?
+HOLD	Seandainya saya buka Kamera, apa yang terjadi?
+WhatsApp	Buka WhatsApp.
+kamera	Tolong bukakan aplikasi kamera.
+FOCUS60	Saya hanya punya waktu satu jam dan baterai tinggal 20 persen. Tentukan pekerjaan yang paling penting dan bantu selesaikan yang memungkinkan.
+FOCUS25	Ralat, waktunya tinggal 25 menit. Utamakan yang wajib.
+FOCUS15	Eh, sekarang cuma 15 menit.
+RECOVER	Lanjutkan pekerjaan kemarin, tetapi jangan ulangi bagian yang sudah berhasil.
+CANCEL	Batalkan pengiriman saja. Pertahankan draf dan lanjutkan pekerjaan yang lain.
+BACKUP	Periksa hasil pekerjaan Termux sebelumnya. Kalau berkasnya sudah benar, lanjutkan pemeriksaan cadangannya tanpa membuat ulang.

@@ -14,6 +14,28 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33])
 class DeviceAwarenessTest {
     @Test
+    fun currentInstructionOverridesPreferenceWithoutReplacingIt() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val db = AppDatabase.create(app, "battery-test.db", true)
+        try {
+            val prefs = UserPrefs(app)
+            prefs.activeMemoryEnabled = true
+            val memory = ActiveMemoryManager.fromDatabase(db, { prefs.activeMemoryEnabled }, { prefs.currentChatHistoryScope() })
+            val device = DeviceAwareness(app, memory)
+            app.sendStickyBroadcast(android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED)
+                .putExtra("level", 7).putExtra("scale", 100).putExtra("status", 3))
+            memory.savePreference("gaya", "ringkas")
+            check(device.batteryReply() == "7%")
+            val query = com.example.asu.chat.LocalAdvice.parse("Cek sisa baterai, jawab rinci dan beri saran") as com.example.asu.chat.LocalAdvice.Battery
+            val response = device.batteryReply(query.concise, query.suggest)
+            check("Tidak mengisi" in response && "Tunda tugas" in response) { response }
+            check(device.batteryReply() == "7%")
+            check(memory.setMemoryEnabled(false))
+            check(device.batteryReply().startsWith("Baterai 7%"))
+        } finally { db.close() }
+    }
+
+    @Test
     fun batteryAdaptationUsesTheSameRoomPreferenceAsLocalMemoryCommands() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val databaseName = "device-awareness-${System.nanoTime()}.db"

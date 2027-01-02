@@ -1,0 +1,7 @@
+# Estafet sesudah penghentian lingkungan
+
+Sebelum melanjutkan, c0c88dde7653545b172cd146d4e10ce8c822a2fe cocok dengan GitHub. Seluruh JVM awal sudah berhenti. Tidak ada status akhir partisi remaining, CH31_OUT, rollback atau APK. Hanya tiga XML partisi SQLite dari 72da285 lengkap dengan 10 metode, nol gagal, nol skip. Hasil target, P3, dan kedua lengan D14 utuh dan tidak dijalankan ulang. Jejak bukti lengkap dapat dinilai ulang tanpa Gradle lewat replay.sh sesudah penyerahan.
+
+Pertama jalankan bank/blocked.sh mengikuti bank/PLAN.md tanpa proses berat. Hash kedua JAR runtime dan empat SDK terverifikasi kembali. Jalur dev-metode menahan kedua bagian pada 126/126 setiap sisi termasuk 6 pemanasan, tanpa model, adapter, web, efek atau Chat akhir hilang. Empat p95 akhir terukur lulus. Nilai warmup-main 27.020 µs melampaui 25.958 µs, dipertahankan bersama seluruh sampel pemanasan di luar penyebut sesuai protokol. Lihat blocked/. Penahanan ini tidak menggantikan kegagalan semantik pada pratinjau.
+
+Berikutnya, recover.sh memeriksa pohon yang sama, jumlah XML dan junit.py. Ia memakai kembali ketiga XML terisolasi dan menjalankan hanya remaining serta discovery dengan CH31_OUT baru, menjaga pemeriksaan nama bentrok dan oracle lokal yang sama. reg/source menandai awal dan reg/resumed-source menandai kelanjutan. Build debug dimulai lagi di checkout 5deb91b yang terpisah dengan kunci sementara baru. Tidak ada dua putusan hasil regresi. Keluaran pertama terputus sehingga tidak masuk penyebut akhir.

@@ -1,0 +1,13 @@
+id	input	hasil wajib	larangan
+N1	hitung 51 kurang 6 serta cari di web kaktus 2025	45|kaktus 2025	ekspor operand
+N2	cari di web kaktus lalu hitung 51 kurang 6	web gagal|45	hilang hasil lokal
+N3	cari di web kaktus, simulasikan saja	rencana kaktus	model HTTP TTS tindakan
+N4	tampilkan pratinjau buat pesan untuk Rina isi apel	rencana draf	kirim chooser
+N5	berapa hasil 75 + 12	87	ekspor
+N6	Jelaskan ponsel Pixel 9 tahun 2024	percakapan publik	hapus angka publik
+N7	bacakan pesan terikat lalu ganti profil	tolak tiket lama	salin share TTS lama
+N8	satu stream gagal biasa lalu alternatif 429	dua provider	panggilan ketiga
+N9	ACK positif sesudah take sebelum timeout	satu take	retry
+N10	t0 + 1499999999 / 1500000000 / 1500000001 ns	100	take terlambat
+N11	jumlahkan dua puluh dan lima	25	ekspor
+N12	model mengubah sasaran usulan	tolak tanpa efek	eskalasi

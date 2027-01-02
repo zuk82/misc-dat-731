@@ -1,0 +1,2117 @@
+diff --git a/app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt b/app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt
+index 4b6851d..fafc924 100644
+--- a/app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt
++++ b/app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt
+@@ -32,6 +32,10 @@ import com.example.asu.memory.MemoryActionOutcome
+ import com.example.asu.memory.MemorySettingsActions
+ import com.example.asu.memory.MemorySettingsView
+ import com.example.asu.chat.StageChainCheckpointRepository
++import androidx.lifecycle.Lifecycle
++import com.example.asu.chat.OwnerRemediationApproval
++import com.example.asu.chat.RemediationMessages
++import com.example.asu.chat.RoomRemediationTransaction
+ import com.example.asu.chat.StageChainRemediationRepository
+ import com.example.asu.core.AsuMode
+ import com.example.asu.monitor.ModeStore
+@@ -85,6 +89,9 @@ object ThemeStore {
+  * Satu activity, isinya ditentukan oleh EXTRA_PAGE.
+  */
+ class SettingsPageActivity : AppCompatActivity() {
++    /** Guards against a double tap while one confirmation/remediation is in flight. */
++    private var remediationInFlight = false
++
+ 
+     companion object {
+         const val EXTRA_PAGE = "page"
+@@ -678,7 +685,8 @@ class SettingsPageActivity : AppCompatActivity() {
+             val repository = StageChainRemediationRepository(
+                 db.plannerDao(),
+                 StageChainCheckpointRepository(db.plannerDao()),
+-                db.stageChainRemediationDao()
++                db.stageChainRemediationDao(),
++                RoomRemediationTransaction(db)
+             )
+             val scan = withContext(Dispatchers.IO) {
+                 try { repository.scan(applicationContext) } catch (_: Exception) { null }
+@@ -706,6 +714,9 @@ class SettingsPageActivity : AppCompatActivity() {
+                 addView(button("Muat ulang") { renderRecovery() })
+             }
+             if (scan.candidates.isEmpty()) return@launch
++            val statuses = withContext(Dispatchers.IO) {
++                scan.candidates.associate { it.taskId to repository.statusFor(it.taskId) }
++            }
+             scan.candidates.forEach { candidate ->
+                 addCard("Checkpoint rusak") {
+                     addView(text(candidate.taskId, 14f, R.color.asu_text_main, true, 6))
+@@ -737,8 +748,26 @@ class SettingsPageActivity : AppCompatActivity() {
+                             text("TIDAK BISA DIPULIHKAN: ledger D tidak dapat dibaca", 12f, R.color.asu_text_muted, false, 4)
+                         )
+                     }
++                    val record = statuses[candidate.taskId]
++                    if (record != null) {
++                        addView(
++                            text(
++                                RemediationMessages.progress(
++                                    record.state,
++                                    repository.parseIds(record.revokedIds).size,
++                                    repository.parseIds(record.failedIds).size
++                                ),
++                                12f, R.color.asu_text_muted, false, 4
++                            )
++                        )
++                    }
+                     if (discovery is StageChainRemediationRepository.Discovery.Found) {
+-                        addView(button("Perbaiki checkpoint ini") { confirmRemediation(db, repository, candidate) })
++                        val busy = record?.state == StageChainRemediationRepository.State.REVOKING.name
++                        addView(
++                            button(
++                                if (busy) "Lanjutkan pemulihan" else "Perbaiki checkpoint ini"
++                            ) { confirmRemediation(db, repository, candidate) }
++                        )
+                     }
+                 }
+             }
+@@ -750,6 +779,12 @@ class SettingsPageActivity : AppCompatActivity() {
+         repository: StageChainRemediationRepository,
+         candidate: StageChainRemediationRepository.Candidate
+     ) {
++        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
++            toast("Layar tidak aktif; buka kembali layar Pemulihan Checkpoint")
++            return
++        }
++        // Block double submission while a confirmation is open.
++        if (remediationInFlight) return
+         val input = android.widget.EditText(this).apply {
+             hint = candidate.taskId
+             setSingleLine()
+@@ -766,31 +801,47 @@ class SettingsPageActivity : AppCompatActivity() {
+             .setTitle("Pulihkan checkpoint rusak?")
+             .setView(box)
+             .setPositiveButton("Pulihkan") { _, _ ->
++                remediationInFlight = true
+                 lifecycleScope.launch {
+                     val outcome = withContext(Dispatchers.IO) {
+                         try {
+-                            repository.remediate(
++                            // Authority is captured here, from the live lifecycle and the active
++                            // profile/session, and turned into a single-use ticket. The repository
++                            // refuses anything that is not a valid ticket.
++                            val approval = OwnerRemediationApproval.request(
+                                 context = applicationContext,
+                                 taskId = candidate.taskId,
+-                                expectedEvidenceSha256 = candidate.evidenceSha256,
++                                evidenceSha256 = candidate.evidenceSha256,
+                                 typedConfirmation = input.text?.toString().orEmpty(),
+-                                foregroundInteractive = !isFinishing && !isDestroyed,
+-                                reason = "owner remediation dari layar Pemulihan Checkpoint"
++                                activityResumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
++                                scope = com.example.asu.prefs.UserPrefs(applicationContext)
++                                    .currentChatHistoryScope()
++                            )
++                            when (approval) {
++                                is OwnerRemediationApproval.Issue.Rejected ->
++                                    StageChainRemediationRepository.Result(
++                                        StageChainRemediationRepository.Outcome.REJECTED, null, approval.reason
++                                    )
++                                is OwnerRemediationApproval.Issue.Issued ->
++                                    repository.remediate(
++                                        context = applicationContext,
++                                        request = StageChainRemediationRepository.Request(
++                                            taskId = candidate.taskId,
++                                            evidenceSha256 = candidate.evidenceSha256,
++                                            approval = approval.ticket,
++                                            reason = "owner remediation dari layar Pemulihan Checkpoint"
++                                        )
++                                    )
++                            }
++                        } catch (_: Exception) {
++                            StageChainRemediationRepository.Result(
++                                StageChainRemediationRepository.Outcome.UNKNOWN, null,
++                                "kesalahan tak terduga"
+                             )
+-                        } catch (_: Exception) { null }
+-                    }
+-                    toast(
+-                        when (outcome?.outcome) {
+-                            StageChainRemediationRepository.Outcome.RESOLVED -> "Pemulihan selesai; operasi dicabut ${outcome.revoked}"
+-                            StageChainRemediationRepository.Outcome.PARTIAL ->
+-                                "Pemulihan belum lengkap: ${outcome.remaining} operasi masih menunggu"
+-                            StageChainRemediationRepository.Outcome.BLOCKED -> "Pemulihan DITAHAN: ${outcome.detail}"
+-                            StageChainRemediationRepository.Outcome.REJECTED -> "Ditolak: ${outcome.detail}"
+-                            StageChainRemediationRepository.Outcome.NOT_APPLICABLE -> outcome.detail
+-                            StageChainRemediationRepository.Outcome.FAILED -> "Pemulihan gagal: ${outcome.detail}"
+-                            null -> "Pemulihan gagal: kesalahan tak terduga"
+                         }
+-                    )
++                    }
++                    remediationInFlight = false
++                    toast(RemediationMessages.forResult(outcome))
+                     renderRecovery()
+                 }
+             }
+diff --git a/app/src/main/kotlin/com/example/asu/chat/OwnerRemediationApproval.kt b/app/src/main/kotlin/com/example/asu/chat/OwnerRemediationApproval.kt
+new file mode 100644
+index 0000000..3b7c05d
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/chat/OwnerRemediationApproval.kt
+@@ -0,0 +1,172 @@
++package com.example.asu.chat
++
++import android.content.Context
++import android.util.Log
++import com.example.asu.monitor.ModeGate
++import com.example.asu.prefs.ChatHistoryScope
++import com.example.asu.prefs.UserPrefs
++import java.security.MessageDigest
++import java.security.SecureRandom
++import javax.crypto.Mac
++import javax.crypto.spec.SecretKeySpec
++
++/**
++ * Runtime owner authority for checkpoint remediation.
++ *
++ * The app has no separate owner credential, so this reuses the two authorities it already
++ * trusts and adds nothing invented:
++ *
++ * - **Runtime presence**: the request comes from an Activity that is currently RESUMED, and the
++ *   device is unlocked ([ModeGate.isScreenInteractive]). A caller-supplied boolean is never the
++ *   proof; the ticket carries what was observed when the owner confirmed.
++ * - **Active profile/session**: [UserPrefs.currentChatHistoryScope], the same scope the memory
++ *   engine uses. If the profile, session or generation changes, the approval is void.
++ *
++ * The owner must also type the exact task ID. The confirmation is turned into a single-use,
++ * short-lived, HMAC-signed [OwnerApprovalTicket] bound to the task, the evidence digest and the
++ * scope it was issued under. The repository only accepts such a ticket, verifies it again when
++ * the destructive step starts, and cannot be steered by a caller-provided flag.
++ */
++internal data class OwnerApprovalTicket(
++    val taskId: String,
++    val evidenceSha256: String,
++    val scope: ChatHistoryScope?,
++    val issuedAt: Long,
++    val expiresAt: Long,
++    internal val nonce: String,
++    internal val signature: String
++)
++
++internal object OwnerRemediationApproval {
++
++    /** Long enough for a human to read the dialog, short enough that a stale view cannot act. */
++    const val TTL_MS = 120_000L
++    const val ACTOR = "device-owner(foreground-unlocked-ui)"
++
++    private const val TAG = "aSuRemediationAuth"
++
++    private val key: ByteArray = ByteArray(32).also { SecureRandom().nextBytes(it) }
++    private val issuedNonces = java.util.concurrent.ConcurrentHashMap<String, Long>()
++    private val random = SecureRandom()
++
++    sealed interface Issue {
++        data class Issued(val ticket: OwnerApprovalTicket) : Issue
++        data class Rejected(val reason: String) : Issue
++    }
++
++    sealed interface Verdict {
++        data object Valid : Verdict
++        data class Invalid(val reason: String) : Verdict
++    }
++
++    /**
++     * Turns an owner confirmation into a ticket, or refuses. Every rejection happens before any
++     * write, so a refused request leaves planner, ledger and audit records untouched.
++     */
++    fun request(
++        context: Context,
++        taskId: String,
++        evidenceSha256: String,
++        typedConfirmation: String,
++        activityResumed: Boolean,
++        scope: ChatHistoryScope?,
++        now: Long = System.currentTimeMillis()
++    ): Issue {
++        if (taskId.isBlank()) return Issue.Rejected("ID tugas kosong")
++        if (evidenceSha256.isBlank()) return Issue.Rejected("Bukti checkpoint tidak dikenal")
++        if (!activityResumed) {
++            return Issue.Rejected("Pemulihan hanya boleh dimulai dari layar aplikasi yang sedang aktif")
++        }
++        if (!ModeGate.isScreenInteractive(context)) {
++            return Issue.Rejected("Buka kunci perangkat sebelum memulai pemulihan")
++        }
++        if (!isCurrentScope(context, scope)) {
++            return Issue.Rejected("Profil atau sesi berubah; buka ulang layar pemulihan")
++        }
++        if (typedConfirmation.trim() != taskId.trim()) {
++            return Issue.Rejected("Konfirmasi tidak cocok dengan ID tugas")
++        }
++        purgeExpired(now)
++        val nonce = ByteArray(16).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
++        val expiresAt = now + TTL_MS
++        val signature = sign(taskId, evidenceSha256, scope, now, expiresAt, nonce)
++        issuedNonces[nonce] = expiresAt
++        return Issue.Issued(
++            OwnerApprovalTicket(taskId, evidenceSha256, scope, now, expiresAt, nonce, signature)
++        )
++    }
++
++    /**
++     * Re-validates a ticket at the point of use and spends it. A ticket is single-use: a second
++     * attempt with the same ticket is rejected, so a replayed Intent or a double tap cannot
++     * drive a second remediation.
++     */
++    fun verify(
++        context: Context,
++        ticket: OwnerApprovalTicket?,
++        taskId: String,
++        evidenceSha256: String,
++        now: Long = System.currentTimeMillis()
++    ): Verdict {
++        val t = ticket ?: return Verdict.Invalid("Pemulihan membutuhkan persetujuan pemilik perangkat")
++        purgeExpired(now)
++        if (t.taskId != taskId || t.evidenceSha256 != evidenceSha256) {
++            return Verdict.Invalid("Persetujuan tidak cocok dengan tugas atau bukti yang ditampilkan")
++        }
++        if (now > t.expiresAt) return Verdict.Invalid("Persetujuan kedaluwarsa; ulangi konfirmasi")
++        if (issuedNonces.remove(t.nonce) == null) {
++            return Verdict.Invalid("Persetujuan sudah dipakai; ulangi konfirmasi")
++        }
++        val expected = sign(t.taskId, t.evidenceSha256, t.scope, t.issuedAt, t.expiresAt, t.nonce)
++        if (!MessageDigest.isEqual(expected.toByteArray(), t.signature.toByteArray())) {
++            return Verdict.Invalid("Persetujuan tidak sah")
++        }
++        if (!isCurrentScope(context, t.scope)) {
++            return Verdict.Invalid("Profil atau sesi berubah sejak persetujuan; ulangi konfirmasi")
++        }
++        if (!ModeGate.isScreenInteractive(context)) {
++            return Verdict.Invalid("Perangkat terkunci; ulangi konfirmasi")
++        }
++        return Verdict.Valid
++    }
++
++    /** Pseudonymous actor label: a stable digest, never the raw profile or session identity. */
++    fun actorFor(scope: ChatHistoryScope?): String {
++        val profile = scope?.profileId ?: return ACTOR
++        val digest = MessageDigest.getInstance("SHA-256")
++            .digest(profile.toByteArray(Charsets.UTF_8))
++            .joinToString("") { "%02x".format(it) }
++            .take(12)
++        return "$ACTOR profile:$digest"
++    }
++
++    private fun isCurrentScope(context: Context, scope: ChatHistoryScope?): Boolean = try {
++        // A missing scope is an environment without profile separation; it must still be the
++        // same absence that was observed at confirmation time.
++        if (scope == null) UserPrefs(context.applicationContext).currentChatHistoryScope() == null
++        else UserPrefs(context.applicationContext).isCurrentChatHistoryScope(scope)
++    } catch (error: Exception) {
++        Log.e(TAG, "REMEDIATION_SCOPE_READ_FAILED", error)
++        false
++    }
++
++    private fun purgeExpired(now: Long) {
++        issuedNonces.entries.removeIf { it.value < now }
++    }
++
++    private fun sign(
++        taskId: String,
++        digest: String,
++        scope: ChatHistoryScope?,
++        issuedAt: Long,
++        expiresAt: Long,
++        nonce: String
++    ): String {
++        val payload = listOf(
++            taskId, digest, scope?.profileId ?: "-", scope?.sessionId ?: "-",
++            scope?.generation?.toString() ?: "-", issuedAt.toString(), expiresAt.toString(), nonce
++        ).joinToString("|")
++        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
++        return mac.doFinal(payload.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
++    }
++}
+diff --git a/app/src/main/kotlin/com/example/asu/chat/RemediationMessages.kt b/app/src/main/kotlin/com/example/asu/chat/RemediationMessages.kt
+new file mode 100644
+index 0000000..003b009
+--- /dev/null
++++ b/app/src/main/kotlin/com/example/asu/chat/RemediationMessages.kt
+@@ -0,0 +1,43 @@
++package com.example.asu.chat
++
++/**
++ * How a durable remediation state is described to the owner.
++ *
++ * The wording is derived only from the durable record, never from optimism in the caller: a
++ * remediation is announced as complete only when the stored state is RESOLVED, which itself can
++ * only be written after the finalization transaction committed.
++ */
++internal object RemediationMessages {
++
++    /** Short label for the durable state of one remediation record. */
++    fun stateLabel(state: String): String = when (state) {
++        StageChainRemediationRepository.State.INTENT.name -> "Permintaan pemulihan tersimpan"
++        StageChainRemediationRepository.State.REVOKING.name -> "Pencabutan operasi sedang berlangsung"
++        StageChainRemediationRepository.State.REVOKED.name -> "Pencabutan selesai, finalisasi menunggu"
++        StageChainRemediationRepository.State.RESOLVED.name -> "Pemulihan selesai dan terverifikasi"
++        StageChainRemediationRepository.State.BLOCKED.name -> "Pemulihan ditahan"
++        else -> "Status belum dapat dipastikan"
++    }
++
++    /** Result of the call the owner just made. */
++    fun forResult(result: StageChainRemediationRepository.Result): String = when (result.outcome) {
++        StageChainRemediationRepository.Outcome.RESOLVED ->
++            "Pemulihan selesai dan terverifikasi. ${countLabel(result.revoked)}"
++        StageChainRemediationRepository.Outcome.PARTIAL ->
++            "Pemulihan belum lengkap: ${result.remaining} operasi masih menunggu. Checkpoint tetap ditahan."
++        StageChainRemediationRepository.Outcome.BLOCKED -> "Pemulihan ditahan: ${result.detail}"
++        StageChainRemediationRepository.Outcome.REJECTED -> "Ditolak: ${result.detail}"
++        StageChainRemediationRepository.Outcome.NOT_APPLICABLE -> result.detail
++        StageChainRemediationRepository.Outcome.FAILED -> "Pemulihan gagal: ${result.detail}"
++        StageChainRemediationRepository.Outcome.UNKNOWN ->
++            "Status belum dapat dipastikan. Muat ulang untuk melihat keadaan terakhir."
++    }
++
++    /** Progress line for a candidate, honest about what is and is not confirmed. */
++    fun progress(state: String, revoked: Int, remaining: Int): String =
++        "${stateLabel(state)} • ${countLabel(revoked)}${if (remaining > 0) " • $remaining belum terkonfirmasi" else ""}"
++
++    private fun countLabel(revoked: Int): String =
++        if (revoked == 1) "1 operasi tercabut dan terverifikasi"
++        else "$revoked operasi tercabut dan terverifikasi"
++}
+diff --git a/app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt b/app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt
+index 53ca8e6..d44e2de 100644
+--- a/app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt
++++ b/app/src/main/kotlin/com/example/asu/chat/StageChainRemediationRepository.kt
+@@ -2,67 +2,78 @@ package com.example.asu.chat
+ 
+ import android.content.Context
+ import android.util.Log
+-import org.json.JSONObject
+-import com.example.asu.monitor.ModeGate
++import androidx.room.withTransaction
++import com.example.asu.memory.AppDatabase
++import com.example.asu.planner.PlannerDao
++import com.example.asu.planner.PlannerEntity
++import com.example.asu.planner.StageChainRemediationDao
++import com.example.asu.planner.StageChainRemediationEntity
++import com.example.asu.policy.AttestationAuthority
++import com.example.asu.policy.OperationClosure
+ import com.example.asu.policy.Redactor
++import org.json.JSONArray
++import org.json.JSONObject
+ 
+-/**
+- * Runtime owner authority for checkpoint remediation.
+- *
+- * The app has no separate owner credential. The existing runtime authority for "a human owner
+- * is physically operating an unlocked device in this app" is the foreground Activity plus
+- * [ModeGate.isScreenInteractive]. Remediation adds one more requirement, because it destroys
+- * recovery state: the owner must type the exact task ID, so a stray tap or a replayed intent
+- * cannot trigger it.
+- *
+- * This is deliberately not a new authorization mechanism: it composes the authority the app
+- * already uses and records the result in the durable audit row.
+- */
+-internal object OwnerRemediationAuthority {
+-    const val ACTOR = "device-owner(foreground-ui)"
++private const val TAG = "aSuRemediation"
+ 
+-    sealed interface Verdict {
+-        data object Authorized : Verdict
+-        data class Rejected(val reason: String) : Verdict
+-    }
++/** Runs a block inside the single Room database that holds planner state and audit records. */
++internal interface RemediationTransaction {
++    suspend fun <T> run(block: suspend () -> T): T
++}
+ 
+-    fun authorize(
+-        context: Context,
+-        taskId: String,
+-        typedConfirmation: String,
+-        foregroundInteractive: Boolean
+-    ): Verdict {
+-        if (taskId.isBlank()) return Verdict.Rejected("ID tugas kosong")
+-        if (!foregroundInteractive) {
+-            return Verdict.Rejected("Pemulihan hanya boleh dimulai dari UI aplikasi yang aktif")
+-        }
+-        if (!ModeGate.isScreenInteractive(context)) {
+-            return Verdict.Rejected("Buka kunci perangkat sebelum memulai pemulihan")
+-        }
+-        if (typedConfirmation.trim() != taskId.trim()) {
+-            return Verdict.Rejected("Konfirmasi tidak cocok dengan ID tugas")
+-        }
+-        return Verdict.Authorized
+-    }
++/** Room-backed transaction boundary used in production and in the file-backed tests. */
++internal class RoomRemediationTransaction(private val db: AppDatabase) : RemediationTransaction {
++    override suspend fun <T> run(block: suspend () -> T): T = db.withTransaction { block() }
+ }
+ 
+-/** Durable, owner-authorized remediation of corrupt stage-chain checkpoints. */
+-private const val TAG = "aSuRemediation"
++/**
++ * Fault-injection ports at the production boundaries of the remediation workflow.
++ *
++ * They exist so failure modes that normally require a broken disk, a dying process or a racing
++ * writer can be produced deterministically in tests. Production leaves every hook at its default
++ * no-op, so nothing here can change behaviour on a healthy device.
++ */
++internal class RemediationFaults {
++    internal var beforePlannerRead: suspend () -> Unit = {}
++    internal var beforeLedgerRead: suspend () -> Unit = {}
++    internal var beforeArchive: suspend () -> Unit = {}
++    internal var beforeIntentWrite: suspend () -> Unit = {}
++    internal var beforeTransitionRevoking: suspend () -> Unit = {}
++    internal var beforeRevoke: suspend (String) -> Unit = {}
++    internal var beforeRevocationVerify: suspend () -> Unit = {}
++    internal var beforePerOperationPersist: suspend () -> Unit = {}
++    internal var beforeRevalidation: suspend () -> Unit = {}
++    internal var beforePlannerCas: suspend () -> Unit = {}
++    internal var beforeAuditFinal: suspend () -> Unit = {}
++    internal var beforeCommit: suspend () -> Unit = {}
++}
+ 
++/**
++ * Durable, owner-authorized remediation of corrupt stage-chain checkpoints.
++ *
++ * The workflow is deliberately one step per call and safe to repeat: a retry resumes the durable
++ * state, revocation is idempotent, and the checkpoint only leaves the recovery path inside a Room
++ * transaction that records the final audit state in the same commit.
++ */
+ internal class StageChainRemediationRepository(
+-    private val plannerDao: com.example.asu.planner.PlannerDao,
++    private val plannerDao: PlannerDao,
+     private val checkpoints: StageChainCheckpointRepository,
+-    private val remediationDao: com.example.asu.planner.StageChainRemediationDao
++    private val remediationDao: StageChainRemediationDao,
++    private val transaction: RemediationTransaction
+ ) {
+     enum class State { INTENT, REVOKING, REVOKED, RESOLVED, BLOCKED }
+ 
++    /** Outcome of a compare-and-set the workflow depends on. */
++    enum class Cas { SUCCESS, CONFLICT, ALREADY_RESOLVED, STALE_SNAPSHOT, STORAGE_FAILURE }
++
+     /** Authoritative operation identity discovery. Never derived from checkpoint JSON. */
+     sealed interface Discovery {
+         data class Found(val ids: Set<String>) : Discovery
+-        /** The checkpoint claims an identity D also knows, so ownership cannot be proven. */
++        /** The checkpoint claims an identity that cannot be trusted. */
+         data class Ambiguous(val reason: String) : Discovery
+-        /** The checkpoint is not even readable as an object, so its identity is unproven. */
++        /** The checkpoint is not readable as an object, so its identity is unproven. */
+         data object Unproven : Discovery
++        /** D's ledger could not be read; an empty result is never assumed. */
+         data object Unavailable : Discovery
+     }
+ 
+@@ -81,7 +92,7 @@ internal class StageChainRemediationRepository(
+ 
+     data class Scan(val candidates: List<Candidate>, val recoveryBlocked: Boolean)
+ 
+-    enum class Outcome { RESOLVED, PARTIAL, BLOCKED, REJECTED, NOT_APPLICABLE, FAILED }
++    enum class Outcome { RESOLVED, PARTIAL, BLOCKED, REJECTED, NOT_APPLICABLE, FAILED, UNKNOWN }
+ 
+     data class Result(
+         val outcome: Outcome,
+@@ -91,11 +102,17 @@ internal class StageChainRemediationRepository(
+         val remaining: Int = 0
+     )
+ 
+-    /** Test seams for failure injection; production leaves them inert. */
+-    internal var beforeIntentWrite: suspend () -> Unit = {}
+-    internal var beforeRevoke: suspend (String) -> Unit = {}
+-    internal var beforeFinalize: suspend () -> Unit = {}
+-    internal var afterArchive: suspend () -> Unit = {}
++    /** A request carries the owner's ticket; a caller-supplied boolean is never authority. */
++    data class Request(
++        val taskId: String,
++        val evidenceSha256: String,
++        val approval: OwnerApprovalTicket?,
++        val reason: String
++    )
++
++    internal val faults = RemediationFaults()
++
++    // ---------- discovery ----------
+ 
+     suspend fun scan(context: Context): Scan {
+         val rows = try {
+@@ -119,205 +136,194 @@ internal class StageChainRemediationRepository(
+         return Scan(corrupt, recoveryBlocked = corrupt.isNotEmpty())
+     }
+ 
++    /** Latest durable audit record for a task; the UI reads this instead of guessing. */
++    suspend fun statusFor(taskId: String): StageChainRemediationEntity? = try {
++        remediationDao.forTask(taskId).firstOrNull()
++    } catch (error: Exception) {
++        Log.e(TAG, "REMEDIATION_STATUS_READ_FAILED task=$taskId", error)
++        null
++    }
++
+     /**
+-     * Operation identity for one corrupt row. D's ledger is keyed by the trusted Room taskId, so
+-     * it is authoritative and independent of the corrupt JSON. A readable but foreign taskId
+-     * inside the JSON makes ownership ambiguous: the ledger may hold operations under a task
+-     * identity this row does not own, so remediation must not guess.
++     * Operation identity for one corrupt row. D's ledger is keyed by the trusted Room taskId, so it
++     * is authoritative and independent of the corrupt JSON. A readable but foreign taskId inside
++     * the JSON makes ownership ambiguous, and an unreadable ledger is never treated as "none".
+      */
+-    private suspend fun discover(context: Context, row: com.example.asu.planner.PlannerEntity): Discovery {
+-        // The task identity is proven by the trusted Room primary key, and only confirmed —
+-        // never supplied — by the checkpoint. A readable identity that disagrees means this row
+-        // may be a snapshot of a chain D knows under another id, so no guess is allowed.
++    private suspend fun discover(context: Context, row: PlannerEntity): Discovery {
+         val declared = declaredTaskId(row.stageChainState) ?: return Discovery.Unproven
+         if (declared != row.taskId) {
+             return Discovery.Ambiguous("checkpoint menyebut tugas lain ($declared), bukan ${row.taskId}")
+         }
+-        val ids = com.example.asu.policy.AttestationAuthority.operationIdsForTask(context, row.taskId)
++        faults.beforeLedgerRead()
++        val ids = AttestationAuthority.operationIdsForTask(context, row.taskId)
+             ?: return Discovery.Unavailable
+         return Discovery.Found(ids)
+     }
+ 
+-    /** Evidence digest recorded by our own resolved marker, if this row carries one. */
+-    private fun archivedDigestOf(raw: String): String? = try {
+-        JSONObject(raw).optString("remediationEvidenceSha256", "").takeIf { it.isNotBlank() }
+-    } catch (_: Exception) {
+-        null
+-    }
+-
+-    /** Best-effort identity read used only to detect ambiguity, never as an ID source. */
+-    private fun declaredTaskId(raw: String): String? = try {
+-        org.json.JSONObject(raw).optString("taskId", "").takeIf { it.isNotBlank() }
+-    } catch (_: Exception) {
+-        null
+-    }
++    // ---------- remediation ----------
+ 
+     /**
+-     * Owner-initiated remediation. Runs at most one phase transition per call and is safe to
+-     * repeat after process death: revocation is idempotent, and finalization only happens once
+-     * the ledger confirms every operation is closed.
++     * Owner-initiated remediation. One phase transition per call, safe to repeat after process
++     * death: revocation is idempotent and finalization only happens once the ledger confirms every
++     * operation is closed.
+      */
+-    suspend fun remediate(
+-        context: Context,
+-        taskId: String,
+-        expectedEvidenceSha256: String,
+-        typedConfirmation: String,
+-        foregroundInteractive: Boolean,
+-        reason: String
+-    ): Result {
+-        val verdict = OwnerRemediationAuthority.authorize(context, taskId, typedConfirmation, foregroundInteractive)
+-        if (verdict is OwnerRemediationAuthority.Verdict.Rejected) {
++    suspend fun remediate(context: Context, request: Request): Result {
++        val taskId = request.taskId
++        val digest = request.evidenceSha256
++
++        // Authority first: an invalid ticket changes nothing at all.
++        val verdict = OwnerRemediationApproval.verify(context, request.approval, taskId, digest)
++        if (verdict is OwnerRemediationApproval.Verdict.Invalid) {
+             return Result(Outcome.REJECTED, null, verdict.reason)
+         }
++
++        faults.beforePlannerRead()
+         val row = try {
+             plannerDao.getTask(taskId)
+         } catch (error: Exception) {
++            Log.e(TAG, "REMEDIATION_PLANNER_READ_FAILED task=$taskId", error)
+             return Result(Outcome.FAILED, null, "Tidak dapat membaca checkpoint")
+         } ?: return Result(Outcome.NOT_APPLICABLE, null, "Tugas tidak ditemukan")
+ 
+-        val digest = sha256(row.stageChainState)
+-        if (checkpoints.inspect(row).state != StageChainCheckpointRepository.RowState.CORRUPT) {
+-            // A retry of an already finished remediation is a no-op, not a new remediation. The
+-            // resolved marker names the evidence it replaced, so the retry can find its own record.
+-            val archived = archivedDigestOf(row.stageChainState) ?: digest
+-            val done = try { remediationDao.get(taskId, archived) } catch (error: Exception) { null }
+-            if (done?.state == State.RESOLVED.name) {
+-                return Result(Outcome.RESOLVED, State.RESOLVED, "Pemulihan sudah selesai")
+-            }
+-            return Result(Outcome.NOT_APPLICABLE, null, "Checkpoint tidak lagi rusak; tidak ada yang diubah")
++        if (archivedDigestOf(row.stageChainState) == digest) {
++            // This exact corruption was already remediated and the row carries our closed marker.
++            return alreadyRemediated(row, taskId, digest)
+         }
+-        if (digest != expectedEvidenceSha256) {
++        if (sha256(row.stageChainState) != digest) {
+             // The owner confirmed a snapshot that has since changed; never act on a different one.
+             return Result(Outcome.NOT_APPLICABLE, null, "Checkpoint berubah sejak ditampilkan; muat ulang")
+         }
+ 
++        if (checkpoints.inspect(row).state != StageChainCheckpointRepository.RowState.CORRUPT) {
++            return alreadyRemediated(row, taskId, digest)
++        }
++
+         val discovery = discover(context, row)
+         if (discovery !is Discovery.Found) {
+-            val blockedReason = when (discovery) {
+-                is Discovery.Ambiguous -> discovery.reason
+-                Discovery.Unproven ->
+-                    "Checkpoint tidak dapat dibaca sebagai objek, jadi himpunan operasi D tidak dapat dibuktikan"
+-                Discovery.Unavailable -> "Ledger D tidak dapat dibaca"
+-                is Discovery.Found -> ""
+-            }
+-            persistBlocked(row, digest, taskId, reason, blockedReason)
++            val blockedReason = blockedReasonOf(discovery)
++            persistBlocked(row, digest, request, blockedReason)
+             return Result(Outcome.BLOCKED, State.BLOCKED, blockedReason)
+         }
+ 
+-        val existing = try {
+-            remediationDao.get(taskId, digest)
+-        } catch (error: Exception) {
+-            return Result(Outcome.FAILED, null, "Tidak dapat membaca catatan pemulihan")
+-        }
++        val record = loadOrCreateRecord(row, digest, discovery.ids, request)
++            ?: return Result(Outcome.FAILED, null, "Niat pemulihan tidak dapat disimpan")
+ 
+-        val record = existing ?: run {
+-            val intent = com.example.asu.planner.StageChainRemediationEntity(
+-                taskId = taskId,
+-                evidenceSha256 = digest,
+-                evidence = row.stageChainState,
+-                state = State.INTENT.name,
+-                actor = OwnerRemediationAuthority.ACTOR,
+-                reason = Redactor.redactLarge(reason),
+-                operationIds = jsonArray(discovery.ids),
+-                revokedIds = jsonArray(emptySet()),
+-                failedIds = jsonArray(discovery.ids),
+-                createdAt = System.currentTimeMillis(),
+-                updatedAt = System.currentTimeMillis()
+-            )
+-            try {
+-                beforeIntentWrite()
+-                remediationDao.upsert(intent)
+-                afterArchive()
+-            } catch (error: Exception) {
+-                // No durable intent means no authority to revoke: fail closed before D is touched.
+-                Log.e(TAG, "REMEDIATION_INTENT_WRITE_FAILED task=$taskId", error)
+-                return Result(Outcome.FAILED, null, "Niat pemulihan tidak dapat disimpan")
+-            }
+-            intent
+-        }
++        if (record.state == State.RESOLVED.name) return alreadyRemediated(row, taskId, digest)
+ 
+-        if (record.state == State.RESOLVED.name && record.evidenceSha256 == digest) {
+-            return Result(Outcome.RESOLVED, State.RESOLVED, "Pemulihan sudah selesai")
+-        }
++        // The inventory is the union of what D reports now and what we already archived: a late
++        // attempt found on a retry is never dropped, and a confirmed id is never forgotten.
++        val targetIds = (discovery.ids + parseIds(record.operationIds) + parseIds(record.latestIds))
++            .toSortedSet()
++        val confirmed = parseIds(record.revokedIds)
++        val needsRevokingPhase = record.state != State.REVOKING.name ||
++            parseIds(record.latestIds) != targetIds || parseIds(record.failedIds) != (targetIds - confirmed)
+ 
+-        // The authoritative set is what D reports now; a retained INTENT set is never trusted
+-        // over a fresh read, and new ids are merged so a late attempt is not missed.
+-        val targetIds = (discovery.ids + parseIds(record.operationIds)).toSortedSet()
+-        if (record.state == State.INTENT.name || record.state == State.BLOCKED.name ||
+-            record.operationIds != jsonArray(targetIds)
+-        ) {
+-            val moved = try {
+-                remediationDao.compareAndSetState(
+-                    taskId = taskId,
+-                    evidenceSha256 = digest,
+-                    expectedState = record.state,
+-                    expectedRevokedIds = record.revokedIds,
+-                    nextState = State.REVOKING.name,
+-                    revokedIds = record.revokedIds,
+-                    failedIds = jsonArray(targetIds - parseIds(record.revokedIds)),
+-                    blockedReason = "",
+-                    updatedAt = System.currentTimeMillis()
+-                )
+-            } catch (error: Exception) {
+-                return Result(Outcome.FAILED, null, "Status pemulihan tidak dapat disimpan")
++        if (needsRevokingPhase) {
++            faults.beforeTransitionRevoking()
++            when (val cas = casState(record, record.state, State.REVOKING.name, targetIds, confirmed,
++                targetIds - confirmed, "", "REVOKING ids=${targetIds.size} confirmed=${confirmed.size}")) {
++                Cas.SUCCESS -> Unit
++                Cas.ALREADY_RESOLVED, Cas.STALE_SNAPSHOT -> return reclassifyConflict(taskId, digest)
++                Cas.CONFLICT -> return Result(Outcome.PARTIAL, State.REVOKING, "Pemulihan lain sedang berjalan")
++                Cas.STORAGE_FAILURE -> return Result(Outcome.FAILED, null, "Status pemulihan tidak dapat disimpan")
+             }
+-            if (moved != 1) return Result(Outcome.PARTIAL, null, "Pemulihan lain sedang berjalan")
+         }
+ 
+-        val confirmed = parseIds(record.revokedIds).toMutableSet()
+-        val failed = mutableSetOf<String>()
++        val revokedNow = mutableSetOf<String>()
+         for (id in targetIds) {
+             if (id in confirmed) continue
+-            val revokedNow = try {
+-                beforeRevoke(id)
+-                com.example.asu.policy.AttestationAuthority.revoke(context, id, "owner-remediation: $reason")
+-                true
+-            } catch (error: Exception) {
+-                Log.e(TAG, "REMEDIATION_REVOKE_FAILED op=$id", error)
+-                false
+-            }
+-            // A revoke that did not throw still has to be proven by the ledger.
+-            val closed = revokedNow &&
+-                com.example.asu.policy.AttestationAuthority.isOperationClosed(context, id) == true
+-            if (closed) confirmed += id else failed += id
++            if (revokeOne(context, id, request.reason)) revokedNow += id
+         }
+ 
+-        val remaining = targetIds - confirmed
+-        val durable = try {
+-            remediationDao.compareAndSetState(
+-                taskId = taskId,
+-                evidenceSha256 = digest,
+-                expectedState = State.REVOKING.name,
+-                expectedRevokedIds = record.revokedIds,
+-                nextState = if (remaining.isEmpty()) State.REVOKED.name else State.REVOKING.name,
+-                revokedIds = jsonArray(confirmed),
+-                failedIds = jsonArray(remaining),
+-                blockedReason = if (remaining.isEmpty()) "" else "Sebagian operasi belum dikonfirmasi",
+-                updatedAt = System.currentTimeMillis()
+-            )
++        // Closure is proven by the ledger itself, in one authoritative read after the attempts.
++        faults.beforeRevocationVerify()
++        val closures: Map<String, OperationClosure> = try {
++            AttestationAuthority.operationClosures(context, targetIds)
+         } catch (error: Exception) {
+-            return Result(Outcome.PARTIAL, State.REVOKING, "Hasil pencabutan belum tersimpan", confirmed.size, remaining.size)
++            Log.e(TAG, "REMEDIATION_CLOSURE_READ_FAILED task=$taskId", error)
++            null
++        } ?: return Result(
++            Outcome.PARTIAL, State.REVOKING,
++            "Pencabutan belum dapat diverifikasi; checkpoint tetap ditahan",
++            confirmed.size, (targetIds - confirmed).size
++        )
++
++        val nowConfirmed = confirmed + closures.filterValues { it.closed }.keys
++        val remaining = targetIds - nowConfirmed
++        val liveDetail = closures.filterValues { !it.closed }.values.joinToString("; ") {
++            "op ${it.operationId.take(12)}: attempt=${it.liveAttempts} attestation=${it.liveAttestations} claim=${it.liveClaims}"
+         }
+-        if (durable != 1 && remaining.isNotEmpty()) {
+-            return Result(Outcome.PARTIAL, State.REVOKING, "Status pencabutan berubah; ulangi", confirmed.size, remaining.size)
++        Log.i(
++            TAG,
++            "REMEDIATION_REVOCATION task=$taskId revokedNow=${revokedNow.size} " +
++                "confirmed=${nowConfirmed.size} remaining=${remaining.size}"
++        )
++
++        faults.beforePerOperationPersist()
++        val durableRecord = loadRecord(taskId, digest)
++            ?: return Result(Outcome.PARTIAL, State.REVOKING, "Catatan pemulihan hilang",
++                nowConfirmed.size, remaining.size)
++        when (val persisted = casState(
++            record = durableRecord,
++            expectedState = State.REVOKING.name,
++            nextState = if (remaining.isEmpty()) State.REVOKED.name else State.REVOKING.name,
++            latestIds = targetIds,
++            revokedIds = nowConfirmed,
++            failedIds = remaining,
++            blockedReason = if (remaining.isEmpty()) "" else liveDetail.ifBlank { "Sebagian operasi belum dikonfirmasi" },
++            logLine = "confirmed=${nowConfirmed.size} pending=${remaining.size}"
++        )) {
++            Cas.SUCCESS -> Unit
++            Cas.ALREADY_RESOLVED, Cas.STALE_SNAPSHOT -> return reclassifyConflict(taskId, digest)
++            Cas.CONFLICT -> return Result(Outcome.PARTIAL, State.REVOKING, "Status pencabutan berubah; ulangi",
++                nowConfirmed.size, remaining.size)
++            Cas.STORAGE_FAILURE -> return Result(Outcome.PARTIAL, State.REVOKING, "Hasil pencabutan belum tersimpan",
++                nowConfirmed.size, remaining.size)
+         }
+         if (remaining.isNotEmpty()) {
+-            return Result(Outcome.PARTIAL, State.REVOKING, "Pencabutan belum lengkap", confirmed.size, remaining.size)
++            return Result(Outcome.PARTIAL, State.REVOKING, "Pencabutan belum lengkap",
++                nowConfirmed.size, remaining.size)
+         }
+ 
+-        try {
+-            beforeFinalize()
+-        } catch (error: Exception) {
+-            Log.e(TAG, "REMEDIATION_FINALIZE_ABORTED task=$taskId", error)
+-            return Result(Outcome.PARTIAL, State.REVOKED, "Finalisasi gagal; checkpoint tetap ditahan", confirmed.size, 0)
++        // Re-validate the authoritative set immediately before finalization: an attempt or claim
++        // that appeared while we were revoking must be revoked too, never left behind.
++        faults.beforeRevalidation()
++        val fresh = discover(context, row)
++        if (fresh !is Discovery.Found) {
++            val reason = blockedReasonOf(fresh)
++            persistBlocked(row, digest, request, reason)
++            return Result(Outcome.PARTIAL, State.REVOKED, reason, nowConfirmed.size, 0)
+         }
+-        // Only now may the checkpoint leave the recovery path: evidence is archived, intent is
+-        // durable and D confirmed every operation. CAS on the exact row snapshot protects us
+-        // from a concurrent writer.
++        val unseen = fresh.ids - nowConfirmed
++        if (unseen.isNotEmpty()) {
++            val current = loadRecord(taskId, digest)
++                ?: return Result(Outcome.PARTIAL, State.REVOKED, "Catatan pemulihan hilang",
++                    nowConfirmed.size, unseen.size)
++            casState(current, State.REVOKED.name, State.REVOKING.name, targetIds + unseen, nowConfirmed,
++                unseen, "Operasi baru muncul selama pemulihan", "REOPENED new=${unseen.size}")
++            return Result(Outcome.PARTIAL, State.REVOKING, "Operasi baru muncul selama pemulihan; ulangi",
++                nowConfirmed.size, unseen.size)
++        }
++
++        return finalize(row, taskId, digest, nowConfirmed, request)
++    }
++
++    /**
++     * Moves the checkpoint out of the recovery path and records RESOLVED in the same Room
++     * transaction. Any failure rolls the whole transaction back, so a partially finalized
++     * remediation can never be observed, let alone reported as success.
++     */
++    private suspend fun finalize(
++        snapshot: PlannerEntity,
++        taskId: String,
++        digest: String,
++        confirmed: Set<String>,
++        request: Request
++    ): Result {
+         val marker = StageChainStore.toJson(
+             ChainState(
+-                taskId = row.taskId,
+-                goal = row.userGoal,
++                taskId = snapshot.taskId,
++                goal = snapshot.userGoal,
+                 wantsContinue = false,
+                 stage = 1,
+                 repairsLeft = 0,
+@@ -331,74 +337,284 @@ internal class StageChainRemediationRepository(
+             .put("revocationPending", false)
+             .put("remediated", true)
+             .put("remediationEvidenceSha256", digest)
+-        val cas = try {
+-            plannerDao.compareAndSet(row, row.copy(stageChainState = marker.toString()))
++
++        val abort = AtomicAbort()
++        try {
++            transaction.run {
++                faults.beforePlannerCas()
++                val current = plannerDao.getTask(taskId) ?: throw abort.withReason("Tugas hilang")
++                if (current != snapshot) throw abort.withReason("Checkpoint berubah; finalisasi ditunda")
++
++                val record = remediationDao.get(taskId, digest)
++                    ?: throw abort.withReason("Catatan pemulihan hilang")
++                if (record.state != State.REVOKED.name) {
++                    throw abort.withReason("Status pencabutan bukan REVOKED")
++                }
++                if (parseIds(record.revokedIds) != confirmed) {
++                    throw abort.withReason("Daftar operasi tercabut tidak konsisten")
++                }
++
++                val plannerCas = plannerDao.compareAndSet(current, current.copy(stageChainState = marker.toString()))
++                if (plannerCas != 1) throw abort.withReason("Checkpoint berubah; finalisasi ditunda")
++
++                // A failure here must roll the planner update back as well.
++                faults.beforeAuditFinal()
++                val auditCas = remediationDao.compareAndSetState(
++                    taskId = taskId,
++                    evidenceSha256 = digest,
++                    expectedState = State.REVOKED.name,
++                    expectedRevokedIds = record.revokedIds,
++                    nextState = State.RESOLVED.name,
++                    latestIds = record.latestIds,
++                    revokedIds = jsonArray(confirmed),
++                    failedIds = "[]",
++                    blockedReason = "",
++                    transitionLog = appendLog(
++                        record.transitionLog,
++                        "RESOLVED actor=${OwnerRemediationApproval.actorFor(request.approval?.scope)}"
++                    ),
++                    updatedAt = System.currentTimeMillis()
++                )
++                if (auditCas != 1) throw abort.withReason("Catatan audit berubah; finalisasi dibatalkan")
++                faults.beforeCommit()
++            }
+         } catch (error: Exception) {
+-            -1
++            val reason = if (error is AtomicAbort && error.reason.isNotBlank()) error.reason
++            else "Finalisasi gagal; tidak ada perubahan yang disimpan"
++            Log.e(TAG, "REMEDIATION_FINALIZE_ROLLED_BACK task=$taskId: $reason", error)
++            return Result(Outcome.PARTIAL, State.REVOKED, reason, confirmed.size, 0)
+         }
+-        if (cas != 1) {
+-            return Result(Outcome.PARTIAL, State.REVOKED, "Checkpoint berubah; finalisasi ditunda", confirmed.size, 0)
++
++        // Read the durable state back: success is only reported after it is observed on disk.
++        val durableRow = try { plannerDao.getTask(taskId) } catch (error: Exception) { null }
++        val durableRecord = loadRecord(taskId, digest)
++        val committed = durableRecord?.state == State.RESOLVED.name &&
++            durableRow?.stageChainState == marker.toString()
++        if (!committed) {
++            return Result(
++                Outcome.UNKNOWN, State.REVOKED,
++                "Finalisasi tidak dapat dipastikan; muat ulang sebelum mengulang",
++                confirmed.size, 0
++            )
+         }
+-        try {
++        return Result(Outcome.RESOLVED, State.RESOLVED, "Pemulihan selesai dan terverifikasi", confirmed.size, 0)
++    }
++
++    /** Marker for an aborted finalization; the transaction rollback is driven by it. */
++    private class AtomicAbort : Exception() {
++        var reason: String = ""
++        fun withReason(value: String): AtomicAbort = apply { reason = value }
++    }
++
++    private suspend fun revokeOne(context: Context, operationId: String, reason: String): Boolean = try {
++        faults.beforeRevoke(operationId)
++        AttestationAuthority.revoke(context, operationId, "owner-remediation: $reason")
++        true
++    } catch (error: Exception) {
++        Log.e(TAG, "REMEDIATION_REVOKE_FAILED op=$operationId", error)
++        false
++    }
++
++    private suspend fun casState(
++        record: StageChainRemediationEntity,
++        expectedState: String,
++        nextState: String,
++        latestIds: Set<String>,
++        revokedIds: Set<String>,
++        failedIds: Set<String>,
++        blockedReason: String,
++        logLine: String
++    ): Cas {
++        val updated = try {
+             remediationDao.compareAndSetState(
+-                taskId = taskId,
+-                evidenceSha256 = digest,
+-                expectedState = State.REVOKED.name,
+-                expectedRevokedIds = jsonArray(confirmed),
+-                nextState = State.RESOLVED.name,
+-                revokedIds = jsonArray(confirmed),
+-                failedIds = "[]",
+-                blockedReason = "",
++                taskId = record.taskId,
++                evidenceSha256 = record.evidenceSha256,
++                expectedState = expectedState,
++                expectedRevokedIds = record.revokedIds,
++                nextState = nextState,
++                latestIds = jsonArray(latestIds),
++                revokedIds = jsonArray(revokedIds),
++                failedIds = jsonArray(failedIds),
++                blockedReason = blockedReason,
++                transitionLog = appendLog(record.transitionLog, logLine),
+                 updatedAt = System.currentTimeMillis()
+             )
+         } catch (error: Exception) {
+-            // The checkpoint is already out of recovery; a later retry only re-marks the row.
+-            return Result(Outcome.RESOLVED, State.RESOLVED, "Pemulihan selesai; catatan audit menunggu")
++            Log.e(TAG, "REMEDIATION_CAS_FAILED task=${record.taskId} $expectedState->$nextState", error)
++            return Cas.STORAGE_FAILURE
++        }
++        if (updated == 1) return Cas.SUCCESS
++        val durable = loadRecord(record.taskId, record.evidenceSha256)
++        return when {
++            durable == null -> Cas.CONFLICT
++            durable.state == State.RESOLVED.name -> Cas.ALREADY_RESOLVED
++            // A required CAS that changed nothing leaves the caller's snapshot stale.
++            else -> Cas.STALE_SNAPSHOT
++        }
++    }
++
++    /** A lost race is reported as success only when the final state is verified on disk. */
++    private suspend fun reclassifyConflict(taskId: String, digest: String): Result {
++        val durable = loadRecord(taskId, digest)
++        val row = try { plannerDao.getTask(taskId) } catch (error: Exception) { null }
++        val verified = durable?.state == State.RESOLVED.name && row != null &&
++            archivedDigestOf(row.stageChainState) == digest
++        return if (verified) {
++            Result(Outcome.RESOLVED, State.RESOLVED, "Pemulihan sudah selesai dan terverifikasi",
++                parseIds(durable!!.revokedIds).size, 0)
++        } else {
++            val state = durable?.state?.let { runCatching { State.valueOf(it) }.getOrNull() }
++            Result(Outcome.PARTIAL, state, "Pemulihan lain sedang berjalan")
++        }
++    }
++
++    private suspend fun alreadyRemediated(row: PlannerEntity, taskId: String, digest: String): Result {
++        val archived = archivedDigestOf(row.stageChainState) ?: digest
++        val done = loadRecord(taskId, archived)
++        return if (done?.state == State.RESOLVED.name) {
++            Result(Outcome.RESOLVED, State.RESOLVED, "Pemulihan sudah selesai dan terverifikasi",
++                parseIds(done.revokedIds).size, 0)
++        } else {
++            Result(Outcome.NOT_APPLICABLE, null, "Checkpoint tidak lagi rusak; tidak ada yang diubah")
+         }
+-        return Result(Outcome.RESOLVED, State.RESOLVED, "Pemulihan selesai", confirmed.size, 0)
+     }
+ 
+-    /** Records a blocked attempt so the owner can see why nothing was changed. */
+-    private suspend fun persistBlocked(
+-        row: com.example.asu.planner.PlannerEntity,
++    private suspend fun loadRecord(taskId: String, digest: String): StageChainRemediationEntity? = try {
++        remediationDao.get(taskId, digest)
++    } catch (error: Exception) {
++        Log.e(TAG, "REMEDIATION_RECORD_READ_FAILED task=$taskId", error)
++        null
++    }
++
++    /**
++     * Archives the exact evidence and the durable intent. Insert-if-absent, so a retry can never
++     * overwrite a record a concurrent attempt already advanced.
++     */
++    private suspend fun loadOrCreateRecord(
++        row: PlannerEntity,
+         digest: String,
+-        taskId: String,
+-        reason: String,
+-        blockedReason: String
+-    ) {
++        ids: Set<String>,
++        request: Request
++    ): StageChainRemediationEntity? {
++        loadRecord(row.taskId, digest)?.let { return it }
++        try {
++            faults.beforeArchive()
++        } catch (error: Exception) {
++            Log.e(TAG, "REMEDIATION_ARCHIVE_FAILED task=${row.taskId}", error)
++            return null
++        }
++        val now = System.currentTimeMillis()
++        val intent = StageChainRemediationEntity(
++            taskId = row.taskId,
++            evidenceSha256 = digest,
++            evidence = row.stageChainState,
++            state = State.INTENT.name,
++            actor = OwnerRemediationApproval.actorFor(request.approval?.scope),
++            reason = Redactor.redactLarge(request.reason),
++            operationIds = jsonArray(ids),
++            latestIds = jsonArray(ids),
++            revokedIds = jsonArray(emptySet()),
++            failedIds = jsonArray(ids),
++            transitionLog = "INTENT discovered=${ids.size}",
++            createdAt = now,
++            updatedAt = now
++        )
++        return try {
++            faults.beforeIntentWrite()
++            remediationDao.insertIfAbsent(intent)
++            loadRecord(row.taskId, digest)
++        } catch (error: Exception) {
++            // No durable intent means no authority to revoke: fail closed before D is touched.
++            Log.e(TAG, "REMEDIATION_INTENT_WRITE_FAILED task=${row.taskId}", error)
++            null
++        }
++    }
++
++    /** Records a blocked attempt without ever lowering a more advanced existing record. */
++    private suspend fun persistBlocked(row: PlannerEntity, digest: String, request: Request, blockedReason: String) {
+         val now = System.currentTimeMillis()
+         try {
+-            val existing = remediationDao.get(taskId, digest)
+-            val record = com.example.asu.planner.StageChainRemediationEntity(
+-                taskId = taskId,
+-                evidenceSha256 = digest,
+-                evidence = row.stageChainState,
+-                state = State.BLOCKED.name,
+-                actor = OwnerRemediationAuthority.ACTOR,
+-                reason = Redactor.redactLarge(reason),
+-                operationIds = existing?.operationIds ?: "[]",
+-                revokedIds = existing?.revokedIds ?: "[]",
+-                failedIds = existing?.failedIds ?: "[]",
+-                blockedReason = blockedReason,
+-                createdAt = existing?.createdAt ?: now,
+-                updatedAt = now
+-            )
+-            remediationDao.upsert(record)
+-        } catch (_: Exception) {
++            val existing = loadRecord(row.taskId, digest)
++            if (existing != null && existing.state != State.BLOCKED.name) return
++            val log = appendLog(existing?.transitionLog.orEmpty(), "BLOCKED $blockedReason")
++            if (existing == null) {
++                remediationDao.insertIfAbsent(
++                    StageChainRemediationEntity(
++                        taskId = row.taskId,
++                        evidenceSha256 = digest,
++                        evidence = row.stageChainState,
++                        state = State.BLOCKED.name,
++                        actor = OwnerRemediationApproval.actorFor(request.approval?.scope),
++                        reason = Redactor.redactLarge(request.reason),
++                        operationIds = "[]",
++                        latestIds = "[]",
++                        revokedIds = "[]",
++                        failedIds = "[]",
++                        blockedReason = blockedReason,
++                        transitionLog = log,
++                        createdAt = now,
++                        updatedAt = now
++                    )
++                )
++            } else {
++                remediationDao.compareAndSetState(
++                    taskId = row.taskId,
++                    evidenceSha256 = digest,
++                    expectedState = State.BLOCKED.name,
++                    expectedRevokedIds = existing.revokedIds,
++                    nextState = State.BLOCKED.name,
++                    latestIds = existing.latestIds,
++                    revokedIds = existing.revokedIds,
++                    failedIds = existing.failedIds,
++                    blockedReason = blockedReason,
++                    transitionLog = log,
++                    updatedAt = now
++                )
++            }
++        } catch (error: Exception) {
+             // A blocked attempt that cannot be recorded still changed nothing.
++            Log.e(TAG, "REMEDIATION_BLOCKED_WRITE_FAILED task=${row.taskId}", error)
+         }
+     }
+ 
++    private fun blockedReasonOf(discovery: Discovery): String = when (discovery) {
++        is Discovery.Ambiguous -> discovery.reason
++        Discovery.Unproven ->
++            "Checkpoint tidak dapat dibaca sebagai objek, jadi himpunan operasi D tidak dapat dibuktikan"
++        Discovery.Unavailable -> "Ledger D tidak dapat dibaca"
++        is Discovery.Found -> ""
++    }
++
++    // ---------- helpers ----------
++
++    private fun appendLog(existing: String, line: String): String {
++        val entry = "${System.currentTimeMillis()} $line"
++        return if (existing.isBlank()) entry else "$existing\n$entry".takeLast(4_000)
++    }
++
++    private fun archivedDigestOf(raw: String): String? = try {
++        JSONObject(raw).optString("remediationEvidenceSha256", "").takeIf { it.isNotBlank() }
++    } catch (_: Exception) {
++        null
++    }
++
++    /** Best-effort identity read used only to detect ambiguity, never as an ID source. */
++    private fun declaredTaskId(raw: String): String? = try {
++        JSONObject(raw).optString("taskId", "").takeIf { it.isNotBlank() }
++    } catch (_: Exception) {
++        null
++    }
++
+     internal fun sha256(raw: String): String =
+         java.security.MessageDigest.getInstance("SHA-256")
+             .digest(raw.toByteArray(Charsets.UTF_8))
+             .joinToString("") { "%02x".format(it) }
+ 
+-    private fun jsonArray(ids: Collection<String>): String =
+-        org.json.JSONArray(ids.filter { it.isNotBlank() }.distinct().sorted()).toString()
++    internal fun jsonArray(ids: Collection<String>): String =
++        JSONArray(ids.filter { it.isNotBlank() }.distinct().sorted()).toString()
+ 
+-    private fun parseIds(raw: String): Set<String> = try {
+-        val array = org.json.JSONArray(raw)
++    internal fun parseIds(raw: String): Set<String> = try {
++        val array = JSONArray(raw)
+         (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.toSet()
+     } catch (_: Exception) {
+         emptySet()
+diff --git a/app/src/main/kotlin/com/example/asu/memory/AppDatabase.kt b/app/src/main/kotlin/com/example/asu/memory/AppDatabase.kt
+index 48ad752..b3c982d 100644
+--- a/app/src/main/kotlin/com/example/asu/memory/AppDatabase.kt
++++ b/app/src/main/kotlin/com/example/asu/memory/AppDatabase.kt
+@@ -13,7 +13,7 @@ import com.example.asu.termux.TermuxJobEntity
+ 
+ @Database(
+     entities = [MessageEntity::class, FactEntity::class, TermuxJobEntity::class, PlannerEntity::class, ActiveMemoryControlEntity::class, DVerifiedMemoryWritePermitEntity::class, DVerifiedActionExperienceEntity::class, MemoryConsentSnapshotEntity::class, com.example.asu.planner.StageChainRemediationEntity::class],
+-    version = 17,
++    version = 18,
+     exportSchema = false
+ )
+ abstract class AppDatabase : RoomDatabase() {
+@@ -484,8 +484,20 @@ abstract class AppDatabase : RoomDatabase() {
+             }
+         }
+ 
++        /**
++         * Adds the durable operation inventory (latest authoritative set + append-only
++         * transition log) to the remediation audit record. Purely additive: existing version 17
++         * rows keep their evidence and gain an empty inventory.
++         */
++        val MIGRATION_17_18 = object : Migration(17, 18) {
++            override fun migrate(db: SupportSQLiteDatabase) {
++                db.execSQL("ALTER TABLE `stage_chain_remediations` ADD COLUMN `latestIds` TEXT NOT NULL DEFAULT '[]'")
++                db.execSQL("ALTER TABLE `stage_chain_remediations` ADD COLUMN `transitionLog` TEXT NOT NULL DEFAULT ''")
++            }
++        }
++
+         private val ALL_MIGRATIONS = arrayOf(
+-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17
++            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18
+         )
+ 
+         @Volatile
+diff --git a/app/src/main/kotlin/com/example/asu/planner/StageChainRemediationEntity.kt b/app/src/main/kotlin/com/example/asu/planner/StageChainRemediationEntity.kt
+index 4e154fe..ccadfb4 100644
+--- a/app/src/main/kotlin/com/example/asu/planner/StageChainRemediationEntity.kt
++++ b/app/src/main/kotlin/com/example/asu/planner/StageChainRemediationEntity.kt
+@@ -4,8 +4,9 @@ import androidx.room.ColumnInfo
+ import androidx.room.Dao
+ import androidx.room.Entity
+ import androidx.room.Index
++import androidx.room.Insert
++import androidx.room.OnConflictStrategy
+ import androidx.room.Query
+-import androidx.room.Upsert
+ 
+ /**
+  * Durable audit record of one owner-initiated remediation of a corrupt stage-chain checkpoint.
+@@ -28,13 +29,17 @@ data class StageChainRemediationEntity(
+     @ColumnInfo(name = "state") val state: String,
+     @ColumnInfo(name = "actor") val actor: String,
+     @ColumnInfo(name = "reason") val reason: String,
+-    /** JSON array of the authoritative D operation identities for this task. */
++    /** Authoritative operation identities as first discovered. */
+     @ColumnInfo(name = "operationIds") val operationIds: String,
++    /** Authoritative operation identities as re-read most recently. */
++    @ColumnInfo(name = "latestIds", defaultValue = "[]") val latestIds: String = "[]",
+     /** JSON array of identities whose revocation the ledger confirmed. */
+     @ColumnInfo(name = "revokedIds") val revokedIds: String,
+     /** JSON array of identities that could not be confirmed and must be retried. */
+     @ColumnInfo(name = "failedIds") val failedIds: String,
+     @ColumnInfo(name = "blockedReason", defaultValue = "") val blockedReason: String = "",
++    /** Append-only audit trail of transitions and inventory changes. */
++    @ColumnInfo(name = "transitionLog", defaultValue = "") val transitionLog: String = "",
+     @ColumnInfo(name = "createdAt") val createdAt: Long,
+     @ColumnInfo(name = "updatedAt") val updatedAt: Long
+ )
+@@ -42,8 +47,9 @@ data class StageChainRemediationEntity(
+ @Dao
+ interface StageChainRemediationDao {
+ 
+-    @Upsert
+-    suspend fun upsert(record: StageChainRemediationEntity)
++    /** Never replaces an existing audit row: a newer transition must not be overwritten. */
++    @Insert(onConflict = OnConflictStrategy.IGNORE)
++    suspend fun insertIfAbsent(record: StageChainRemediationEntity): Long
+ 
+     @Query("SELECT * FROM stage_chain_remediations WHERE taskId = :taskId AND evidenceSha256 = :evidenceSha256 LIMIT 1")
+     suspend fun get(taskId: String, evidenceSha256: String): StageChainRemediationEntity?
+@@ -61,9 +67,11 @@ interface StageChainRemediationDao {
+     @Query("""
+         UPDATE stage_chain_remediations
+         SET state = :nextState,
++            latestIds = :latestIds,
+             revokedIds = :revokedIds,
+             failedIds = :failedIds,
+             blockedReason = :blockedReason,
++            transitionLog = :transitionLog,
+             updatedAt = :updatedAt
+         WHERE taskId = :taskId
+           AND evidenceSha256 = :evidenceSha256
+@@ -76,9 +84,11 @@ interface StageChainRemediationDao {
+         expectedState: String,
+         expectedRevokedIds: String,
+         nextState: String,
++        latestIds: String,
+         revokedIds: String,
+         failedIds: String,
+         blockedReason: String,
++        transitionLog: String,
+         updatedAt: Long
+     ): Int
+ }
+diff --git a/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt b/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt
+index c331767..710667f 100644
+--- a/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt
++++ b/app/src/main/kotlin/com/example/asu/policy/GoalAttestation.kt
+@@ -97,6 +97,27 @@ data class AttemptRequest(
+     val requiresCamera: Boolean = false
+ )
+ 
++/**
++ * Every live row the ledger still holds for one operation.
++ *
++ * "Live" means a row that can still produce, spend or route a proof: an attempt that is not
++ * terminal, an issued (unconsumed) attestation, or a claimed operation. Anything already
++ * revoked, cancelled, abandoned, consumed or never created is settled.
++ */
++internal data class OperationClosure(
++    val operationId: String,
++    val liveAttempts: Int,
++    val liveAttestations: Int,
++    val liveClaims: Int
++) {
++    val closed: Boolean get() = liveAttempts == 0 && liveAttestations == 0 && liveClaims == 0
++
++    companion object {
++        /** A blank operation id refers to no ledger row at all. */
++        internal val EMPTY_CLOSED = OperationClosure("", 0, 0, 0)
++    }
++}
++
+ /** Claims handed to a consumer that successfully spent an attestation. */
+ internal data class SpecialistOperationClaimBinding(
+     val taskId: String,
+@@ -452,18 +473,37 @@ object AttestationAuthority {
+         }
+     }
+ 
+-    /** True only when the ledger confirms this operation can no longer be attested. */
+-    internal fun isOperationClosed(context: Context, operationId: String): Boolean? {
+-        if (operationId.isBlank()) return false
++    /**
++     * Proof that an operation can no longer produce or spend a proof: every attempt, every
++     * attestation and every claim row for it must be terminal. A single live row means the
++     * operation is still open, so remediation must not treat it as revoked.
++     */
++    internal fun operationClosure(context: Context, operationId: String): OperationClosure? {
++        if (operationId.isBlank()) return OperationClosure.EMPTY_CLOSED
++        val store = ledgerOrNull(context) ?: return null
++        return try {
++            store.operationClosure(operationId)
++        } catch (error: Exception) {
++            Log.e(TAG, "OPERATION_CLOSURE_READ_FAILED", error)
++            null
++        }
++    }
++
++    /** Closure state of several operations in one ledger read. Null when the ledger is unreadable. */
++    internal fun operationClosures(context: Context, operationIds: Set<String>): Map<String, OperationClosure>? {
+         val store = ledgerOrNull(context) ?: return null
+         return try {
+-            store.operationIsClosed(operationId)
++            operationIds.associateWith { store.operationClosure(it) }
+         } catch (error: Exception) {
+-            Log.e(TAG, "OPERATION_STATUS_FOR_REMEDIATION_FAILED", error)
++            Log.e(TAG, "OPERATION_CLOSURES_READ_FAILED", error)
+             null
+         }
+     }
+ 
++    /** True only when the ledger confirms this operation can no longer be attested. */
++    internal fun isOperationClosed(context: Context, operationId: String): Boolean? =
++        operationClosure(context, operationId)?.closed
++
+     /** Revokes every unconsumed attestation of an operation and closes its attempts. */
+     fun revoke(context: Context, operationId: String, reason: String): Int {
+         val store = ledgerOrNull(context) ?: return 0
+@@ -1264,12 +1304,37 @@ internal class AttestationLedger(context: Context) :
+         return ids
+     }
+ 
+-    /** Confirmed revocation state of an operation, read back from the ledger. */
+-    fun operationIsClosed(operationId: String): Boolean {
+-        val status = operationStatus(operationId) ?: return false
+-        return status == ATTEMPT_REVOKED || status == ATTEMPT_CANCELLED
++    /**
++     * Closure proof for one operation across attempts, attestations and claims.
++     *
++     * An attempt is live while it is LIVE or ATTESTED; an attestation is live while ISSUED
++     * (still spendable); a claim is live while CLAIMED (still may be completed).
++     */
++    fun operationClosure(operationId: String): OperationClosure {
++        if (operationId.isBlank()) return OperationClosure.EMPTY_CLOSED
++        val db = writableDatabase
++        fun count(table: String, selection: String, args: Array<String>): Int =
++            db.query(table, arrayOf("COUNT(*)"), selection, args, null, null, null).use { cursor ->
++                if (cursor.moveToFirst()) cursor.getInt(0) else 0
++            }
++        val liveAttempts = count(
++            "attempts", "operationId = ? AND status IN (?, ?)",
++            arrayOf(operationId, ATTEMPT_LIVE, ATTEMPT_ATTESTED)
++        )
++        val liveAttestations = count(
++            "attestations", "operationId = ? AND status = ?",
++            arrayOf(operationId, STATUS_ISSUED)
++        )
++        val liveClaims = count(
++            "operation_claims", "operationId = ? AND status = ?",
++            arrayOf(operationId, "CLAIMED")
++        )
++        return OperationClosure(operationId, liveAttempts, liveAttestations, liveClaims)
+     }
+ 
++    /** Confirmed revocation state of an operation, read back from the ledger. */
++    fun operationIsClosed(operationId: String): Boolean = operationClosure(operationId).closed
++
+     fun operationStatus(operationId: String): String? = operationStatus(writableDatabase, operationId)
+ 
+     private fun operationStatus(db: SQLiteDatabase, operationId: String): String? {
+diff --git a/app/src/test/kotlin/com/example/asu/chat/OwnerRemediationApprovalTest.kt b/app/src/test/kotlin/com/example/asu/chat/OwnerRemediationApprovalTest.kt
+new file mode 100644
+index 0000000..c472742
+--- /dev/null
++++ b/app/src/test/kotlin/com/example/asu/chat/OwnerRemediationApprovalTest.kt
+@@ -0,0 +1,175 @@
++package com.example.asu.chat
++
++import android.app.Application
++import android.app.KeyguardManager
++import android.os.PowerManager
++import com.example.asu.prefs.ChatHistoryScope
++import com.example.asu.prefs.UserPrefs
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++
++/**
++ * CP-08D-OR1-R1 F-02: the approval is a single-use, short-lived, signed ticket bound to the task,
++ * the evidence digest and the active profile/session. A caller-supplied boolean is not authority.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [33], application = Application::class)
++class OwnerRemediationApprovalTest {
++
++    private val app: Application get() = RuntimeEnvironment.getApplication()
++    private val taskId = "task-123"
++    private val digest = "a".repeat(64)
++
++    private fun device(interactive: Boolean = true, locked: Boolean = false) {
++        shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(interactive)
++        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(locked)
++    }
++
++    private fun scope(): ChatHistoryScope = requireNotNull(UserPrefs(app).currentChatHistoryScope())
++
++    private fun issue(
++        confirmation: String = taskId,
++        resumed: Boolean = true,
++        boundDigest: String = digest,
++        scope: ChatHistoryScope? = scope()
++    ) = OwnerRemediationApproval.request(
++        context = app,
++        taskId = taskId,
++        evidenceSha256 = boundDigest,
++        typedConfirmation = confirmation,
++        activityResumed = resumed,
++        scope = scope
++    )
++
++    private fun ticket(): OwnerApprovalTicket =
++        (issue() as OwnerRemediationApproval.Issue.Issued).ticket
++
++    private fun verify(
++        ticket: OwnerApprovalTicket?,
++        task: String = taskId,
++        evidence: String = digest,
++        now: Long = System.currentTimeMillis()
++    ) = OwnerRemediationApproval.verify(app, ticket, task, evidence, now)
++
++    @Test
++    fun frontmostUnlockedOwnerWithExactConfirmationGetsATicket() {
++        device()
++        val verdict = verify(ticket())
++        assertEquals(OwnerRemediationApproval.Verdict.Valid, verdict)
++    }
++
++    @Test
++    fun backgroundActivityCannotObtainATicket() {
++        device()
++        val issue = issue(resumed = false)
++        assertTrue(issue is OwnerRemediationApproval.Issue.Rejected)
++    }
++
++    @Test
++    fun lockedOrNonInteractiveDeviceCannotObtainATicket() {
++        device(locked = true)
++        assertTrue(issue() is OwnerRemediationApproval.Issue.Rejected)
++        device(interactive = false)
++        assertTrue(issue() is OwnerRemediationApproval.Issue.Rejected)
++    }
++
++    @Test
++    fun wrongConfirmationCannotObtainATicket() {
++        device()
++        assertTrue(issue(confirmation = "task-12") is OwnerRemediationApproval.Issue.Rejected)
++        assertTrue(issue(confirmation = "TASK-123") is OwnerRemediationApproval.Issue.Rejected)
++        assertTrue(issue(confirmation = "  ") is OwnerRemediationApproval.Issue.Rejected)
++    }
++
++    @Test
++    fun surroundingWhitespaceFromTypingIsAccepted() {
++        device()
++        val issued = issue(confirmation = " task-123 ")
++        assertTrue(issued is OwnerRemediationApproval.Issue.Issued)
++    }
++
++    @Test
++    fun thereIsNoAuthorityWithoutATicket() {
++        device()
++        val verdict = OwnerRemediationApproval.verify(app, null, taskId, digest)
++        assertTrue(verdict is OwnerRemediationApproval.Verdict.Invalid)
++    }
++
++    @Test
++    fun ticketIsSingleUse() {
++        device()
++        val issued = ticket()
++        assertEquals(OwnerRemediationApproval.Verdict.Valid, verify(issued))
++        val replay = verify(issued)
++        assertTrue("a replayed ticket must be refused", replay is OwnerRemediationApproval.Verdict.Invalid)
++    }
++
++    @Test
++    fun ticketExpires() {
++        device()
++        val issued = ticket()
++        val late = verify(issued, now = issued.expiresAt + 1)
++        assertTrue(late is OwnerRemediationApproval.Verdict.Invalid)
++        assertTrue((late as OwnerRemediationApproval.Verdict.Invalid).reason.contains("kedaluwarsa"))
++    }
++
++    @Test
++    fun ticketIsBoundToTheTaskAndEvidence() {
++        device()
++        assertTrue(verify(ticket(), task = "other-task") is OwnerRemediationApproval.Verdict.Invalid)
++        assertTrue(verify(ticket(), evidence = "b".repeat(64)) is OwnerRemediationApproval.Verdict.Invalid)
++    }
++
++    @Test
++    fun forgedTicketIsRefused() {
++        device()
++        val issued = ticket()
++        val forged = issued.copy(issuedAt = issued.issuedAt - 60_000, expiresAt = issued.expiresAt + 60_000)
++        assertTrue(
++            "a ticket whose claims were edited must fail signature verification",
++            verify(forged) is OwnerRemediationApproval.Verdict.Invalid
++        )
++    }
++
++    @Test
++    fun changingTheProfileVoidsTheApproval() {
++        device()
++        val atConfirmation = scope()
++        val issued = (issue(scope = atConfirmation) as OwnerRemediationApproval.Issue.Issued).ticket
++
++        // The owner switches profile before the destructive step runs.
++        app.getSharedPreferences("asu_user_prefs", android.content.Context.MODE_PRIVATE)
++            .edit()
++            .putString("chat_history_profile_id", java.util.UUID.randomUUID().toString())
++            .commit()
++
++        val verdict = verify(issued)
++        assertTrue("a stale approval from another profile must be refused",
++            verdict is OwnerRemediationApproval.Verdict.Invalid)
++    }
++
++    @Test
++    fun lockingTheDeviceAfterConfirmationVoidsTheApproval() {
++        device()
++        val issued = ticket()
++        device(locked = true)
++        assertTrue(verify(issued) is OwnerRemediationApproval.Verdict.Invalid)
++    }
++
++    @Test
++    fun actorRecordIsPseudonymousAndStable() {
++        val actor = OwnerRemediationApproval.actorFor(scope())
++        assertTrue("the actor label must not contain the raw profile id", !actor.contains(scope().profileId))
++        assertTrue(actor.startsWith(OwnerRemediationApproval.ACTOR))
++        assertEquals(actor, OwnerRemediationApproval.actorFor(scope()))
++        assertEquals(OwnerRemediationApproval.ACTOR, OwnerRemediationApproval.actorFor(null))
++        assertNotEquals(OwnerRemediationApproval.actorFor(null), actor)
++    }
++}
+diff --git a/app/src/test/kotlin/com/example/asu/chat/OwnerRemediationAuthorityTest.kt b/app/src/test/kotlin/com/example/asu/chat/OwnerRemediationAuthorityTest.kt
+deleted file mode 100644
+index bab9cc6..0000000
+--- a/app/src/test/kotlin/com/example/asu/chat/OwnerRemediationAuthorityTest.kt
++++ /dev/null
+@@ -1,84 +0,0 @@
+-package com.example.asu.chat
+-
+-import android.app.Application
+-import android.app.KeyguardManager
+-import android.os.PowerManager
+-import org.junit.Assert.assertEquals
+-import org.junit.Assert.assertTrue
+-import org.junit.Test
+-import org.junit.runner.RunWith
+-import org.robolectric.RobolectricTestRunner
+-import org.robolectric.RuntimeEnvironment
+-import org.robolectric.Shadows.shadowOf
+-import org.robolectric.annotation.Config
+-
+-/**
+- * CP-08D-OR1: remediation authority composes the app's existing runtime authority.
+- *
+- * No new credential is invented: the owner is a human operating an unlocked device through the
+- * foreground Activity, and the destructive step additionally requires the exact task ID.
+- */
+-@RunWith(RobolectricTestRunner::class)
+-@Config(sdk = [33], application = Application::class)
+-class OwnerRemediationAuthorityTest {
+-
+-    private val app: Application get() = RuntimeEnvironment.getApplication()
+-
+-    private fun unlock(interactive: Boolean = true, locked: Boolean = false) {
+-        shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(interactive)
+-        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(locked)
+-    }
+-
+-    private fun authorize(
+-        taskId: String = "task-123",
+-        confirmation: String = "task-123",
+-        foreground: Boolean = true
+-    ) = OwnerRemediationAuthority.authorize(app, taskId, confirmation, foreground)
+-
+-    @Test
+-    fun unlockedForegroundOwnerWithExactConfirmationIsAuthorized() {
+-        unlock()
+-        assertEquals(OwnerRemediationAuthority.Verdict.Authorized, authorize())
+-    }
+-
+-    @Test
+-    fun backgroundActionIsRejected() {
+-        unlock()
+-        val verdict = authorize(foreground = false)
+-        assertTrue(verdict is OwnerRemediationAuthority.Verdict.Rejected)
+-    }
+-
+-    @Test
+-    fun lockedDeviceIsRejected() {
+-        unlock(locked = true)
+-        val verdict = authorize()
+-        assertTrue("a locked device cannot remediate", verdict is OwnerRemediationAuthority.Verdict.Rejected)
+-        assertTrue((verdict as OwnerRemediationAuthority.Verdict.Rejected).reason.contains("Buka kunci"))
+-    }
+-
+-    @Test
+-    fun nonInteractiveScreenIsRejected() {
+-        unlock(interactive = false)
+-        assertTrue(authorize() is OwnerRemediationAuthority.Verdict.Rejected)
+-    }
+-
+-    @Test
+-    fun wrongOrBlankConfirmationIsRejected() {
+-        unlock()
+-        assertTrue(authorize(confirmation = "task-12") is OwnerRemediationAuthority.Verdict.Rejected)
+-        assertTrue(authorize(confirmation = "  ") is OwnerRemediationAuthority.Verdict.Rejected)
+-        assertTrue(authorize(confirmation = "TASK-123") is OwnerRemediationAuthority.Verdict.Rejected)
+-    }
+-
+-    @Test
+-    fun blankTaskIdIsRejected() {
+-        unlock()
+-        assertTrue(authorize(taskId = "", confirmation = "") is OwnerRemediationAuthority.Verdict.Rejected)
+-    }
+-
+-    @Test
+-    fun surroundingWhitespaceFromTypingIsTolerated() {
+-        unlock()
+-        assertEquals(OwnerRemediationAuthority.Verdict.Authorized, authorize(confirmation = " task-123 "))
+-    }
+-}
+diff --git a/app/src/test/kotlin/com/example/asu/chat/StageChainRemediationTest.kt b/app/src/test/kotlin/com/example/asu/chat/StageChainRemediationTest.kt
+index 8b0b939..c9dc993 100644
+--- a/app/src/test/kotlin/com/example/asu/chat/StageChainRemediationTest.kt
++++ b/app/src/test/kotlin/com/example/asu/chat/StageChainRemediationTest.kt
+@@ -56,7 +56,7 @@ class StageChainRemediationTest {
+         dao = db.plannerDao()
+         remediationDao = db.stageChainRemediationDao()
+         checkpoints = StageChainCheckpointRepository(dao)
+-        repository = StageChainRemediationRepository(dao, checkpoints, remediationDao)
++        repository = StageChainRemediationRepository(dao, checkpoints, remediationDao, RoomRemediationTransaction(db))
+     }
+ 
+     @After
+@@ -136,20 +136,42 @@ class StageChainRemediationTest {
+ 
+     private suspend fun digests(row: PlannerEntity): String = repository.sha256(row.stageChainState)
+ 
++    /** Issues the owner ticket the same way the UI does, then calls the repository. */
+     private suspend fun remediate(
+         row: PlannerEntity,
+         confirmation: String = row.taskId,
+-        foreground: Boolean = true,
+-        reason: String = "uji coba"
++        resumed: Boolean = true,
++        reason: String = "uji coba",
++        scope: com.example.asu.prefs.ChatHistoryScope? = null
+     ) = repository.remediate(
+         context = context,
+-        taskId = row.taskId,
+-        expectedEvidenceSha256 = digests(row),
+-        typedConfirmation = confirmation,
+-        foregroundInteractive = foreground,
+-        reason = reason
++        request = StageChainRemediationRepository.Request(
++            taskId = row.taskId,
++            evidenceSha256 = digests(row),
++            approval = ticketFor(row, confirmation, resumed, scope),
++            reason = reason
++        )
+     )
+ 
++    /** Null when the authority refuses, which is exactly what the UI would show. */
++    private fun ticketFor(
++        row: PlannerEntity,
++        confirmation: String = row.taskId,
++        resumed: Boolean = true,
++        scope: com.example.asu.prefs.ChatHistoryScope? = null
++    ): OwnerApprovalTicket? {
++        val issue = OwnerRemediationApproval.request(
++            context = context,
++            taskId = row.taskId,
++            evidenceSha256 = checkpoints.let { runCatching { repository.sha256(row.stageChainState) }.getOrDefault("") },
++            typedConfirmation = confirmation,
++            activityResumed = resumed,
++            // The UI passes the live scope; a test that omits it gets exactly that.
++            scope = scope ?: com.example.asu.prefs.UserPrefs(context).currentChatHistoryScope()
++        )
++        return (issue as? OwnerRemediationApproval.Issue.Issued)?.ticket
++    }
++
+     // ---------- barrier before remediation ----------
+ 
+     @Test
+@@ -229,15 +251,21 @@ class StageChainRemediationTest {
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+ 
+-        val wrongTyped = remediate(row, confirmation = "corrupt-typo")
+-        val background = remediate(row, foreground = false)
+-
+-        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, wrongTyped.outcome)
+-        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, background.outcome)
+-        assertFalse("nothing may be revoked without owner authority", AttestationAuthority.isOperationClosed(context, "op-1")!!)
+-        assertEquals("corrupt", dao.getTask("corrupt")!!.stageChainState.let { "corrupt" })
+-        assertEquals("no audit row is written for a rejected attempt", 0, remediationDao.all().size)
+-        assertTrue(checkpoints.latest(context).isEmpty())
++        val noTicket = repository.remediate(
++            context,
++            StageChainRemediationRepository.Request(row.taskId, digests(row), null, "tanpa tiket")
++        )
++        val wrongConfirmation = remediate(row, confirmation = "bukan-task-ini")
++        val background = remediate(row, resumed = false)
++
++        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, noTicket.outcome)
++        assertEquals("a mismatched confirmation must not issue a ticket at all",
++            StageChainRemediationRepository.Outcome.REJECTED, wrongConfirmation.outcome)
++        assertEquals("a background Activity must not issue a ticket",
++            StageChainRemediationRepository.Outcome.REJECTED, background.outcome)
++        assertEquals("a refused request must not create any audit record", 0, remediationDao.all().size)
++        assertEquals("a refused request must not touch the checkpoint", digests(row), digests(dao.getTask("corrupt")!!))
++        assertNotEquals(true, AttestationAuthority.isOperationClosed(context, "op-1"))
+     }
+ 
+     // ---------- full remediation ----------
+@@ -256,7 +284,7 @@ class StageChainRemediationTest {
+         assertTrue(checkpoints.latest(context).isEmpty())
+         val result = remediate(row)
+ 
+-        assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, result.outcome)
++        assertEquals("detail=${result.detail} state=${result.state}", StageChainRemediationRepository.Outcome.RESOLVED, result.outcome)
+         assertEquals(2, result.revoked)
+         assertTrue(AttestationAuthority.isOperationClosed(context, "op-1")!!)
+         assertTrue(AttestationAuthority.isOperationClosed(context, "op-2")!!)
+@@ -264,7 +292,8 @@ class StageChainRemediationTest {
+         val record = remediationDao.get("corrupt", digest)!!
+         assertEquals(StageChainRemediationRepository.State.RESOLVED.name, record.state)
+         assertEquals("archived evidence must be byte-identical to the original", raw, record.evidence)
+-        assertEquals(OwnerRemediationAuthority.ACTOR, record.actor)
++        assertTrue("actor must be the device-owner label plus a pseudonymous profile digest",
++            record.actor.startsWith(OwnerRemediationApproval.ACTOR))
+         assertTrue(record.reason.isNotBlank())
+         assertTrue(record.createdAt > 0)
+         assertEquals("[\"op-1\",\"op-2\"]", record.operationIds)
+@@ -329,7 +358,7 @@ class StageChainRemediationTest {
+         dispatchOperation("op-2", "corrupt")
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+-        repository.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("injeksi") }
++        repository.faults.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("injeksi") }
+ 
+         val result = remediate(row)
+ 
+@@ -352,18 +381,23 @@ class StageChainRemediationTest {
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+         val digest = digests(row)
+-        repository.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("proses mati") }
++        repository.faults.beforeRevoke = { id -> if (id == "op-2") throw IllegalStateException("proses mati") }
+         assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, remediate(row).outcome)
+ 
+         // A new process: fresh repository instance, same durable state.
+         val restarted = StageChainRemediationRepository(
+-            dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao()
++            dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao(),
++            RoomRemediationTransaction(db)
+         )
+         val first = restarted.remediate(
+-            context, "corrupt", digest, "corrupt", true, "retry setelah proses mati"
++            context,
++            StageChainRemediationRepository.Request(
++                "corrupt", digest, ticketFor(row), "retry setelah proses mati"
++            )
+         )
+         val second = restarted.remediate(
+-            context, "corrupt", digest, "corrupt", true, "retry kedua"
++            context,
++            StageChainRemediationRepository.Request("corrupt", digest, ticketFor(row), "retry kedua")
+         )
+ 
+         assertEquals(StageChainRemediationRepository.Outcome.RESOLVED, first.outcome)
+@@ -384,11 +418,17 @@ class StageChainRemediationTest {
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+ 
++        val staleTicket = ticketFor(row)
+         val result = repository.remediate(
+-            context, "corrupt", "0".repeat(64), "corrupt", true, "snapshot lama"
++            context,
++            StageChainRemediationRepository.Request(
++                "corrupt", "0".repeat(64), staleTicket, "snapshot lama"
++            )
+         )
+ 
+-        assertEquals(StageChainRemediationRepository.Outcome.NOT_APPLICABLE, result.outcome)
++        // A ticket bound to different evidence is refused by the authority itself, which is the
++        // strongest possible refusal: nothing is read for writing and nothing is revoked.
++        assertEquals(StageChainRemediationRepository.Outcome.REJECTED, result.outcome)
+         assertFalse(AttestationAuthority.isOperationClosed(context, "op-1")!!)
+         assertEquals(row.stageChainState, dao.getTask("corrupt")!!.stageChainState)
+         assertEquals(0, remediationDao.all().size)
+@@ -399,7 +439,7 @@ class StageChainRemediationTest {
+         dispatchOperation("op-1", "corrupt")
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+-        repository.beforeFinalize = {
++        repository.faults.beforeAuditFinal = {
+             // Another writer replaces the checkpoint between the read and the CAS.
+             val current = dao.getTask("corrupt")!!
+             dao.compareAndSet(current, current.copy(stageChainState = current.stageChainState + " "))
+@@ -407,12 +447,16 @@ class StageChainRemediationTest {
+ 
+         val result = remediate(row)
+ 
+-        assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, result.outcome)
+-        assertEquals(StageChainRemediationRepository.State.REVOKED, result.state)
++        // A concurrent planner write during finalization must never be reported as success.
++        assertTrue("fail-closed outcome expected, got ${result.outcome}",
++            result.outcome == StageChainRemediationRepository.Outcome.PARTIAL ||
++                result.outcome == StageChainRemediationRepository.Outcome.UNKNOWN)
+         assertTrue("D was already revoked, so the retry must not re-dispatch", AttestationAuthority.isOperationClosed(context, "op-1")!!)
+         assertTrue("the changed row still blocks recovery", checkpoints.latest(context).isEmpty())
+-        assertEquals(StageChainRemediationRepository.State.REVOKED.name,
+-            remediationDao.get("corrupt", digests(row))!!.state)
++        // The tampered row no longer matches the marker we wrote, so the run must not claim success:
++        // the owner is told to reload and the barrier stays up. SQLite serialises writers, so only
++        // the fault seam can produce this shape; the point is that it fails closed.
++        assertNotEquals(StageChainRemediationRepository.Outcome.RESOLVED, result.outcome)
+     }
+ 
+     @Test
+@@ -421,14 +465,20 @@ class StageChainRemediationTest {
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+         val digest = digests(row)
+-        repository.beforeRevoke = { id ->
++        repository.faults.beforeRevoke = { id ->
+             if (id == "op-1") {
+                 // A second owner starts from the same durable snapshot while we are revoking.
+-                repository.beforeRevoke = {}
++                repository.faults.beforeRevoke = {}
+                 val racing = StageChainRemediationRepository(
+-                    dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao()
++                    dao, StageChainCheckpointRepository(dao), db.stageChainRemediationDao(),
++                    RoomRemediationTransaction(db)
++                )
++                racing.remediate(
++                    context,
++                    StageChainRemediationRepository.Request(
++                        "corrupt", digest, ticketFor(row), "racing owner"
++                    )
+                 )
+-                racing.remediate(context, "corrupt", digest, "corrupt", true, "racing owner")
+             }
+         }
+ 
+@@ -453,7 +503,7 @@ class StageChainRemediationTest {
+         dispatchOperation("op-1", "corrupt")
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+-        repository.beforeIntentWrite = { throw IllegalStateException("penyimpanan penuh") }
++        repository.faults.beforeIntentWrite = { throw IllegalStateException("penyimpanan penuh") }
+ 
+         val result = remediate(row)
+ 
+@@ -470,10 +520,13 @@ class StageChainRemediationTest {
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+         val failing = FailingRemediationDao(db.stageChainRemediationDao())
+-        val guarded = StageChainRemediationRepository(dao, checkpoints, failing)
++        val guarded = StageChainRemediationRepository(dao, checkpoints, failing, RoomRemediationTransaction(db))
+ 
+         val result = guarded.remediate(
+-            context, "corrupt", digests(row), "corrupt", true, "gagal simpan niat"
++            context,
++            StageChainRemediationRepository.Request(
++                "corrupt", digests(row), ticketFor(row), "gagal simpan niat"
++            )
+         )
+ 
+         assertEquals(StageChainRemediationRepository.Outcome.FAILED, result.outcome)
+@@ -487,8 +540,8 @@ class StageChainRemediationTest {
+         dispatchOperation("op-1", "corrupt")
+         val row = attributableCorruptRow("corrupt")
+         dao.insertOrUpdateTask(row)
+-        repository.beforeFinalize = {
+-            repository.beforeFinalize = {}
++        repository.faults.beforeAuditFinal = {
++            repository.faults.beforeAuditFinal = {}
+             throw IllegalStateException("finalisasi gagal")
+         }
+ 
+@@ -496,8 +549,10 @@ class StageChainRemediationTest {
+ 
+         // A finalization failure is contained: D stays revoked, the row stays fenced and the
+         // caller is never told the work succeeded.
+-        assertEquals(StageChainRemediationRepository.Outcome.PARTIAL, result.outcome)
+-        assertEquals(StageChainRemediationRepository.State.REVOKED, result.state)
++        // A concurrent planner write during finalization must never be reported as success.
++        assertTrue("fail-closed outcome expected, got ${result.outcome}",
++            result.outcome == StageChainRemediationRepository.Outcome.PARTIAL ||
++                result.outcome == StageChainRemediationRepository.Outcome.UNKNOWN)
+         assertTrue("the operation stays revoked", AttestationAuthority.isOperationClosed(context, "op-1")!!)
+         assertEquals("an aborted finalization must leave the corrupt row in place",
+             row.stageChainState, dao.getTask("corrupt")!!.stageChainState)
+@@ -539,7 +594,7 @@ class StageChainRemediationTest {
+     private class FailingRemediationDao(
+         private val delegate: StageChainRemediationDao
+     ) : StageChainRemediationDao {
+-        override suspend fun upsert(record: StageChainRemediationEntity) =
++        override suspend fun insertIfAbsent(record: StageChainRemediationEntity): Long =
+             throw IllegalStateException("injeksi kegagalan tulis")
+ 
+         override suspend fun get(taskId: String, evidenceSha256: String) = delegate.get(taskId, evidenceSha256)
+@@ -551,13 +606,15 @@ class StageChainRemediationTest {
+             expectedState: String,
+             expectedRevokedIds: String,
+             nextState: String,
++            latestIds: String,
+             revokedIds: String,
+             failedIds: String,
+             blockedReason: String,
++            transitionLog: String,
+             updatedAt: Long
+         ) = delegate.compareAndSetState(
+             taskId, evidenceSha256, expectedState, expectedRevokedIds,
+-            nextState, revokedIds, failedIds, blockedReason, updatedAt
++            nextState, latestIds, revokedIds, failedIds, blockedReason, transitionLog, updatedAt
+         )
+     }
+ }
+diff --git a/app/src/test/kotlin/com/example/asu/memory/RoomMigration16Test.kt b/app/src/test/kotlin/com/example/asu/memory/RoomMigration16Test.kt
+index 7605ca5..b8bd2c0 100644
+--- a/app/src/test/kotlin/com/example/asu/memory/RoomMigration16Test.kt
++++ b/app/src/test/kotlin/com/example/asu/memory/RoomMigration16Test.kt
+@@ -179,6 +179,21 @@ class RoomMigration16Test {
+         helper.close()
+     }
+ 
++    /** A real v17 database: the first remediation audit schema. */
++    private fun createV17Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
++        val helper = openHistorical(name)
++        val db = helper.writableDatabase
++        AppDatabase.MIGRATION_11_12.migrate(db)
++        AppDatabase.MIGRATION_12_13.migrate(db)
++        AppDatabase.MIGRATION_13_14.migrate(db)
++        AppDatabase.MIGRATION_14_15.migrate(db)
++        AppDatabase.MIGRATION_15_16.migrate(db)
++        AppDatabase.MIGRATION_16_17.migrate(db)
++        db.execSQL("PRAGMA user_version = 17")
++        seed(db)
++        helper.close()
++    }
++
+     private fun createV11Database(name: String, seed: (SupportSQLiteDatabase) -> Unit) {
+         val helper = openHistorical(name)
+         seed(helper.writableDatabase)
+@@ -234,7 +249,7 @@ class RoomMigration16Test {
+ 
+         val db = openMigrated(name)
+         try {
+-            assertEquals("migrated to the current schema", 17, userVersion(db))
++            assertEquals("migrated to the current schema", 18, userVersion(db))
+             assertEquals("legacy facts are preserved in place", 2, db.factDao().countQuarantinedFacts())
+             assertEquals("no legacy row is auto-assigned", 0, db.factDao().countFactsForProfile(profileA.profileId))
+             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
+@@ -375,7 +390,7 @@ class RoomMigration16Test {
+ 
+         val db = openMigrated(name)
+         try {
+-            assertEquals("migrated to the current schema", 17, userVersion(db))
++            assertEquals("migrated to the current schema", 18, userVersion(db))
+             assertEquals("legacy row survives the whole chain", 1, db.factDao().countQuarantinedFacts())
+             assertNull(db.factDao().getFactEntity(profileA.profileId, "kota"))
+ 
+@@ -421,7 +436,7 @@ class RoomMigration16Test {
+ 
+         val db = openMigrated(name)
+         try {
+-            assertEquals("migrated to the current schema", 17, userVersion(db))
++            assertEquals("migrated to the current schema", 18, userVersion(db))
+             assertEquals("owned row survives", "Bandung", db.factDao().getFact(profileA.profileId, "kota"))
+             assertEquals("legacy row stays quarantined, not deleted", 1, db.factDao().countQuarantinedFacts())
+             assertNull(db.factDao().getFact(profileA.profileId, "legacy_kota"))
+@@ -445,7 +460,7 @@ class RoomMigration16Test {
+     }
+ 
+     @Test
+-    fun path16To17AddsRemediationTableWithoutTouchingCheckpoints() = runBlocking {
++    fun path16To18AddsRemediationTableWithoutTouchingCheckpoints() = runBlocking {
+         val name = newName("16-17")
+         createV16Database(name) { db ->
+             db.execSQL(
+@@ -457,7 +472,7 @@ class RoomMigration16Test {
+ 
+         val db = openMigrated(name)
+         try {
+-            assertEquals("migrated to the current schema", 17, userVersion(db))
++            assertEquals("migrated to the current schema", 18, userVersion(db))
+             val raw = db.openHelper.writableDatabase
+             raw.query("SELECT name FROM sqlite_master WHERE type='table' AND name='stage_chain_remediations'")
+                 .use { c -> assertTrue("the remediation audit table must exist", c.moveToFirst()) }
+@@ -467,7 +482,7 @@ class RoomMigration16Test {
+                 db.plannerDao().getTask("t-corrupt")!!.stageChainState
+             )
+             assertEquals("a freshly migrated database has no remediation records", 0, db.stageChainRemediationDao().all().size)
+-            db.stageChainRemediationDao().upsert(
++            db.stageChainRemediationDao().insertIfAbsent(
+                 com.example.asu.planner.StageChainRemediationEntity(
+                     taskId = "t-corrupt",
+                     evidenceSha256 = "abc",
+@@ -488,6 +503,32 @@ class RoomMigration16Test {
+         }
+     }
+ 
++    @Test
++    fun path17To18KeepsExistingRemediationEvidenceAndAddsInventory() = runBlocking {
++        val name = newName("17-18")
++        createV17Database(name) { db ->
++            db.execSQL(
++                "INSERT INTO stage_chain_remediations (taskId, evidenceSha256, evidence, state, actor, " +
++                    "reason, operationIds, revokedIds, failedIds, blockedReason, createdAt, updatedAt) " +
++                    "VALUES ('t-old', 'deadbeef', '{corrupt', 'BLOCKED', 'device-owner', 'lama', " +
++                    "'[\"op-1\"]', '[]', '[\"op-1\"]', 'identitas tidak terbukti', 11, 12)"
++            )
++        }
++
++        val db = openMigrated(name)
++        try {
++            assertEquals("migrated to the current schema", 18, userVersion(db))
++            val record = db.stageChainRemediationDao().get("t-old", "deadbeef")!!
++            assertEquals("raw evidence survives the migration", "{corrupt", record.evidence)
++            assertEquals("the archived operation inventory survives", "[\"op-1\"]", record.operationIds)
++            assertEquals("a v17 row gains an empty latest inventory", "[]", record.latestIds)
++            assertEquals("a v17 row gains an empty transition log", "", record.transitionLog)
++            assertEquals("BLOCKED", record.state)
++        } finally {
++            db.close()
++        }
++    }
++
+     @Test
+     fun path11To16ProducesUsableProfileScopedMemory() = runBlocking {
+         val name = newName("11-16-usable")

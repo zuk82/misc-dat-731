@@ -22,7 +22,16 @@ data class WebPageContent(val title: String, val url: String, val text: String)
  */
 object WebPageReader {
     private const val MAX_BYTES = 512 * 1024
-    private const val MAX_REDIRECTS = 3
+    private const val MAX_REDIRECTS = 1
+
+    // Compare the destination before validation can perform a DNS lookup.
+    internal fun sameDestination(original: String, target: String) = runCatching {
+        val first = URI(original)
+        val next = URI(target)
+        first.scheme.equals("https",true) && next.scheme.equals("https",true) &&
+            first.host != null && first.host.equals(next.host,true) && first.port == next.port &&
+            first.rawUserInfo == null && next.rawUserInfo == null
+    }.getOrDefault(false)
     private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
     private val privateSuffixes = listOf(".localhost", ".local", ".internal")
     private val titleRegex = Regex("""(?is)<title\b[^>]*>(.*?)</title\s*>""")
@@ -34,6 +43,7 @@ object WebPageReader {
                 override fun lookup(hostname: String): List<InetAddress> =
                     resolvePublicAddresses(hostname)
             })
+            .retryOnConnectionFailure(false)
             .followRedirects(false)
             .followSslRedirects(false)
             .connectTimeout(8, TimeUnit.SECONDS)
@@ -42,7 +52,12 @@ object WebPageReader {
             .build()
     }
 
-    fun read(url: String, maxChars: Int = 12_000): WebPageContent {
+    fun read(url: String, maxChars: Int = 12_000, admit: () -> Boolean = { true }): WebPageContent {
+        fun requireLive() {
+            check(!Thread.currentThread().isInterrupted && admit()) { "Sesi pembacaan berakhir." }
+        }
+        // URL validation resolves DNS, including redirect hosts. Check before revealing either.
+        requireLive()
         var current = validatePublicHttpsUrl(url)
             ?: throw IllegalArgumentException("URL ditolak: hanya HTTPS menuju host publik yang diizinkan.")
         for (redirect in 0..MAX_REDIRECTS) {
@@ -53,6 +68,7 @@ object WebPageReader {
                 .header("Accept", "text/html,application/xhtml+xml,text/plain;q=0.9")
                 .header("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
                 .build()
+            requireLive()
             httpClient.newCall(request).execute().use { response ->
                 if (response.code in REDIRECT_CODES) {
                     if (redirect >= MAX_REDIRECTS) throw IllegalStateException("Halaman mengalihkan terlalu banyak kali.")
@@ -60,6 +76,8 @@ object WebPageReader {
                         ?: throw IllegalStateException("Redirect tidak memiliki alamat tujuan.")
                     val target = try { URI(current).resolve(location).toString() }
                         catch (_: Exception) { throw IllegalArgumentException("Alamat redirect tidak valid.") }
+                    requireLive()
+                    check(sameDestination(current, target)) { "Tujuan baru memerlukan izin tersendiri." }
                     current = validatePublicHttpsUrl(target)
                         ?: throw IllegalArgumentException("Redirect ke URL non-HTTPS atau host nonpublik ditolak.")
                     return@use
@@ -72,7 +90,7 @@ object WebPageReader {
                     throw IllegalStateException("Hanya halaman HTML atau teks biasa yang bisa dibaca.")
                 }
                 if (body.contentLength() > MAX_BYTES) throw IllegalStateException("Halaman melebihi batas 512 KB.")
-                val bytes = body.byteStream().use { readBounded(it) }
+                val bytes = body.byteStream().use { readBounded(it, ::requireLive) }
                 val name = charsetRegex.find(type)?.groupValues?.get(1)?.trim()
                 val charset = try { if (name.isNullOrBlank()) Charsets.UTF_8 else Charset.forName(name) }
                     catch (_: Exception) { Charsets.UTF_8 }
@@ -83,11 +101,12 @@ object WebPageReader {
         throw IllegalStateException("Tidak dapat membuka halaman.")
     }
 
-    private fun readBounded(input: java.io.InputStream): ByteArray {
+    private fun readBounded(input: java.io.InputStream, requireLive: () -> Unit): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8 * 1024)
         var total = 0
         while (true) {
+            requireLive()
             val count = input.read(buffer)
             if (count < 0) break
             total += count

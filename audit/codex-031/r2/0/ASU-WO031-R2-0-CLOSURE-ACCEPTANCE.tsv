@@ -1,0 +1,44 @@
+ID	status	evidence_and_scope
+B01	PASS	Git dan identitas V4/CP30/CP41
+B02	PASS	tree dan diff non-audit
+B03	PASS	7 item lock dan manifest snapshot
+B04	PASS	3172 ID, 324 suite, digest CI #89. Tanpa XML individual
+B05	PASS	legacy 28+18+16 dan 24 gerbang rancangan
+B06	PASS	K01–32 termasuk risiko residual
+B07	PASS	5 saksi dan kontrol JVM, UI, Room, HTTP memori
+B08	PASS	UI active/lost, preclaim, A1 dan URL control
+B09	PASS	H1, H2 dan 84 observasi, tanpa klaim frekuensi
+B10	PASS	writer A vs B/C, unknown dan failed dipisahkan
+B11	PASS	oracle historis twice dan second 000, target baru terpisah
+B12	PASS	O3 sebelum dispatch, ambang inklusif
+B13	PASS	L, K dan enam status
+B14	PASS	Inventaris dan kontrak kontrol V4, tanpa klaim implementasi target
+B15	PASS	Uji negatif setelah rehash, pin terpisah dan validasi kausal
+B16	PASS	28 episode, 34 subtujuan beku
+B17	PASS	D14, warmup dan biaya. Tanpa estimasi perangkat
+B18	PASS	desain saja, belum ada rollback kompatibel terbukti
+B19	PASS	20 jawaban historis dan 15 jawaban Closure
+B20	PASS	CHECKPOINTS, NEXT_ACTION dan REPRODUCE. Bukti luar melalui CL17/18/20
+AC01	PASS	identitas dan pembekuan
+AC02	PASS	reproduksi sesuai batas bukti, HISTORICAL_UNRESOLVED
+AC03	PASS	cakupan statis, kontrol serta orakel, kelulusan produk terpisah
+CL01	PASS	GitHub #1, #89, CP30→41 dan BASELINE, closure/plan.md
+CL02	PASS	app/src/main 5dc38a3b4383e0d7db6fd7edb16ffca7dad4fbce dan pemeriksaan diff checkout
+CL03	PASS	268 ID, ekspresi, lokasi, aturan, tujuan dan risiko. resolve.py
+CL04	PASS	76 kasus tanpa kandidat, 8 kategori diperiksa resolve.py
+CL05	PASS	Dunia tertutup V4. transit.tsv, review.md, calls/receivers, kewajiban per keluarga. Tidak membuktikan keamanan produk
+CL06	PASS	20 tool, 19 komponen, 12 uji CP40–41. Lihat entry, branches dan controls
+CL07	PASS	435 ID CP41 direkonsiliasi, 651 baris termasuk perluasan, tanpa penjumlahan ganda
+CL08	PASS	closure/dl01.txt asli dan kedua ACK dihapus, exit 0 dua kali
+CL09	PASS	mutate.py kasus 1 setelah index dan rehash
+CL10	PASS	35 mutasi dan satu urutan paralel sah, dieksekusi ulang verify.py
+CL11	PASS	verify.py menerima saksi asli, termasuk outlier, sesuai ruang validasi checks.md
+CL12	PASS	16 uji Room termasuk 4 warmup. Dua kondisi lama terpisah
+CL13	PASS	raw ns, O3 >= 1500000000. t0 CP41 NA
+CL14	PASS	F01–05 dan kontrol Probe39/40/41, fixture terbatas
+CL15	PASS	penilaian ulang seluruh B dan AC
+CL16	PASS	121 digest CP41 termasuk invalid.jsonl, attempts.md, warmup.tsv dan oracle lama
+CL17	EXTERNAL	checkout bersih dan dua ekstraksi • lihat DELIVERY.tsv di luar snapshot
+CL18	EXTERNAL	SHA cabang dan PR Draft • lihat DELIVERY.tsv di luar snapshot
+CL19	PASS	usulan bersyarat dengan dependensi dan tes
+CL20	EXTERNAL	integritas paket, perbandingan isi dan sanitasi • lihat DELIVERY.tsv di luar snapshot

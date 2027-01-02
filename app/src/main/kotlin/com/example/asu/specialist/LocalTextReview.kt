@@ -3,6 +3,7 @@ package com.example.asu.specialist
 import android.content.Context
 import com.example.asu.executor.ActionExecutor
 import com.example.asu.core.LlmProvider
+import com.example.asu.core.SpecialistAnswer
 import kotlinx.coroutines.flow.flow
 import java.util.UUID
 
@@ -14,7 +15,7 @@ internal class LocalTextReview(
     profileId: () -> String?
 ) : SpecialistCommandPort {
     private val registry = AgentRegistry()
-    private val engine = ConsultationEngine(registry)
+    private val engine = ConsultationEngine(registry, Limits(steps = 2, timeoutMs = 1500, deadlineMs = 3000, networkCalls = 0))
     private val runtime = DBackedSpecialistRuntime(
         context = context,
         registry = registry,
@@ -25,6 +26,7 @@ internal class LocalTextReview(
     )
 
     init {
+        Agenda.install(registry)
         register("kata") { text -> text.split(Regex("\\s+")).count { it.isNotBlank() } }
         register("baris") { text -> text.lineSequence().count { it.isNotBlank() } }
     }
@@ -40,20 +42,28 @@ internal class LocalTextReview(
         registry.configure(skill, true, Health.READY)
     }
 
-    override suspend fun respond(message: String): String? {
+    override suspend fun respond(message: String): String? = assess(message)?.text
+
+    override suspend fun assess(message: String): SpecialistAnswer? {
+        if (message.startsWith("/agenda", true)) {
+            return Agenda.evaluate(message) { tasks ->
+                val operation = OperationScope("agenda-${UUID.randomUUID()}")
+                runtime.consultBatch(operation, tasks).map { it.advice }
+            }
+        }
         if (!message.startsWith("/cek-teks", ignoreCase = true)) return null
         val payload = message.drop(9)
         if (payload.firstOrNull()?.isWhitespace() != true || payload.isBlank())
-            return "Gunakan /cek-teks diikuti teks yang ingin dihitung."
+            return SpecialistAnswer("Gunakan /cek-teks diikuti teks yang ingin dihitung.", false)
         val text = payload.trim()
-        if (text.length > 16384) return "Teks melebihi batas 16.384 karakter."
+        if (text.length > 16384) return SpecialistAnswer("Teks melebihi batas 16.384 karakter.", false)
         val operation = OperationScope("local-text-${UUID.randomUUID()}")
         val results = runtime.consultBatch(
             operation,
             listOf(Consultation("kata", "kata", text), Consultation("baris", "baris", text))
         )
-        if (results.any { it.advice.status != Status.ANSWERED }) return "Penghitungan lokal belum selesai."
-        return "${results[0].advice.text} kata dan ${results[1].advice.text} baris berisi teks."
+        if (results.any { it.advice.status != Status.ANSWERED }) return SpecialistAnswer("Penghitungan lokal belum selesai.", false)
+        return SpecialistAnswer("${results[0].advice.text} kata dan ${results[1].advice.text} baris berisi teks.", true)
     }
 
     override fun close() = runtime.close()

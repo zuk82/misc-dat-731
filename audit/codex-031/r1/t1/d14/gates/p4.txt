@@ -1,0 +1,3 @@
+STATUS bank 1 0 0
+P4a ok {'local': 231839, 'final': 231839, 'end': 261240, 'mainFiles': 0, 'mainValid': 0, 'mainPrefs': 0, 'fileOps': 30, 'readUs': 1304, 'mainSql': 0, 'reads': 0, 'writes': 0, 'modelBytes': 0, 'entry': 1, 'model': 0, 'adapter': 0, 'web': 0, 'tts': 1, 'effect': 0, 'strict': 0}
+P4b ok {'local': None, 'final': None, 'end': 99130, 'mainFiles': 0, 'mainValid': 0, 'mainPrefs': 0, 'fileOps': 25, 'readUs': 703, 'mainSql': 0, 'reads': 0, 'writes': 0, 'modelBytes': 0, 'entry': 1, 'model': 0, 'adapter': 0, 'web': 0, 'tts': 0, 'effect': 0, 'strict': 2}

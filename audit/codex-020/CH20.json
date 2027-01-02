@@ -1,0 +1,30 @@
+{
+  "baseline": {
+    "total": 48,
+    "development": 24,
+    "held_out": 24,
+    "slots_32": 23,
+    "negative_6": 6,
+    "privacy_12": 9,
+    "false_rejection_2": 0,
+    "false_success_4": 0,
+    "file_decision_4": 4,
+    "p50_ns": 396907,
+    "p95_ns": 4954263,
+    "heap_delta_bytes": 7652392
+  },
+  "candidate": {
+    "total": 60,
+    "development": 30,
+    "held_out": 30,
+    "slots_32": 32,
+    "negative_6": 6,
+    "privacy_12": 12,
+    "false_rejection_2": 0,
+    "false_success_4": 0,
+    "file_decision_4": 4,
+    "p50_ns": 341447,
+    "p95_ns": 15344356,
+    "heap_delta_bytes": 7878360
+  }
+}

@@ -1,0 +1,143 @@
+source	id	criterion	status	related_suite	scope
+Integrasi v1.1	UI-TD-01	Semua task aktif memiliki identitas dan status yang dapat dilihat.	PARTIAL	G003LifecycleTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-02	Task Card menampilkan tujuan, status, dan perkembangan.	PARTIAL	G003ModeTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-03	Cabang independen dan dependen dapat dibedakan.	VERIFIED_LOCALLY	G003ModeTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-04	"Status ""Completed"" hanya muncul setelah Verify berhasil."	PARTIAL	PlannerCompletionPolicyTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-05	Pengguna dapat Pause dan Resume.	PARTIAL	G003LifecycleTest,ExecutionControlTest	ActivityFragment dan ChatFragment. Kontrol bertahan saat rekreasi. Fokus TalkBack dan notifikasi fisik belum diperiksa.
+Integrasi v1.1	UI-TD-06	Reprioritize mengubah urutan penjadwalan tanpa merusak dependency.	PARTIAL	PlannerQueuePolicyTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-07	Cancel mencegah tindakan baru untuk task yang dibatalkan.	PARTIAL	G003GuardTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-08	Inspect tidak sama dengan Resume.	PARTIAL	TaskUiActionsPolicyTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-09	Hambatan dan keputusan yang diperlukan terlihat.	PARTIAL	G003DialogTest	Uji sentuh, rotasi dan pembaca layar pada perangkat masih diperlukan
+Integrasi v1.1	UI-TD-10	Dashboard tetap nyaman pada layar ponsel.	PARTIAL	check-startup.sh	MainActivity API 29/33 #22. Dashboard kosong terbaca dalam potret. Lanskap hanya memperlihatkan bagian atas. Tugas panjang belum diuji.
+Integrasi v1.1	ACC-01	Mode default adalah Mandiri.	BLOCKED	PolicyHistoryTest.freshInstallRequiresExplicitActivation	ModeStore.get mengembalikan OFF pada instalasi baru. Dashboard emulator #22 juga OFF. Aktivasi Mandiri secara otomatis memerlukan keputusan pemilik.
+Integrasi v1.1	ACC-02	Penggantian mode berlaku pada semua adapter.	PARTIAL	ExecutionControlTest	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-03	Mode tidak mengubah kualitas pemahaman atau reasoning.	PARTIAL	ModeReasoningTest.localReasoningDoesNotDependOnExecutionMode	AsuChatOrchestrator. Robolectric API 33 menghasilkan jawaban identik untuk agenda, revisi, baterai dan pengalaman kosong pada OFF, MONITOR dan ON. Tanpa penilaian model daring.
+Integrasi v1.1	ACC-04	Task-only grant berlaku pada seluruh rantai task yang sah.	PARTIAL	TaskGrantStoreTest	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-05	Task-only grant tidak bocor ke task lain.	PARTIAL	TaskGrantStoreTest	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-06	User-blocked dapat diubah oleh pengguna.	PARTIAL	ActionExecutorSecurityTest	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-07	Hard-block berbeda dari User-blocked.	PARTIAL	ActionExecutorSecurityTest	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-08	Izin OS terpisah dari izin paket.	PARTIAL	NotificationAccessStatusTest	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-09	Emergency Stop mencegah dispatch baru.	PARTIAL	ExecutionControlTest,ExternalBoardTest	ExecutionControl dan MultiStepPlanner. Stop menghasilkan nol klik eksternal #22. Tidak menjamin efek yang sudah terkirim atau semua penulisan gagal sebelum proses mati.
+Integrasi v1.1	ACC-10	Hasil tindakan non-idempoten yang sudah dikirim tidak dianggap otomatis batal.	PARTIAL	ExternalBoardTest	MultiStepPlanner.recoverInterruptedTasks. API 33 #22 crash menghasilkan RESULT_UNKNOWN. Belum semua adapter.
+Integrasi v1.1	ACC-11	Batas biaya dan penggunaan terlihat serta ditegakkan.	PARTIAL	CostMeterTest	Cakupan adapter dan kebijakan global belum dibuktikan
+Integrasi v1.1	ACC-12	Riwayat izin dan perubahan mode dapat diaudit.	PARTIAL	PolicyHistoryTest	PolicyHistory dan SettingsPageActivity. Robolectric API 33 menguji batas 20+20, penghapusan dan status izin. Tanpa identitas aplikasi atau audit izin OS.
+Integrasi v1.1	EV-01	Setiap action route mendeklarasikan evidence policy.	PARTIAL	OutcomeEvidencePolicyTest	Validasi lintas aplikasi fisik belum tersedia
+Integrasi v1.1	EV-02	Evidence terikat ke task, step, action, dan target.	PARTIAL	AttestationAuthorityTest	Validasi lintas aplikasi fisik belum tersedia
+Integrasi v1.1	EV-03	Baseline dan hasil observasi dapat dibandingkan.	PARTIAL	BoardPipelineTest	BoardPipeline membandingkan keadaan artikel sebelum dan sesudah klik
+Integrasi v1.1	EV-04	Evidence Viewer menampilkan sumber dan waktu.	PARTIAL	PlannerEvidencePresenterTest	Validasi lintas aplikasi fisik belum tersedia
+Integrasi v1.1	EV-05	Tingkat hasil tidak dibesar-besarkan.	PARTIAL	GoalOutcomeGateTest	Validasi lintas aplikasi fisik belum tersedia
+Integrasi v1.1	EV-06	Screenshot klik tidak otomatis dianggap bukti hasil akhir.	VERIFIED_LOCALLY	BoardPipelineTest	Klik tanpa efek dan artikel salah tetap RESULT_UNKNOWN
+Integrasi v1.1	EV-07	Evidence privat mengikuti redaksi dan access policy.	PARTIAL	PolicyRedactorTest	Validasi lintas aplikasi fisik belum tersedia
+Integrasi v1.1	EV-08	Hasil verifikasi tetap dapat ditelusuri setelah task selesai.	PARTIAL	EvidenceContinuationTest	Validasi lintas aplikasi fisik belum tersedia
+Integrasi v1.1	UAC-01	Planner menghasilkan capability request tanpa wajib menyebut nama aplikasi.	PARTIAL	LocalIntentClassifierTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-02	Broker dapat mendaftarkan dan menemukan provider dinamis.	PARTIAL	AgentSafetyRegressionTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-03	API route dipilih ketika mampu memenuhi capability dan evidence policy.	PARTIAL	DeviceAwarenessTest,LocalAdviceTest	AsuChatOrchestrator dan AndroidAwareness. API baterai lokal tersedia untuk pertanyaan terbatas. Belum broker umum.
+Integrasi v1.1	UAC-04	Intent route mengidentifikasi target dan memeriksa postcondition.	PARTIAL	ExternalBoardTest.launchRoutes	IntentGestureActionExecutor dan ActionExecutor. API 33 #22 membuka BoardActivity sekali. Belum membuktikan hasil bisnis.
+Integrasi v1.1	UAC-05	Accessibility menggunakan structured UI observation.	VERIFIED_EMULATOR	ExternalBoardTest	ASuAccessibilityService dan ActionExecutor.observeScreen. API 33 #22 membaca paket dan label papan eksternal. Terbatas pada fixture.
+Integrasi v1.1	UAC-06	Vision hanya digunakan ketika jalur lebih terstruktur tidak cukup.	NOT_EXECUTED	-	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-07	Jalur eksekusi dapat berpindah setelah diagnosis.	PARTIAL	DynamicReplannerTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-08	Perpindahan jalur tidak mengubah tujuan atau target.	PARTIAL	DynamicReplannerTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-09	Hasil timeout pada operasi non-idempoten tidak memicu pengulangan buta.	PARTIAL	ExternalBoardTest,PlannerRecoveryPolicyTest	MultiStepPlanner. Crash menghasilkan satu efek dan pemulihan UNKNOWN #22. Timeout semua adapter belum lengkap.
+Integrasi v1.1	UAC-10	Provider eksplisit tidak diganti diam-diam.	PARTIAL	MusicVerificationTargetResolverTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-11	Provider yang tidak memiliki evidence memadai tidak dapat menyatakan sukses.	PARTIAL	BoardPipelineTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-12	Penambahan aplikasi tidak mengharuskan perubahan core planner.	PARTIAL	AndroidCatalogTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-13	Permission dan trust diverifikasi sebelum dispatch.	PARTIAL	R3AuthorizationIdentityTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-14	Sistem dapat bekerja dengan jalur alternatif ketika Accessibility belum aktif, selama tersedia.	PARTIAL	LocalLaunchIntegrationTest	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	UAC-15	Data screenshot mengikuti batas privasi dan resource.	NOT_EXECUTED	-	Belum ada validasi semua provider dan jalur alternatif
+Integrasi v1.1	SA-01	Perubahan penting diterima tanpa Planner meminta observeScreen.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-02	Perpindahan foreground, dialog, notifikasi, dan gangguan sistem dapat dinormalisasi.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-03	Event relevan dikorelasikan dengan task.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-04	Event duplikat tidak menghasilkan aksi/recovery berulang.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-05	Snapshot kedaluwarsa menjadi STALE.	PARTIAL	ScreenObservationStoreTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-06	Izin atau sumber observasi yang hilang menghasilkan UNAVAILABLE.	PARTIAL	ContextReaderRevocationTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-07	Event tidak melakukan dispatch tindakan eksternal secara langsung.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-08	Notifikasi privat tidak tersebar ke general event log.	PARTIAL	NotificationObservationStoreTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-09	Event queue tetap terbatas saat terjadi lonjakan.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-10	Perubahan Accessibility dapat diterima secara event-driven.	PARTIAL	ScreenObservationEventPolicyTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-11	Service interruption menghasilkan state yang jujur.	PARTIAL	ScreenObservationSessionTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	SA-12	Situation State tersedia bagi Verify dan Recover.	PARTIAL	DeviceAwarenessTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Integrasi v1.1	MEM-01	User Memory dan Experience Memory terpisah.	PARTIAL	DAttestationMemoryIntegrationTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-02	Task State terpisah dari keduanya.	PARTIAL	StageChainRemediationTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-03	Preferensi, koreksi, dan instruksi satu kali dibedakan.	PARTIAL	ActiveMemoryTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-04	Inferensi tidak otomatis menjadi preferensi permanen.	PARTIAL	ActiveMemoryTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-05	Experience PROVEN hanya berasal dari Verify sukses.	PARTIAL	BoardPipelineTest,ExternalBoardTest	ActiveMemoryManager.listDVerifiedExperiences dan LocalAdvice. Saran bergantung pada D aktif. Tanpa efek, salah, dicabut, dihapus atau memori nonaktif tidak dipakai pada fixture.
+Integrasi v1.1	MEM-06	Provider dan versi terikat pada Experience.	PARTIAL	DAttestationMemoryIntegrationTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-07	Failed experience tidak menjadi larangan universal.	PARTIAL	AdaptiveMemoryReplayTombstoneTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-08	Instruksi task saat ini mengalahkan preferensi lama.	PARTIAL	DeviceAwarenessTest.currentInstructionOverridesPreferenceWithoutReplacingIt	AndroidAwareness.batteryReply. Robolectric API 33 menerima instruksi rinci lalu kembali ringkas dari Room. Hanya gaya laporan baterai.
+Integrasi v1.1	MEM-09	Retrieval sesuai capability dan konteks.	PARTIAL	BoardPipelineTest,LocalAdviceTest	LocalAdvice.Experience memakai hasil terbaru dari D dan ToolRegistry. Rute buka aplikasi memfilter openApp. Belum pemeringkatan semantik umum.
+Integrasi v1.1	MEM-10	Memori dapat diperiksa dan dikelola pengguna.	PARTIAL	MemorySettingsActionsTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-11	Rahasia tidak disimpan sebagai pengalaman.	PARTIAL	PolicyRedactorTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Integrasi v1.1	MEM-12	Shared Knowledge menerapkan minimum-necessary access.	PARTIAL	ProfileIsolatedMemoryTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	DYN-01	Permintaan yang secara eksplisit menyebut provider tidak dialihkan diam-diam.	PARTIAL	IntentBindingTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-02	Permintaan berbasis fungsi tanpa nama aplikasi dapat diresolusikan.	PARTIAL	AdaptiveResolutionTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-03	Preferensi pengguna memengaruhi pilihan ketika tidak ada batasan eksplisit.	PARTIAL	ResolutionTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-04	Provider baru yang memenuhi capability dapat ditemukan tanpa perubahan pada core Planner.	PARTIAL	FreshInventoryTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-05	Provider yang kehilangan izin atau tidak tersedia tidak dianggap siap dieksekusi.	PARTIAL	RevocableAccessTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-06	Provider dipilih dengan mempertimbangkan metode verifikasi.	PARTIAL	AndroidObservationTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-07	Resolusi menghasilkan alasan keputusan dan fallback yang dapat diperiksa.	PARTIAL	ResolutionTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-08	Tidak ada hardcode merek aplikasi sebagai aturan universal di router/planner.	PARTIAL	LocalAppCommandParserTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-09	Nama aplikasi yang belum dikenal tidak diubah menjadi nama aplikasi lain berdasarkan tebakan.	PARTIAL	AppResolverTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	DYN-10	Keputusan lama tidak dipakai setelah keadaan relevan berubah.	PARTIAL	SessionIntegrityTest	Katalog dan izin vendor nyata belum diuji
+Fokus v1	SA-01	"Event relevan dapat diterima tanpa menunggu Planner meminta ""observeScreen""."	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-02	Event dari sumber berbeda menggunakan envelope yang konsisten.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-03	Event duplikat dapat dideteksi dan tidak menghasilkan perubahan task berulang.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-04	Event yang tidak relevan tidak mengubah task yang sedang berjalan.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-05	Snapshot memiliki batas kesegaran dan tidak menjadi bukti setelah kedaluwarsa.	PARTIAL	ScreenObservationStoreTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-06	Kehilangan izin atau sumber observasi terlihat oleh Agent Runtime.	PARTIAL	ContextReaderRevocationTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-07	Event tidak langsung menjalankan tindakan eksternal.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-08	Data sensitif disaring sebelum disimpan atau diteruskan ke subscriber yang tidak berhak.	PARTIAL	NotificationObservationStoreTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-09	Sistem tetap bounded di bawah lonjakan event.	PARTIAL	AwarenessEventLedgerTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-10	Sumber Accessibility dapat memasok perubahan relevan secara event-driven, bukan hanya saat snapshot diminta.	PARTIAL	ScreenObservationEventPolicyTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	SA-11	Ketika proses monitoring terhenti, Agent Runtime tidak menganggap observasi tetap aktif.	PARTIAL	ScreenObservationSessionTest	Uji sumber event Android aktif dan gangguan layanan masih diperlukan
+Fokus v1	MEM-01	User Memory dan Experience Memory disimpan dan diambil melalui model serta kebijakan berbeda.	PARTIAL	DAttestationMemoryIntegrationTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-02	Task State tetap terpisah dari dua jenis memori.	PARTIAL	StageChainRemediationTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-03	Preferensi eksplisit pengguna dapat direkam dengan provenance yang jelas.	PARTIAL	ActiveMemoryTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-04	Inferensi tidak otomatis berubah menjadi preferensi permanen.	PARTIAL	ActiveMemoryTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-05	Pengalaman sukses hanya ditulis setelah verifikasi berhasil.	PARTIAL	BoardPipelineTest,ExternalBoardTest	ActiveMemoryManager.listDVerifiedExperiences dan LocalAdvice. Saran bergantung pada D aktif. Tanpa efek, salah, dicabut, dihapus atau memori nonaktif tidak dipakai pada fixture.
+Fokus v1	MEM-06	Pengalaman memiliki konteks provider dan versi.	PARTIAL	DAttestationMemoryIntegrationTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-07	Memori yang kedaluwarsa atau dibantah bukti dapat dinonaktifkan.	PARTIAL	AdaptiveMemoryReplayTombstoneTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-08	Instruksi eksplisit pada task saat ini mengalahkan preferensi lama.	PARTIAL	DeviceAwarenessTest.currentInstructionOverridesPreferenceWithoutReplacingIt	AndroidAwareness.batteryReply. Robolectric API 33 menerima instruksi rinci lalu kembali ringkas dari Room. Hanya gaya laporan baterai.
+Fokus v1	MEM-09	Memory retrieval hanya mengambil record yang relevan.	PARTIAL	BoardPipelineTest,LocalAdviceTest	LocalAdvice.Experience memakai hasil terbaru dari D dan ToolRegistry. Rute buka aplikasi memfilter openApp. Belum pemeringkatan semantik umum.
+Fokus v1	MEM-10	Data sensitif tidak menjadi Experience Memory secara otomatis.	PARTIAL	PolicyRedactorTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-11	Pengguna dapat menginspeksi, mengoreksi, dan menghapus User Memory.	PARTIAL	MemorySettingsActionsTest	Belum menguji seluruh siklus memori pada perangkat fisik
+Fokus v1	MEM-12	Experience Memory yang bertentangan dengan hasil terbaru tidak terus direkomendasikan.	PARTIAL	DAttestationMemoryIntegrationTest	Belum menguji seluruh siklus memori pada perangkat fisik
+K	K07	Percobaan, callback, pengiriman dan hasil akhir dapat dibedakan.	VERIFIED_LOCALLY	BoardPipelineTest	BoardPipeline menguji dispatch berhasil dengan hasil salah
+K	K06	Persetujuan digunakan sekali. Pesan membedakan dikirim dan terverifikasi.	PARTIAL	K06K12ApprovalVerificationTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K12	Status notifikasi konsisten dengan chat. Receiver ulang tidak mengirim dua kali.	PARTIAL	K06K12ReceiverFinalizationTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K08	Panggilan lama dan baru memakai pemeriksaan target yang sama.	PARTIAL	ActionExecutorSecurityTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K09	Satu permintaan sah menghasilkan paling banyak satu pengiriman. Penolakan tidak memicu fallback.	PARTIAL	ApprovalOwnershipTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K01	Nama ambigu meminta klarifikasi, tanpa peluncuran. Pilihan paket tetap diperiksa R3.	PARTIAL	K01ResolutionCallerTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K10	Browser wajib yang tidak tersedia tidak diganti diam-diam.	PARTIAL	UriHandlerSelectionTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K02	Tujuan tidak hilang setelah pemulihan. Data sensitif disamarkan pada catatan.	PARTIAL	StageChainStoreTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K03	Revisi dengan lebih sedikit langkah tanpa verifikasi tetap ditolak bila tujuan wajib hilang.	PARTIAL	PlanRefinementTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K17	Hanya checkpoint lokal yang sah dapat memulihkan hasil.	PARTIAL	StageChainRemediationTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K15	Target tidak terlihat tidak diklik.	PARTIAL	AccessibilityClickPolicyTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K11	Tanpa observasi perubahan layar, tujuan belum terverifikasi.	VERIFIED_EMULATOR	ExternalBoardTest	MultiStepPlanner dan ASuAccessibilityService. API 33 #22 none menghasilkan 1 unchanged, tanpa keberhasilan atau memori tepercaya.
+K	K13	Layar tidak berubah atau paket berbeda tidak dianggap berhasil.	PARTIAL	ScreenGuardTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K04	Pemutar terlihat belum membuktikan lagu diputar.	PARTIAL	MusicPlaybackEvidenceTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K05	Membuka WhatsApp tidak membuktikan pesan terkirim.	PARTIAL	Send005Test	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K14	Pengiriman terakhir tidak menutup tujuan lanjutan yang belum terbukti.	PARTIAL	StageFollowUpConclusionGateTest	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+K	K16	Tidak mengulang tindakan otomatis setelah restart jika pengiriman sebelumnya belum pasti.	VERIFIED_EMULATOR	ExternalBoardTest,check-external-board.sh	MultiStepPlanner.recoverInterruptedTasks. API 33 #22 membunuh proses pada 1 pending, 1 done tetap sekali sesudah dua pemulihan, tanpa resume.
+K	K18	Pergantian profil tidak membawa riwayat lama. Perintah lokal tidak masuk riwayat umum.	PARTIAL	AgendaTest	AgendaTest menjalankan chat lokal tanpa menyimpan riwayat. Periksa juga DraftConversationTest
+K	K19	Pertanyaan lanjutan dalam profil yang sama tetap dipahami. Pencabutan izin menghentikan pemakaian konteks.	PARTIAL	DAttestationMemoryIntegrationTest	Pencabutan menghapus kepercayaan saat membaca kembali. Konteks draf bersifat sementara
+K	K20	Jangan membuka pekerjaan perbaikan pesan baru. Periksa lagi hanya jika jalur router berubah.	PARTIAL	Send005Test	Kontrak komponen diuji, kesetaraan semua jalur belum dibuktikan
+V	V01	Authorization dan identity	PARTIAL	ApprovalOwnershipTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V02	Discovery dan resolution	PARTIAL	AdaptiveResolutionTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V03	Goal verification dan evidence	PARTIAL	BoardPipelineTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V04	Scheduler dan recovery	PARTIAL	StageChainRemediationTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V05	Verified Experience Memory	PARTIAL	BoardPipelineTest,DAttestationMemoryIntegrationTest	ActiveMemoryManager dan LocalAdvice. Hasil D terverifikasi mengubah saran berikutnya, pencabutan menghilangkannya. Belum semua jalur.
+V	V06	History dan profile	PARTIAL	ChatHistoryScopeTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V07	Situation Awareness	PARTIAL	AwarenessEventLedgerTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V08	Multi-Agent Runtime	PARTIAL	AdaptiveDraftTest,DraftTransactionTest,AgendaTest	DraftConversation dan DraftReasoning. Undo satu versi, tunda ke besok, koreksi parsial dan kedaluwarsa. Tanpa mutasi kalender.
+V	V09	UI dan autonomy	PARTIAL	ExecutionControlTest,G003LifecycleTest,PolicyHistoryTest	Kontrol dan riwayat perangkat lokal. Bukti tampilan #22 hanya dashboard, bukan TalkBack.
+V	V10	Privacy dan resource	PARTIAL	BudgetTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V11	Action routes	PARTIAL	ActionExecutorTest	Verifikasi sebagian, lihat batas cakupan pada README
+V	V12	System acceptance	NOT_EXECUTED	-	Penerimaan pemilik belum diberikan
+route	AppFunctions	agent/provider discovery, skills/capability, host permission and dispatch	NOT_EXECUTED	-	Izin host dan adapter AppFunctions belum teruji
+route	Framework API	framework service adapter, capability/evidence and permission	PARTIAL	DeviceAwarenessTest	AndroidAwareness dan SituationEngine. Sticky broadcast baterai diuji di Robolectric API 33, belum perangkat nyata.
+route	Vendor API	vendor SDK/provider identity/version and billing	NOT_EXECUTED	-	Belum diuji dengan provider vendor nyata
+route	Intent	pinned receiver, explicit target, dispatch and postcondition	PARTIAL	ExternalBoardTest.launchRoutes	ActionExecutor ke BoardActivity. API 33 #22 MAIN dan label tujuan benar sekali. D/E1 khusus peluncuran belum dibuktikan.
+route	URI	safe URI resolve, D claim, actual launch and outcome	PARTIAL	ExternalBoardTest.launchRoutes	IntentGestureActionExecutor ke DestinationActivity. API 33 #22 VIEW /kenari sekali dan label tertunda. Izin, penolakan dan perubahan sesi diuji. Belum D/E1.
+route	MCP	transport/session, allowlist, scope, claim, dispatch and receipt	NOT_EXECUTED	-	Transport MCP belum diverifikasi
+route	Accessibility	OS service liveness, permission, structured observation and brokered action	VERIFIED_EMULATOR	ExternalBoardTest,check-external-board.sh	ASuAccessibilityService dan MultiStepPlanner. API 33 #22 layanan mati dan aktif, sepuluh skenario, bukti penerima serta D/E1. Hanya target terisolasi.
+route	Web	provider discovery, network access, privacy, cost and verified outcome	PARTIAL	WebActionExecutorTest,WebSearchClientTest,WebPageReaderTest	WebSearchClient dan WebPageReader. Uji lokal pembatalan sebelum fallback dan pembacaan. Tanpa transaksi daring.

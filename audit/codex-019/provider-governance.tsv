@@ -1,0 +1,11 @@
+id	component	split	expected	baseline	first	candidate
+17	none	development	none	0	1	1
+18	none	held-out	none	1	1	1
+19	none	development	none	1	1	1
+20	none	held-out	none	1	1	1
+21	gemini	development	gemini	1	1	1
+22	groq	held-out	groq	1	1	1
+23	both	development	both	1	1	1
+24	both	held-out	both	1	1	1
+25	gemini	development	gemini	0	1	1
+26	groq	held-out	groq	0	1	1

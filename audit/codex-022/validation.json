@@ -1,0 +1,94 @@
+{
+  "work_order": "WO-ASU-CODEX-022",
+  "status": "PARTIAL",
+  "branch": "codex/asu-takeover-001",
+  "base": "2e2e67c699ad7c24f869410f674f72671334ccaa",
+  "tested_source": "e46c19f1a9325f8063e84d251fd199f62a7bb4f9",
+  "production_tree": "baa623c52760a831f2f2053ee0b7227c32d9e6d8",
+  "freeze": "ef8eaf6",
+  "development": {
+    "frames_and_ordered_plans": [
+      25,
+      54,
+      54
+    ],
+    "controlled_completion": [
+      15,
+      26,
+      26
+    ],
+    "recovery": [
+      7,
+      10,
+      10
+    ],
+    "held_controls": [
+      8,
+      10,
+      10
+    ],
+    "device_semantics_only": [
+      2,
+      18,
+      18
+    ],
+    "columns": [
+      "baseline",
+      "candidate",
+      "denominator"
+    ]
+  },
+  "local": {
+    "jdk": "Temurin 17.0.19",
+    "gradle": "8.7",
+    "sdk": 34,
+    "test_app": 2598,
+    "test_discovery": 293,
+    "tests": 2891,
+    "inherited": 2877,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "ch21_passed": 60,
+    "lint_errors": 0,
+    "lint_warnings": 266,
+    "release_kotlin": true,
+    "instrumentation_kotlin": true,
+    "debug_apk_v2": true,
+    "robolectric_chat_turns": {
+      "29": 20,
+      "33": 20
+    }
+  },
+  "ci": {
+    "dispatches": [
+      52262126903,
+      52264678690
+    ],
+    "limit": 3,
+    "run": "https://github.com/zuk82/misc-dat-731/actions/runs/52264678690",
+    "jobs": {
+      "build": "success",
+      "restart (29)": "success",
+      "restart (33)": "success"
+    },
+    "local_summary_identical": true,
+    "lint_errors": 0,
+    "lint_warnings": 277,
+    "apk_v2": true
+  },
+  "emulator": {
+    "api": [
+      29,
+      33
+    ],
+    "termux": "0.118.3",
+    "interruptions_no_replay": 4,
+    "interruption_result": "RESULT_UNKNOWN"
+  },
+  "physical_device": null,
+  "verified_real_24h": false,
+  "owner_acceptance": "pending",
+  "fresh_install": "OFF",
+  "release": false
+}

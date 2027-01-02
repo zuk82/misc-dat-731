@@ -1,0 +1,17 @@
+scenario	production_boundary	test_or_check	expected	limitation
+Skrip tanpa output	TermuxBridge.scriptWrapper	ScriptExitTest.emptyOutput	exit 0 dan stdout kosong	Bash lokal
+Kode 7 dan stderr	TermuxBridge.resolveExecutionPlan	ScriptExitTest.originalFailure	exit 7 dan stderr failed	Bash lokal
+Persiapan	TermuxBridge.scriptWrapper	ScriptExitTest.preparation	chmod gagal 9 dan skrip tidak berjalan	fungsi chmod lokal
+Pembersihan	TermuxBridge.scriptWrapper	ScriptExitTest.cleanup dan cleanupAfterSuccess	marker ASU_CLEANUP_FAILED dan kode awal 7 atau 0	fungsi rm lokal
+Interupsi	TermuxBridge.scriptWrapper	ScriptExitTest.interruption	SIGTERM pada anak menghasilkan 143	teks diagnostik Bash bergantung OS
+Kebijakan	validateCommand dan validateScriptContent	TermuxScriptSafetyTest dan TermuxReliabilityPhase4Test.test13	REJECTED sebelum kirim	Safe Mode dan konteks simulasi
+Layanan tidak tersedia	TermuxBridge.executeWithTimeout	TermuxReliabilityPhase4Test.test12	DISPATCH_FAILED	Layanan simulasi
+Klaim dan pengiriman	TermuxJobManager.dispatchJob	TermuxReliabilityPhase4Test.test1 dan test9	satu pengiriman, DISPATCHED tanpa kode keluar	pengujian serial dengan DAO tiruan
+Waktu habis	TermuxJobDao.markTimedOutIfPending	TermuxReliabilityPhase4Test.test4 dan test5	TIMED_OUT dan pembaruan hanya dengan hasil terkait	callback langsung ke manager, receiver sudah dilepas
+Callback usang	TermuxBridge.deliver	TermuxReliabilityPhase4Test.test6, test11, staleReceiverCannotFinishReplacement	pengiriman satu kali, token baru tetap aktif	receiver tiruan
+Kode hilang	TermuxJobManager.handleExecutionCallback	TermuxReliabilityPhase4Test.missingExitAndMismatchedTokenCannotConfirmSuccess	RESULT_UNKNOWN dan token berbeda ditolak	DAO tiruan
+Pemantauan dibatalkan	TermuxJobManager.cancelJob	Phase4CoreFunctionalityTest.test15 dan TermuxActionExecutorTest	CANCELLED hanya untuk pemantauan, hasil efek belum pasti	tidak ada konfirmasi penghentian proses
+Restart	TermuxJobManager.reconcileDanglingJobs	TermuxJobReconciliationTest dan TermuxReliabilityPhase4Test.test8 serta test10	pekerjaan tanpa pemantau menjadi tidak pasti, tanpa pengulangan	simulasi restart, bukan reboot
+Hasil target	TermuxOutcomeObserver	TermuxOutcomeObserverTest	periksa target dan akses induk secara independen	probe tiruan, tidak membuktikan D/E1 perangkat
+Sesi dan izin	ExecutionControl dan LocalAdvice	ExecutionControlTest dan LocalAdviceTest	tiket kedaluwarsa tidak mengizinkan tindakan baru	rotasi saat IPC Termux nyata belum diuji
+Perangkat fisik	TermuxActivity dan RunCommandService	checklist README	NOT_EXECUTED	instalasi Termux terotorisasi tidak tersedia

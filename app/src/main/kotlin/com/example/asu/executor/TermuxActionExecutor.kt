@@ -123,7 +123,7 @@ internal class TermuxActionExecutor(
         }
         if (!acquired) {
             if (policyAction == "runTermux") {
-                android.util.Log.w("ActionExecutor", "Aksi Termux dibatalkan: Antrean eksekusi sibuk (timeout lock).")
+                com.example.asu.core.DiagnosticLog.w("ActionExecutor", "Aksi Termux dibatalkan: Antrean eksekusi sibuk (timeout lock).")
             }
             return lockFailure
         }
@@ -190,7 +190,7 @@ internal class TermuxActionExecutor(
         TermuxStatus.SUCCEEDED.name -> ActionStatus.SUCCEEDED
         TermuxStatus.FAILED.name -> ActionStatus.FAILED
         TermuxStatus.TIMED_OUT.name -> ActionStatus.TIMED_OUT
-        TermuxStatus.RESULT_UNKNOWN.name -> ActionStatus.RESULT_UNKNOWN
+        TermuxStatus.RESULT_UNKNOWN.name, TermuxStatus.CANCELLED.name -> ActionStatus.RESULT_UNKNOWN
         TermuxStatus.REJECTED.name -> ActionStatus.REJECTED
         TermuxStatus.DISPATCH_FAILED.name -> ActionStatus.DISPATCH_FAILED
         else -> ActionStatus.DISPATCHED
@@ -210,8 +210,8 @@ internal class TermuxActionExecutor(
         TermuxStatus.DISPATCHED.name,
         TermuxStatus.QUEUED.name,
         TermuxStatus.RUNNING.name -> ActionStatus.DISPATCHED
-        TermuxStatus.REJECTED.name,
-        TermuxStatus.CANCELLED.name -> ActionStatus.REJECTED
+        TermuxStatus.REJECTED.name -> ActionStatus.REJECTED
+        TermuxStatus.CANCELLED.name -> ActionStatus.RESULT_UNKNOWN
         TermuxStatus.DISPATCH_FAILED.name -> ActionStatus.DISPATCH_FAILED
         TermuxStatus.SUCCEEDED.name -> ActionStatus.SUCCEEDED
         TermuxStatus.FAILED.name -> ActionStatus.FAILED

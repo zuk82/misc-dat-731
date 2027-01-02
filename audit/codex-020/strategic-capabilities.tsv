@@ -1,0 +1,10 @@
+id	capability	status	implementation_and_delta	remaining
+1	Proactive intelligence	PARTIAL	ReadyReminder in-session	No guaranteed background delivery
+2	Self healing	PARTIAL	YesterdayWork + PowerRecovery gated read-only continuation	No automatic replay of ambiguous effects
+3	Sandbox self-improvement	PARTIAL	tools/evaluate-strategy.py unchanged	No promotion or new training
+4	Local cloud hybrid	PARTIAL	TwoBrainRouter and local timer/draft composition	No live cloud validation
+5	Authorized switching	PARTIAL	LaunchPlan and TurnPolicy closed language examples	No real LLM failover
+6	Independent parallel work	PARTIAL	BriefPlan bounded async reads, foreground serialized	No new general parallel executor
+7	Version recovery	PARTIAL	AttestationLedger, ActiveMemoryManager unchanged	No global strategy rollback
+8	Resource and cost	PARTIAL	ProviderMeter and local routing	No provider billing data
+9	Termux continuity	PARTIAL	TermuxJobManager, journal and emulator readiness	Real 24h NOT_EXECUTED

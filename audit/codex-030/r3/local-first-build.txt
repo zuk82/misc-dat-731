@@ -1,0 +1,16 @@
+> Task :app:processDebugAndroidTestManifest FAILED
+> Task :app:checkDebugAndroidTestAarMetadata FAILED
+> Task :app:mapDebugAndroidTestSourceSetPaths FAILED
+> Task :app:mergeDebugAndroidTestResources FAILED
+> Task :app:mergeDebugAndroidTestAssets FAILED
+> Task :app:desugarDebugAndroidTestFileDependencies FAILED
+> Task :app:checkDebugAndroidTestDuplicateClasses FAILED
+> Task :app:mergeDebugAndroidTestNativeLibs FAILED
+> Task :app:assembleDebug
+> Task :discovery:extractDebugAnnotations FAILED
+> Task :discovery:lintAnalyzeDebug FAILED
+> Task :app:compileReleaseKotlin
+      > No cached version of androidx.test.ext:junit:1.2.1 available for offline mode.
+      > No cached version of androidx.test:runner:1.6.2 available for offline mode.
+      > No cached version of com.android.tools.lint:lint-gradle:31.5.2 available for offline mode.
+BUILD FAILED in 8m 15s

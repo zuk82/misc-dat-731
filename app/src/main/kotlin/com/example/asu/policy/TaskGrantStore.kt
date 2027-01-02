@@ -21,10 +21,13 @@ object TaskGrantStore {
     private const val MAX_GRANTS = 256
     @Volatile private var loaded = false
 
+    private fun current(context: Context?, id: String) =
+        context == null || com.example.asu.ExecutionControl.allowedTask(context, id)
+
     private fun key(taskId: String, pkg: String) = "$taskId|$pkg"
 
     fun grant(context: Context?, taskId: String, packages: Collection<String>, now: Long = System.currentTimeMillis()): Int {
-        if (taskId.isBlank() || taskId.contains('|')) return 0
+        if (taskId.isBlank() || taskId.contains('|') || !current(context, taskId)) return 0
         loadOnce(context)
         val candidates = packages.mapNotNull { rawPackage ->
             val pkg = rawPackage.trim().lowercase(java.util.Locale.ROOT)
@@ -59,7 +62,7 @@ object TaskGrantStore {
     }
 
     fun isGranted(context: Context?, taskId: String, pkg: String, now: Long = System.currentTimeMillis()): Boolean {
-        if (taskId.isBlank() || pkg.isBlank()) return false
+        if (taskId.isBlank() || pkg.isBlank() || !current(context, taskId)) return false
         loadOnce(context)
         val normalized = pkg.trim().lowercase(java.util.Locale.ROOT)
         val k = key(taskId, normalized)
@@ -114,6 +117,7 @@ object TaskGrantStore {
     ): Int {
         if (fromTaskId.isBlank() || toTaskId.isBlank() || fromTaskId == toTaskId) return 0
         if (fromTaskId.contains('|') || toTaskId.contains('|')) return 0
+        if (!current(context, fromTaskId) || !current(context, toTaskId)) return 0
         loadOnce(context)
         return AuthorizationGeneration.change {
             var count = 0

@@ -1,0 +1,12 @@
+> Task :app:assembleDebug UP-TO-DATE
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:assembleDebugAndroidTest
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 2m 46s
+0 errors, 268 warnings
+22036af652956dd9d643a1248a1ce8e09081f767a1b3a37fced1cd190b312a05  buildR1/app/build/outputs/apk/debug/app-debug.apk
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 01fc7da975c5c209782967d2e47142afd4e5ae1e332b2944441619ff1e7faa78
+Verification succesful
+zipalign -c 4 PASS

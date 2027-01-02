@@ -1,0 +1,11 @@
+case	task	eligible	attempted	partial	verified	source	boundary
+E0	Open controlled Board	1	1	0	1	60-api33.txt	MAIN + visible BoardActivity + D/E1
+E1	Open /kenari	1	1	0	1	60-api33.txt	exact receipt after rejected and invalidated approvals
+E2	Open /merak on second app	1	1	0	1	60-api33.txt	approved URI and visible destination
+E3	Authorized substitute /katalog	1	1	0	1	60-api33.txt	explicit fallback after rejection
+E4	Three app itinerary	1	1	0	1	60-api33.txt	exact order /katalog /daftar /arsip
+E5	Correct destination through replacement	1	1	0	1	60-api33.txt	verified prefix retained, /ubah uncertain, replacement /merak verified, remaining leg cancelled
+E6	Publish controlled article	1	1	0	1	60-api33.txt	success 1 done + goalVerified
+E7	Delayed publish	1	1	0	1	60-api33.txt	delay 1 done + goalVerified
+E8	Publish during session rotation	1	1	1	0	60-api33.txt	rotate 1 done, caller cannot verify after rotation
+E9	Termux file workflow	1	1	0	1	60-api29.txt	create update copy compare delete, independent digest and absence check, D/E1 retained through reboot

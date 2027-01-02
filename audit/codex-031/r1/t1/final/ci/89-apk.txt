@@ -1,0 +1,18 @@
+Actions #89 attempt 1, debug, WO-031-R1-T1-FINAL
+2ea1f514112726fc26e29cd89852ac8e7a76f59108785d9f8640161cd1860079
+bytes 33295100
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+Signer #1 certificate DN: CN=Android Debug, O=Android, C=US
+Signer #1 certificate SHA-256 digest: bbb88fca61be04cdd5c859c1c27e42cc6253a4f67d3be95c98e3a380f5fc0ca6
+zipalign 4 PASS
+CRC PASS
+package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'29'
+targetSdkVersion:'33'
+manifest, DEX, no key file entries PASS
+application-debuggable

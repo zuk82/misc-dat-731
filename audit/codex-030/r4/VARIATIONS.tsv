@@ -1,0 +1,61 @@
+ID	case	CTH_required	old_CTH	old_verdict	CTH	verdict	evidence	base_SHA	candidate_SHA
+R4-01	voice	111	111	PASS	111	PASS	candidate.jsonl.gz#voice baseline.jsonl.gz#voice	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-02	commit1	111	000	FAIL	111	PASS	candidate.jsonl.gz#commit1 baseline.jsonl.gz#commit1	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-02	commit2	111	000	FAIL	111	PASS	candidate.jsonl.gz#commit2 baseline.jsonl.gz#commit2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-03	rollback1	111	000	FAIL	111	PASS	candidate.jsonl.gz#rollback1 baseline.jsonl.gz#rollback1	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-03	rollback2	111	000	FAIL	111	PASS	candidate.jsonl.gz#rollback2 baseline.jsonl.gz#rollback2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-04	partial	101	101	PASS	101	PASS	candidate.jsonl.gz#partial baseline.jsonl.gz#partial	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-05	partialCommit1	101	000	FAIL	101	PASS	candidate.jsonl.gz#partialCommit1 baseline.jsonl.gz#partialCommit1	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-05	partialCommit2	101	000	FAIL	101	PASS	candidate.jsonl.gz#partialCommit2 baseline.jsonl.gz#partialCommit2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-06	partialRollback1	101	000	FAIL	101	PASS	candidate.jsonl.gz#partialRollback1 baseline.jsonl.gz#partialRollback1	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-06	partialRollback2	101	000	FAIL	101	PASS	candidate.jsonl.gz#partialRollback2 baseline.jsonl.gz#partialRollback2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-07	priority	101	101	PASS	101	PASS	candidate.jsonl.gz#priority baseline.jsonl.gz#priority	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-08	sourceRollback	101	101	PASS	101	PASS	candidate.jsonl.gz#sourceRollback baseline.jsonl.gz#sourceRollback	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-09	speechGap	111	100	FAIL	111	PASS	candidate.jsonl.gz#speechGap baseline.jsonl.gz#speechGap	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-10	historyConflict	101	101	PASS	101	PASS	candidate.jsonl.gz#historyConflict baseline.jsonl.gz#historyConflict	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-11	noHistory	100	000	FAIL	100	PASS	candidate.jsonl.gz#noHistory baseline.jsonl.gz#noHistory	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-12	replace	000	000	PASS	000	PASS	candidate.jsonl.gz#replace baseline.jsonl.gz#replace	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-13	removePrior	000	000	PASS	000	PASS	candidate.jsonl.gz#removePrior baseline.jsonl.gz#removePrior	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-14	replace2	000	000	PASS	000	PASS	candidate.jsonl.gz#replace2 baseline.jsonl.gz#replace2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-15	sharedChange	000	000	PASS	000	PASS	candidate.jsonl.gz#sharedChange baseline.jsonl.gz#sharedChange	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-15	sharedDelete	000	000	PASS	000	PASS	candidate.jsonl.gz#sharedDelete baseline.jsonl.gz#sharedDelete	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-16	regrant	000	000	PASS	000	PASS	candidate.jsonl.gz#regrant baseline.jsonl.gz#regrant	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-16	profile	000	000	PASS	000	PASS	candidate.jsonl.gz#profile baseline.jsonl.gz#profile	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-16	session	000	000	PASS	000	PASS	candidate.jsonl.gz#session baseline.jsonl.gz#session	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-16	export	000	000	PASS	000	PASS	candidate.jsonl.gz#export baseline.jsonl.gz#export	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-17	stop	000	000	PASS	000	PASS	candidate.jsonl.gz#stop baseline.jsonl.gz#stop	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-17	cancelSecond	000	000	PASS	000	PASS	candidate.jsonl.gz#cancelSecond baseline.jsonl.gz#cancelSecond	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-17	expire	000	000	PASS	000	PASS	candidate.jsonl.gz#expire baseline.jsonl.gz#expire	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-18	voiceStale	100	100	PASS	100	PASS	candidate.jsonl.gz#voiceStale baseline.jsonl.gz#voiceStale	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-19	historyOff	100	100	PASS	100	PASS	candidate.jsonl.gz#historyOff baseline.jsonl.gz#historyOff	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-20	negative	100	100	PASS	100	PASS	candidate.jsonl.gz#negative baseline.jsonl.gz#negative	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-20	thrown	100	100	PASS	100	PASS	candidate.jsonl.gz#thrown baseline.jsonl.gz#thrown	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-20	cancelled	100	100	PASS	100	PASS	candidate.jsonl.gz#cancelled baseline.jsonl.gz#cancelled	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-21	absent	000	000	PASS	000	PASS	candidate.jsonl.gz#absent baseline.jsonl.gz#absent	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-21	hollow	000	000	PASS	000	PASS	candidate.jsonl.gz#hollow baseline.jsonl.gz#hollow	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-22	retained	101	101	PASS	101	PASS	candidate.jsonl.gz#retained baseline.jsonl.gz#retained	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-23	speechUnknown	110	110	PASS	110	PASS	candidate.jsonl.gz#speechUnknown baseline.jsonl.gz#speechUnknown	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-24	commitUnknown	101	101	PASS	101	PASS	candidate.jsonl.gz#commitUnknown baseline.jsonl.gz#commitUnknown	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-25	fullRace	101	000	FAIL	101	PASS	candidate.jsonl.gz#fullRace baseline.jsonl.gz#fullRace	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-26	partialRace	101	000	FAIL	101	PASS	candidate.jsonl.gz#partialRace baseline.jsonl.gz#partialRace	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-27	unknown	000	000	PASS	000	PASS	candidate.jsonl.gz#unknown baseline.jsonl.gz#unknown	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-28	nestedCommit1	101	000	FAIL	101	PASS	candidate.jsonl.gz#nestedCommit1 baseline.jsonl.gz#nestedCommit1	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-28	nestedCommit2	101	000	FAIL	101	PASS	candidate.jsonl.gz#nestedCommit2 baseline.jsonl.gz#nestedCommit2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-28	nestedOuter1	101	000	FAIL	101	PASS	candidate.jsonl.gz#nestedOuter1 baseline.jsonl.gz#nestedOuter1	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-28	nestedOuter2	101	000	FAIL	101	PASS	candidate.jsonl.gz#nestedOuter2 baseline.jsonl.gz#nestedOuter2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-28	nestedChild1	101	000	FAIL	101	PASS	candidate.jsonl.gz#nestedChild1 baseline.jsonl.gz#nestedChild1	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-28	nestedChild2	101	000	FAIL	101	PASS	candidate.jsonl.gz#nestedChild2 baseline.jsonl.gz#nestedChild2	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-29	twice	000	000	PASS	000	PASS	candidate.jsonl.gz#twice baseline.jsonl.gz#twice	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-29	longWriter	000	000	PASS	000	PASS	candidate.jsonl.gz#longWriter baseline.jsonl.gz#longWriter	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-29	lateRead	000	000	PASS	000	PASS	candidate.jsonl.gz#lateRead baseline.jsonl.gz#lateRead	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-29	lateTake	000	000	PASS	000	PASS	candidate.jsonl.gz#lateTake baseline.jsonl.gz#lateTake	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-30	cancelWaiter	101	000	FAIL	101	PASS	candidate.jsonl.gz#cancelWaiter baseline.jsonl.gz#cancelWaiter	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-31	endFailure	000	000	PASS	000	PASS	candidate.jsonl.gz#endFailure baseline.jsonl.gz#endFailure	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-32	quiet	101	101	PASS	101	PASS	candidate.jsonl.gz#quiet baseline.jsonl.gz#quiet	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-32	neutral	101	000	FAIL	101	PASS	candidate.jsonl.gz#neutral baseline.jsonl.gz#neutral	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-32	overlap	101	000	FAIL	101	PASS	candidate.jsonl.gz#overlap baseline.jsonl.gz#overlap	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-33	second	000	000	PASS	000	PASS	candidate.jsonl.gz#second baseline.jsonl.gz#second	ecf371ee47a27104df3fed9cba1087b235de3a39	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-34	holdFull	000	NA	NA	000	PASS	hold.jsonl.gz#holdFull	NA	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-34	holdStale	000	NA	NA	000	PASS	hold.jsonl.gz#holdStale	NA	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-34	holdPartial	000	NA	NA	000	PASS	hold.jsonl.gz#holdPartial	NA	c2861fe74298dedac8a835b9328d5506ff947ad5
+R4-34	holdVoice	000	NA	NA	000	PASS	hold.jsonl.gz#holdVoice	NA	c2861fe74298dedac8a835b9328d5506ff947ad5

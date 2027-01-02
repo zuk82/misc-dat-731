@@ -37,7 +37,7 @@
                 android:layout_centerVertical="true"
                 android:text="Bersihkan"
                 android:minHeight="48dp"
-                android:contentDescription="Bersihkan tampilan hasil lokal"
+                android:contentDescription="@string/asu_clear_results"
                 android:textColor="@color/asu_primary_dark"
                 android:textSize="12sp" />
         </RelativeLayout>

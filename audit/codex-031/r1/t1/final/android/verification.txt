@@ -1,0 +1,33 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+Signer #1 certificate SHA-256 digest: 60565ac905e3b999be684228ec7e5946f929383740e70d5856f64677e05298c5
+package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+application-debuggable
+      A: android:appComponentFactory(0x0101057a)="androidx.core.app.CoreComponentFactory" (Raw: "androidx.core.app.CoreComponentFactory")
+      E: service (line=116)
+        A: android:name(0x01010003)="com.example.asu.ControlPeer31" (Raw: "com.example.asu.ControlPeer31")
+        A: android:exported(0x01010010)=(type 0x12)0x0
+        A: android:process(0x01010011)=":lease_fixture" (Raw: ":lease_fixture")
+      E: service (line=120)
+        A: android:exported(0x01010010)=(type 0x12)0x0
+        A: android:process(0x01010011)=":lease_fixture" (Raw: ":lease_fixture")
+DEX descriptor verified ControlPeer31
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+Signer #1 certificate SHA-256 digest: 60565ac905e3b999be684228ec7e5946f929383740e70d5856f64677e05298c5
+package: name='com.example.asu.qxpdjj.test' versionCode='' versionName='' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+      A: android:name(0x01010003)="androidx.test.runner.AndroidJUnitRunner" (Raw: "androidx.test.runner.AndroidJUnitRunner")
+      A: android:targetPackage(0x01010021)="com.example.asu.qxpdjj" (Raw: "com.example.asu.qxpdjj")
+DEX descriptor verified Owner31Test
+e336cef0c8320e0d64191ed064eee7b57e5ff902e9c4861705ef61396012a136  app/build/outputs/apk/debug/app-debug.apk
+3c7158d073cb98281fdd5ea6251a8b0a86259b12acf320724ef09ea6903dc363  app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

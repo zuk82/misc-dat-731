@@ -1,0 +1,8 @@
+Host SQLite 3.53.1 synthetic owners, 8 operations/task in attempts+attestations+claims. Median of 15 reads after warmup, ms.
+800 base 1.303
+800 candidate 0.0297
+8000 base 14.9749
+8000 candidate 0.0301
+40000 base 85.7225
+40000 candidate 0.0188
+Ambiguous ownership rejected on both paths

@@ -1,0 +1,5 @@
+R1 planner=SUCCEEDED sends=1 effects=1 probes=4
+R1 reopened=RESULT_UNKNOWN claims=0 messages=2
+R1 reused legacy bound=true
+R1 append rows=1 state=REJECTED
+R1 append adapter=REJECTED bridge=false

@@ -1,0 +1,288 @@
+id	line_screen_only
+C0003	diagnostik AsuApplication, kemungkinan Throwable
+C0004	diagnostik CrashLogger
+C0008	diagnostik MainActivity, interpolasi
+C0009	diagnostik MainActivity, kemungkinan Throwable
+C0032	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0033	diagnostik ASuAccessibilityService, interpolasi
+C0034	diagnostik ASuAccessibilityService, interpolasi
+C0035	diagnostik ASuAccessibilityService
+C0036	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0037	diagnostik ASuAccessibilityService
+C0038	diagnostik ASuAccessibilityService
+C0039	diagnostik ASuAccessibilityService
+C0040	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0042	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0043	diagnostik ASuAccessibilityService, interpolasi
+C0045	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0046	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0047	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0048	diagnostik ASuAccessibilityService
+C0049	diagnostik ASuAccessibilityService
+C0050	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0051	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0052	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0053	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0054	diagnostik ASuAccessibilityService, kemungkinan Throwable
+C0055	diagnostik ASuAccessibilityService
+C0056	diagnostik ASuAccessibilityService
+C0057	diagnostik ASuAccessibilityService
+C0058	diagnostik ASuAccessibilityService
+C0059	diagnostik ASuAccessibilityService
+C0060	diagnostik MediaSessionPlaybackProbe
+C0061	diagnostik MediaSessionPlaybackProbe, kemungkinan Throwable
+C0062	diagnostik BootReceiver, interpolasi
+C0063	diagnostik BootReceiver
+C0064	diagnostik BootReceiver, kemungkinan Throwable
+C0065	diagnostik AsuChatOrchestrator
+C0066	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0067	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0069	diagnostik AsuChatOrchestrator, interpolasi, kemungkinan Throwable
+C0070	diagnostik AsuChatOrchestrator, interpolasi
+C0071	diagnostik AsuChatOrchestrator, interpolasi
+C0072	diagnostik AsuChatOrchestrator, interpolasi, kemungkinan Throwable
+C0073	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0074	diagnostik AsuChatOrchestrator, interpolasi
+C0075	diagnostik AsuChatOrchestrator, interpolasi, kemungkinan Throwable
+C0076	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0077	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0078	diagnostik AsuChatOrchestrator
+C0079	diagnostik AsuChatOrchestrator, interpolasi, kemungkinan Throwable
+C0080	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0081	diagnostik AsuChatOrchestrator
+C0082	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0083	diagnostik AsuChatOrchestrator
+C0084	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0085	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0086	diagnostik AsuChatOrchestrator
+C0087	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0088	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0089	diagnostik AsuChatOrchestrator, kemungkinan Throwable
+C0090	diagnostik AsuChatOrchestrator
+C0091	diagnostik ChatActivity, interpolasi
+C0092	diagnostik ChatActivity, kemungkinan Throwable
+C0093	diagnostik ChatActivity, kemungkinan Throwable
+C0094	diagnostik ChatActivity, interpolasi
+C0095	diagnostik ChatActivity, interpolasi
+C0097	diagnostik ChatActivity, kemungkinan Throwable
+C0098	diagnostik ChatActivity, interpolasi
+C0101	diagnostik ChatActivity, kemungkinan Throwable
+C0103	diagnostik ChatActivity, interpolasi
+C0104	diagnostik ChatActivity, interpolasi
+C0105	diagnostik ChatFragment, interpolasi
+C0106	diagnostik ChatFragment, kemungkinan Throwable
+C0107	diagnostik ChatFragment, kemungkinan Throwable
+C0108	diagnostik ChatFragment, interpolasi
+C0109	diagnostik ChatFragment, interpolasi
+C0110	diagnostik ChatFragment, interpolasi
+C0114	diagnostik ChatFragment, kemungkinan Throwable
+C0117	diagnostik ChatFragment, kemungkinan Throwable
+C0119	diagnostik ChatFragment, interpolasi
+C0120	diagnostik ChatFragment, interpolasi
+C0123	diagnostik OwnerRemediationApproval, kemungkinan Throwable
+C0124	diagnostik PendingWorkResumer, interpolasi
+C0125	diagnostik PendingWorkResumer, interpolasi
+C0126	diagnostik PendingWorkResumer, kemungkinan Throwable
+C0127	diagnostik PendingWorkResumer, kemungkinan Throwable
+C0128	diagnostik SearchHandoff
+C0129	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0130	diagnostik StageChainCheckpointRepository, interpolasi
+C0131	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0132	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0133	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0134	diagnostik StageChainCheckpointRepository, interpolasi
+C0135	diagnostik StageChainCheckpointRepository, interpolasi
+C0136	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0137	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0138	diagnostik StageChainCheckpointRepository, interpolasi
+C0139	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0140	diagnostik StageChainCheckpointRepository, kemungkinan Throwable
+C0141	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0142	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0143	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0144	diagnostik StageChainRemediationRepository, periksa argumen lanjutan
+C0145	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0146	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0147	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0148	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0149	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0150	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0151	diagnostik StageChainRemediationRepository, interpolasi, kemungkinan Throwable
+C0153	diagnostik StructuredErrorLogger, kemungkinan Throwable
+C0154	diagnostik StructuredErrorLogger, kemungkinan Throwable
+C0155	diagnostik TermuxJobManager, interpolasi, kemungkinan Throwable
+C0156	diagnostik TermuxJobManager, interpolasi
+C0157	diagnostik TermuxJobManager, interpolasi
+C0158	diagnostik TermuxJobManager, interpolasi
+C0159	diagnostik TermuxJobManager, kemungkinan Throwable
+C0160	diagnostik TermuxJobManager, interpolasi, kemungkinan Throwable
+C0161	diagnostik TermuxJobManager, interpolasi
+C0162	diagnostik TermuxJobManager, interpolasi
+C0163	diagnostik TermuxJobManager, interpolasi, kemungkinan Throwable
+C0164	diagnostik TermuxJobManager, kemungkinan Throwable
+C0165	diagnostik TermuxJobManager, interpolasi, kemungkinan Throwable
+C0166	diagnostik TermuxJobManager, interpolasi, kemungkinan Throwable
+C0167	diagnostik TermuxJobManager
+C0168	diagnostik TermuxJobManager, interpolasi
+C0169	diagnostik TermuxJobManager, interpolasi
+C0170	diagnostik TermuxJobManager, kemungkinan Throwable
+C0171	diagnostik TermuxJobManager, interpolasi, kemungkinan Throwable
+C0172	diagnostik AccessibilityNodeActionExecutor, kemungkinan Throwable
+C0173	diagnostik AccessibilityNodeActionExecutor, kemungkinan Throwable
+C0174	diagnostik AccessibilityNodeActionExecutor
+C0175	diagnostik AccessibilityNodeActionExecutor, kemungkinan Throwable
+C0176	diagnostik AccessibilityNodeActionExecutor, kemungkinan Throwable
+C0177	diagnostik AccessibilityNodeActionExecutor
+C0178	diagnostik AccessibilityNodeActionExecutor, kemungkinan Throwable
+C0179	diagnostik AccessibilityNodeActionExecutor, kemungkinan Throwable
+C0180	diagnostik AccessibilityNodeActions, kemungkinan Throwable
+C0181	diagnostik ActionExecutor, kemungkinan Throwable
+C0182	diagnostik ActionExecutor, kemungkinan Throwable
+C0183	diagnostik ActionExecutor, kemungkinan Throwable
+C0184	diagnostik ActionExecutor, interpolasi
+C0185	diagnostik ActionExecutor, interpolasi
+C0186	diagnostik ActionExecutor, interpolasi
+C0187	diagnostik ActionExecutor, interpolasi
+C0188	diagnostik ActionExecutor
+C0189	diagnostik ActionExecutor
+C0190	diagnostik ActionExecutor, kemungkinan Throwable
+C0191	diagnostik ActionExecutor, kemungkinan Throwable
+C0193	diagnostik IntentGestureActionExecutor
+C0194	diagnostik IntentGestureActionExecutor
+C0195	diagnostik IntentUriPolicy, interpolasi
+C0196	diagnostik TermuxActionExecutor
+C0197	diagnostik FloatingBubble, interpolasi
+C0198	diagnostik FloatingBubble, kemungkinan Throwable
+C0199	diagnostik FloatingBubble, kemungkinan Throwable
+C0200	diagnostik FloatingBubble, interpolasi
+C0201	diagnostik FloatingBubble, interpolasi
+C0202	diagnostik FloatingBubble, interpolasi
+C0203	diagnostik GlowOverlay, kemungkinan Throwable
+C0204	diagnostik GlowOverlay, kemungkinan Throwable
+C0205	diagnostik MarqueeOverlay, kemungkinan Throwable
+C0206	diagnostik MarqueeOverlay, interpolasi
+C0207	diagnostik ActionApprovalReceiver
+C0208	diagnostik ActionApprovalReceiver, interpolasi
+C0209	diagnostik ActionApprovalReceiver, interpolasi, kemungkinan Throwable
+C0210	diagnostik ActionApprovalReceiver, interpolasi
+C0211	diagnostik ActionApprovalReceiver, interpolasi
+C0212	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0213	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0214	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0215	diagnostik ActionApprovalReceiver
+C0216	diagnostik ActionApprovalReceiver, interpolasi
+C0217	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0218	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0219	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0220	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0221	diagnostik ActionApprovalReceiver, kemungkinan Throwable
+C0234	diagnostik TwoBrainRouter, interpolasi
+C0235	diagnostik TwoBrainRouter, interpolasi
+C0236	diagnostik ActiveMemoryManager, kemungkinan Throwable
+C0237	diagnostik ActiveMemoryManager, kemungkinan Throwable
+C0238	diagnostik MonitorService
+C0239	diagnostik MonitorService
+C0240	diagnostik MonitorService
+C0241	diagnostik MonitorService
+C0242	diagnostik MonitorService
+C0243	diagnostik MonitorService, kemungkinan Throwable
+C0244	diagnostik MonitorService, kemungkinan Throwable
+C0245	diagnostik MonitorService
+C0246	diagnostik MonitorService, kemungkinan Throwable
+C0247	diagnostik MonitorService, interpolasi
+C0248	diagnostik MonitorService
+C0249	diagnostik MonitorService
+C0250	diagnostik MonitorService
+C0251	diagnostik MonitorService
+C0252	diagnostik MonitorService
+C0253	diagnostik MonitorService
+C0254	diagnostik MonitorService
+C0255	diagnostik MonitorService, kemungkinan Throwable
+C0256	diagnostik MonitorService
+C0257	diagnostik MonitorService, kemungkinan Throwable
+C0258	diagnostik MonitorService
+C0259	diagnostik MonitorService
+C0260	diagnostik MonitorService, kemungkinan Throwable
+C0261	diagnostik MonitorService
+C0262	diagnostik MonitorService
+C0263	diagnostik MonitorService
+C0264	diagnostik MonitorService
+C0265	diagnostik CameraMediaStoreEvidence, kemungkinan Throwable
+C0266	diagnostik CameraMediaStoreEvidence
+C0267	diagnostik MultiStepPlanner
+C0268	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0269	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0270	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0271	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0272	diagnostik MultiStepPlanner, interpolasi
+C0273	diagnostik MultiStepPlanner
+C0274	diagnostik MultiStepPlanner, interpolasi
+C0275	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0276	diagnostik MultiStepPlanner
+C0277	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0278	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0279	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0280	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0281	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0282	diagnostik MultiStepPlanner, kemungkinan Throwable
+C0283	diagnostik MultiStepPlanner
+C0284	diagnostik MultiStepPlanner, interpolasi, kemungkinan Throwable
+C0285	diagnostik MultiStepPlanner, interpolasi, kemungkinan Throwable
+C0286	diagnostik PlannerEntity, interpolasi
+C0287	diagnostik PlannerPlanParser, kemungkinan Throwable
+C0288	diagnostik TermuxOutcomeObservation, interpolasi
+C0289	diagnostik ActionApprovalManager, interpolasi
+C0290	diagnostik ActionApprovalManager, interpolasi
+C0291	diagnostik ActionApprovalManager, interpolasi
+C0292	diagnostik ActionApprovalManager, interpolasi
+C0293	diagnostik ActionApprovalManager, interpolasi
+C0294	diagnostik ActionApprovalManager, interpolasi
+C0295	diagnostik ActionApprovalNotifier, interpolasi
+C0296	diagnostik ActionApprovalNotifier, interpolasi
+C0297	diagnostik GoalAttestation, kemungkinan Throwable
+C0298	diagnostik GoalAttestation, kemungkinan Throwable
+C0299	diagnostik GoalAttestation, kemungkinan Throwable
+C0300	diagnostik GoalAttestation, kemungkinan Throwable
+C0301	diagnostik GoalAttestation, kemungkinan Throwable
+C0302	diagnostik GoalAttestation, kemungkinan Throwable
+C0303	diagnostik GoalAttestation, kemungkinan Throwable
+C0304	diagnostik GoalAttestation, kemungkinan Throwable
+C0305	diagnostik GoalAttestation, kemungkinan Throwable
+C0306	diagnostik GoalAttestation, kemungkinan Throwable
+C0307	diagnostik GoalAttestation, kemungkinan Throwable
+C0308	diagnostik GoalAttestation, kemungkinan Throwable
+C0309	diagnostik GoalAttestation, kemungkinan Throwable
+C0310	diagnostik GoalAttestation, kemungkinan Throwable
+C0311	diagnostik GoalAttestation, kemungkinan Throwable
+C0312	diagnostik GoalAttestation, kemungkinan Throwable
+C0313	diagnostik GoalAttestation, kemungkinan Throwable
+C0314	diagnostik GoalAttestation, kemungkinan Throwable
+C0315	diagnostik GoalAttestation, kemungkinan Throwable
+C0316	diagnostik UserPrefs, interpolasi
+C0317	diagnostik SecureCredentialStore, interpolasi
+C0318	diagnostik SecureCredentialStore, interpolasi
+C0319	diagnostik SecureCredentialStore, interpolasi
+C0320	diagnostik SecureCredentialStore, interpolasi
+C0321	diagnostik SecureCredentialStore, interpolasi
+C0322	diagnostik SecureCredentialStore, interpolasi
+C0323	diagnostik SecureCredentialStore
+C0324	diagnostik SecureCredentialStore
+C0325	diagnostik SecureCredentialStore
+C0326	diagnostik SecureCredentialStore
+C0327	diagnostik SecureCredentialStore
+C0328	diagnostik SecureCredentialStore
+C0331	diagnostik TermuxBridge, interpolasi
+C0332	diagnostik TermuxBridge, interpolasi
+C0333	diagnostik TermuxBridge, interpolasi
+C0334	diagnostik TermuxBridge, interpolasi, kemungkinan Throwable
+C0335	diagnostik TermuxBridge, kemungkinan Throwable
+C0336	diagnostik ShakeDetector
+C0337	diagnostik ShakeDetector
+C0338	diagnostik ShakeDetector
+C0339	diagnostik ShakeDetector, kemungkinan Throwable
+C0340	diagnostik ShakeDetector, interpolasi
+C0341	diagnostik ShakeDetector
+C0342	diagnostik ShakeDetector, kemungkinan Throwable
+C0343	diagnostik ShakeDetector
+C0344	diagnostik ShakeDetector, interpolasi
+C0345	diagnostik ShakeDetector

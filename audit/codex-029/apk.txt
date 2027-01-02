@@ -1,0 +1,10 @@
+b46588265269e2221ee1653151a033e15c2ca94e698f04ef04b878163e5b683d  asu-wo029-ci-debug.apk
+33055212 byte
+Sumber 006826857f286576187b38fe7f84c0b9ac867965
+ZIP artefak sha256:5da84e207b2ee6d4e9087c022f424ea131f755269aa070693c385bf07c6422f6
+https://github.com/zuk82/misc-dat-731/actions/runs/52649008149/artifacts/18200570113
+Kedaluwarsa ZIP 2027-01-02T01:04:27Z
+Sertifikat debug SHA-256 730de4e373d1dd9985f7f1aa0530d8a766fdc5d00dc6818729a5401c93701e2f
+apksigner verify --verbose --print-certs  v2 true
+zipalign -c 4  OK
+unzip -tq  OK

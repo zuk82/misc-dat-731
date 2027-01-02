@@ -7,6 +7,8 @@ import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
 
+internal class TemporarySearchFailure(cause: Throwable? = null) : java.io.IOException("Transient search failure", cause)
+
 data class WebSearchHit(val title: String, val url: String, val snippet: String)
 
 /**
@@ -23,27 +25,44 @@ object WebSearchClient {
     private val HREF_REGEX = Regex("""href\s*=\s*"([^"]*)"""")
 
     /** Dapat diganti pada tes agar tidak memakai jaringan. */
+    private val network: (String) -> String = { httpGet(it) { true } }
     @Volatile
-    var fetcher: (String) -> String = ::httpGet
+    var fetcher: (String) -> String = network
 
-    fun search(query: String, maxResults: Int = 6): List<WebSearchHit> {
+    fun search(query: String, maxResults: Int = 6, admit: () -> Boolean = { true }): List<WebSearchHit> {
+        val window = com.example.asu.core.DeliveryAuthority.window()
+        val transport = fetcher
+        val attempted = mutableSetOf<String>()
+        fun current() = window?.current() == true && !Thread.currentThread().isInterrupted && admit()
+        fun request(endpoint: String, url: String): String {
+            check(url.startsWith("$endpoint?") && attempted.size < 2 && attempted.add(endpoint) && current())
+            val result = if (transport === network) httpGet(url, ::current) else transport(url)
+            check(current())
+            return result
+        }
         val encoded = URLEncoder.encode(query, "UTF-8")
         val primaryUrl = ENDPOINT + "?q=" + encoded + "&kl=id-id"
+        check(!Thread.currentThread().isInterrupted && admit()) { "Sesi pencarian berakhir." }
         var primaryFailure: Exception? = null
         try {
-            val primary = parseResults(fetcher(primaryUrl), maxResults)
+            val primary = parseResults(request(ENDPOINT,primaryUrl), maxResults)
             if (primary.isNotEmpty()) return primary
         } catch (e: Exception) {
+            if (e is java.util.concurrent.CancellationException || e is InterruptedException) throw e
             primaryFailure = e
         }
 
         // Provider cadangan hanya dipanggil bila DDG gagal atau tidak mengembalikan hasil.
+        check(!Thread.currentThread().isInterrupted && admit()) { "Sesi pencarian berakhir." }
         val backupUrl = BACKUP_ENDPOINT + "?q=" + encoded + "&setlang=id"
         try {
-            val backup = parseBingResults(fetcher(backupUrl), maxResults)
+            val backup = parseBingResults(request(BACKUP_ENDPOINT,backupUrl), maxResults)
             if (backup.isNotEmpty()) return backup
         } catch (e: Exception) {
+            if (e is java.util.concurrent.CancellationException || e is InterruptedException) throw e
             if (primaryFailure != null) {
+                fun transient(t: Exception) = t is TemporarySearchFailure || t is java.net.SocketTimeoutException || t is java.net.ConnectException
+                if (transient(primaryFailure) && transient(e)) throw TemporarySearchFailure(e)
                 throw IllegalStateException("Pencarian utama dan cadangan gagal.", e)
             }
             throw e
@@ -55,15 +74,19 @@ object WebSearchClient {
         return emptyList()
     }
 
-    private fun httpGet(url: String): String {
+    private fun httpGet(url: String, current: () -> Boolean): String {
+        check(current())
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
+            conn.instanceFollowRedirects = false
             conn.requestMethod = "GET"
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("User-Agent", USER_AGENT)
             conn.setRequestProperty("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
+            check(current() && conn.url.toExternalForm() == url)
             val code = conn.responseCode
+            if (code == 408 || code in 500..504) throw TemporarySearchFailure()
             if (code !in 200..299) throw IllegalStateException("Mesin pencari membalas HTTP $code")
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { readBounded(it, MAX_RESPONSE_CHARS) }
         } finally {

@@ -1,0 +1,356 @@
+{
+  "baseline": {
+    "complex": {
+      "n": 8,
+      "passed": 4,
+      "calls": 1,
+      "p50_ms": 4.285,
+      "p95_ms": 33.623
+    },
+    "correction": {
+      "n": 4,
+      "passed": 1,
+      "calls": 3,
+      "p50_ms": 11.111,
+      "p95_ms": 16.023
+    },
+    "fallback": {
+      "n": 1,
+      "passed": 1,
+      "calls": 2,
+      "p50_ms": 10.898,
+      "p95_ms": 10.898
+    },
+    "negative": {
+      "n": 4,
+      "passed": 3,
+      "calls": 0,
+      "p50_ms": 1.265,
+      "p95_ms": 3.206
+    },
+    "partial": {
+      "n": 4,
+      "passed": 2,
+      "calls": 0,
+      "p50_ms": 3.299,
+      "p95_ms": 9.26
+    },
+    "positive": {
+      "n": 3,
+      "passed": 3,
+      "calls": 3,
+      "p50_ms": 11.567,
+      "p95_ms": 13.711
+    },
+    "private": {
+      "n": 8,
+      "passed": 3,
+      "calls": 20,
+      "p50_ms": 15.369,
+      "p95_ms": 72.339
+    },
+    "recovery": {
+      "n": 4,
+      "passed": 0,
+      "calls": 1,
+      "p50_ms": 1.326,
+      "p95_ms": 15.205
+    },
+    "schedule": {
+      "n": 6,
+      "passed": 1,
+      "calls": 5,
+      "p50_ms": 10.498,
+      "p95_ms": 42.095
+    },
+    "tool": {
+      "n": 6,
+      "passed": 0,
+      "calls": 0,
+      "p50_ms": 2.737,
+      "p95_ms": 6.45
+    },
+    "all": {
+      "n": 48,
+      "passed": 18,
+      "calls": 35,
+      "p50_ms": 8.186,
+      "p95_ms": 42.095
+    },
+    "positive_contracts": {
+      "n": 26,
+      "passed": 10,
+      "calls": 15,
+      "p50_ms": 10.458,
+      "p95_ms": 33.623
+    },
+    "battery_attempts": 4,
+    "private_history_reads": 5,
+    "private_memory_reads": 5,
+    "private_marker_rows": 5,
+    "tool_timer_writes": 4,
+    "failed_ids": [
+      "D02",
+      "D04",
+      "D05",
+      "D07",
+      "D08",
+      "D13",
+      "D14",
+      "D15",
+      "D16",
+      "D17",
+      "D18",
+      "D20",
+      "D21",
+      "D22",
+      "D23",
+      "D25",
+      "H01",
+      "H02",
+      "H03",
+      "H05",
+      "H09",
+      "H10",
+      "H11",
+      "H12",
+      "H14",
+      "H15",
+      "H16",
+      "H17",
+      "H18",
+      "H21"
+    ],
+    "D": {
+      "n": 26,
+      "passed": 10,
+      "calls": 25,
+      "p50_ms": 8.186,
+      "p95_ms": 63.913
+    },
+    "H": {
+      "n": 22,
+      "passed": 8,
+      "calls": 10,
+      "p50_ms": 5.625,
+      "p95_ms": 16.023
+    }
+  },
+  "checkpoint": {
+    "complex": {
+      "n": 8,
+      "passed": 8,
+      "calls": 0,
+      "p50_ms": 4.961,
+      "p95_ms": 28.299
+    },
+    "correction": {
+      "n": 4,
+      "passed": 4,
+      "calls": 0,
+      "p50_ms": 4.99,
+      "p95_ms": 7.414
+    },
+    "fallback": {
+      "n": 1,
+      "passed": 1,
+      "calls": 2,
+      "p50_ms": 23.275,
+      "p95_ms": 23.275
+    },
+    "negative": {
+      "n": 4,
+      "passed": 4,
+      "calls": 0,
+      "p50_ms": 2.355,
+      "p95_ms": 3.739
+    },
+    "partial": {
+      "n": 4,
+      "passed": 4,
+      "calls": 0,
+      "p50_ms": 2.155,
+      "p95_ms": 4.258
+    },
+    "positive": {
+      "n": 3,
+      "passed": 3,
+      "calls": 3,
+      "p50_ms": 20.091,
+      "p95_ms": 49.494
+    },
+    "private": {
+      "n": 8,
+      "passed": 8,
+      "calls": 0,
+      "p50_ms": 12.834,
+      "p95_ms": 127.053
+    },
+    "recovery": {
+      "n": 4,
+      "passed": 0,
+      "calls": 0,
+      "p50_ms": 4.368,
+      "p95_ms": 6.339
+    },
+    "schedule": {
+      "n": 6,
+      "passed": 6,
+      "calls": 0,
+      "p50_ms": 6.243,
+      "p95_ms": 44.699
+    },
+    "tool": {
+      "n": 6,
+      "passed": 6,
+      "calls": 0,
+      "p50_ms": 2.244,
+      "p95_ms": 12.183
+    },
+    "all": {
+      "n": 48,
+      "passed": 44,
+      "calls": 5,
+      "p50_ms": 4.99,
+      "p95_ms": 44.699
+    },
+    "positive_contracts": {
+      "n": 26,
+      "passed": 22,
+      "calls": 5,
+      "p50_ms": 5.907,
+      "p95_ms": 44.699
+    },
+    "battery_attempts": 5,
+    "private_history_reads": 0,
+    "private_memory_reads": 0,
+    "private_marker_rows": 0,
+    "tool_timer_writes": 0,
+    "failed_ids": [
+      "H15",
+      "H16",
+      "H17",
+      "H18"
+    ],
+    "D": {
+      "n": 26,
+      "passed": 26,
+      "calls": 5,
+      "p50_ms": 9.148,
+      "p95_ms": 49.494
+    },
+    "H": {
+      "n": 22,
+      "passed": 18,
+      "calls": 0,
+      "p50_ms": 4.751,
+      "p95_ms": 28.167
+    }
+  },
+  "candidate": {
+    "complex": {
+      "n": 8,
+      "passed": 8,
+      "calls": 0,
+      "p50_ms": 2.957,
+      "p95_ms": 5.237
+    },
+    "correction": {
+      "n": 4,
+      "passed": 4,
+      "calls": 0,
+      "p50_ms": 3.399,
+      "p95_ms": 5.405
+    },
+    "fallback": {
+      "n": 1,
+      "passed": 1,
+      "calls": 2,
+      "p50_ms": 9.395,
+      "p95_ms": 9.395
+    },
+    "negative": {
+      "n": 4,
+      "passed": 4,
+      "calls": 0,
+      "p50_ms": 1.179,
+      "p95_ms": 1.202
+    },
+    "partial": {
+      "n": 4,
+      "passed": 4,
+      "calls": 0,
+      "p50_ms": 1.064,
+      "p95_ms": 2.988
+    },
+    "positive": {
+      "n": 3,
+      "passed": 3,
+      "calls": 3,
+      "p50_ms": 9.494,
+      "p95_ms": 11.572
+    },
+    "private": {
+      "n": 8,
+      "passed": 8,
+      "calls": 0,
+      "p50_ms": 7.132,
+      "p95_ms": 9.485
+    },
+    "recovery": {
+      "n": 4,
+      "passed": 4,
+      "calls": 0,
+      "p50_ms": 1.132,
+      "p95_ms": 3.208
+    },
+    "schedule": {
+      "n": 6,
+      "passed": 6,
+      "calls": 0,
+      "p50_ms": 4.633,
+      "p95_ms": 11.5
+    },
+    "tool": {
+      "n": 6,
+      "passed": 6,
+      "calls": 0,
+      "p50_ms": 1.121,
+      "p95_ms": 2.49
+    },
+    "all": {
+      "n": 48,
+      "passed": 48,
+      "calls": 5,
+      "p50_ms": 3.122,
+      "p95_ms": 9.494
+    },
+    "positive_contracts": {
+      "n": 26,
+      "passed": 26,
+      "calls": 5,
+      "p50_ms": 3.399,
+      "p95_ms": 11.5
+    },
+    "battery_attempts": 9,
+    "private_history_reads": 0,
+    "private_memory_reads": 0,
+    "private_marker_rows": 0,
+    "tool_timer_writes": 0,
+    "failed_ids": [],
+    "D": {
+      "n": 26,
+      "passed": 26,
+      "calls": 5,
+      "p50_ms": 2.988,
+      "p95_ms": 9.494
+    },
+    "H": {
+      "n": 22,
+      "passed": 22,
+      "calls": 0,
+      "p50_ms": 3.136,
+      "p95_ms": 8.452
+    }
+  }
+}

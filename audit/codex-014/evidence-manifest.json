@@ -1,0 +1,128 @@
+{
+  "38": [
+    {
+      "digest": "sha256:0dc832bc61a550b0ea9dde0e664c0b851506c11e0fd9bd2ee53d1645c9eda5eb",
+      "expires_at": "2027-01-03T11:45:04Z",
+      "id": 17974185261,
+      "name": "lint-index",
+      "size_in_bytes": 2137,
+      "local_sha256": "0dc832bc61a550b0ea9dde0e664c0b851506c11e0fd9bd2ee53d1645c9eda5eb"
+    },
+    {
+      "digest": "sha256:2ba9e555edaa1c07afffec33df5e3d802b66c2a1110388201a40ea9110478555",
+      "expires_at": "2027-01-03T11:43:25Z",
+      "id": 17973956360,
+      "name": "device-proof-29",
+      "size_in_bytes": 1062939,
+      "local_sha256": "2ba9e555edaa1c07afffec33df5e3d802b66c2a1110388201a40ea9110478555"
+    },
+    {
+      "digest": "sha256:67204bb5a2e837fd27c77334bdf4bd79ac6f1b62b8a11262457d905345af8e51",
+      "expires_at": "2027-01-03T11:37:07Z",
+      "id": 17973885221,
+      "name": "device-proof-33",
+      "size_in_bytes": 587318,
+      "local_sha256": "67204bb5a2e837fd27c77334bdf4bd79ac6f1b62b8a11262457d905345af8e51"
+    },
+    {
+      "digest": "sha256:4933cf7dcf294beecb8f306a411db5676049f78216febb84cc488559b626f405",
+      "expires_at": "2027-01-03T11:42:02Z",
+      "id": 17973483380,
+      "name": "test-summary",
+      "size_in_bytes": 3414,
+      "local_sha256": "4933cf7dcf294beecb8f306a411db5676049f78216febb84cc488559b626f405"
+    },
+    {
+      "digest": "sha256:0635dce486a97c1647eda63d3f295229808a24216662272fc39f567c411d560d",
+      "expires_at": "2026-12-30T11:45:05Z",
+      "id": 17972704665,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16306520,
+      "local_sha256": "0635dce486a97c1647eda63d3f295229808a24216662272fc39f567c411d560d"
+    }
+  ],
+  "40": [
+    {
+      "digest": "sha256:3cac33fc46a09575594217634d40c9b98591f207d6af917c1f2e577592deca1c",
+      "expires_at": "2027-01-03T12:41:41Z",
+      "id": 17976955025,
+      "name": "lint-index",
+      "size_in_bytes": 2148,
+      "local_sha256": "3cac33fc46a09575594217634d40c9b98591f207d6af917c1f2e577592deca1c"
+    },
+    {
+      "digest": "sha256:02913052e3b2f01b16b364b3a26a7646bd34ce164439c104cd4f5cbeb6806430",
+      "expires_at": "2026-12-30T12:41:42Z",
+      "id": 17976621312,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16322611,
+      "local_sha256": "02913052e3b2f01b16b364b3a26a7646bd34ce164439c104cd4f5cbeb6806430"
+    },
+    {
+      "digest": "sha256:667cb68dbb98138a16defc87cc599c827bb1f7d6cd70531537c4da3b13c24d47",
+      "expires_at": "2027-01-03T12:38:07Z",
+      "id": 17976136835,
+      "name": "device-proof-29",
+      "size_in_bytes": 1095430,
+      "local_sha256": "667cb68dbb98138a16defc87cc599c827bb1f7d6cd70531537c4da3b13c24d47"
+    },
+    {
+      "digest": "sha256:906a82643a4c725961b0b348e45c11069ba36d8896b168ce971e8a2c8f43cbd5",
+      "expires_at": "2027-01-03T12:37:07Z",
+      "id": 17975738488,
+      "name": "test-summary",
+      "size_in_bytes": 3431,
+      "local_sha256": "906a82643a4c725961b0b348e45c11069ba36d8896b168ce971e8a2c8f43cbd5"
+    },
+    {
+      "digest": "sha256:e015d9588d4214b9ebed25a5167aba4b97c34c46f8aece7d3ffdbdb3d2f3f9f0",
+      "expires_at": "2027-01-03T12:33:08Z",
+      "id": 17975538742,
+      "name": "device-proof-33",
+      "size_in_bytes": 592534,
+      "local_sha256": "e015d9588d4214b9ebed25a5167aba4b97c34c46f8aece7d3ffdbdb3d2f3f9f0"
+    }
+  ],
+  "42": [
+    {
+      "digest": "sha256:ce9d4c014ec890c4ca31c090c9113adcc4f537b338d9a8056df8588d3f0ebb63",
+      "expires_at": "2026-12-30T13:33:56Z",
+      "id": 17979300102,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16364382,
+      "local_sha256": "ce9d4c014ec890c4ca31c090c9113adcc4f537b338d9a8056df8588d3f0ebb63"
+    },
+    {
+      "digest": "sha256:42c633cc74ad153e24a764820d741044ef427c766b6a324de1f2c57c5fd9471f",
+      "expires_at": "2027-01-03T13:31:08Z",
+      "id": 17978538785,
+      "name": "test-summary",
+      "size_in_bytes": 3449,
+      "local_sha256": "42c633cc74ad153e24a764820d741044ef427c766b6a324de1f2c57c5fd9471f"
+    },
+    {
+      "digest": "sha256:8df3e84dec07f0cacfd400e9490bc61f3403ea8e10af64638ee66a3537a9002a",
+      "expires_at": "2027-01-03T13:33:55Z",
+      "id": 17978367856,
+      "name": "lint-index",
+      "size_in_bytes": 2126,
+      "local_sha256": "8df3e84dec07f0cacfd400e9490bc61f3403ea8e10af64638ee66a3537a9002a"
+    },
+    {
+      "digest": "sha256:961fbcc592d108bb75f9810bee35d83c9e20000144f044767f7cee88679d3c04",
+      "expires_at": "2027-01-03T13:26:56Z",
+      "id": 17978139695,
+      "name": "device-proof-33",
+      "size_in_bytes": 586974,
+      "local_sha256": "961fbcc592d108bb75f9810bee35d83c9e20000144f044767f7cee88679d3c04"
+    },
+    {
+      "digest": "sha256:b43b4a7a4f864551e7194e4205167e373d122ac27af5125980f1605a0ac1c0e9",
+      "expires_at": "2027-01-03T13:30:57Z",
+      "id": 17977969317,
+      "name": "device-proof-29",
+      "size_in_bytes": 1088658,
+      "local_sha256": "b43b4a7a4f864551e7194e4205167e373d122ac27af5125980f1605a0ac1c0e9"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+CH24 candidate 48 of 48
+JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2869}
+JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+JUNIT identities 3172 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e
+JUNIT CI86 3161 7ec28a54074c26e0f52e832594915ab01376d1f1c0cfdba73cf61cbde79e43de WO31 11
+CH23 matched 60 contracts including 12 partial recovery cases
+CH25 paired 32/32, forbidden body bytes 0 authorized body bytes 296
+CH26 11 internal contracts including partial recovery and mandatory method hold
+CH27 A-I matched, 8 adapter controls and 40 samples
+CH28 internal 27/27, recovery bytes at 8 entries 1682
+CH29 internal 27/27. Recovery and obligations peak bytes 525 1170
+CH30 internal 18/18, paired oracle including held-out cases
+CH30-R2 12/12 conditions, 6 pairs, 7 additional controls
+CH30-R3 8/8 conditions, 4 pairs, 13 additional controls

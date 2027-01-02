@@ -1,0 +1,23 @@
+Git lineage verified. #85 production preserved at fixture, three production files changed.
+Manifests, 34 required criteria, two backlogs, 60 unique variations verified
+baseline 56 channel mismatches 21 cancelWaiter,commit1,commit2,fullRace,nestedChild1,nestedChild2,nestedCommit1,nestedCommit2,nestedOuter1,nestedOuter2,neutral,noHistory,overlap,partialCommit1,partialCommit2,partialRace,partialRollback1,partialRollback2,rollback1,rollback2,speechGap
+baseRepeat 8 channel mismatches 8 commit1,commit2,partialCommit1,partialCommit2,partialRollback1,partialRollback2,rollback1,rollback2
+candidate 56 channel mismatches 0
+repeat 8 channel mismatches 0
+hold 4 channel mismatches 0
+regression 56 channel mismatches 0
+targeted 56 channel mismatches 0
+negative rejected chat
+negative rejected voice
+negative rejected history
+negative rejected actions
+negative rejected web
+negative rejected effects
+negative rejected closed
+negative rejected mainSql
+Verified sorted method names against #85 and 59 new methods, zero failed, errored or skipped.
+Semantics CH23 60, CH28 27, CH29 27, CH30 18, R2 12, R3 8. Local methods 3102+59.
+ACCEPTANCE_MATRIX {'PASS': 34}
+VARIATIONS {'PASS': 60}
+LEGACY {'PASS': 23}
+BACKLOG {'NOT_VERIFIED': 2}

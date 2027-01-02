@@ -1,0 +1,21 @@
+id	round	delay_ms	assertion	actual	target	verdict
+fullRace	0	0	positive	IN_WINDOW	IN_WINDOW	PASS
+partialRace	0	0	positive	IN_WINDOW	IN_WINDOW	PASS
+fullRace	0	1665	negative	DENY	DENY	PASS
+partialRace	0	1665	negative	DENY	DENY	PASS
+fullRace	1	0	positive	IN_WINDOW	IN_WINDOW	PASS
+partialRace	1	0	positive	IN_WINDOW	IN_WINDOW	PASS
+fullRace	1	1665	negative	DENY	DENY	PASS
+partialRace	1	1665	negative	DENY	DENY	PASS
+fullRace	2	0	positive	IN_WINDOW	IN_WINDOW	PASS
+partialRace	2	0	positive	IN_WINDOW	IN_WINDOW	PASS
+fullRace	2	1665	negative	DENY	DENY	PASS
+partialRace	2	1665	negative	DENY	DENY	PASS
+fullRace	3	0	positive	IN_WINDOW	IN_WINDOW	PASS
+partialRace	3	0	positive	IN_WINDOW	IN_WINDOW	PASS
+fullRace	3	1665	negative	DENY	DENY	PASS
+partialRace	3	1665	negative	DENY	DENY	PASS
+clean	JVM	0	positive send	true	true	PASS
+failed	JVM	0	positive send	false	true	FAIL
+after	JVM	0	positive send	false	true	FAIL
+lost	JVM	0	positive send	false	true	FAIL

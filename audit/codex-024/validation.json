@@ -1,0 +1,67 @@
+{
+  "work_order": "WO-ASU-CODEX-024-R1",
+  "branch": "codex/asu-takeover-001",
+  "pr": 1,
+  "draft": true,
+  "entry": "7bd4b999b32500a66a81e0ed6b396dcae3d1814d",
+  "tested_source": "f214cf43c80e5d04717dc36b4c4dc7d4681fcb46",
+  "ci": "https://github.com/zuk82/misc-dat-731/actions/runs/52307383435",
+  "dispatches": 3,
+  "remaining_dispatches": 0,
+  "history": {
+    "66": "8 failed app cases, both historical jobs passed, both device jobs passed",
+    "67": "JUnit green, CH17 case 12 semantic regression, both device jobs passed",
+    "68": "passed, historical comparison intentionally reused"
+  },
+  "junit": {
+    "app": 2626,
+    "discovery": 293,
+    "cases": 2919,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "new": 15,
+    "identity_digest": "5500540597eb01583125201f83692554cf36569c69a232d04100f96eab571f50",
+    "prior_cases": 2904,
+    "prior_identity_digest": "44a3094256ad9bef8924173665efabc1708f319f457eaea78426ab45d9aafcbd"
+  },
+  "local": "local.json",
+  "lint": "0 errors, 278 warnings",
+  "android": {
+    "debug_v2": true,
+    "compileReleaseKotlin": "PASS",
+    "assembleDebugAndroidTest": "PASS",
+    "emulators": [
+      29,
+      33
+    ],
+    "termux": "0.118.3",
+    "interrupted_no_replay": 4,
+    "real_phone": false,
+    "fresh_install": "OFF"
+  },
+  "challenge24": {
+    "protocol": "protocol.md",
+    "frozen_at": "f95ef18",
+    "internal": true,
+    "independent": false,
+    "baseline": 18,
+    "checkpoint": 44,
+    "candidate": 48,
+    "total": 48,
+    "metrics": "metrics.json",
+    "real_provider_calls": 0,
+    "actual_provider_cost": 0,
+    "private_corpus_access": false
+  },
+  "authority": {
+    "scope": "CH24 D01–D08 and D13–D18 only",
+    "forbidden_calls": 0,
+    "export_history_reads": 0,
+    "export_memory_reads": 0,
+    "timer_substitutions": 0
+  },
+  "retention": "Method IDs, elapsed times and authorization scope only, no durable learning. 60s primary retry interval.",
+  "unresolved": "findings.tsv",
+  "v12": "Project Owner"
+}

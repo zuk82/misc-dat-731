@@ -1,0 +1,276 @@
+{
+  "conclusion": "success",
+  "headSha": "320b10e252d2b12e2b903644ca8e23ace450519b",
+  "jobs": [
+    {
+      "completedAt": "2026-12-29T11:48:37Z",
+      "conclusion": "success",
+      "databaseId": 162459319287,
+      "name": "build",
+      "startedAt": "2026-12-29T11:34:26Z",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Check out source",
+          "success"
+        ],
+        [
+          "Set up JDK 17",
+          "success"
+        ],
+        [
+          "Stage pinned Robolectric native test runtime",
+          "success"
+        ],
+        [
+          "Run unit and Robolectric regression tests",
+          "success"
+        ],
+        [
+          "Summarize both modules",
+          "success"
+        ],
+        [
+          "Preserve CH24 measurements if another suite fails",
+          "skipped"
+        ],
+        [
+          "Upload sanitized test counts",
+          "success"
+        ],
+        [
+          "Run actions/upload-artifact@v4",
+          "success"
+        ],
+        [
+          "Create temporary debug signing key",
+          "success"
+        ],
+        [
+          "Build debug APK",
+          "success"
+        ],
+        [
+          "Verify signed debug identity",
+          "success"
+        ],
+        [
+          "Save lint rule locations without source snippets",
+          "success"
+        ],
+        [
+          "Run actions/upload-artifact@v4",
+          "success"
+        ],
+        [
+          "Upload debug APK",
+          "success"
+        ],
+        [
+          "Post Set up JDK 17",
+          "success"
+        ],
+        [
+          "Post Check out source",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52511850156/job/162459319287"
+    },
+    {
+      "completedAt": "2026-12-29T11:47:17Z",
+      "conclusion": "success",
+      "databaseId": 162459320008,
+      "name": "restart (29)",
+      "startedAt": "2026-12-29T11:34:27Z",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run actions/setup-java@v4",
+          "success"
+        ],
+        [
+          "Create temporary debug signing key",
+          "success"
+        ],
+        [
+          "Check out the compatible prior debug source",
+          "success"
+        ],
+        [
+          "Build previous debug with this runner's temporary key",
+          "success"
+        ],
+        [
+          "Build target and test APKs",
+          "success"
+        ],
+        [
+          "Prepare isolated screenshot checks",
+          "success"
+        ],
+        [
+          "Check startup, upgrade on API 29, and restart and external routes on API 33",
+          "success"
+        ],
+        [
+          "Save disposable emulator screenshots and startup timings",
+          "success"
+        ],
+        [
+          "Post Check out the compatible prior debug source",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-java@v4",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52511850156/job/162459320008"
+    },
+    {
+      "completedAt": "2026-12-29T11:41:41Z",
+      "conclusion": "success",
+      "databaseId": 162459320129,
+      "name": "restart (33)",
+      "startedAt": "2026-12-29T11:34:27Z",
+      "status": "completed",
+      "steps": [
+        [
+          "Set up job",
+          "success"
+        ],
+        [
+          "Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Run actions/setup-java@v4",
+          "success"
+        ],
+        [
+          "Create temporary debug signing key",
+          "success"
+        ],
+        [
+          "Check out the compatible prior debug source",
+          "skipped"
+        ],
+        [
+          "Build previous debug with this runner's temporary key",
+          "skipped"
+        ],
+        [
+          "Build target and test APKs",
+          "success"
+        ],
+        [
+          "Prepare isolated screenshot checks",
+          "success"
+        ],
+        [
+          "Check startup, upgrade on API 29, and restart and external routes on API 33",
+          "success"
+        ],
+        [
+          "Save disposable emulator screenshots and startup timings",
+          "success"
+        ],
+        [
+          "Post Run actions/setup-java@v4",
+          "success"
+        ],
+        [
+          "Post Run actions/checkout@v4",
+          "success"
+        ],
+        [
+          "Complete job",
+          "success"
+        ]
+      ],
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52511850156/job/162459320129"
+    },
+    {
+      "completedAt": "2026-12-29T11:34:20Z",
+      "conclusion": "skipped",
+      "databaseId": 162459322239,
+      "name": "historical",
+      "startedAt": "2026-12-29T11:34:20Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52511850156/job/162459322239"
+    }
+  ],
+  "number": 78,
+  "status": "completed",
+  "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52511850156",
+  "artifacts": [
+    {
+      "digest": "sha256:8267a522418ab6d350fbaecd2e23e0645498c46bdac43ad8fcb42f36701030b6",
+      "expires_at": "2027-01-01T11:48:32Z",
+      "id": 18142180416,
+      "name": "misc-dat-731-debug-apk",
+      "size_in_bytes": 16667159
+    },
+    {
+      "digest": "sha256:49255e9cd5bfadcfc6cab9a9ca236b21feac7138cc1ba6712b8d5b14025237dd",
+      "expires_at": "2027-01-05T11:45:37Z",
+      "id": 18141133570,
+      "name": "test-summary",
+      "size_in_bytes": 3812
+    },
+    {
+      "digest": "sha256:db598c7b58bd46109770d3acd75e1e3223ae502db6064ca99a234fe4cec99757",
+      "expires_at": "2027-01-05T11:48:31Z",
+      "id": 18141037733,
+      "name": "lint-index",
+      "size_in_bytes": 2162
+    },
+    {
+      "digest": "sha256:8a0cf0275200b1ceceae83e2dbed94ea03f6600ea080cf4c2c27f54c3a484f7e",
+      "expires_at": "2027-01-05T11:45:38Z",
+      "id": 18140623540,
+      "name": "ch24-candidate",
+      "size_in_bytes": 1410
+    },
+    {
+      "digest": "sha256:5951bdc90620718361041d1c50df2af80a11225fbc52ad9fe28bb7aa1da49638",
+      "expires_at": "2027-01-05T11:41:38Z",
+      "id": 18139784246,
+      "name": "device-proof-33",
+      "size_in_bytes": 589740
+    },
+    {
+      "digest": "sha256:ecf5e8b6b6d23cbb330ed31653ead5f5292feabdeaf14403646ef42c704840db",
+      "expires_at": "2027-01-05T11:47:12Z",
+      "id": 18139654391,
+      "name": "device-proof-29",
+      "size_in_bytes": 1083006
+    }
+  ]
+}

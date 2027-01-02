@@ -1,0 +1,8 @@
+> Task :app:assembleDebug
+> Task :app:assembleDebugAndroidTest
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:compileReleaseKotlin
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 6m 49s
+0 errors, 268 warnings
+APK debug local, v2 PASS, zipalign 4 PASS, ZIP CRC PASS

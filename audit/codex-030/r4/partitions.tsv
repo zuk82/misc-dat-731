@@ -1,0 +1,4 @@
+module	partition	suites	passed	failures	errors	skips
+app	isolated	3	10	0	0	0
+app	remaining	305	2858	0	0	0
+discovery	remaining	14	293	0	0	0

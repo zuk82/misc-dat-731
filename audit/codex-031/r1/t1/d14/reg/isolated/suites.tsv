@@ -1,0 +1,4 @@
+module	partition	suite	tests	failures	errors	skipped
+app	isolated	com.example.asu.chat.ChatProbe22Test	2	0	0	0
+app	isolated	com.example.asu.specialist.BriefIntegrationTest	1	0	0	0
+app	isolated	com.example.asu.termux.TermuxProtocolTest	7	0	0	0

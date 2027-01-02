@@ -1,0 +1,63 @@
+[
+  {
+    "id": 18111696003,
+    "name": "ch24-candidate",
+    "size_in_bytes": 1404,
+    "expires_at": "2027-01-05T03:25:43Z",
+    "digest": "sha256:0fd714034d2e0a7067199cb809f1f8df7b0a7eaeb5f9c3571d4131e8e72f4b3e",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/artifacts/18111696003",
+    "entries": 2,
+    "crc": "PASS"
+  },
+  {
+    "id": 18111157873,
+    "name": "device-proof-29",
+    "size_in_bytes": 1091133,
+    "expires_at": "2027-01-05T03:26:07Z",
+    "digest": "sha256:fef022bab3e0a56bb60f05bd84ac8f1aad435a4f4c152c306ae993d39031c216",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/artifacts/18111157873",
+    "entries": 26,
+    "crc": "PASS"
+  },
+  {
+    "id": 18111320962,
+    "name": "device-proof-33",
+    "size_in_bytes": 588003,
+    "expires_at": "2027-01-05T03:21:34Z",
+    "digest": "sha256:22b537dc5f639b4153ea94ef3e48d0868449dfe979c32a0ded5027166a441459",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/artifacts/18111320962",
+    "entries": 12,
+    "crc": "PASS"
+  },
+  {
+    "id": 18110622930,
+    "name": "lint-index",
+    "size_in_bytes": 2162,
+    "expires_at": "2027-01-05T03:28:24Z",
+    "digest": "sha256:09ad4033cd435f3d6462b6693dc3ecbc1c67f9a587693cdce3777dffb3cdebd3",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/artifacts/18110622930",
+    "entries": 1,
+    "crc": "PASS"
+  },
+  {
+    "id": 18111071983,
+    "name": "misc-dat-731-debug-apk",
+    "size_in_bytes": 16655960,
+    "expires_at": "2027-01-01T03:28:25Z",
+    "digest": "sha256:f1f32a812437ccb19f0625c16bd727dfcf35edc3e010c2539cd8fada50b3e5a6",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/artifacts/18111071983",
+    "entries": 1,
+    "crc": "PASS",
+    "apk_sha256": "9dd01d788bcf8b06d269f0b693b0a5ed95d32c039bac0282334e08d747ef7803"
+  },
+  {
+    "id": 18112030118,
+    "name": "test-summary",
+    "size_in_bytes": 3792,
+    "expires_at": "2027-01-05T03:25:42Z",
+    "digest": "sha256:659c11214ab2e77f9e93b99043e0402c350d7e1844b766e8a6ba86a00a2ab78e",
+    "url": "https://github.com/zuk82/misc-dat-731/actions/runs/52439440423/artifacts/18112030118",
+    "entries": 1,
+    "crc": "PASS"
+  }
+]

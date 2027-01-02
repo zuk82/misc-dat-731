@@ -1,0 +1,14 @@
+517f2f7d648ff58d1402ad05e26a9c5c234ee2a1c27747d8cbd44570ec324011  asu-wo028-ci-debug.apk
+Source abba947f9369e9699afb62a9cae85e1771df66f1
+CI #81 · https://github.com/zuk82/misc-dat-731/actions/runs/52601247415
+Artifact 18177564869 · expires UTC 2027-01-01T20:10:40Z
+Artifact ZIP sha256:f7bbfd076162745abbb221ce60704af43509610daf807408aa2144af947c24dc
+APK 32992420 bytes
+APK Signature Scheme v2 PASS
+Certificate SHA-256 ede73969636973e58387566c6e046c3008f086f9d63f8dd74ffac06fe24f3c7b
+zipalign -c 4 PASS
+ZIP CRC PASS
+package: name='com.example.asu.qxpdjj' versionCode='2' versionName='0.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'29'
+targetSdkVersion:'33'
+application-debuggable

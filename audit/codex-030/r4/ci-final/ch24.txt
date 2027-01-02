@@ -1,0 +1,6 @@
+CH24 · ch24-candidate · artifact 18292052012
+candidate.tsv · 48 unique IDs, 48 pass=true
+adaptive.tsv · 44 rows, 22 API 29 and 22 API 33
+Individual state observations · VERIFIED 38, HELD 34, UNKNOWN 4
+State observations are not additional methods or passes.
+Historical comparison skipped by compare_ch24=false.
