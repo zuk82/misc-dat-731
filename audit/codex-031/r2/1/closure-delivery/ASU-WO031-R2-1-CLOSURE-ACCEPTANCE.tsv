@@ -1,0 +1,74 @@
+id	status	sha	evidence	limit
+RC01	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59 clean, verify.py, mutations.py	Ancestry dan manifest bersih
+RC02	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	verify_closure.py dan diff a347e25	Snapshot CP59 tetap terpisah
+RC03	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	frozen.tsv	Empat tunggal dan tiga Chat sekaligus
+RC04	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	reproduce.py dan r3.py	Urutan callback wajib sebelum konsumsi
+RC05	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	CLOSURE-MUTATIONS.tsv	30 perubahan tunggal, kombinasi dan pemisahan penerima, dua kontrol positif
+RC06	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	../mutations.py pada CP59	32 penolakan oleh pemeriksa gabungan. Lingkup di luar R3 tetap ditangani verify.py
+RC07	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	CLOSURE-R3-DELTA.tsv	Delapan kasus, digest dan kontrol relevan. Bukan pembuktian universal semua sumber
+RC08	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	ci96.txt	R3 final wajib 8/8
+RC09	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	transport.jsonl, network.txt	Dua provider sintetis. Tidak seluruh rekonstruksi lintas panggilan
+RC10	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	budget.tsv, transport.jsonl	Proyeksi membawa turn, tidak ada bukti lengkap atas semua wrapper dan retry
+RC11	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	target.txt, recheck.txt, CLOSURE-AUTHORITY.tsv	Uji row dan IPC. Join statis tidak menjamin seluruh sink
+RC12	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	bank.jsonl dan ../open.tsv	Kasus teramati. Replay semua UNKNOWN belum diuji ulang
+RC13	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	order.tsv	P1b, P2b, reverse, fresh, forward dan offline
+RC14	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	CLOSURE-INTELLIGENCE.tsv	Seluruh 34 dinilai. Dua berstatus parsial
+RC15	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	network.txt, recheck.txt, bank.jsonl	Positif lokal dan daring terjaga pada kontrol. Belum semua sink
+RC16	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	take.tsv, race.tsv, recreate.txt	Batas satu instance lulus. Otoritas objek baru bergantung pada CAS luar
+RC17	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	samples.jsonl, CLOSURE-PERFORMANCE.tsv	Robolectric dan JVM sintetis, bukan baterai atau perangkat fisik
+RC18	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	samples.jsonl, order.tsv	SQL dan berkas hanya pada jalur yang dipantau
+RC19	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	rollback.tsv dan CLOSURE-ROLLBACK.md	13 reverse/forward. Uji perilaku per kelompok belum lengkap
+RC20	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	regression.py, CLOSURE-REGRESSION.tsv	Digest 3172 dan 3193 termasuk 21 R2-1. Tidak ada metode JUnit tambahan
+RC21	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	ci96.txt, assets-53257566152.tsv	CI dan tanda tangan runner. Arsip terambil lewat konektor, pemeriksaan tanda tangan kedua terbatas
+RC22	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	STATUS.tsv	Semua item dilaporkan dengan batas. Bukti warisan bukan pengujian ulang tiap sink
+RC23	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	git diff a347e25..988e45b	Lima file produksi. Tanpa perubahan manifest, schema, workflow, main atau aktivasi
+RC24	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	CHECKPOINTS.tsv, GITHUB_HANDOFF.md	Periksa indeks pascapublikasi untuk bukti akses
+RC25	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	CLOSURE-DELIVERY.md	Pembekuan mendahului unggah. Lihat indeks sesudah unduh ulang
+I01	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: CP47.txt, REPRODUCE.md	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I02	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: oracle.tsv + CP47	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+AC04	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	transport.jsonl dan bank.jsonl, hanya input berlabel	Cakupan terukur, lihat catatan residual
+AC05	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	network.txt, transport.jsonl	Cakupan terukur, lihat catatan residual
+AC06	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	budget.tsv, tiga proyeksi produksi	Cakupan terukur, lihat catatan residual
+AC07	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	recheck.txt dan target.txt, sisa callback	Cakupan terukur, lihat catatan residual
+AC08	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	order.tsv dan bank.jsonl, dua parsial	Cakupan terukur, lihat catatan residual
+AC09	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	take.tsv dan race.tsv, batas objek baru	Cakupan terukur, lihat catatan residual
+R2-F01	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: rows.txt, Robolectric 35	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+R2-F02	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: rows.txt, Robolectric 35	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+R2-F03	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: recheck57.txt, DiagnosticsR21Test dan dua berkas terukur	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+R2-F04	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: network.txt 4 ke 2 pada Probe41 ekuivalen	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+R2-F05	PARTIAL	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: recheck57.txt, belum seluruh penerima	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I03	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: rows.txt, Robolectric 35	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I04	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: rows.txt, Robolectric 35	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I05	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: recheck57.txt dan DiagnosticsR21Test	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I06	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: network.txt	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I07	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	target.txt, recheck.txt, delta.py	Cakupan terukur, lihat catatan residual
+I08	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: wire57.jsonl dan TurnModalityTest	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I09	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: wire57.jsonl dan TurnModalityTest	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I10	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: wire57.jsonl dan TurnModalityTest	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I11	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: public-bodies.json dan wire57.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I12	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: public-bodies.json dan wire57.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I13	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: public-bodies.json dan wire57.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I14	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	network.txt dan transport.jsonl	Cakupan terukur, lihat catatan residual
+I15	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	budget.tsv dan transport.jsonl	Cakupan terukur, lihat catatan residual
+I16	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: bytes.tsv network.txt recheck57.txt	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I17	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: bytes.tsv network.txt recheck57.txt	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I18	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	recheck.txt, validasi ModeGate tidak cukup untuk semua tujuan	Cakupan terukur, lihat catatan residual
+I19	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	bank.jsonl, UNKNOWN lintas restart belum lengkap	Cakupan terukur, lihat catatan residual
+I20	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	order.tsv dan CLOSURE-INTELLIGENCE.tsv	Cakupan terukur, lihat catatan residual
+I21	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: wire57.jsonl dan bank.tsv	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I22	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: wire57.jsonl dan bank.tsv	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I23	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I24	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I25	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	race.tsv, take.tsv dan recreate.txt	Cakupan terukur, lihat catatan residual
+I26	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I27	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I28	IMPLEMENTED_VERIFIED	a347e25f32d6a17b643895ec507290a81b6e79d3	CP59: dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl	Warisan CP59 pada skenario tercatat. Tidak diekstrapolasi
+I29	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	compare.py, R3-DELTA, CI96	Cakupan terukur, lihat catatan residual
+I30	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	samples.jsonl	Cakupan terukur, lihat catatan residual
+I31	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	regression.py dan ci96.txt, cakupan luar JUnit terbatas	Cakupan terukur, lihat catatan residual
+I32	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	ci96.txt dan run-53257566152.json	Cakupan terukur, lihat catatan residual
+I33	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	git diff a347e25..988e45b -- app/src/main .github	Cakupan terukur, lihat catatan residual
+I34	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	rollback.tsv dan laporan rollback	Cakupan terukur, lihat catatan residual
+I35	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	GITHUB_HANDOFF.md, verifikasi akses dicatat setelah pembekuan	Cakupan terukur, lihat catatan residual
+DL-R21-01	IMPLEMENTED_VERIFIED	96ef1bf413cfea779e490b069dab9a8a64804d50	reproduce.py	Empat reproduksi ditolak, identitas penerima sinkron diuji
+DL-R21-02	PARTIAL	96ef1bf413cfea779e490b069dab9a8a64804d50	compare.py	Delta pada fixture didukung. Jejak settlement dan sumber tambahan terbatas
