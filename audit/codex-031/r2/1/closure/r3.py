@@ -21,7 +21,17 @@ def score(d):
         return [e for e in events if e['k'] in kinds]
     def effects(events):
         return Counter((e['k'],e['v']) for e in selected(events,{'chat','speech','history','web','result','late','offerChat','offerSpeech'}))
-    assert effects(t)==effects(ref['trace'])
+    # Continuity30Test launches f0 and f1 concurrently in D1 only.
+    # One winner may bind both events. A split recipient must never pass.
+    expected_effects=effects(ref['trace'])
+    if key=='D1':
+        winner,=selected(t,{'offerChat'})
+        who=winner['v'].split('/')[0]
+        assert who in ('f0','f1')
+        for kind,suffix in [('offerChat','/tx=0'),('result','/A')]:
+            del expected_effects[kind,'f1'+suffix]
+            expected_effects[kind,who+suffix]=1
+    assert effects(t)==expected_effects
     assert {e['k'] for e in t}=={e['k'] for e in ref['trace']}
     sync={'offerChat','offerSpeech','result','take','returned','late'}
     stream=[e for e in t if e['k'] in sync or

@@ -1,1 +1,1 @@
-CP64. Pantau CI 93 hingga terminal. Tunggu hasil pemeriksaan ulang R3 dan DL02. Jangan menganggap pemetaan file sebagai bukti runtime.
+CP65. Calon CI akhir. Tunggu #93 terminal. Periksa APK, regresi, lint, kontrol tambahan dan biaya. Tahan promosi.

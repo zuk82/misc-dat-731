@@ -5,6 +5,8 @@ A1speech	CP59_ACCEPTED
 A1chat D0chat B1chat	CP59_ACCEPTED
 A1chat D0chat B1chat	REJECT
 independent cases reversed	PASS
+D1 alternate winner f0	PASS
+D1 split recipient	REJECT
 A1 chat before offerChat	REJECT
 D0 chat before offerChat	REJECT
 B1 chat before offerChat	REJECT

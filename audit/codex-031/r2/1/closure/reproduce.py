@@ -49,6 +49,15 @@ with tempfile.TemporaryDirectory() as tmp:
         reject('A1chat D0chat B1chat')
         r3.verify(original[::-1])
         print('independent cases reversed\tPASS')
+        rows=deepcopy(original)
+        for e in next(d['trace'] for d in rows if d['id']=='D1'):
+            if e['k'] in ('result','offerChat'):
+                e['v']=e['v'].replace('f1/','f0/')
+        check(rows)
+        r3.verify(verify.read('r3.jsonl'))
+        print('D1 alternate winner f0\tPASS')
+        event(next(d['trace'] for d in rows if d['id']=='D1'),'result')['v']='f1/A'
+        reject('D1 split recipient')
         for spec in """A1 chat before offerChat
 D0 chat before offerChat
 B1 chat before offerChat
