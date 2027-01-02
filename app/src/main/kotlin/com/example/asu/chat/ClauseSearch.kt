@@ -31,7 +31,7 @@ internal object ClauseSearch {
         val prompt = "Cari $query"
         if (!com.example.asu.llm.OnlineProjection.publicTurn(prompt) ||
             SearchObligations.scope(prompt) != SearchScope.MAPPED) return null
-        val narrowed = GoalFrame.parse(prompt).restrictedBy(frame)
+        val narrowed = frame.projectRequest(prompt)
         if (narrowed.localPlan || narrowed.intent.blocksConsequentialAction) return null
         return narrowed.copy(payload=narrowed.payload.copy(history=false,memory=false,documents=false))
     }

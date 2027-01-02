@@ -65,6 +65,10 @@ internal data class GoalFrame(
     }
 
     /** History may fill a slot. It cannot expand the original data boundary. */
+    // A narrower prompt still belongs to this request. Re-parsing alone
+    // would allocate a fresh provider budget and independent effect claims.
+    fun projectRequest(prompt: String) = parse(prompt).restrictedBy(this).copy(turn = turn)
+
     fun restrictedBy(original: GoalFrame) = copy(providers=providers intersect original.providers,
         payload=payload.copy(history=payload.history && original.payload.history,
             memory=payload.memory && original.payload.memory, documents=payload.documents && original.payload.documents,

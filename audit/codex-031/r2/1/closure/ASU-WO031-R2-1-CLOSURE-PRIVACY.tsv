@@ -1,0 +1,10 @@
+jalur	batas	hasil	bukti
+GoalFrame	turn sama untuk penyempitan prompt, anggaran dan klaim dibagi	PARTIAL	projectRequest dan ProjectionR21Test
+AiBrain	stream dan complete membawa RemoteTurn. begin sinkron dan partial memblokir cadangan	PARTIAL	AiBrain.kt ProviderBudget, TransportBudgetR21Test
+TwoBrainRouter	routeTurn memakai budget asli pada proyeksi, route publik dengan teks baru membuat turn baru	PARTIAL	TwoBrainRouter.kt 57–73
+ProviderMeter	menghitung upaya namun tidak menjadi sumber otorisasi	PARTIAL	ProviderUsage.kt
+Gemini dan Groq	periksa sebelum tiap blok 4096 byte dan flush, ketergantungan guard transport	PARTIAL	AiBrain.kt writeAuthorized, ../network.txt
+Web	dua endpoint unik per search, redirect mati. Pemanggilan ulang search membuat himpunan baru	PARTIAL	WebSearchClient.kt 32–96
+Ringkasan	pemilihan tautan memiliki tujuan model baru, satu provider tanpa fallback, clause tidak memilih	PARTIAL	AsuChatOrchestrator.kt 618–632
+Riwayat	hasil clause tidak layak prompt. Pengiriman angka publik diuji terbatas	PARTIAL	AsuChatOrchestrator.kt 671 dan ../wire57.jsonl
+Restart	tidak ada identitas persisten anggaran lintas proses	NOT_VERIFIED	Room 18 tidak diubah

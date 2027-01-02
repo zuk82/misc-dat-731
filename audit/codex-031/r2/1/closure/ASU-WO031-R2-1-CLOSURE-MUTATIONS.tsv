@@ -3,6 +3,7 @@ D0chat	CP59_ACCEPTED
 B1chat	CP59_ACCEPTED
 A1speech	CP59_ACCEPTED
 A1chat D0chat B1chat	CP59_ACCEPTED
+A1chat D0chat B1chat	REJECT
 independent cases reversed	PASS
 A1 chat before offerChat	REJECT
 D0 chat before offerChat	REJECT

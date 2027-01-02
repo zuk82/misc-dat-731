@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 print(name,'REJECT',sep='\t')
             else:
                 raise RuntimeError(name)
+        reject('A1chat D0chat B1chat')
         r3.verify(original[::-1])
         print('independent cases reversed\tPASS')
         for spec in """A1 chat before offerChat

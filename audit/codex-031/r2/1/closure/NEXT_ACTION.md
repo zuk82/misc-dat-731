@@ -1,1 +1,1 @@
-CP62. Pantau #93 sebelum dispatch. Uji kandidat proyeksi dan urutan, jalankan target.sh, order.sh dan ../take.sh dari root dengan classpath D1.
+CP63. Pantau CI 93. Verifikasi semua kontrol kandidat sebelum CI kedua, tinjau callback, urutan dan rollback.

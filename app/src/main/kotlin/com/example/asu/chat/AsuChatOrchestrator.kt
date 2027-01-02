@@ -2230,9 +2230,29 @@ class AsuChatOrchestrator(
                     "Pencarian bagian ${search+1} ditahan karena izin ekspor dibatasi."
                 else -> null
             }
-            val reply = (outcomes.map { it.text }.filter(String::isNotEmpty) + listOfNotNull(hold)).joinToString("\n")
+            // Computation has already completed. Sequence only the presentation
+            // of a leading web clause followed by independent local arithmetic.
+            val webFirst = search == 0 && frame.tasks.drop(1).isNotEmpty() &&
+                frame.tasks.drop(1).all { it.op == GoalFrame.Op.CALC }
+            val parts = outcomes.map { it.text }.filter(String::isNotEmpty)
             val delivery = LocalDelivery(window, listener, ::current)
-            if (!delivery.send(LocalChannel.USER, text) || !delivery.send(LocalChannel.CHAT, reply)) return
+            if (!delivery.send(LocalChannel.USER, text)) return
+            suspend fun publishSearch(): Boolean {
+                if (projected == null || hold != null || !window.current() || !current() ||
+                    !aiBrain.valid(permit) || !prefs.remoteReasoning || ModeStore(context).get() != AsuMode.ON)
+                    return false
+                withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
+                    exportAllowed.asContextElement(false)) {
+                    handleMessageInHistoryScope(projected,context,listener,permit,clause=true)
+                }
+                return true
+            }
+            val messages = if (webFirst) {
+                val status = if (publishSearch()) null else hold ?: "Pencarian ditahan."
+                listOfNotNull(status) + parts
+            } else parts + listOfNotNull(hold)
+            val reply = messages.joinToString("\n")
+            if (!delivery.send(LocalChannel.CHAT, reply)) return
             // Only a missing draft source can create a pending choice. The
             // delivery checks for CHAT, SPEECH and WEB remain independent.
             if (conversation != null && outcomes.lastOrNull()?.hold == GoalEvent.Hold.MISSING &&
@@ -2241,13 +2261,7 @@ class AsuChatOrchestrator(
                 draftChoice.offered(choice, scope, entryTicket, generation, frame, outcomes, window)
             }
             if (!privateReport && !powerReport && !delivery.send(LocalChannel.SPEECH, reply)) return
-            if (projected != null && hold == null && window.current() && current() && aiBrain.valid(permit) &&
-                prefs.remoteReasoning && ModeStore(context).get() == AsuMode.ON) {
-                withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
-                    exportAllowed.asContextElement(false)) {
-                    handleMessageInHistoryScope(projected,context,listener,permit,clause=true)
-                }
-            }
+            if (!webFirst) publishSearch()
             return
         }
         val localGoal = com.example.asu.llm.LocalGoal.parse(text)
@@ -2565,7 +2579,7 @@ class AsuChatOrchestrator(
         withContext(historyScopeLocal.asContextElement(scope) + ExecutionControl.element(entryTicket) +
             exportAllowed.asContextElement(frame.exportable && com.example.asu.llm.OnlineProjection.active(frame))) {
             val searchGoal = com.example.asu.llm.OnlineProjection.searchGoal(text)
-            val outbound = if (searchGoal == text) frame else GoalFrame.parse(searchGoal).restrictedBy(frame)
+            val outbound = if (searchGoal == text) frame else frame.projectRequest(searchGoal)
             handleMessageInHistoryScope(outbound, context, listener, permit)
         }
     }

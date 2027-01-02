@@ -9,6 +9,13 @@ class ProjectionR21Test {
             val frame = requireNotNull(ConversationClauses.parse(GoalFrame.parse(text)))
             check(!frame.planOnly && frame.tasks.map { it.op } == listOf(GoalFrame.Op.CALC, GoalFrame.Op.WEB))
             val web = requireNotNull(com.example.asu.chat.ClauseSearch.project(frame,frame.graph.last()))
+            val again = requireNotNull(com.example.asu.chat.ClauseSearch.project(frame,frame.graph.last()))
+            check(web.turn === frame.turn && again.turn === frame.turn)
+            frame.turn.attempts.begin("gemini")
+            check(runCatching { again.turn.attempts.begin("gemini") }.exceptionOrNull() is LlmException)
+            web.turn.attempts.partial()
+            check(runCatching { again.turn.attempts.begin("groq") }.exceptionOrNull() is LlmException)
+            check(GoalFrame.parse(text).turn !== frame.turn)
             check(web.objective == "Cari peta bakau" && !web.payload.history && !web.payload.memory)
             check(!OnlineProjection.publicTurn(text))
         }
