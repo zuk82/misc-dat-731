@@ -63,3 +63,7 @@ assert [e['v'] for e in old_case['trace'] if e['k']=='returned']==['false','true
 assert r3.score(new_case)[0]=='PASS'
 assert [x[:8] for x in rows('schedules.tsv')]==[x[:8] for x in rows('exact-schedules.tsv')]
 assert race.render(map(json.loads,Path('exact-dl02.jsonl').read_text().splitlines()))==Path('exact-race.tsv').read_text()
+assert subprocess.check_output([sys.executable,'-B','regression.py'])==Path('ASU-WO031-R2-1-CLOSURE-REGRESSION.tsv').read_bytes()
+assert Path('STATUS.tsv').read_bytes()==Path('ASU-WO031-R2-1-CLOSURE-ACCEPTANCE.tsv').read_bytes()
+assert all(s['sha']=='96ef1bf413cfea779e490b069dab9a8a64804d50' for s in samples if s['arm']=='Closure')
+print('Digest 3193 dan 3172 serta matriks CP70 konsisten')

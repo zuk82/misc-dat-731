@@ -9,3 +9,4 @@ CP	source	main_tree	hasil
 67	ccc731ae999ea07c445c395f808e88f0cd0bfa3c	349ac1473141c8eb1b6939b898590e1d7a0dd448	1332 sampel, lint lokal 268, 16 resume, 32+32 mutasi, CI94 masih aktif.
 68	c6106b64b5d2e642fcd99bbdd8b9b7e6309b4f2d	349ac1473141c8eb1b6939b898590e1d7a0dd448	CI94 gagal R3, tambahkan diagnosis indeks, tidak mengubah syarat. Produksi tetap CP63.
 69	a6ebe6af97e84f6e265d06412dc97f158c2348e4	f3004b3dc9f4418017418cfa3a07aa1335680088	ID sumber eksak, D0 dua menjadi satu, 3 uji handoff dan 24 replay kasus. #95 masih berjalan untuk CP68.
+70	96ef1bf413cfea779e490b069dab9a8a64804d50	f3004b3dc9f4418017418cfa3a07aa1335680088	#95 dan #96 sukses. R2_1_PARTIAL. 25/35 I dan 15/25 RC terverifikasi saat pembekuan.

@@ -1,0 +1,11 @@
+2027-01-02T05:58:52.7690194Z CH24 candidate 48 of 48
+2027-01-02T05:58:52.9868767Z JUNIT app {"errors": 0, "failures": 0, "skipped": 0, "tests": 2900}
+2027-01-02T05:58:52.9869579Z JUNIT discovery {"errors": 0, "failures": 0, "skipped": 0, "tests": 293}
+2027-01-02T05:58:52.9874688Z JUNIT identities 3193 2e3c686821dd44a6ab5a6b755543fa1819c0ff5ad63e25992c526b7a15f71deb
+2027-01-02T05:58:52.9877447Z JUNIT CI89 3172 72cdf017680f57c2e2fb2ea96a45234728ca4122ca1331bd859dadabf168bb1e R21 21
+2027-01-02T05:58:52.9928192Z CH30-R3 8/8 conditions, 4 pairs, 13 additional controls
+2027-01-02T06:02:03.7031102Z Verified using v2 scheme (APK Signature Scheme v2): true
+2027-01-02T06:02:03.7031897Z Signer #1 certificate SHA-256 digest: 28e064ef33d43505f2f153f98dbdc96e3b37dfd9b652a19340591b927110c41c
+2027-01-02T06:02:03.7273154Z 2fef89f96f84b1f29300714f9202e80290926ee14b71b59d968cb009d97fcf7a  app/build/outputs/apk/debug/app-debug.apk
+2027-01-02T06:02:03.7301151Z APK bytes 33313956
+2027-01-02T06:02:03.7328187Z 0 errors, 279 warnings

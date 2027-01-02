@@ -9,7 +9,7 @@ AUTHORITY-MATRIX-FINAL	S07	app/src/main/kotlin/com/example/asu/chat/AsuChatOrche
 AUTHORITY-MATRIX-FINAL	S08	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1	1	NOT_VERIFIED
 AUTHORITY-MATRIX-FINAL	S09	app/src/main/kotlin/com/example/asu/chat/AsuChatOrchestrator.kt	1	1	NOT_VERIFIED
 AUTHORITY-MATRIX-FINAL	S10	app/src/main/kotlin/com/example/asu/chat/SearchHandoff.kt	1	0	NOT_VERIFIED
-AUTHORITY-MATRIX-FINAL	S11	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	1	0	NOT_VERIFIED
+AUTHORITY-MATRIX-FINAL	S11	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	1	1	NOT_VERIFIED
 AUTHORITY-MATRIX-FINAL	S12	app/src/main/kotlin/com/example/asu/memory/SearchWrites.kt	1	0	NOT_VERIFIED
 AUTHORITY-MATRIX-FINAL	S13	app/src/main/kotlin/com/example/asu/planner/PlannerDao.kt	0	0	NOT_VERIFIED
 AUTHORITY-MATRIX-FINAL	S14	app/src/main/kotlin/com/example/asu/planner/PlannerEntity.kt	1	0	NOT_VERIFIED
@@ -706,8 +706,8 @@ CALLBACK-RESOLUTION	7859	app/src/main/kotlin/com/example/asu/awareness/Projectio
 CALLBACK-RESOLUTION	48329	discovery/src/main/kotlin/asu/sim/Registry.kt	0	0	NOT_VERIFIED
 CALLBACK-RESOLUTION	23522	app/src/main/kotlin/com/example/asu/executor/ScreenObservationExecutor.kt	0	0	NOT_VERIFIED
 CALLBACK-RESOLUTION	17508	app/src/main/kotlin/com/example/asu/chat/SearchHandoff.kt	1	0	NOT_VERIFIED
-CALLBACK-RESOLUTION	20784	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	1	0	NOT_VERIFIED
-CALLBACK-RESOLUTION	20790	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	1	0	NOT_VERIFIED
+CALLBACK-RESOLUTION	20784	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	1	1	NOT_VERIFIED
+CALLBACK-RESOLUTION	20790	app/src/main/kotlin/com/example/asu/core/SearchPublication.kt	1	1	NOT_VERIFIED
 CALLBACK-RESOLUTION	4309	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt	0	0	NOT_VERIFIED
 CALLBACK-RESOLUTION	4312	app/src/main/kotlin/com/example/asu/SettingsPageActivity.kt	0	0	NOT_VERIFIED
 CALLBACK-RESOLUTION	7037	app/src/main/kotlin/com/example/asu/awareness/Situation.kt	0	0	NOT_VERIFIED

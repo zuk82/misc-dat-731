@@ -8,7 +8,7 @@ dir=audit/codex-031/r2/1/closure
 prefix=ASU-WO031-R2-1-CLOSURE
 (cd "$assets"; sha256sum -c "$prefix-SHA256SUMS.txt")
 git clone --quiet --local --no-hardlinks --no-checkout "$repo" "$temp/work"
-git -C "$temp/work" checkout -q --detach a6ebe6af97e84f6e265d06412dc97f158c2348e4
+git -C "$temp/work" checkout -q --detach 96ef1bf413cfea779e490b069dab9a8a64804d50
 for kind in EVIDENCE EXECUTOR; do
  unzip -q "$assets/$prefix-$kind.zip" -d "$temp/$kind"
  (cd "$temp/$kind"; sha256sum --quiet -c CONTENTS.sha256)

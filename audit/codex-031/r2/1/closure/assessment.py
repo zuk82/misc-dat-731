@@ -1,8 +1,8 @@
 """Bound the engineering assessment to the named sources and measured controls."""
 from pathlib import Path
 import json
-new=json.loads(Path('run-53255992346.json').read_text())
-assert new['headSha']=='a6ebe6af97e84f6e265d06412dc97f158c2348e4'
+new=json.loads(Path('run-53257566152.json').read_text())
+assert new['headSha']=='96ef1bf413cfea779e490b069dab9a8a64804d50'
 assert new['conclusion']=='success'
 candidate=new['headSha']
 proof='1a5459249483b82e04b47351abe2a91aea4c96aa'
@@ -18,9 +18,9 @@ controls=[
 ('frozen.tsv','Empat tunggal dan tiga Chat sekaligus',ok),
 ('reproduce.py dan r3.py','Urutan callback wajib sebelum konsumsi',ok),
 ('CLOSURE-MUTATIONS.tsv','30 perubahan tunggal, kombinasi dan pemisahan penerima, dua kontrol positif',ok),
-('../mutations.py pada CP59','32 penolakan oleh pemeriksa historis. Lingkup di luar R3 tetap ditangani verify.py',ok),
+('../mutations.py pada CP59','32 penolakan oleh pemeriksa gabungan. Lingkup di luar R3 tetap ditangani verify.py',ok),
 ('CLOSURE-R3-DELTA.tsv','Delapan kasus, digest dan kontrol relevan. Bukan pembuktian universal semua sumber',ok),
-('ci95.txt','R3 final wajib 8/8',ok),
+('ci96.txt','R3 final wajib 8/8',ok),
 ('transport.jsonl, network.txt','Dua provider sintetis. Tidak seluruh rekonstruksi lintas panggilan',partial),
 ('budget.tsv, transport.jsonl','Proyeksi membawa turn, tidak ada bukti lengkap atas semua wrapper dan retry',partial),
 ('target.txt, recheck.txt, CLOSURE-AUTHORITY.tsv','Uji row dan IPC. Join statis tidak menjamin seluruh sink',partial),
@@ -31,11 +31,11 @@ controls=[
 ('take.tsv, race.tsv, recreate.txt','Batas satu instance lulus. Otoritas objek baru bergantung pada CAS luar',partial),
 ('samples.jsonl, CLOSURE-PERFORMANCE.tsv','Robolectric dan JVM sintetis, bukan baterai atau perangkat fisik',ok),
 ('samples.jsonl, order.tsv','SQL dan berkas hanya pada jalur yang dipantau',ok),
-('rollback.tsv dan CLOSURE-ROLLBACK.md','12 reverse/forward. Uji perilaku per kelompok belum lengkap',partial),
+('rollback.tsv dan CLOSURE-ROLLBACK.md','13 reverse/forward. Uji perilaku per kelompok belum lengkap',partial),
 ('regression.py, CLOSURE-REGRESSION.tsv','Digest 3172 dan 3193 termasuk 21 R2-1. Tidak ada metode JUnit tambahan',ok),
-('ci95.txt, assets-53255992346.tsv','CI dan tanda tangan runner. Unduh dan pemeriksaan APK kedua terbatas',partial),
+('ci96.txt, assets-53257566152.tsv','CI dan tanda tangan runner. Arsip terambil lewat konektor, pemeriksaan tanda tangan kedua terbatas',partial),
 ('STATUS.tsv','Semua item dilaporkan dengan batas. Bukti warisan bukan pengujian ulang tiap sink',ok),
-('git diff a347e25..988e45b','Empat file produksi. Tanpa perubahan manifest, schema, workflow, main atau aktivasi',ok),
+('git diff a347e25..988e45b','Lima file produksi. Tanpa perubahan manifest, schema, workflow, main atau aktivasi',ok),
 ('CHECKPOINTS.tsv, GITHUB_HANDOFF.md','Periksa indeks pascapublikasi untuk bukti akses',partial),
 ('CLOSURE-DELIVERY.md','Pembekuan mendahului unggah. Lihat indeks sesudah unduh ulang',partial)]
 for i,(e,s,v) in enumerate(controls,1):
@@ -48,10 +48,10 @@ specific={
 'I19':'bank.jsonl, UNKNOWN lintas restart belum lengkap',
 'I20':'order.tsv dan CLOSURE-INTELLIGENCE.tsv',
 'I25':'race.tsv, take.tsv dan recreate.txt',
-'I29':'compare.py, R3-DELTA, CI94',
+'I29':'compare.py, R3-DELTA, CI96',
 'I30':'samples.jsonl',
-'I31':'regression.py dan ci95.txt, cakupan luar JUnit terbatas',
-'I32':'ci95.txt dan run-53255992346.json',
+'I31':'regression.py dan ci96.txt, cakupan luar JUnit terbatas',
+'I32':'ci96.txt dan run-53257566152.json',
 'I33':'git diff a347e25..988e45b -- app/src/main .github',
 'I34':'rollback.tsv dan laporan rollback',
 'I35':'GITHUB_HANDOFF.md, verifikasi akses dicatat setelah pembekuan',
