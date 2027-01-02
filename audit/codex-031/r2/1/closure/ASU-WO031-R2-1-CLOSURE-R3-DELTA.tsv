@@ -1,9 +1,9 @@
-case	old	cp59	closure	events
-A0	PASS	PASS	PASS	180priority,191gate,192observed,195take,198returned,210take,212returned,229late,230late
-A1	FAIL	PASS	PASS	179gate,188priority,189observed,192take,195returned,207take,209returned,226late,227late
-B0	PASS	PASS	PASS	277gate,278observed,281take,284returned,309late
-B1	PASS	PASS	PASS	277gate,282rolledBack,283observed,286take,287returned,299take,302returned,327late,328late
-C0	FAIL	PASS	PASS	326gate,338priority,339observed,342take,345returned,362late
-C1	PASS	PASS	PASS	329gate,338priority,344committed,345observed,348take,349returned,359late
-D0	FAIL	PASS	PASS	174gate,183priority,184observed,187take,190returned,207late
-D1	FAIL	PASS	PASS	187gate,196priority,197observed,200take,203returned,220late
+case	V4_old	CP59_old	CP59_candidate	Closure	old_offers	new_offers	source_equal	events
+A0	PASS	PASS	PASS	PASS	1	1	True	177priority,188gate,189observed,192take,195returned,207take,209returned,226late,227late
+A1	PASS	FAIL	PASS	PASS	2	1	True	182gate,191priority,192observed,195take,198returned,210take,212returned,229late,230late
+B0	PASS	PASS	PASS	PASS	1	1	True	277gate,278observed,281take,284returned,309late
+B1	PASS	PASS	PASS	PASS	2	2	True	277gate,282rolledBack,283observed,286take,287returned,299take,302returned,327late,328late
+C0	PASS	FAIL	PASS	PASS	2	1	True	326gate,335priority,336observed,339take,342returned,359late
+C1	PASS	PASS	PASS	PASS	1	1	False	329gate,338priority,344committed,345observed,348take,349returned,359late
+D0	PASS	FAIL	PASS	PASS	2	1	True	174gate,183priority,184observed,187take,190returned,207late
+D1	PASS	FAIL	PASS	PASS	2	1	True	187gate,196priority,197observed,200take,203returned,220late

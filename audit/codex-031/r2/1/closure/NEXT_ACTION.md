@@ -1,1 +1,1 @@
-CP65. Calon CI akhir. Tunggu #93 terminal. Periksa APK, regresi, lint, kontrol tambahan dan biaya. Tahan promosi.
+CP66. Tunggu CI 94 pada 988e45b. Selesaikan biaya, lint, regresi, putusan dan paket bukti.

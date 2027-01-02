@@ -51,3 +51,4 @@ I15-proyeksi	PARTIAL	budget.tsv, network.txt, sisa lintas rekonstruksi tanpa Tur
 I07-row	PARTIAL	target.txt 9/9 row, callback lain belum terbukti
 I20-web	PARTIAL	order.tsv 7 skenario, retensi dan review belum selesai
 I25-race	PARTIAL	race.tsv 8 langsung, 8 tertunda, tanpa bukti receipt pascakematian
+I32-93	IMPLEMENTED_VERIFIED	ci93.txt dan run-53253095006.json untuk CP61 saja

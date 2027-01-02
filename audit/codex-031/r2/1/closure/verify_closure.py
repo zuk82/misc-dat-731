@@ -29,3 +29,11 @@ assert 'ditahan' in out['offline'][0] and '= 64' in out['offline'][0]
 assert 'menunggu' in out['dependent'][0]
 assert subprocess.check_output([sys.executable,'-B','reproduce.py','--closure'])==Path('ASU-WO031-R2-1-CLOSURE-MUTATIONS.tsv').read_bytes()
 print('R3, mutasi, race, take, jadwal, proyeksi dan urutan konsisten')
+for program,table in [('intelligence','INTELLIGENCE'),('compare','R3-DELTA')]:
+    assert subprocess.check_output([sys.executable,'-B',program+'.py'])==Path('ASU-WO031-R2-1-CLOSURE-'+table+'.tsv').read_bytes()
+wire=list(map(json.loads,Path('transport.jsonl').read_text().splitlines()))
+assert len(wire)==44 and sum(len(d['packets']) for d in wire)==36 and sum(len(d['urls']) for d in wire)==14
+for d in wire:
+    assert len(d['packets'])<=2 and len(d['urls'])<=2 and not any(p['markers'] for p in d['packets'])
+    assert len(set(p['host'] for p in d['packets']))==len(d['packets'])
+    assert d['mainSql']==0

@@ -5,3 +5,4 @@ CP	source	main_tree	hasil
 63	93266c004b1229c82e5a69c80c5f4b828eb36269	349ac1473141c8eb1b6939b898590e1d7a0dd448	Proyeksi mewarisi turn, web-first, budget 2/2 benar, 11 transport, CI 93 masih pada CP61.
 64	1a5459249483b82e04b47351abe2a91aea4c96aa	349ac1473141c8eb1b6939b898590e1d7a0dd448	14 tes terarah, 7 skenario urutan, 33 jadwal dan 919 lokasi. AC07 parsial, CI93 berjalan.
 65	f13dd93be6b016ed5b9a40bfbb382d1214966537	349ac1473141c8eb1b6939b898590e1d7a0dd448	D1 dua pemenang sah secara alternatif, 32 penolakan Closure, DL02 8/8 tertunda tanpa take. CI93 build.
+66	988e45ba7129433d7da93eb48bcad2978b20f62c	349ac1473141c8eb1b6939b898590e1d7a0dd448	CI93 sukses. CI94 berjalan. Bank 28/34, 32 terbukti, 2 parsial. 36 POST dan 14 URL. Rollback source 12 kelompok.

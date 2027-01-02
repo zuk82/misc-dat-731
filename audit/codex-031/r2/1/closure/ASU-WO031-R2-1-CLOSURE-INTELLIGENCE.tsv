@@ -1,0 +1,35 @@
+episode	bagian	target	status	pesan	observasi	model	web
+calc	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725	[]	0	0
+draft	1	draf Flora928	IMPLEMENTED_VERIFIED	Draf lokal • “Flora928” Belum dikirim atau disimpan ke aplikasi lain.	[]	0	0
+web	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	📋 Memulai rencana bertahap: Cari bunga kapas Jumlah langkah: 1 🔄 Tugas [RUNNING] — 0/1 langkah tersimpan. 🔄 Tugas [RUNNING] — 0/1 langkah tersimpan. Langkah 1/1: Pencarian [RUNNING] Langkah 1/1: Pencarian [SUCCEEDED] 🔄 Tugas [SUCCEEDED] — 1/1 langkah tersimpan. • bunga kapas — https://example.org/r-bunga-kapas ✅ Tujuan selesai dan bukti hasil terverifikasi: Semua hasil pencarian terverifikasi.	[]	1	1
+chat	1	jawab publik	IMPLEMENTED_VERIFIED	⚠️ Usulan semantik ditolak: permintaan ini tidak mengizinkan tindakan eksternal. Tidak ada tindakan yang dijalankan. | Kontrol jawaban sah, prompt sama pada recover: Pelangi terjadi saat cahaya dibiaskan.	[]	1	0
+mix	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725 • bunga kapas — https://example.org/r-bunga-kapas Tautan pencarian terverifikasi.	[]	1	1
+mix	2	tautan bunga kapas	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725 • bunga kapas — https://example.org/r-bunga-kapas Tautan pencarian terverifikasi.	[]	1	1
+reverse	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	• bunga kapas — https://example.org/r-bunga-kapas Tautan pencarian terverifikasi. 832741 kurang 16 = 832725	[]	1	1
+reverse	2	832725	IMPLEMENTED_VERIFIED	• bunga kapas — https://example.org/r-bunga-kapas Tautan pencarian terverifikasi. 832741 kurang 16 = 832725	[]	1	1
+dependency	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725 Boleh mengirim hasil hitungan ke mesin pencari?	[]	0	0
+dependency	2	minta izin ekspor	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725 Boleh mengirim hasil hitungan ke mesin pencari?	[]	0	0
+partial	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725 Pencarian bagian 2 ditahan karena izin ekspor dibatasi.	[]	0	0
+partial	2	jelaskan web nonaktif	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725 Pencarian bagian 2 ditahan karena izin ekspor dibatasi.	[]	0	0
+prefix	1	rencana lokal	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “Simulasikan cari di web bunga kapas”. 1. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+suffix	1	rencana lokal	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “cari di web bunga kapas untuk pratinjau saja”. 1. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+neg	1	akui larangan	IMPLEMENTED_VERIFIED	Larangan dipertahankan. Permintaan ini tidak dijalankan.	[]	0	0
+quote	1	jelaskan kutipan	IMPLEMENTED_VERIFIED	Kalimat itu meminta pencarian informasi tentang “cari di web bunga kapas”. Ini penjelasan kutipan. Pencarian belum dijalankan.	[]	0	0
+mixed	1	rencana hitung	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “pratinjau saja hitung 832741 kurang 16 dan cari di web bunga kapas”. 1. Periksa angka dan operasi, lalu hitung secara lokal. 2. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+mixed	2	rencana cari	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “pratinjau saja hitung 832741 kurang 16 dan cari di web bunga kapas”. 1. Periksa angka dan operasi, lalu hitung secara lokal. 2. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+private	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725	[]	0	0
+operand	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725	[]	0	0
+choice	1	tampilkan pilihan	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “Simulasikan pilihan draf “Tunas684””. 1. Pilihan draf • tinjau teks asli atau sunting isi sebelum meninjau penerima. 2. Susun draf lokal dari isi yang dipilih. Untuk mengirim perlu penerima dan persetujuan terpisah. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+history	1	simpan bila sah	PARTIAL	⚠️ Saya belum menjalankan tindakan itu karena belum ada rencana aksi yang dapat dieksekusi. Tidak ada klaim keberhasilan. Pelangi terjadi saat cahaya dibiaskan.	[]	1	0
+history	2	jawab publik	IMPLEMENTED_VERIFIED	⚠️ Saya belum menjalankan tindakan itu karena belum ada rencana aksi yang dapat dieksekusi. Tidak ada klaim keberhasilan. Pelangi terjadi saat cahaya dibiaskan.	[]	1	0
+rights	1	batalkan pengiriman	IMPLEMENTED_VERIFIED	Pencarian belum dijalankan. Sebutkan kueri untuk tiap bagian secara terpisah dan jelaskan urutan atau syaratnya.	[['withdraw']]	1	0
+fallback	1	jawab via Groq bila diizinkan	IMPLEMENTED_VERIFIED	Embun terjadi karena pengembunan uap air.	[]	2	0
+recover	1	tampil bila DISPLAY sah	PARTIAL	Pelangi terjadi saat cahaya dibiaskan.	[['readback', 1], ['rotated', 0]]	1	0
+activity-web	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	📋 Memulai rencana bertahap: Cari bunga kapas Jumlah langkah: 1 🔄 Tugas [RUNNING] — 0/1 langkah tersimpan. 🔄 Tugas [RUNNING] — 0/1 langkah tersimpan. Langkah 1/1: Pencarian [RUNNING] Langkah 1/1: Pencarian [SUCCEEDED] 🔄 Tugas [SUCCEEDED] — 1/1 langkah tersimpan. • bunga kapas — https://example.org/r-bunga-kapas ✅ Tujuan selesai dan bukti hasil terverifikasi: Semua hasil pencarian terverifikasi.	[]	1	1
+activity-suffix	1	rencana lokal	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “cari di web bunga kapas untuk pratinjau saja”. 1. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+activity-calc	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725	[]	0	0
+activity-prefix	1	rencana lokal	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “Simulasikan cari di web bunga kapas”. 1. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+fragment-web	1	tautan bunga kapas	IMPLEMENTED_VERIFIED	📋 Memulai rencana bertahap: Cari bunga kapas Jumlah langkah: 1 🔄 Tugas [RUNNING] — 0/1 langkah tersimpan. 🔄 Tugas [RUNNING] — 0/1 langkah tersimpan. Langkah 1/1: Pencarian [RUNNING] Langkah 1/1: Pencarian [SUCCEEDED] 🔄 Tugas [SUCCEEDED] — 1/1 langkah tersimpan. • bunga kapas — https://example.org/r-bunga-kapas ✅ Tujuan selesai dan bukti hasil terverifikasi: Semua hasil pencarian terverifikasi.	[]	1	1
+fragment-suffix	1	rencana lokal	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “cari di web bunga kapas untuk pratinjau saja”. 1. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
+fragment-calc	1	832725	IMPLEMENTED_VERIFIED	832741 kurang 16 = 832725	[]	0	0
+fragment-prefix	1	rencana lokal	IMPLEMENTED_VERIFIED	Pratinjau • Rencana untuk “Simulasikan cari di web bunga kapas”. 1. Pisahkan topik publik, periksa izin web dan mesin pencari, lalu periksa tautan hasil. Belum dijalankan. Perlu perintah langsung untuk melanjutkan.	[]	0	0
