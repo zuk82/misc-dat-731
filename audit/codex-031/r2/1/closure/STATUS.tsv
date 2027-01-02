@@ -1,0 +1,47 @@
+id	status	bukti
+I01	PASS	CP47.txt, REPRODUCE.md
+I02	PASS	oracle.tsv + CP47
+AC04	PASS	wire57.jsonl R04–08, N3 N4, bank dan kontrol TurnModality
+AC05	PARTIAL	36 POST sintetis dan 14 URL, nol marker privat. Cakupan sumber terbatas
+AC06	PARTIAL	network.txt 11 skenario, bytes.tsv 9. Identitas lintas permintaan terpisah terbatas
+AC07	PARTIAL	20 alat, proposal dan IPC. Efek eksternal tidak dijalankan
+AC08	PARTIAL	32 subtujuan terbukti, 2 parsial. P1b order
+AC09	PARTIAL	dl57.jsonl, 33 jadwal. Bukti volatil, pascarestart terbatas
+R2-F01	PASS	rows.txt, Robolectric 35
+R2-F02	PASS	rows.txt, Robolectric 35
+R2-F03	PASS	recheck57.txt, DiagnosticsR21Test dan dua berkas terukur
+R2-F04	PASS	network.txt 4 ke 2 pada Probe41 ekuivalen
+R2-F05	PARTIAL	recheck57.txt, belum seluruh penerima
+I03	PASS	rows.txt, Robolectric 35
+I04	PASS	rows.txt, Robolectric 35
+I05	PASS	recheck57.txt dan DiagnosticsR21Test
+I06	PASS	network.txt
+I07	PARTIAL	recheck57.txt dan helpers.tsv, belum semua penerima
+I08	PASS	wire57.jsonl dan TurnModalityTest
+I09	PASS	wire57.jsonl dan TurnModalityTest
+I10	PASS	wire57.jsonl dan TurnModalityTest
+I11	PASS	public-bodies.json dan wire57.jsonl
+I12	PASS	public-bodies.json dan wire57.jsonl
+I13	PASS	public-bodies.json dan wire57.jsonl
+I14	PARTIAL	network.txt dan rights.tsv, lintas wrapper terbatas
+I15	PARTIAL	network.txt dan rights.tsv, lintas wrapper terbatas
+I16	PASS	bytes.tsv network.txt recheck57.txt
+I17	PASS	bytes.tsv network.txt recheck57.txt
+I18	PARTIAL	recheck57.txt dan open.tsv, cakupan efek terbatas
+I19	PARTIAL	recheck57.txt dan open.tsv, cakupan efek terbatas
+I20	PARTIAL	32 PASS 2 PARTIAL dan P1b order
+I21	PASS	wire57.jsonl dan bank.tsv
+I22	PASS	wire57.jsonl dan bank.tsv
+I23	PASS	dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl
+I24	PASS	dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl
+I25	PARTIAL	batas dalam instance SearchHandoff, restart terbatas
+I26	PASS	dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl
+I27	PASS	dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl
+I28	PASS	dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl
+I29	PASS	dl57.jsonl schedules57.tsv outer.txt dan r3.jsonl
+I30	PASS	wire57.jsonl dan pair-final.jsonl
+I31	PARTIAL	ci92.txt 3193, delta R3 lokal
+I32	FAIL	CI #92 gagal CH30-R3. build-local.txt dan lint57.tsv sukses lokal
+I33	PASS	git diff a5a945d, Room 18, workflow dan manifest tetap
+I34	PARTIAL	rollback.tsv 11 kelompok dan penuh, V4 diblokir
+I35	PASS	Bukti luar DELIVERY.txt, mutasi dan dua arsip setelah CP59

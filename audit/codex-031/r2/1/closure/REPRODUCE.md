@@ -1,0 +1,1 @@
+Jalankan python3 -B reproduce.py di direktori ini dengan riwayat CP59 tersedia. Bandingkan dengan frozen.tsv. Jalankan sha256sum --quiet -c SHA256SUMS.txt, python3 -B verify.py dan python3 -B mutations.py hanya di direktori bukti 1 pada checkout CP59 bersih.
