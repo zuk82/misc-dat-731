@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,subprocess,sys
 repo='zuk82/misc-dat-731'
 sha,source,dest=sys.argv[1:]
-tag='asu-wo031-r21-closure-cp68-'+sha[:7]
+tag='asu-wo031-r21-closure-cp69-'+sha[:7]
 base='https://github.com/'+repo
 d=Path(dest)
 d.mkdir(parents=True,exist_ok=True)

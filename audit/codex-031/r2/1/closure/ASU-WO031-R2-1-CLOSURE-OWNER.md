@@ -2,7 +2,7 @@
 
 **R2_1_PARTIAL. Pertahankan Draft PR dan tahan promosi.** Kelemahan pemeriksa terbukti dan sudah dikoreksi. Proyeksi prompt sekarang mempertahankan anggaran permintaan. Pada uji pencarian dahulu, hasil web tampil sebelum hitungan. Bukti belum mencakup setiap pemanggil, setiap penerima atau pemulihan setelah proses mati.
 
-Produksi [CP63](https://github.com/zuk82/misc-dat-731/commit/1a5459249483b82e04b47351abe2a91aea4c96aa) · Integrasi [CP65](https://github.com/zuk82/misc-dat-731/commit/988e45ba7129433d7da93eb48bcad2978b20f62c) · [Matriks putusan](ASU-WO031-R2-1-CLOSURE-ACCEPTANCE.tsv) · [Reproduksi](REPRODUCE.md)
+Produksi [CP63](https://github.com/zuk82/misc-dat-731/commit/1a5459249483b82e04b47351abe2a91aea4c96aa) · Integrasi [CP68](https://github.com/zuk82/misc-dat-731/commit/a6ebe6af97e84f6e265d06412dc97f158c2348e4) · [Matriks putusan](ASU-WO031-R2-1-CLOSURE-ACCEPTANCE.tsv) · [Reproduksi](REPRODUCE.md)
 
 ## Jawaban untuk 20 pertanyaan
 
@@ -22,7 +22,7 @@ Produksi [CP63](https://github.com/zuk82/misc-dat-731/commit/1a5459249483b82e04b
 14. **1.500 ms dipatuhi pada objek yang diuji.** Tepat pada tenggat sudah ditolak. Enam belas pengikut sesudah pembukaan ulang Room tidak mengulang penawaran. Objek baru tanpa CAS luar menerima arm ketiga dalam uji isolasi. Realisme pada perangkat tidur belum terbukti.
 15. **Rollback luas tidak disarankan.** Memulihkan CP59 mengembalikan kelemahan proyeksi dan urutan. Dua belas reverse/forward source lulus. Perilaku aman, preservasi data dan kompilasi tiap kombinasi belum terbukti.
 16. **CI kandidat** dirinci pada bagian integrasi di bawah. Cakupan yang tidak disediakan workflow tetap terpisah dari putusan CI.
-17. **Dua dispatch Closure, nol rerun.** #93 menjawab integrasi awal R3. #94 menguji perubahan produksi dan koreksi D1. Tiga dispatch mandat induk #90–92 tetap dicatat terpisah.
+17. **Tiga dispatch Closure, nol rerun.** #93 menjawab integrasi awal R3. #94 menguji perubahan produksi dan koreksi D1. #95 menambahkan diagnostik sesudah kegagalan #94. Tiga dispatch mandat induk #90–92 tetap dicatat terpisah.
 18. **Bukti tersanitasi berada di GitHub.** Gunakan GITHUB_HANDOFF.md dan indeks pascapublikasi untuk memeriksa pengiriman ZIP. Artefak Actions memiliki masa retensi terbatas. Tidak ada data privat dalam serahan yang dimaksudkan untuk publik.
 19. **R2-2 diperlukan bila Owner menghendaki kesinambungan transaksi setelah proses mati.** Identitas hasil, arm, waktu konflik dan receipt tidak dapat dipulihkan dari memori yang hilang. Ketidakpastian hak STORE dan celah callback dalam proses tetap pekerjaan tersendiri.
 20. **Belum layak ditutup atau otomatis dilanjutkan.** Selesaikan bukti sink, batas permintaan, pengujian review dan rollback. Owner perlu menetapkan kebijakan retensi dan peninjauan sebelum memberi mandat persistensi baru.

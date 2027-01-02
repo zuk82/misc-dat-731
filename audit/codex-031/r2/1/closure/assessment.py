@@ -1,8 +1,8 @@
 """Bound the engineering assessment to the named sources and measured controls."""
 from pathlib import Path
 import json
-new=json.loads(Path('run-53254540211.json').read_text())
-assert new['headSha']=='988e45ba7129433d7da93eb48bcad2978b20f62c'
+new=json.loads(Path('run-53255992346.json').read_text())
+assert new['headSha']=='a6ebe6af97e84f6e265d06412dc97f158c2348e4'
 assert new['conclusion']=='success'
 candidate=new['headSha']
 proof='1a5459249483b82e04b47351abe2a91aea4c96aa'
@@ -20,7 +20,7 @@ controls=[
 ('CLOSURE-MUTATIONS.tsv','30 perubahan tunggal, kombinasi dan pemisahan penerima, dua kontrol positif',ok),
 ('../mutations.py pada CP59','32 penolakan oleh pemeriksa historis. Lingkup di luar R3 tetap ditangani verify.py',ok),
 ('CLOSURE-R3-DELTA.tsv','Delapan kasus, digest dan kontrol relevan. Bukan pembuktian universal semua sumber',ok),
-('ci94.txt','R3 final wajib 8/8',ok),
+('ci95.txt','R3 final wajib 8/8',ok),
 ('transport.jsonl, network.txt','Dua provider sintetis. Tidak seluruh rekonstruksi lintas panggilan',partial),
 ('budget.tsv, transport.jsonl','Proyeksi membawa turn, tidak ada bukti lengkap atas semua wrapper dan retry',partial),
 ('target.txt, recheck.txt, CLOSURE-AUTHORITY.tsv','Uji row dan IPC. Join statis tidak menjamin seluruh sink',partial),
@@ -33,7 +33,7 @@ controls=[
 ('samples.jsonl, order.tsv','SQL dan berkas hanya pada jalur yang dipantau',ok),
 ('rollback.tsv dan CLOSURE-ROLLBACK.md','12 reverse/forward. Uji perilaku per kelompok belum lengkap',partial),
 ('regression.py, CLOSURE-REGRESSION.tsv','Digest 3172 dan 3193 termasuk 21 R2-1. Tidak ada metode JUnit tambahan',ok),
-('ci94.txt, assets-53254540211.tsv','CI dan tanda tangan runner. Unduh dan pemeriksaan APK kedua terbatas',partial),
+('ci95.txt, assets-53255992346.tsv','CI dan tanda tangan runner. Unduh dan pemeriksaan APK kedua terbatas',partial),
 ('STATUS.tsv','Semua item dilaporkan dengan batas. Bukti warisan bukan pengujian ulang tiap sink',ok),
 ('git diff a347e25..988e45b','Empat file produksi. Tanpa perubahan manifest, schema, workflow, main atau aktivasi',ok),
 ('CHECKPOINTS.tsv, GITHUB_HANDOFF.md','Periksa indeks pascapublikasi untuk bukti akses',partial),
@@ -50,8 +50,8 @@ specific={
 'I25':'race.tsv, take.tsv dan recreate.txt',
 'I29':'compare.py, R3-DELTA, CI94',
 'I30':'samples.jsonl',
-'I31':'regression.py dan ci94.txt, cakupan luar JUnit terbatas',
-'I32':'ci94.txt dan run-53254540211.json',
+'I31':'regression.py dan ci95.txt, cakupan luar JUnit terbatas',
+'I32':'ci95.txt dan run-53255992346.json',
 'I33':'git diff a347e25..988e45b -- app/src/main .github',
 'I34':'rollback.tsv dan laporan rollback',
 'I35':'GITHUB_HANDOFF.md, verifikasi akses dicatat setelah pembekuan',

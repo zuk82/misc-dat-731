@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference
 internal object SearchPublication {
     private class Interval(
         val writers: Int = 0, val authority: Any = Any(),
-        val unknown: Any = Any(), val priority: Map<Int, Any> = emptyMap()
+        val unknown: Any = Any(), val priority: Map<String, Any> = emptyMap()
     )
     private class State(
         val interval: Interval = Interval(),
@@ -24,15 +24,15 @@ internal object SearchPublication {
         return { start.writers == 0 && state.get().interval === start }
     }
 
-    // Bounded buckets contain opaque epochs only. A collision can cause extra
-    // validation, never a false proof of independence. All untyped SQL still
-    // invalidates every reader. Never infer success while a transaction is open.
-    private fun bucket(id: String) = id.hashCode() and 255
+    // A priority-only CAS is disjoint only when its exact task ID differs.
+    // Forget all in-memory keys on an untyped write or at capacity. Rotate
+    // unknown at eviction so no observer can miss an update to a dropped ID.
+    private const val MAX_PRIORITY_IDS = 256
 
     fun observeResult(sources: Set<String>): () -> Boolean {
         if (sources.isEmpty()) return observe()
         val start = state.get().interval
-        val keys = sources.map(::bucket)
+        val keys = sources.toList()
         return {
             val snapshot = state.get()
             val now = snapshot.interval
@@ -66,8 +66,10 @@ internal object SearchPublication {
             val before = old.interval
             val interval = if (statement == 0) before else
                 if (priorityId == null) Interval(before.writers + statement, if (authority) Any() else before.authority)
+                else if (before.priority.size >= MAX_PRIORITY_IDS && priorityId !in before.priority)
+                    Interval(before.writers + statement, before.authority, priority = mapOf(priorityId to Any()))
                 else Interval(before.writers + statement, before.authority, before.unknown,
-                    before.priority + (bucket(priorityId) to Any()))
+                    before.priority + (priorityId to Any()))
             val transactions = old.transactions + transaction
             check(transactions >= 0 && interval.writers >= 0)
             val busy = transactions != 0 || interval.writers != 0

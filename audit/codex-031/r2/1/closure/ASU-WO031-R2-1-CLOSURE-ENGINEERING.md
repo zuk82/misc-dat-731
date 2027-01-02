@@ -2,7 +2,7 @@
 
 ## Sumber dan pembatasan bukti
 
-GitHub zuk82/misc-dat-731, codex/asu-takeover-001, PR #1 terbuka Draft. V4 8b72ed7, CP47 a5a945d, produksi lama 057a52e, CI #92 c8c8a63 dan CP59 a347e25 merupakan leluhur mandat f94537d. Satu delta CP59 ke mandat berupa Markdown. Tree app/src/main CP59 93e19f6b0a49f2d0dff2afeec3f77595f460d90d. Produksi kandidat 1a5459249483b82e04b47351abe2a91aea4c96aa dengan tree 349ac1473141c8eb1b6939b898590e1d7a0dd448. Kandidat integrasi 988e45ba7129433d7da93eb48bcad2978b20f62c. Perubahan sesudahnya berada di direktori bukti. Tanpa perubahan workflow, schema, izin Android atau jalur distribusi produk.
+GitHub zuk82/misc-dat-731, codex/asu-takeover-001, PR #1 terbuka Draft. V4 8b72ed7, CP47 a5a945d, produksi lama 057a52e, CI #92 c8c8a63 dan CP59 a347e25 merupakan leluhur mandat f94537d. Satu delta CP59 ke mandat berupa Markdown. Tree app/src/main CP59 93e19f6b0a49f2d0dff2afeec3f77595f460d90d. Produksi kandidat 1a5459249483b82e04b47351abe2a91aea4c96aa dengan tree 349ac1473141c8eb1b6939b898590e1d7a0dd448. Kandidat awal 988e45ba7129433d7da93eb48bcad2978b20f62c. Kandidat diagnostik a6ebe6af97e84f6e265d06412dc97f158c2348e4 hanya menambahkan detail perbedaan pada assertion dan memperbarui bukti. Tanpa perubahan workflow, schema, izin Android atau jalur distribusi produk.
 
 ## DL-R21-01 dan DL-R21-02
 
@@ -35,3 +35,13 @@ Enam urutan V4, CP59 dan Closure memakai semua permutasi. Setiap proses menjalan
 Terhadap CP59, p95 hitung naik 0,639 ms dan campuran 16,257 ms. Median selisih berpasangan +0,054 dan −1,619 ms, rentang bootstrap −0,180 sampai 0,219 dan −4,404 sampai 1,265 ms. Kandidat lebih lambat pada 106 dan 93 dari 204 pasangan. Peningkatan sistematis median belum terkonfirmasi. Median fase campuran sebelum model 9,169 ms dibanding 9,509 dan sisanya 67,455 dibanding 71,808. p99 campuran 182,565 dibanding 145,433 ms perlu ditelusuri. Median CPU 27,115 dibanding 27,260 detik, RSS 488.482 dibanding 441.932 KiB, naik 10,5%. Profil memori terpisah masih diperlukan.
 
 Pada 204 campuran kandidat ada 11.016 SQL, 75.480 operasi berkas teramati, 204 model sintetis, 36.516 byte masukan model dan 204 kueri web tiruan. Jalur hitung memiliki 6.120 operasi berkas, nol SQL atau model. Keduanya nol operasi SQL atau berkas teramati di Main. HTTP pada probe ini diganti double. Tidak ada inferensi tagihan, token, baterai atau ponsel. Pertahankan pemeriksaan hak.
+
+## Kegagalan CI yang dipertahankan
+
+#93 (CP61) berhasil. Pada #94 kedua emulator berhasil dan digest 3.193 identitas JUnit tepat, tetapi perbandingan multiset efek gagal di r3.py baris 34. Tahap APK, lint dan kompilasi release tidak dijalankan pada run itu. Log tidak memuat event penyebab dan workflow tidak menyimpan XML mentah. Tidak ada dasar menyebutnya infrastruktur. Lima pengulangan lokal masing-masing delapan kasus pada SDK 35 dan replay SDK 33 lulus. CP68 mengganti bentuk diagnostik assertion dengan selisih jumlah per jenis serta indeks nilai publik. Kondisi penerimaan tetap. Run berbeda tidak menghapus ketidakpastian #94.
+
+## CP69 · benturan slot
+
+Pada pengulangan ke-9 seri lokal API 33 muncul A1 dengan 5 snapshot, priority READY/47, digest sumber tetap, take kosong lalu penawaran Chat kedua. Lihat api33-retry.jsonl. Kegagalan ini terjadi pada pemeriksa induk baris 71, berbeda dari kegagalan #94. Jejak lama tidak menyertakan ID tugas mentah sehingga penyebab A1 spesifik tidak dapat dipastikan.
+
+Kontrol independen collision.sh menyamakan slot 46 untuk r3-root dan independent-83, tanpa mengubah baris yang menjadi sumber. Pada CP63 reproduksi D0 memerlukan dua penawaran. CP69 memakai kunci ID tugas lengkap untuk epoch prioritas dalam memori. Maksimum 256 ID. Saat kapasitas habis, ganti epoch global sebelum melupakan isi agar tidak terjadi penerimaan keliru. Penulisan tidak dikenal tetap membatalkan semua pembaca. Tidak ada ID baru ditulis ke disk oleh mekanisme ini. Uji Aa dan BB menguji tabrakan hash penuh. D0 baru satu penawaran dan ACK positif. Seluruh 18 batas take dan 33 jadwal menghasilkan jumlah yang sama dengan CP59. Tiga replay fixture asli API 33 masing-masing 8/8. Perubahan ini tidak membenarkan pengabaian perbedaan efek pada #94.

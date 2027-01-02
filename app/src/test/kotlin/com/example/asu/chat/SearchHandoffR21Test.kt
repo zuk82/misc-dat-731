@@ -22,6 +22,20 @@ class SearchHandoffR21Test {
     }
 
     @Test fun disjointPriorityCannotExhaustTheOffer() = runBlocking {
+        // Different IDs share the same historic low byte. Aa and BB also
+        // share a String hash code, so widening the bucket is insufficient.
+        for ((source, other) in listOf("r3-root" to "independent-83", "Aa" to "BB")) {
+            check((source.hashCode() and 255) == (other.hashCode() and 255))
+            val stable = SearchPublication.observeResult(setOf(source))
+            SearchPublication.priorityWrite(other) {}
+            check(stable())
+            SearchPublication.priorityWrite(source) {}
+            check(!stable())
+        }
+        val old = SearchPublication.observeResult(setOf("old-source"))
+        repeat(257) { SearchPublication.priorityWrite("bounded-$it") {} }
+        check(!old())
+        SearchPublication.plannerWrite {}
         repeat(3) {
             val handoff = SearchHandoff(sources = setOf("A","A0")) { true }
             var attempts = 0

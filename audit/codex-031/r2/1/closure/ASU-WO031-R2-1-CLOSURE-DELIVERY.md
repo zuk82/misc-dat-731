@@ -1,6 +1,6 @@
 # Verifikasi penyerahan
 
-Kandidat yang digunakan untuk mereproduksi kode adalah 988e45ba7129433d7da93eb48bcad2978b20f62c. Gunakan Git dengan riwayat CP59 dan checkout bukti beku. Jalankan perintah berikut dari direktori Closure.
+Kandidat yang digunakan untuk mereproduksi kode adalah a6ebe6af97e84f6e265d06412dc97f158c2348e4. Gunakan Git dengan riwayat CP59 dan checkout bukti beku. Jalankan perintah berikut dari direktori Closure.
 
 ```bash
 sha256sum --quiet -c SHA256SUMS.txt

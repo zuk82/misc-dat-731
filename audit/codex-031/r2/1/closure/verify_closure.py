@@ -53,3 +53,13 @@ for s in samples:
     assert s['main']==0 and s['calc'] and s['link']==('mix' in s['id'])
     assert s['web']==s['model']==int(s['link']) and s['http']==0
 print('32 mutasi historis, 16 resume, 1.332 sampel dan 44 kasus transport konsisten')
+r3.verify(r3.prior.read(Path('exact-r3.jsonl')))
+old_case,=r3.prior.read(Path('collision-before.jsonl'))
+new_case,=r3.prior.read(Path('collision-after.jsonl'))
+for d in [old_case,new_case]:
+    assert d['id']=='D0'
+    assert len({e['v'] for e in d['trace'] if e['k'] in ('gate','observed')})==1
+assert [e['v'] for e in old_case['trace'] if e['k']=='returned']==['false','true']
+assert r3.score(new_case)[0]=='PASS'
+assert [x[:8] for x in rows('schedules.tsv')]==[x[:8] for x in rows('exact-schedules.tsv')]
+assert race.render(map(json.loads,Path('exact-dl02.jsonl').read_text().splitlines()))==Path('exact-race.tsv').read_text()

@@ -5,7 +5,7 @@ sys.path.insert(0,'..')
 from scan import scan
 prefix='ASU-WO031-R2-1-CLOSURE-'
 base='a347e25f32d6a17b643895ec507290a81b6e79d3'
-candidate='988e45ba7129433d7da93eb48bcad2978b20f62c'
+candidate='a6ebe6af97e84f6e265d06412dc97f158c2348e4'
 root=Path(__file__).resolve().parents[5]
 def git(*args):
     return subprocess.check_output(['git',*args],cwd=root)

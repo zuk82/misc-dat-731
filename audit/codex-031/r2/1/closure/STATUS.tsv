@@ -54,3 +54,4 @@ I25-race	PARTIAL	race.tsv 8 langsung, 8 tertunda, tanpa bukti receipt pascakemat
 I32-93	IMPLEMENTED_VERIFIED	ci93.txt dan run-53253095006.json untuk CP61 saja
 I30-batch	PARTIAL	6 batch, p95 dan RSS meningkat terhadap CP59.
 I32-94	FAIL	ci94.txt, assertion effects. Semua JUnit lulus, APK belum dibuat.
+I29-priority	PARTIAL	collision-before.jsonl, collision-after.jsonl, exact-r3.jsonl
