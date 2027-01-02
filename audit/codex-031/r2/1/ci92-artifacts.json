@@ -1,0 +1,34 @@
+[
+  {
+    "name": "test-summary",
+    "id": 18433995844,
+    "digest": "sha256:817aead4cd5d464f64f49274c4a767673e09e50cfc6f668196bc4cfbafc3faf4",
+    "size_in_bytes": 4045,
+    "expires_at": "2027-01-09T00:00:20Z",
+    "expired": false
+  },
+  {
+    "name": "ch24-candidate",
+    "id": 18433981253,
+    "digest": "sha256:0cf5e8948dd0639e0e9e0d24663d26dd6b2d964e352917d126dbeab6c22f8d1c",
+    "size_in_bytes": 1400,
+    "expires_at": "2027-01-09T00:00:22Z",
+    "expired": false
+  },
+  {
+    "name": "device-proof-33",
+    "id": 18433540782,
+    "digest": "sha256:5e8f65bf6fba4075cfe20d8cdb66c2b5cc51586a9f48020d76366d00b4cf5305",
+    "size_in_bytes": 580466,
+    "expires_at": "2027-01-08T23:53:57Z",
+    "expired": false
+  },
+  {
+    "name": "device-proof-29",
+    "id": 18433057212,
+    "digest": "sha256:95212ec62ae40b85fcc7bbaf8af96619970d97785107b6887dbcef510b0ad03c",
+    "size_in_bytes": 1087614,
+    "expires_at": "2027-01-08T23:58:20Z",
+    "expired": false
+  }
+]

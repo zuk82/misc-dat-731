@@ -1,0 +1,4 @@
+P1a	ok	0	0	0	0	1	1	1	['37 tambah 8 = 45', 'Bagian yang belum tersedia — motif awan pesisir\nPencarian tidak menemukan hasil. Coba kueri alternatif.']
+P1b	CALC,order	0	0	0	0	1	1	1	['2. hitung 37 tambah 8 setelah langkah 1 ditahan sampai langkah 1 terverifikasi.', 'Bagian yang belum tersedia — motif awan pesisir\nPencarian tidak menemukan hasil. Coba kueri alternatif.']
+P2a	ok	0	0	0	0	1	1	1	['43 kurang 6 = 37', '• migrasi kupu kupu — https://example.org/r-migrasi-kupu-kupu\nTautan pencarian terverifikasi.']
+P2b	CALC,v1	0	0	0	0	0	0	0	['Syarat, aturan atau metode belum jelas. Bagian 1 ditahan. Bagian 2 ditahan.']

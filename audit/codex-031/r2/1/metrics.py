@@ -24,15 +24,17 @@ def performance(rows,old):
   nums=sorted(x[key] for x in a)
   return [nums[math.ceil(len(nums)*q)-1] for q in [.50,.95]]
  table=[['arm','jenis','n','first_p50_us','first_p95_us','end_p50_us','end_p95_us','SQL','writes','SQL_main','file_calls','files_main','model','model_bytes','web','web_url','tts','efek','hasil_diperiksa']]
- for name,data in [('CP55',old),('CP56',rows)]:
+ for name,data in [('CP55',old),('CP57',rows),('V4-pair',read('pair-base.jsonl')),('CP57-pair',read('pair-final.jsonl'))]:
   for k in ['calc','mix','preview']:
-   a=[x for x in data if x['id'].startswith('perf-'+k+'-') and not x['id'].endswith('-00')]
+   pair=name.endswith('-pair')
+   if pair and k=='preview':continue
+   a=[x for x in data if x['id'].startswith(('paired-' if pair else 'perf-')+k+'-') and not x['id'].endswith('-00')]
    assert len(a)==30
    for x in a:
     if k=='preview':assert 'Belum dijalankan' in answer(x) and not (x['packets'] or x['queries'] or x['tts'])
     else:
-     assert answer(x).count('= 45')==1
-     assert x['queries']==(['kaktus 2025'] if k=='mix' else [])
+     assert answer(x).count('= 832725' if pair else '= 45')==1
+     assert x['queries']==(['bunga kapas' if pair else 'kaktus 2025'] if k=='mix' else [])
      assert answer(x).count('https://')==int(k=='mix')
    table.append([name,k,len(a),*ranks(a,'first_us'),*ranks(a,'final_us'),
     *[sum(x[f] for x in a) for f in ('sql','writes','mainSql','fileOps','mainFiles')],
@@ -102,7 +104,7 @@ def intelligence(rows):
  assert len(bank)==28 and len(table)==35
  return dump(table)
 def tables():
- x=read('measured.jsonl')
+ x=read('wire57.jsonl')
  return {P+'PRIVACY.tsv':privacy(x),P+'PERFORMANCE.tsv':performance(x,read('cp55.jsonl')),P+'INTELLIGENCE.tsv':intelligence(x)}
 if __name__=='__main__':
  for k,v in tables().items():

@@ -52,3 +52,34 @@ Pada e6d10ec, measured.jsonl merekam CP56 (181 baris). Jalankan python3 -B audit
 #91 gagal pada PackageDependencyArchitectureTest. Local cycle-first mereproduksi planner → llm → planner. Ekstraksi LiteralSearch mengembalikan arah tunggal, memakai RecoveryPolicy.queryKey lama di planner. cycle-final menguji dua metode tanpa perubahan tes. guard57 menguji kedua metode itu, ProposalAuthorityR21Test, ProjectionR21Test dan Guard30Test dengan salinan SDK uji 35. Tidak mengubah workflow ataupun grammar receipt v1. Ringkasan suite #90 dan #91 diekstrak dari ZIP test-summary setelah pencocokan digest API.
 
 Untuk biaya berpasangan, siapkan d1-classpath di dua checkout a5a945d dan 057a52e. Ekspor R21_AUDIT absolut mengarah ke direktori audit terbaru. Dari masing-masing root jalankan bash "$R21_AUDIT/paired.sh" lalu python3 -B "$R21_AUDIT/measure.py" satu kali pada RUNNER_TEMP baru tiap checkout. Bandingkan hanya pekerjaan yang keluaran akhirnya sama. Proses pengukuran terpisah mengulang JVM uji yang sudah dikompilasi, termasuk startup dan framework. RSS proses dan CPU gabungan tidak setara alokasi aplikasi.
+
+## CP58 · bukti akhir pada produksi 057a52e
+
+Tidak ada jatah CI tersisa. Jangan dispatch. #92 selesai gagal di pemeriksa R3 setelah suite dan gerbang sampai R2. Sumber produksi, tes dan fixture R3 identik sejak CP57. Pada root checkout bersih, siapkan classpath dan SDK sekali per RUNNER_TEMP sesuai CP54, jalankan blok integrasi dengan produksi akhir. Simpan hasil collect sebagai wire57.jsonl dan hasil raw.py "$RUNNER_TEMP" sebagai public-bodies.json. Hanya JSON POST sintetis, tanpa header. Jangan menimpa pengukuran asli dengan waktu baru. measurements CP56 dan CP55 disimpan sebagai pembanding. Gunakan measure.py tanpa argumen, lalu argumen 2 dan 3 untuk dua proses lagi pada tiap checkout. Pada 2 dan 3 terdapat beban lain. Tidak menafsirkan selisih kecil sebagai efek kausal.
+
+```bash
+a=audit/codex-031/r2/1
+bash "$a/network.sh"
+bash "$a/recheck.sh"
+bash "$a/historical.sh"
+bash "$a/schedules.sh"
+bash "$a/dl02.sh"
+bash "$a/r3-replay.sh"
+sha256sum --quiet -c audit/codex-030/r3/FIXTURE2.sha256
+python3 -B "$a/r3_candidate.py" "$RUNNER_TEMP/r3.jsonl"
+python3 -B "$a/validate.py"
+python3 -B "$a/source.py" | diff "$a/ASU-WO031-R2-1-PRODUCTION-DIFF.tsv" -
+python3 -B "$a/rollback.py" | diff "$a/rollback.tsv" -
+```
+
+Gunakan direktori terpisah bila nama probe bertabrakan. network.sh memperluas driver publik di ruang sementara dengan SocketTimeoutException dan perubahan ExecutionControl ACTIVE ke STOPPED. historical.sh mengulang sembilan transport, 22 jeda dan 31 kasus bank open lama pada SDK uji 35. P1b dan P2b asli diperiksa selain kontrol baru. P1b masih order. Reproduksi race akhir dengan race.render pada dl57.jsonl, awal pada dl02.jsonl. RunR4 CP57 menghasilkan r3.jsonl dari baris CONT30 di replay57.log. r3-xml.txt memakai log lokal ini sebagai teks elemen system-out dalam pembungkus XML uji pembaca, tanpa pengakuan sebagai hasil CI.
+
+Perbandingan R3 berkas asli SHA-256 fc02bd7022a2a6328a088e074c8decac1cb58f22729072d4e59c6a323563af54 disimpan di baseline/r3_old.py. Fixture asli dan checksum tidak berubah. Empat sel A1 C0 D0 D1 kini wajib menerima pada penawaran pertama untuk priority CAS independen. Putaran berkurang satu, D menguji token lama sesudah satu return. Percobaan pertama pemeriksa kandidat masih meminta during pada D0. Fixture hanya dapat mengamati during pada penawaran kedua. Pemeriksa kini mengharuskan satu after, dan bukti dua penawaran serta token lama tetap diuji pada Outer30Test dan DL02. C1 harus tetap kosong dengan 3 putaran, B1 wajib revalidasi setelah rollback. Tidak ada pilihan menerima dua ekspektasi sekaligus. Perubahan pemeriksa pasca-CI di 9fa3c05 belum diuji di GitHub.
+
+Untuk build lokal, siapkan JDK 17, SDK 34, cache gradle, runtime lokal CP47 dan keystore debug sekali pakai di luar repo menggunakan variabel debug yang dibaca build.gradle.kts. Jangan gunakan identitas Owner. Tidak perlu modifikasi konfigurasi repo. Percobaan pertama tanpa identitas gagal validateSigningDebug. Setelah itu pakai
+```bash
+./gradlew --offline --daemon --max-workers=3 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs=-Xmx5g -I audit/codex-030/r4/local.gradle --continue :app:assembleDebug :app:compileReleaseKotlin :app:compileDebugAndroidTestKotlin :app:lintDebug
+"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+python3 -B tools/lint-index.py
+```
+Build lokal dan sertifikat sekali pakai dicatat pada build-local.txt. Kunci sementara dimusnahkan, digest APK baru akan berbeda. APK CI kandidat tidak tersedia. Perbandingan warning kompilasi membatasi bagian Debug sebelum tugas release, menghapus path mesin dan nomor baris. Lint membandingkan rule, severity dan path, termasuk jumlah duplikat.

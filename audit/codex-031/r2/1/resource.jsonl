@@ -1,0 +1,6 @@
+{"production": "8b72ed76ea240097a51c537e1afcf6f94040f910", "n": 62, "elapsed_ns": 13989310426, "cpu_user_s": 30.814592, "cpu_sys_s": 2.628449, "peak_RSS_KiB": 444828}
+{"production": "8b72ed76ea240097a51c537e1afcf6f94040f910", "n": 62, "elapsed_ns": 19120625004, "cpu_user_s": 32.389351, "cpu_sys_s": 3.611064, "peak_RSS_KiB": 464912}
+{"production": "8b72ed76ea240097a51c537e1afcf6f94040f910", "n": 62, "elapsed_ns": 19451121709, "cpu_user_s": 32.82847, "cpu_sys_s": 3.231687, "peak_RSS_KiB": 468496}
+{"production": "057a52e9ad8362a0d36e00f17d929a86715736ba", "n": 62, "elapsed_ns": 21057162876, "cpu_user_s": 31.927622, "cpu_sys_s": 4.023467, "peak_RSS_KiB": 514748}
+{"production": "057a52e9ad8362a0d36e00f17d929a86715736ba", "n": 62, "elapsed_ns": 22425155616, "cpu_user_s": 33.022732, "cpu_sys_s": 4.56841, "peak_RSS_KiB": 423692}
+{"production": "057a52e9ad8362a0d36e00f17d929a86715736ba", "n": 62, "elapsed_ns": 17224132315, "cpu_user_s": 34.184698, "cpu_sys_s": 3.024375, "peak_RSS_KiB": 551160}
