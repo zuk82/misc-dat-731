@@ -1,0 +1,11 @@
+# Estafet GitHub R2-1 Closure
+
+**Tahan penutupan dan promosi.** Mulai dengan [mandat Owner](https://github.com/zuk82/misc-dat-731/blob/f94537d98ae9576179e13a30823fe5e86241fb06/audit/codex-031/r2/mandates/WO-ASU-CODEX-031-R2-1-CLOSURE.md). Kode ASU-031-R21-CLOSURE-A347E25.
+
+- [CP59 asli](https://github.com/zuk82/misc-dat-731/tree/a347e25f32d6a17b643895ec507290a81b6e79d3/audit/codex-031/r2/1) memerlukan checkout terpisah untuk pemeriksa rekursif.
+- [Perubahan produksi CP63](https://github.com/zuk82/misc-dat-731/commit/1a5459249483b82e04b47351abe2a91aea4c96aa) dan [kandidat CP65](https://github.com/zuk82/misc-dat-731/tree/988e45ba7129433d7da93eb48bcad2978b20f62c).
+- [Bukti CP66](https://github.com/zuk82/misc-dat-731/tree/ccc731ae999ea07c445c395f808e88f0cd0bfa3c/audit/codex-031/r2/1/closure), [CI awal](https://github.com/zuk82/misc-dat-731/actions/runs/53253095006) dan [CI kandidat](https://github.com/zuk82/misc-dat-731/actions/runs/53254540211).
+- Gunakan [daftar prerelease](https://github.com/zuk82/misc-dat-731/releases) atau indeks pengiriman di [branch kerja](https://github.com/zuk82/misc-dat-731/tree/codex/asu-takeover-001/audit/codex-031/r2/1/closure). Cocokkan SHA tag dengan CP68 yang dicatat pada indeks pascapublikasi.
+- [Ledger](CI_LEDGER.tsv), [checkpoint](CHECKPOINTS.tsv), [panduan](REPRODUCE.md), [status](STATUS.tsv) dan [pekerjaan tersisa](NEXT_ACTION.md). Verifikasi sha256sum --quiet -c SHA256SUMS.txt pada checkout CP68 bersih. Untuk data setelahnya gunakan indeks pengiriman.
+
+Status PR [#1](https://github.com/zuk82/misc-dat-731/pull/1) tetap Draft. Tidak ada pengesahan T1 atau izin R2-2. Jangan gunakan APK debug sebagai rilis.

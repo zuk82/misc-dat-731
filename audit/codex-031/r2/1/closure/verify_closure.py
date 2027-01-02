@@ -37,3 +37,19 @@ for d in wire:
     assert len(d['packets'])<=2 and len(d['urls'])<=2 and not any(p['markers'] for p in d['packets'])
     assert len(set(p['host'] for p in d['packets']))==len(d['packets'])
     assert d['mainSql']==0
+assert subprocess.check_output([sys.executable,'-B','historical.py'])==Path('historical.txt').read_bytes()
+assert subprocess.check_output([sys.executable,'-B','stats.py'])==Path('ASU-WO031-R2-1-CLOSURE-PERFORMANCE.tsv').read_bytes()
+for record in map(json.loads,Path('dl02.jsonl').read_text().splitlines()):
+    trace=record['trace']
+    labels=[e[1] for e in trace]
+    assert labels.count('claim')==labels.count('resume')==labels.count('reopen')==1
+    assert labels.index('claim')<labels.index('attempt')<labels.index('settle')<labels.index('reopen')<labels.index('resume')
+    assert labels.count('attempt')==labels.count('repeatDenied')==(1 if record['delay'] else 2)
+    assert not set(labels[labels.index('resume'):]).intersection({'attempt','take','claim','web','action'})
+    assert record['fixture'] and record['mainSql']==0
+samples=list(map(json.loads,Path('samples.jsonl').read_text().splitlines()))
+assert len(samples)==1332
+for s in samples:
+    assert s['main']==0 and s['calc'] and s['link']==('mix' in s['id'])
+    assert s['web']==s['model']==int(s['link']) and s['http']==0
+print('32 mutasi historis, 16 resume, 1.332 sampel dan 44 kasus transport konsisten')

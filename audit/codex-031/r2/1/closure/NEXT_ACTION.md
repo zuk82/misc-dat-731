@@ -1,1 +1,1 @@
-CP66. Tunggu CI 94 pada 988e45b. Selesaikan biaya, lint, regresi, putusan dan paket bukti.
+CP67. Tunggu #94, cocokkan digest dan identitas APK. Rekonsiliasi seluruh kriteria lalu bekukan CP68 dan publikasikan bukti.
