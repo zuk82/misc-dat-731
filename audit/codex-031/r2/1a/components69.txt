@@ -1,0 +1,5 @@
+separate=false accepted=1 uses=1
+separate=true accepted=2 uses=2
+post=false cancelled=true takes=0 ack=false
+post=true cancelled=true takes=1 ack=true
+authority-revoked=ACCEPTED

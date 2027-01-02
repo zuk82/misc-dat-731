@@ -1,0 +1,22 @@
+# Reproduksi · ASU-031-R21A-CP70
+
+Gunakan git worktree add --detach untuk CP69 dan kandidat. JDK Temurin 17, Gradle 8.7, SDK Android 34, cache lokal, RUNNER_TEMP direktori kosong berbeda tiap checkout. D menunjuk absolut ke direktori ini dari checkout bukti. Jangan masukkan keystore atau kredensial. Seluruh input uji sintetis.
+
+~~~bash
+export PYTHONDONTWRITEBYTECODE=1 TMPDIR="$RUNNER_TEMP"
+unzip -q "$D/A015-A.zip" -d "$RUNNER_TEMP/a015"
+(cd "$RUNNER_TEMP/a015" && sha256sum -c --quiet CONTENTS.sha256 && python3 replay/check.py)
+export ROBO="$RUNNER_TEMP/sdk" AUDIT_CP="$RUNNER_TEMP/d1-classpath"
+# Siapkan org.json 20240303 dan android-all-instrumented 15-robolectric-12650502-i7 sesuai r2/0/prepare.sh.
+# Tambahkan 13-robolectric-9030017-i7 dari Maven Central di sdk, cek dengan ../1/closure/sdk33.sha512.
+tail -1 audit/codex-031/r2/0/prepare.sh | bash
+# Tiga baris berikut khusus checkout CP69, sebelum modifikasi.
+bash "$RUNNER_TEMP/a015/replay/run.sh"
+bash audit/codex-031/r2/1/closure/recreate.sh
+bash "$D/components.sh"
+# Dari checkout bukti dengan riwayat lengkap
+python3 "$D/mutations.py" --baseline | diff - "$D/mutations69.tsv"
+(cd "$D/../1/closure" && sha256sum --quiet -c SHA256SUMS.txt && python3 intelligence.py | diff - ASU-WO031-R2-1-CLOSURE-INTELLIGENCE.tsv)
+~~~
+
+OK JUnit probe audit hanya menyatakan eksekusi selesai. Nilai PAIR kolom 12–15, BUTTON uiInput/uiAnswer, ACTIVITY audioAck serta MODEL dan WEB retry menentukan hasil. Mutasi direkonstruksi dari nama, kasus, ekspektasi dan uraian A015-A, tanpa akses ke generator privat. Masing-masing melalui penulisan, rehash dan pembacaan ulang delapan jejak. Status CP69 dalam tabel berasal dari eksekusi independen. Saksi waktu fixture memakai us relatif JVM. Jam O3 diuji terpisah.

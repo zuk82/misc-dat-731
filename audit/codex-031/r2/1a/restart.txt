@@ -1,0 +1,2 @@
+claimPart admitted preCAS=1 postCAS=0 identicalObservations=4 committedHistory=1
+claimOnly admitted preCAS=1 postCAS=0 identicalObservations=4 committedHistory=1

@@ -1,0 +1,5 @@
+ZIP 6193b17c93c6029d0dc8b8dc29d0e16b7a057b8ea62eae1d9c9c8c198cde114e 16845303
+APK 4b42cc060fd7973c945549581f88799d39e3a0a3d69fe6295be845a3c982ea14 33313424
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 473cb62ee7fec556bf126b4bc6cc0b5aabf7962791901c051761212f1e66525b
