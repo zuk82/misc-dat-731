@@ -1,0 +1,35 @@
+ID	Aspek	Lingkungan	Gangguan atau kontrol	Harapan	Observasi	Penilaian	Bukti
+M01	A03	Actions #92	Pemeriksa historis	Prioritas bebas tidak menggugurkan take	Oracle lama gagal L67. 3193 JUnit hijau.	REJECT	E04
+M02	A04	Actions #94	Ringkasan setelah JUnit	Multiset tepat	L34 gagal. Tidak ada identitas event pelanggar.	NOT_VERIFIED	E04 E05
+M03	A05	Diferensial	D1 pemenang f0 dan f1	Terima keduanya jika konsisten	#93 menolak f0. #94–96 menerima keduanya.	ACCEPT	E05
+M04	A07	Python	4 urutan Dev Lead	Tolak semua	4 ditolak, riwayat dan CP59 menerima.	ACCEPT	E07
+M05	A06 A07	Python	Seluruh 39 negatif dan 3 kontrol	39 tolak dan 3 terima	27 tolak, 12 lolos dan 3 kontrol diterima.	REJECT	E07
+M06	A08 A09	Room API33	fullRace dan partialRace	Satu pemenang	Dua CAS, satu klaim, 101 pada keduanya.	ACCEPT	E09
+M07	A08 A11	Room API33	Main tertahan sebelum take kedua	Nol efek	Dua offer, 000 pada kedua jenis.	ACCEPT	E09
+M08	A08 A10	Room API33	ACK negatif tertunda 1560 ms	Tidak memulai tenggat baru	Satu offer, 000 pada kedua jenis.	ACCEPT	E09
+M09	A10	JVM	1499999999, 1500000000, 1500000001 ns	6, 0, 0 take	6, 0, 0 pada instance awal. Kanal kedua di batas ditolak.	ACCEPT	E08
+M10	A10	Robolectric API33	Simulasi tidur tepat 1500 ms	0 dari 6	Factory 6 diterima, kontrol elapsed 0.	REJECT	E10
+M11	A10	Robolectric API33	Simulasi tidur 1501 ms setelah 90 ms waktu JVM	0 dari 3	Factory 3, kontrol elapsed 0.	REJECT	E10
+M12	A10	Robolectric API33	1499 dan 1650 ms	Terima hanya 1499	6 dari 6 dan 0 dari 6 per jenis jam.	ACCEPT	E10
+M13	A11	JVM	Timeout sebelum take	Tidak terpapar	0 take dan 0 ACK, retry instance sama masih dapat dilakukan.	ACCEPT_WITH_LIMITATIONS	E08
+M14	A11 A12	JVM	Timeout sesudah take	Tidak retry, pertahankan bukti	1 take dan ACK di sink, hasil pemanggil null, retry ditolak.	ACCEPT_WITH_LIMITATIONS	E08
+M15	A11	Room API33	Render setelah batas	Jangan ulangi take sah	Take sekitar 10,7 ms. Render sekitar 1572 ms. 100, tanpa replay.	ACCEPT_WITH_LIMITATIONS	E09
+M16	A12 A22	Activity API33	TTS belum siap	Tidak ada ACK enqueue positif	Audio ACK true meski speakSafely keluar lebih awal.	REJECT	E11
+M17	A13	JVM	Dua penerus dengan dan tanpa satu objek	Satu take per K	Satu objek 1, dua objek 2 dalam tiga putaran.	REJECT	E08
+M18	A13 A14	JVM	Instance baru setelah tenggat	Tidak boleh arm lagi	Offer ketiga diterima di 1500000001 ns tanpa CAS.	REJECT	E08
+M19	A14	Room API33	twice, second, endFailure, UNKNOWN	Tidak ada efek ulang	000 seluruhnya. UNKNOWN tanpa offer.	ACCEPT_WITH_LIMITATIONS	E09
+M20	A15	Room dan Activity	Tidak siap sebelum take dan Activity pengganti	Tidak ada take usang	Dua race 000, Activity pause nol take, retry lama ditolak.	ACCEPT_WITH_LIMITATIONS	E09 E11
+M21	A16 A17	Room API33	STOP, PAUSE, ABA, generasi, sesi, profil, regrant	Tidak ada hak lama	Semua 000 pada jalur Search.	ACCEPT_WITH_LIMITATIONS	E09
+M22	A16 A17 A18	Activity API33	Hasil suara setelah ganti profil, sesi dan ABA	Nol konsumsi lama	Masukan dan jawaban tampil pada 3 kondisi, nol baris tersimpan.	REJECT	E11
+M23	A18	Activity API33	Kontrol normal dan dibatalkan	1 dan 0 jawaban	1 dan 0 jawaban.	ACCEPT	E11
+M24	A19	Provider sintetis	Frame sama atau proyeksi	Tidak tambah upaya	GQ lalu kosong.	ACCEPT	E11
+M25	A19	Provider sintetis	Rekonstruksi lewat parse atau API publik	Tetap dua total	GQ lalu GQ, setelah partial G lalu GQ.	REJECT	E11
+M26	A19	Web sintetis	Ulangi kueri dalam wrapper, pembatalan dan pencabutan	Dua total, tanpa fallback bila batal	2+2 pada wrapper. 1+0 saat batal atau izin dicabut.	REJECT	E11
+M27	A20	Dua JVM	Sebelum CAS, Room dan atestasi dipulihkan	Satu hasil sah	Full dan partial 1 lalu 0 tambahan.	ACCEPT_WITH_LIMITATIONS	E12
+M28	A20 A21	Dua JVM	Sesudah CAS atau sebelum take	Hindari replay, pertahankan kesempatan aman	0 publikasi dan 0 history, tidak ada bukti review.	NOT_VERIFIED	E12
+M29	A20 A22	Dua JVM	Setelah take, sebelum history, setelah return	Tidak ada duplikasi	0 publikasi baru. Setelah return satu baris tetap satu.	ACCEPT_WITH_LIMITATIONS	E12
+M30	A20 A28	Dua JVM	Room saja tanpa ledger	Tahan tanpa ikatan	12 dari 12 admission false dan tidak ada offer.	ACCEPT_WITH_LIMITATIONS	E12
+M31	A21	Room API33	History off	Tidak ada entri	100, tanpa bukti purge semua turunan.	ACCEPT_WITH_LIMITATIONS	E09
+M32	A23	Git dan JVM	13 kelompok dan total, subset CP59	Keamanan utuh	Tree pulih, anggaran lama bisa diulang.	REJECT	E13
+M33	A24 A25	Android	HP, TTS riil, jank dan deep sleep	Data perangkat target	Tidak diuji dan tidak disubstitusi emulator.	NOT_VERIFIED	E16
+M34	A28	Basis data	Upgrade ke 19	Mandat, rollback dan bukti migrasi	Belum ada. Tetap 18.	NOT_VERIFIED	E17

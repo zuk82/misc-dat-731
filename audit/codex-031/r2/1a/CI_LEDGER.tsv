@@ -1,0 +1,3 @@
+run	attempt	sha	status	reason	artifacts	remaining	reruns_left
+53254540211	1	988e45ba7129433d7da93eb48bcad2978b20f62c	failure	historical R3	../1/closure/assets-53254540211.tsv	5	1
+53257566152	1	96ef1bf413cfea779e490b069dab9a8a64804d50	success	historical baseline	../1/closure/assets-53257566152.tsv	5	1
