@@ -16,7 +16,7 @@ I03	PASS	rows.txt, Robolectric 35
 I04	PASS	rows.txt, Robolectric 35
 I05	PASS	recheck57.txt dan DiagnosticsR21Test
 I06	PASS	network.txt
-I07	PARTIAL	recheck55.txt, pemeriksaan IPC dan TTS, belum seluruh penerima
+I07	PARTIAL	recheck57.txt dan helpers.tsv, belum semua penerima
 I08	PASS	wire57.jsonl dan TurnModalityTest
 I09	PASS	wire57.jsonl dan TurnModalityTest
 I10	PASS	wire57.jsonl dan TurnModalityTest
@@ -44,4 +44,4 @@ I31	PARTIAL	ci92.txt 3193, delta R3 lokal
 I32	FAIL	CI #92 gagal CH30-R3. build-local.txt dan lint57.tsv sukses lokal
 I33	PASS	git diff a5a945d, Room 18, workflow dan manifest tetap
 I34	PARTIAL	rollback.tsv 11 kelompok dan penuh, V4 diblokir
-I35	PARTIAL	menunggu paket
+I35	PASS	Bukti luar DELIVERY.txt, mutasi dan dua arsip setelah CP59

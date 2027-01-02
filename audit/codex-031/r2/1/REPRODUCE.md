@@ -83,3 +83,18 @@ Untuk build lokal, siapkan JDK 17, SDK 34, cache gradle, runtime lokal CP47 dan 
 python3 -B tools/lint-index.py
 ```
 Build lokal dan sertifikat sekali pakai dicatat pada build-local.txt. Kunci sementara dimusnahkan, digest APK baru akan berbeda. APK CI kandidat tidak tersedia. Perbandingan warning kompilasi membatasi bagian Debug sebelum tugas release, menghapus path mesin dan nomor baris. Lint membandingkan rule, severity dan path, termasuk jumlah duplikat.
+
+## Verifikasi estafet CP59
+
+Gunakan Python 3.10+ tanpa optimisasi. Tidak memerlukan layanan daring untuk memeriksa bukti. Dari root repo atau root ekstraksi EXECUTOR gunakan blok berikut. Dalam EVIDENCE gunakan d=. dari root ekstraksi. Jangan menyalin berkas lain ke direktori bukti karena inventaris bersifat tertutup.
+
+~~~bash
+d=audit/codex-031/r2/1
+(cd "$d" && sha256sum --quiet -c SHA256SUMS.txt && python3 -B verify.py && python3 -B mutations.py)
+~~~
+
+Untuk EXECUTOR jalankan juga sha256sum --quiet -c SHA256SUMS.txt di root arsip. Di luar kedua ZIP gunakan sha256sum --quiet -c ASU-WO031-R2-1-SHA256SUMS.txt dari direktori serah terima. DELIVERY.txt berisi SHA final dan verifikasi pascapush. Lihat START.md pada EXECUTOR untuk patch CP47. Pemeriksa memvalidasi bukti terukur, tanpa memutuskan penerimaan produk otomatis.
+
+Di checkout bersih cocokkan tree, 78 baris diff dan rollback menggunakan perintah CP58. Untuk batas tepat di titik konsumsi gunakan bash audit/codex-031/r2/1/take.sh sesudah persiapan d1-classpath. Uji JVM memakai dispatcher dari Boundary20 dan mengganti main harness sementara, tanpa mengubah produksi. Menggeser jam di dalam penerima, termasuk lintas kanal dan penggunaan ulang token. Bandingkan dengan take.tsv.
+
+Uji mutations.py menggunakan salinan sementara dan memperbarui kedua checksum sebelum menilai setiap mutasi. negative.txt menyimpan hasil. Jalankan python3 -B reconcile.py dan python3 -B metrics.py untuk memeriksa matriks yang diturunkan dari observasi. Distribusi tidak menyertakan key, APK lokal atau bahan privat. Arsip EVIDENCE tidak menggantikan checkout Android untuk mengulang eksperimen runtime. Jangan mengeksekusi kembali instruksi dispatch lampau. Jatah sudah habis.

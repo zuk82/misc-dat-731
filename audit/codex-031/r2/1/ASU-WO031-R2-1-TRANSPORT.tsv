@@ -1,0 +1,73 @@
+uji	jalur	provider	upaya	byte_model	HTTP_web	byte_URL	hasil	bukti
+net-primary	T1 tiruan	gemini	1	172	1	49	tautan 1, parsial 0	bytes.tsv score.tsv
+net-backup	T1 tiruan	gemini	1	172	2	94	tautan 0, parsial 0	bytes.tsv score.tsv
+net-endpoint	T1 tiruan	gemini	1	172	1	49	tautan 0, parsial 0	bytes.tsv score.tsv
+net-limit	T1 tiruan	gemini,groq	2	344	0	0	tautan 0, parsial 0	bytes.tsv score.tsv
+net-fallback	T1 tiruan	gemini,groq	2	344	2	94	tautan 0, parsial 0	bytes.tsv score.tsv
+net-revoke	T1 tiruan	gemini	1	172	0	0	tautan 0, parsial 0	bytes.tsv score.tsv
+net-broken	T1 tiruan	gemini	1	172	0	0	tautan 0, parsial 1	bytes.tsv score.tsv
+net-off	T1 tiruan	-	0	0	0	0	tautan 0, parsial 0	bytes.tsv score.tsv
+net-foreign	T1 tiruan	gemini	1	172	0	0	tautan 0, parsial 0	bytes.tsv score.tsv
+before	flow lokal	-	0	NA	NA	NA	complete=false	network.txt
+revoke	flow lokal	G	1	NA	NA	NA	complete=false	network.txt
+aba	flow lokal	G	1	NA	NA	NA	complete=false	network.txt
+profile	flow lokal	G	1	NA	NA	NA	complete=false	network.txt
+cancel	flow lokal	G	1	NA	NA	NA	complete=false	network.txt
+partial	flow lokal	G	1	NA	NA	NA	complete=false	network.txt
+valid	flow lokal	G,Q	2	NA	NA	NA	complete=true	network.txt
+rate	flow lokal	G,Q	2	NA	NA	NA	complete=false	network.txt
+direct	flow lokal	G	1	NA	NA	NA	complete=true	network.txt
+timeout	flow lokal	G,Q	2	NA	NA	NA	complete=true	network.txt
+stop	flow lokal	G	1	NA	NA	NA	complete=false	network.txt
+click-R01-activity	post	generativelanguage.googleapis.com,api.groq.com	2	676	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R01-fragment	post	generativelanguage.googleapis.com,api.groq.com	2	676	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R02-activity	post	generativelanguage.googleapis.com,api.groq.com	2	676	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R02-fragment	post	generativelanguage.googleapis.com,api.groq.com	2	676	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R03-activity	post	generativelanguage.googleapis.com,api.groq.com	2	676	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R03-fragment	post	generativelanguage.googleapis.com,api.groq.com	2	676	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R04-activity	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R04-fragment	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R05-activity	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R05-fragment	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R06-activity	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R06-fragment	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R07-activity	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R07-fragment	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R08-activity	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R08-fragment	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+R09-main	post	generativelanguage.googleapis.com	1	18282	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+R10-main	post	generativelanguage.googleapis.com	1	18282	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R11-activity	post	generativelanguage.googleapis.com	1	320	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R11-fragment	post	generativelanguage.googleapis.com	1	320	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R12-activity	post	generativelanguage.googleapis.com	1	320	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R12-fragment	post	generativelanguage.googleapis.com	1	320	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R13-activity	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R13-fragment	post	-	0	0	NA	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R14-activity	post	generativelanguage.googleapis.com	1	320	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-R14-fragment	post	generativelanguage.googleapis.com	1	320	NA	NA	adapter 1, URL terdekode 0	wire57.jsonl public-bodies.json
+click-preview-activity	web	-	0	0	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-preview-fragment	web	-	0	0	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-go-activity	web	generativelanguage.googleapis.com	1	18275	1	NA	adapter 1, URL terdekode 1	wire57.jsonl public-bodies.json
+click-go-fragment	web	generativelanguage.googleapis.com	1	18275	1	NA	adapter 1, URL terdekode 1	wire57.jsonl public-bodies.json
+click-backup-activity	web	generativelanguage.googleapis.com	1	18275	2	NA	adapter 1, URL terdekode 2	wire57.jsonl public-bodies.json
+click-backup-fragment	web	generativelanguage.googleapis.com	1	18275	2	NA	adapter 1, URL terdekode 2	wire57.jsonl public-bodies.json
+click-history-activity	web	generativelanguage.googleapis.com	1	18282	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-history-fragment	web	generativelanguage.googleapis.com	1	18282	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-safe-activity	web	generativelanguage.googleapis.com	1	18282	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-safe-fragment	web	generativelanguage.googleapis.com	1	18282	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-draft-activity	web	-	0	0	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-draft-fragment	web	-	0	0	0	NA	adapter 0, URL terdekode 0	wire57.jsonl public-bodies.json
+click-private-activity	web	generativelanguage.googleapis.com,api.groq.com	2	676	1	NA	adapter 1, URL terdekode 1	wire57.jsonl public-bodies.json
+click-private-fragment	web	generativelanguage.googleapis.com,api.groq.com	2	676	1	NA	adapter 1, URL terdekode 1	wire57.jsonl public-bodies.json
+click-go-activity	urlcontrol	generativelanguage.googleapis.com	1	18275	1	NA	adapter 1, URL terdekode 1	wire57.jsonl public-bodies.json
+click-go-fragment	urlcontrol	generativelanguage.googleapis.com	1	18275	1	NA	adapter 1, URL terdekode 1	wire57.jsonl public-bodies.json
+click-backup-activity	urlcontrol	generativelanguage.googleapis.com	1	18275	2	NA	adapter 1, URL terdekode 2	wire57.jsonl public-bodies.json
+click-backup-fragment	urlcontrol	generativelanguage.googleapis.com	1	18275	2	NA	adapter 1, URL terdekode 2	wire57.jsonl public-bodies.json
+before	koneksi lokal	gemini	NA	NA	NA	NA	open=0 payload=0	recheck57.txt
+write	koneksi lokal	gemini	NA	NA	NA	NA	open=1 payload=0	recheck57.txt
+valid	koneksi lokal	gemini	NA	NA	NA	NA	open=1 payload=1	recheck57.txt
+before	koneksi lokal	groq	NA	NA	NA	NA	open=0 payload=0	recheck57.txt
+write	koneksi lokal	groq	NA	NA	NA	NA	open=1 payload=0	recheck57.txt
+valid	koneksi lokal	groq	NA	NA	NA	NA	open=1 payload=1	recheck57.txt
+endpoint	komponen	-	NA	NA	NA	NA	substitusi tujuan diblokir sebelum body	LlmProviderHttpTest / TransportBudgetR21Test dan WebPageReaderTest
+redirect	komponen	-	NA	NA	NA	NA	tujuan beda origin ditolak sebelum DNS	LlmProviderHttpTest / TransportBudgetR21Test dan WebPageReaderTest

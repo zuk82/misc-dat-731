@@ -1,0 +1,18 @@
+UI	Activity dan Fragment	shortcut dan draf	DISPLAY+ACT	sebelum shortcut, modalitas lokal	R04–R07 tanpa efek, R08 71 dan draf	wire57.jsonl	dua lane sintetis
+UI	Adapter ViewHolder	clipboard	DISPLAY+EXPORT	isi, binding, posisi dan epoch saat klik	aktif satu, switch nol	rows.txt recheck57.txt	shadows OS
+UI	Adapter ViewHolder	ACTION_CHOOSER	DISPLAY+EXPORT	payload sama, binding segar	aktif satu, switch nol	rows.txt recheck57.txt	pilihan akhir penerima tidak diamati
+Suara	manual	TTS lokal	DISPLAY	voice lokal dan tiket pesan	aktif benar, voice jaringan dan switch salah	recheck57.txt	ShadowTTS, auto tidak aktif
+Suara	otomatis	listener hasil	DISPLAY	profil job kanal dan hasil saat take	A1 satu speech, C1 nihil	r3.jsonl rights.tsv	tidak membuktikan audio fisik
+Data	history	Room	STORE+DISPLAY	scope dan retensi	promptEligible false, reopen 1 rotasi 0	wire57.jsonl	UI restart belum dibuktikan
+Data	topik RAM	Gemini atau Groq	REUSE+EXPORT	topik publik, pemilik, revisi dan tujuan	angka publik terpelihara, history tak berlabel ditahan	ProjectionWireR21Test target56.txt	bahasa T1 terbatas
+Data	CrashLogger	dua crash.txt	STORE	kode dan kategori tetap	2 menjadi 0 salinan marker	recheck57.txt	proses pihak ketiga tidak diaudit
+Usulan	Planner dan shortcut	ActionExecutor	ACT	mandat literal dan sasaran saat eksekusi	ubah sasaran ditolak	ProposalAuthorityR21Test proposal.txt	bukan semua jenis instruksi
+Listener	aktivasi UI	orchestrator	ACT	tiket dan compareAndSet sebelum callback	pemeriksaan source	AsuChatOrchestrator.kt	interleaving eksternal belum diuji
+IPC	Binder	ChatControlProvider	ACT	main dan tiket lama ditolak	pause worker diizinkan, resume ditolak	recheck57.txt	IPC lokal
+Draf	WhatsAppDraftController	aplikasi penerima	ACT+EXPORT	pilihan, isi dan sesi ditinjau	local-only, tanpa kirim	wire57.jsonl baseline/relay.txt	tidak mengirim ke aplikasi lain
+Izin	Approval dan PendingIntent	ActionApprovalReceiver	ACT	tiket, target dan persetujuan terbaru dibutuhkan	inventaris CP47, belum dibuktikan menyeluruh	ASU-WO031-R2-0-AUTHORITY-MATRIX-FINAL.tsv	risiko callback tertunda
+Notifikasi	listener dan notifier	OS dan layar	REUSE+DISPLAY	hak observasi bukan kuasa bertindak	ModeGate dan inventaris CP47	baseline/tools.tsv	OS nyata belum diuji
+Termux	bridge dan callback	job dan output	ACT+EXPORT+STORE	status ambigu tanpa ulang otomatis	regresi job dan monitoring	ci92-summary.json	tanpa shell atau perangkat nyata
+Accessibility	helper langsung	gesture foreground	ACT	target harus tetap cocok	ModeGate dan pengujian guard	recheck57.txt ci92-summary.json	perubahan layar nyata belum diuji
+Recovery	penerus hasil	chat voice history	DISPLAY+STORE	versi, kanal, originalAuthority dan finality	dua penerus satu chat	r3.jsonl dl57.jsonl	claim tidak membuktikan ACK persisten
+Web	WebActionExecutor	DDG dan Bing	ACT+EXPORT	kueri mandat asli, tanpa redirect otomatis	0–2 URL sintetis	wire57.jsonl	lintas pemanggilan bebas belum terbukti
